@@ -2885,7 +2885,7 @@ dbg_parsearg(S arg, ArrayList* gap){ //either &dbg_breakp or &prof_ga
    //Find optional line number.
    if (here)
       bp->dbg_lnum = curPor->cursor.lnum;
-   ei ( EE_ISDIGIT(*p)) {
+   ei ( ISDIGIT(*p)) {
       bp->dbg_lnum = parseLong(&p);
       p = skipwhite(p);
    } else
@@ -4857,7 +4857,7 @@ set_context_in_breakadd_cmd(Expand *xp, S arg, CommIndex id) {
       p = skipwhite(p);
 
       //skip line number (if specified)
-      if (EE_ISDIGIT(*p)) {
+      if (ISDIGIT(*p)) {
          p = skipdigits(p);
          if (*p != ' ') {
             xp->context = EXPAND_NOTHING;
@@ -4885,7 +4885,7 @@ set_context_in_scriptnames_cmd(Expand *xp, Byte *arg) {
    xp->input.len = 0;
 
    Byte* p = skipwhite(arg);
-   if (EE_ISDIGIT(*p))
+   if (ISDIGIT(*p))
       return NULL;
 
    xp->context = EXPAND_SCRIPTNAMES;
@@ -7479,7 +7479,7 @@ c_history(Invocation* invo) {
       return;
    }
 
-   if (!(EE_ISDIGIT(*arg) || *arg == '-' || *arg == ',')) {
+   if (!(ISDIGIT(*arg) || *arg == '-' || *arg == ',')) {
    end = arg;
    while (ASCII_ISALPHA(*end)
       || firstOccurrence(u8":=@>/?", *end) != NULL)

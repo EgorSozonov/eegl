@@ -624,14 +624,14 @@ getColorByName(OUT VTermColor* res, Text name) {
 		*res = (name.c[7] - '0') + 8;
 		return true;
 	} ei (name.len == 3
-			&& EE_ISDIGIT(name.c[0])
-			&& EE_ISDIGIT(name.c[1])
-			&& EE_ISDIGIT(name.c[2])
+			&& ISDIGIT(name.c[0])
+			&& ISDIGIT(name.c[1])
+			&& ISDIGIT(name.c[2])
 	) {
 		*res = 16 + (name.c[0] - '0')*36 + (name.c[1] - '0')*6 + (name.c[2] - '0');
 		return true;
-	} ei ((name.len == 5 || (name.len == 6 && EE_ISDIGIT(name.c[5])))
-			&& EE_ISDIGIT(name.c[4])
+	} ei ((name.len == 5 || (name.len == 6 && ISDIGIT(name.c[5])))
+			&& ISDIGIT(name.c[4])
 			&& eq(((Text){name.c, 4}), u8"grey")
 	) {
 		*res = 232 + ((name.len == 5) ? (name.c[4] - '0') : ((name.c[4] - '0')*10 + name.c[5] - '0'));
@@ -5659,7 +5659,7 @@ syn_cmd_sync(Invocation* invo, int) {
 				arg_end = key + 11;
 			else
 				arg_end = key + 9;
-			if (arg_end[-1] != '=' || !EE_ISDIGIT(*arg_end)) {
+			if (arg_end[-1] != '=' || !ISDIGIT(*arg_end)) {
 				illegal = true;
 				break;
 			}

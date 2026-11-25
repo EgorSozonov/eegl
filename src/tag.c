@@ -2773,7 +2773,7 @@ jumpto_tag(
 	//copy the command to pbuf[], remove trailing CR/NL
 	S str = tagp.command;
 	int isdigit = 0;
-	if (EE_ISDIGIT(*str)) {
+	if (ISDIGIT(*str)) {
 		//need to inject a ':' for a proper Vim9 :nr command
 		isdigit = 1;
 		pbuf[0] = ':';
@@ -3073,7 +3073,7 @@ find_extra(OUT S* pp) {
 
 	//Repeat for addresses separated with ';'
 	for (;;) {
-		if (EE_ISDIGIT(*str))
+		if (ISDIGIT(*str))
 			 str = skipdigits(str + 1);
 		ei (*str == '/' || *str == '?') {
 			str = skip_regexp(str + 1, *str, false);
@@ -3089,7 +3089,7 @@ find_extra(OUT S* pp) {
 				break;
 			}
 		}
-		if (!str || *str != ';' || !(EE_ISDIGIT(str[1]) || str[1] == '/' || str[1] == '?'))
+		if (!str || *str != ';' || !(ISDIGIT(str[1]) || str[1] == '/' || str[1] == '?'))
 			break;
 		++str;   //skip ';'
 		first_char = *str;
@@ -4442,8 +4442,8 @@ cs_kill(Invocation*, S argTail) {
 
 	//only single digit positive and negative integers are allowed
 	int i;
-	if ((stok.len < 2 && EE_ISDIGIT((int)(stok.c[0])))
-		 || (stok.len < 3 && stok.c[0] == '-' && EE_ISDIGIT((int)(stok.c[1])))
+	if ((stok.len < 2 && ISDIGIT((int)(stok.c[0])))
+		 || (stok.len < 3 && stok.c[0] == '-' && ISDIGIT((int)(stok.c[1])))
 	)
 		i = ATOI(stok.c);
 	else {

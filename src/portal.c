@@ -8606,7 +8606,7 @@ foldDelMarker(LineNr lnum, S marker, int markerlen) {
 		if (STRNCMP(p, marker, markerlen) == 0) {
 			//Found the marker, include a digit if it's there.
 			len = markerlen;
-			if (EE_ISDIGIT(p[len]))
+			if (ISDIGIT(p[len]))
 				++len;
 			if (cms) {
 				//Also delete 'commentstring' if it matches.
@@ -8773,7 +8773,7 @@ foldtext_cleanup(S str) {
 		ei (STRNCMP(s, foldendmarker, foldendmarkerlen) == 0)
 			len = foldendmarkerlen;
 		if (len > 0) {
-			if (EE_ISDIGIT(s[len]))
+			if (ISDIGIT(s[len]))
 				++len;
 
 			//May remove @commentstring start.  Useful when it's a double
@@ -9703,7 +9703,7 @@ foldlevelMarker(FoldLine *flp) {
 		if (*s == cstart && STRNCMP(s + 1, startmarker, foldstartmarkerlen - 1) == 0) {
 			//found startmarker: set flp->lvl
 			s += foldstartmarkerlen;
-			if (EE_ISDIGIT(*s)) {
+			if (ISDIGIT(*s)) {
 				n = atoi((char *)s);
 				if (n > 0) {
 					 flp->lvl = n;
@@ -9721,7 +9721,7 @@ foldlevelMarker(FoldLine *flp) {
 		} ei (*s == cend && STRNCMP(s + 1, foldendmarker + 1, foldendmarkerlen - 1) == 0) {
 			//found endmarker: set flp->lvl_next
 			s += foldendmarkerlen;
-			if (EE_ISDIGIT(*s)) {
+			if (ISDIGIT(*s)) {
 				n = atoi((char *)s);
 				if (n > 0) {
 					flp->lvl = n;

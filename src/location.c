@@ -7711,8 +7711,8 @@ setmark_pos(int c, Pos *pos, int fnum) {
 		book->namedMarks[i] = *pos;
 		return OK;
 	}
-	if (ASCII_ISUPPER(c) || EE_ISDIGIT(c)) {
-		if (EE_ISDIGIT(c))
+	if (ASCII_ISUPPER(c) || ISDIGIT(c)) {
+		if (ISDIGIT(c))
 			i = c - '0' + NMARKS;
 		else
 			i = c - 'A';
@@ -7954,8 +7954,8 @@ markGetBookFnum(Book* book, int c, int changefile, int* fnum) {
 		}
 	} ei (ASCII_ISLOWER(c))  {    //normal named mark
 		posp = &(book->namedMarks[c - 'a']);
-	} ei (ASCII_ISUPPER(c) || EE_ISDIGIT(c)) {  //named file mark
-		if (EE_ISDIGIT(c))
+	} ei (ASCII_ISUPPER(c) || ISDIGIT(c)) {  //named file mark
+		if (ISDIGIT(c))
 			c = c - '0' + NMARKS;
 		else
 			c -= 'A';
@@ -8275,14 +8275,14 @@ c_delmarks(Invocation* invo) {
 		//clear specified marks only
 		for (S p = invo->arg; *p != ZERO; ++p) {
 			lower = ASCII_ISLOWER(*p);
-			digit = EE_ISDIGIT(*p);
+			digit = ISDIGIT(*p);
 			if (lower || digit || ASCII_ISUPPER(*p)) {
 				if (p[1] == '-') {
 					//clear range of marks
 					from = *p;
 					to = p[2];
 					if (!(lower ? ASCII_ISLOWER(p[2])
-						: (digit ? EE_ISDIGIT(p[2]) : ASCII_ISUPPER(p[2])))
+						: (digit ? ISDIGIT(p[2]) : ASCII_ISUPPER(p[2])))
 						 || to < from
 					){
 						showErrFmtMsg(_(e_invalid_argument_str), p);
@@ -10025,7 +10025,7 @@ parse_sign_cmd_args(
 	 int lnum_arg = false;
 
 	 //first arg could be placed sign id
-	 if (EE_ISDIGIT(*arg)) {
+	 if (ISDIGIT(*arg)) {
 		  *signid = parseLong(&arg);
 		  if (!SPACE_OR_TAB(*arg) && *arg != ZERO) {
 				*signid = -1;
@@ -10520,7 +10520,7 @@ set_context_in_sign_cmd(Expand* xp, S arg) {
 			 break;
 		 case SIGNCMD_PLACE:
 			 //List placed signs
-			 if (EE_ISDIGIT(*begin_subcmd_args))
+			 if (ISDIGIT(*begin_subcmd_args))
 				 //  :sign place {id} {args}...
 				 expandWhatS = EXP_PLACE;
 			 else
@@ -11982,23 +11982,23 @@ do_search(
 			//Check for a line offset or a character offset.
 			//For doGetCommandAddress (echo off) we don't check for a character
 			//offset, because it is meaningless and the 's' could be a substitute command.
-			if (*p == '+' || *p == '-' || EE_ISDIGIT(*p))
+			if (*p == '+' || *p == '-' || ISDIGIT(*p))
 				prevSearchPatternsP[0].off.line = true;
 			ei ((options & SEARCH_OPT) && (*p == 'e' || *p == 's' || *p == 'b')) {
 				if (*p == 'e')      //end
 					 prevSearchPatternsP[0].off.end = SEARCH_END;
 				++p;
 			}
-			if (EE_ISDIGIT(*p) || *p == '+' || *p == '-') { //got an offset
+			if (ISDIGIT(*p) || *p == '+' || *p == '-') { //got an offset
 						       //'nr' or '+nr' or '-nr'
-				if (EE_ISDIGIT(*p) || EE_ISDIGIT(*(p + 1)))
+				if (ISDIGIT(*p) || ISDIGIT(*(p + 1)))
 					prevSearchPatternsP[0].off.off = atol((char *)p);
 				ei (*p == '-')       //single '-'
 					prevSearchPatternsP[0].off.off = -1;
 				else             //single '+'
 					prevSearchPatternsP[0].off.off = 1;
 				++p;
-				while (EE_ISDIGIT(*p))       //skip number
+				while (ISDIGIT(*p))       //skip number
 					++p;
 			 }
 

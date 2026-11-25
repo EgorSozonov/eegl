@@ -388,7 +388,7 @@ pub S
 skipdigits(S q) {
 	S p = q;
 
-	while (EE_ISDIGIT(*p))   //skip to next non-digit
+	while (ISDIGIT(*p))   //skip to next non-digit
 		++p;
 	return p;
 }
@@ -434,7 +434,7 @@ pub S
 skiptodigit(S q) {
 	S p = q;
 
-	while (*p != ZERO && !EE_ISDIGIT(*p))   //skip to next digit
+	while (*p != ZERO && !ISDIGIT(*p))   //skip to next digit
 		++p;
 	return p;
 }
@@ -451,7 +451,7 @@ skiptohex(S q) {
 
 //Variant of isdigit() that can handle characters > 0x100.
 //We don't use isdigit() here, because on some systems it also considers
-//superscript 1 to be a digit. Use the EE_ISDIGIT() macro for simple arguments.
+//superscript 1 to be a digit. Use the ISDIGIT() macro for simple arguments.
 pub int
 eeIsDigit(int c) {
 	return (c >= '0' && c <= '9');
@@ -560,7 +560,7 @@ parseLong_quoted(OUT S* pp) {
 
 	if (*str == '-')
 		++str;
-	while (EE_ISDIGIT(*str)) {
+	while (ISDIGIT(*str)) {
 		if (retval >= (Long)(LONG_MAX / 10 - 10))
 			retval = LONG_MAX;
 		else
@@ -693,7 +693,7 @@ readLongNumber(
 		}
 	} else {
 		//decimal
-		while (EE_ISDIGIT(*ptr)) {
+		while (ISDIGIT(*ptr)) {
 			Ulong    digit = (Ulong)(*ptr - '0');
 
 			//avoid ubsan error for overflow
@@ -708,7 +708,7 @@ readLongNumber(
 			++ptr;
 			if (n++ == maxlen)
 				break;
-			if ((what & STR2NR_QUOTE) && *ptr == '\'' && EE_ISDIGIT(ptr[1])) {
+			if ((what & STR2NR_QUOTE) && *ptr == '\'' && ISDIGIT(ptr[1])) {
 				++ptr;
 				if (n++ == maxlen)
 					break;

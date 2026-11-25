@@ -781,7 +781,7 @@ statusLineOrRuler(Portal* po, Boole draw_ruler) {
 			if (*++stl == '-')
 				stl++;
 			if (atoi((char *)stl)) {
-				while (EE_ISDIGIT(*stl))
+				while (ISDIGIT(*stl))
 					stl++;
 			}
 			if (*stl++ != '(')
@@ -5102,7 +5102,7 @@ smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end) {
 		int skip = 0;
 
 		//Do not overwrite the line number, change "123 text" to "123<<<xt"
-		while (skip < (int)po->width && EE_ISDIGIT(screenTextP[off])) {
+		while (skip < (int)po->width && ISDIGIT(screenTextP[off])) {
 			++off;
 			++skip;
 		}

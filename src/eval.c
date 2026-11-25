@@ -6696,13 +6696,13 @@ unletVar(
 }
 
 
-//":unlet[!] var1 ... " command.
+//";unlet[!] var1 ... " command.
 pub void
 c_unlet(Invocation* invo) {
 	unletOrLock(invo, invo->arg, 0, &unletVar);
 }
 
-//":lockvar" and ":unlockvar" commands
+//";lockvar" and ";unlockvar" commands
 pub void
 c_lockvar(Invocation* invo) {
 	S arg = invo->arg;
@@ -7774,7 +7774,7 @@ pub Boole
 valid_varname(Text varname, Boole autoload) {
 	for (S p = varname.c; p < varname.c + varname.len; ++p) {
 		if (!isValidForScriptName1(*p)
-				&& (p == varname.c || !EE_ISDIGIT(*p)) && !(autoload && *p == AUTOLOAD_CHAR)) {
+				&& (p == varname.c || !ISDIGIT(*p)) && !(autoload && *p == AUTOLOAD_CHAR)) {
 			showErrFmtMsg(_(e_illegal_variable_name_str), varname.c);
 			return false;
 		}
@@ -10157,7 +10157,7 @@ common_function(Arr(Var) argvars, Var* returnVar, int is_funcref) {
 			s = NULL;
 	}
 
-	if (s == NULL || *s == ZERO || (use_string && EE_ISDIGIT(*s))
+	if (s == NULL || *s == ZERO || (use_string && ISDIGIT(*s))
 					 || (is_funcref && trans_name == NULL)) {
 		showErrFmtMsg(_(e_invalid_argument_str),
 					  use_string ? tv_get_string(&argvars[0]) : s);
@@ -13110,7 +13110,7 @@ get_yank_type(Byte **pp, S yank_type, long *block_len) {
 		break;
 	case 'b': case Ctrl_V:   //block-wise selection
 		*yank_type = MBLOCK;
-		if (EE_ISDIGIT(stropt[1])) {
+		if (ISDIGIT(stropt[1])) {
 			++stropt;
 			*block_len = parseLong(&stropt) - 1;
 			--stropt;

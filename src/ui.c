@@ -11837,7 +11837,7 @@ uiValidateTabpanelopt(S new) {
 				new_align = ALIGN_RIGHT;
 			} else
 				return FAIL;
-		} ei (STRNCMP(p, "columns:", 8) == 0 && EE_ISDIGIT(p[8])) {
+		} ei (STRNCMP(p, "columns:", 8) == 0 && ISDIGIT(p[8])) {
 			p += 8;
 			new_columns = parseLong(&p);
 		} ei (STRNCMP(p, "vert", 4) == 0) {

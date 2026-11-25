@@ -953,7 +953,7 @@ set_termname(S termName) {
 	if (termCodesG[KS_CXM] != NULL && *termCodesG[KS_CXM] != ZERO) {
 		S p = termCodesG[KS_CXM];
 
-		while (*p != ZERO && !EE_ISDIGIT(*p))
+		while (*p != ZERO && !ISDIGIT(*p))
 			 ++p;
 	}
 
@@ -2603,7 +2603,7 @@ handleControlSequenceIntroducer(
 	int csi_len;
 
 	//Check for non-digit after CSI.
-	if (!EE_ISDIGIT(*ap))
+	if (!ISDIGIT(*ap))
 		first = *ap++;
 
 	if (first >= 'A' && first <= 'Z') {
@@ -2618,12 +2618,12 @@ handleControlSequenceIntroducer(
 				return -1;
 			if (*ap == ';')
 				arg[argc++] = -1;  //omitted number
-			ei (EE_ISDIGIT(*ap)) {
+			ei (ISDIGIT(*ap)) {
 				arg[argc] = 0;
 				for (;;) {
 					if (ap >= tp + len)
 						return -1;
-					if (!EE_ISDIGIT(*ap))
+					if (!ISDIGIT(*ap))
 						break;
 					arg[argc] = arg[argc] * 10 + (*ap - '0');
 					++ap;
@@ -2938,7 +2938,7 @@ termTryParseTermcode(int max_offset, NULLABLE OUT Text buffer, OUT int* bufLen){
 				//When found a keypad key, check if there is another key that matches and use that
 				//one. This makes <Home> to be found instead of <kHome> when they produce the same
 				//key code.
-				if (recoTc.name[0] == 'K' && EE_ISDIGIT(recoTc.name[1])) {
+				if (recoTc.name[0] == 'K' && ISDIGIT(recoTc.name[1])) {
 					for (j = idx + 1; j < recognizedLen; ++j) {
 						if (recognizedTermcodesP[j].len == slen
 						       && STRNCMP(recoTc.code, recognizedTermcodesP[j].code, slen) == 0
@@ -3607,7 +3607,7 @@ replace_termcodes(
 	S result = ga.c;   //buffer for resulting string
 
 	//Check for #n at start only: function key n
-	if ((flags & REPTERM_FROM_PART) && src[0] == '#' && EE_ISDIGIT(src[1])) {
+	if ((flags & REPTERM_FROM_PART) && src[0] == '#' && ISDIGIT(src[1])) {
 		result[dlen++] = K_SPECIAL;
 		result[dlen++] = 'k';
 		if (src[1] == '0')
@@ -4433,7 +4433,7 @@ termFindSpecialKey(
 
 		//Legal modifier name.
 		if (bp >= last_dash) {
-			if (STRNICMP(last_dash + 1, "char-", 5) == 0 && EE_ISDIGIT(last_dash[6])) {
+			if (STRNICMP(last_dash + 1, "char-", 5) == 0 && ISDIGIT(last_dash[6])) {
 				//<Char-123> or <Char-033> or <Char-0x33>
 				readLongNumber(last_dash + 6, NULL, &l, STR2NR_ALL, NULL, &n, 0, true, NULL);
 				if (l == 0) {

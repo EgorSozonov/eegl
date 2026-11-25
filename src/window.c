@@ -224,7 +224,7 @@ get_yank_register(int regname, int writing) {
 		return ret;
 	}
 	i = regname;
-	if (EE_ISDIGIT(i))
+	if (ISDIGIT(i))
 		i -= '0';
 	ei (ASCII_ISLOWER(i))
 		i = i - 'a' + 10;
@@ -2359,7 +2359,7 @@ write_reg_contents_ex(
 
 	if (name == '#') {
 		Book* buf;
-		if (EE_ISDIGIT(*str)) {
+		if (ISDIGIT(*str)) {
 			int num = atoi((char *)str);
 			buf = bookFindFileByBookNr(num);
 			if (!buf)

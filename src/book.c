@@ -5723,7 +5723,7 @@ parseAnIsOption(S var, Book* book, Boole only_check) {  //false: refill charTabl
 			negation = true;
 			++p;
 		}
-		if (EE_ISDIGIT(*p))
+		if (ISDIGIT(*p))
 			c = parseLong(&p);
 		else
 			c = strAdvanceMultibyte(&p);
@@ -5731,7 +5731,7 @@ parseAnIsOption(S var, Book* book, Boole only_check) {  //false: refill charTabl
 		Unt c2 = UNT;
 		if (*p == '-' && p[1] != ZERO) {
 			++p;
-			if (EE_ISDIGIT(*p))
+			if (ISDIGIT(*p))
 				c2 = parseLong(&p);
 			else
 				c2 = strAdvanceMultibyte(&p);
@@ -7768,7 +7768,7 @@ do_bufdel(
 				arg = skipwhite(arg);
 				if (*arg == ZERO)
 					break;
-				if (!EE_ISDIGIT(*arg)) {
+				if (!ISDIGIT(*arg)) {
 					p = skiptowhite_esc(arg);
 					bnr = booklistFindPattern(
 						    arg, p, command == DOBOOK_WIPE || command == DOBOOK_WIPE_REUSE, false, false
@@ -9457,7 +9457,7 @@ bookRenderStatusLine(
 			s++;
 			l = -1;
 		}
-		if (EE_ISDIGIT(*s)) {
+		if (ISDIGIT(*s)) {
 			minwid = (int)parseLong(&s);
 			if (minwid < 0)   //overflow
 				minwid = 0;
@@ -9493,7 +9493,7 @@ bookRenderStatusLine(
 		}
 		if (*s == '.') {
 			s++;
-			if (EE_ISDIGIT(*s)) {
+			if (ISDIGIT(*s)) {
 				maxwid = (int)parseLong(&s);
 			if (maxwid <= 0)   //overflow
 				 maxwid = 50;
@@ -9810,7 +9810,7 @@ bookRenderStatusLine(
 			if (minwid > 0) {
 				for (; l < minwid && p + 1 < out + outlen; l++) {
 					//Don't put a "-" in front of a digit.
-					if (l + 1 == minwid && fillchar == '-' && EE_ISDIGIT(*t))
+					if (l + 1 == minwid && fillchar == '-' && ISDIGIT(*t))
 						*p++ = ' ';
 					else
 						MB_CHAR2BYTES(fillchar, p);
@@ -9820,7 +9820,7 @@ bookRenderStatusLine(
 				minwid *= -1;
 			for (; *t && p + 1 < out + outlen; t++) {
 				//Change a space by fillchar, unless fillchar is '-' and a digit follows.
-				if (fillable && *t == ' ' && (!EE_ISDIGIT(*(t + 1)) || fillchar != '-'))
+				if (fillable && *t == ' ' && (!ISDIGIT(*(t + 1)) || fillchar != '-'))
 					MB_CHAR2BYTES(fillchar, p);
 				else
 					*p++ = *t;

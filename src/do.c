@@ -2342,7 +2342,7 @@ c_z(Invocation* invo) {
 	}
 
 	if (*x != 0) {
-		if (!EE_ISDIGIT(*x)) {
+		if (!ISDIGIT(*x)) {
 			emsg(_(e_non_numeric_argument_to_z));
 			return;
 		} else {
@@ -2672,7 +2672,7 @@ c_substitute(Invocation* invo) {
 
 	//check for a trailing count
 	cmd = skipwhite(cmd);
-	if (EE_ISDIGIT(cmd[0])) {
+	if (ISDIGIT(cmd[0])) {
 		i = parseLong(&cmd);
 		if (i <= 0 && !invo->skip && subflags.do_error) {
 			emsg(_(e_positive_count_required));
@@ -5172,7 +5172,7 @@ doOneCommand(
 			 && *invo.arg != ZERO
 				 //Do not allow register = for user commands
 			 && (!IS_USER_COMMAND(invo.id) || *invo.arg != '=')
-			 && !((invo.argFlags & COUNT) && EE_ISDIGIT(*invo.arg))
+			 && !((invo.argFlags & COUNT) && ISDIGIT(*invo.arg))
 	) {
 		if (valid_yank_reg(*invo.arg, (!IS_USER_COMMAND(invo.id)
 					 && invo.id != C_put && invo.id != C_iput))) {
@@ -5192,7 +5192,7 @@ doOneCommand(
 
 	//Check for a count.  When accepting a BUFNAME, don't use "123foo" as a
 	//count, it's a buffer name.
-	if ((invo.argFlags & COUNT) && EE_ISDIGIT(*invo.arg)
+	if ((invo.argFlags & COUNT) && ISDIGIT(*invo.arg)
 		 && (!(invo.argFlags & BUFNAME) || *(p = skipdigits(invo.arg + 1)) == ZERO
 						     || SPACE_OR_TAB(*p))) {
 		n = parseLong_quoted(&invo.arg);
@@ -6277,7 +6277,7 @@ private CommModeInfo modeInfoTable[] = {
 pub int
 modifier_len(S cmd) {
 	S p = cmd;
-	if (EE_ISDIGIT(*cmd))
+	if (ISDIGIT(*cmd))
 		p = skipwhite(skipdigits(cmd + 1));
 	for (int i = 0; i < (int)ARRAY_LENGTH(modeInfoTable); ++i) {
 		int j = 0;
@@ -6709,13 +6709,13 @@ doGetCommandAddress(
 			break;
 
 		default:
-		if (EE_ISDIGIT(*cmd))   //absolute line number
+		if (ISDIGIT(*cmd))   //absolute line number
 			lnum = parseLong(&cmd);
 		}
 
 		for (;;) {
 			cmd = skipwhite(cmd);
-			if (*cmd != '-' && *cmd != '+' && !EE_ISDIGIT(*cmd))
+			if (*cmd != '-' && *cmd != '+' && !ISDIGIT(*cmd))
 				break;
 
 			if (lnum == MAXLNUM) {
@@ -6754,11 +6754,11 @@ doGetCommandAddress(
 				}
 			}
 
-			if (EE_ISDIGIT(*cmd))
+			if (ISDIGIT(*cmd))
 				i = '+';      //"number" is same as "+number"
 			else
 				i = *cmd++;
-			if (!EE_ISDIGIT(*cmd))   //'+' is '+1'
+			if (!ISDIGIT(*cmd))   //'+' is '+1'
 				n = 1;
 			else {
 				//"number", "+number" or "-number"
@@ -7831,7 +7831,7 @@ getTabRelatedArg(Invocation* invo) {
 				S cmdp = invo->comm;
 
 				while (--cmdp > *invo->commline
-					&& (SPACE_OR_TAB(*cmdp) || EE_ISDIGIT(*cmdp)))
+					&& (SPACE_OR_TAB(*cmdp) || ISDIGIT(*cmdp)))
 					 ;
 				if (*cmdp == '-') {
 					--tabId;
@@ -14687,7 +14687,7 @@ openLine(Unt flags, int second_line_indent){
 					for (p = lead_flags; *p != ZERO && *p != ':'; ) {
 						if (*p == COM_RIGHT || *p == COM_LEFT)
 						   c = *p++;
-						ei (EE_ISDIGIT(*p) || *p == '-')
+						ei (ISDIGIT(*p) || *p == '-')
 						   off = parseLong(&p);
 						else
 						   ++p;
@@ -17191,7 +17191,7 @@ addSubtractImpl(
 
 	//If a number was found, and saving for undo works, replace the number.
 	firstdigit = ptr[col];
-	if (!EE_ISDIGIT(firstdigit) && !(ASCII_ISALPHA(firstdigit))) {
+	if (!ISDIGIT(firstdigit) && !(ASCII_ISALPHA(firstdigit))) {
 		inpFlushIfNotSilent();
 		goto theend;
 	}

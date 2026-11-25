@@ -9599,7 +9599,7 @@ format_overflow_error(S pstart) {
 	Unt   arglen = 0;
 	S p = pstart;
 
-	while (EE_ISDIGIT((int)(*p)))
+	while (ISDIGIT((int)(*p)))
 		++p;
 
 	arglen = p - pstart;
@@ -9617,7 +9617,7 @@ parseUnsignedInt(S pstart, OUT S* p, OUT Unt* uj, Boole overflow_err) {
 	*uj = **p - '0';
 	++*p;
 
-	while (EE_ISDIGIT((Unt)(**p)) && *uj < MAX_ALLOWED_STRING_WIDTH) {
+	while (ISDIGIT((Unt)(**p)) && *uj < MAX_ALLOWED_STRING_WIDTH) {
 		*uj = 10 * *uj + (unsigned int)(**p - '0');
 		(*p)++;
 	}
@@ -9859,7 +9859,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 			//First check to see if we find a positional argument specifier
 			ptype = p;
 
-			while (EE_ISDIGIT(*ptype))
+			while (ISDIGIT(*ptype))
 				++ptype;
 
 			if (*ptype == '$') {
@@ -9903,7 +9903,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 			if (*(arg = p) == '*') {
 				p++;
 
-				if (EE_ISDIGIT((int)(*p))) {
+				if (ISDIGIT((int)(*p))) {
 					//Positional argument field width
 					unsigned int uj;
 
@@ -9925,7 +9925,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 					any_arg = 1;
 					CHECK_POS_ARG;
 				}
-			} ei (EE_ISDIGIT((int)(*p))) {
+			} ei (ISDIGIT((int)(*p))) {
 				//Unt could be wider than unsigned int; make sure we treat
 				//argument like common implementations do
 				S digstart = p;
@@ -9946,7 +9946,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 
 				if (*(arg = p) == '*') {
 					p++;
-					if (EE_ISDIGIT((int)(*p))) {
+					if (ISDIGIT((int)(*p))) {
 						//Parse precision
 						unsigned int uj;
 
@@ -9969,7 +9969,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 						any_arg = 1;
 						CHECK_POS_ARG;
 					}
-				} ei (EE_ISDIGIT((int)(*p))) {
+				} ei (ISDIGIT((int)(*p))) {
 					//Unt could be wider than unsigned int; make sure we
 					//treat argument like common implementations do
 					S digstart = p;
@@ -10263,7 +10263,7 @@ eeVarPrintf0(
 			//First check to see if we find a positional argument specifier
 			ptype = p;
 
-			while (EE_ISDIGIT(*ptype))
+			while (ISDIGIT(*ptype))
 				++ptype;
 
 			if (*ptype == '$') {
@@ -10302,7 +10302,7 @@ eeVarPrintf0(
 
 				p++;
 
-				if (EE_ISDIGIT((int)(*p))) {
+				if (ISDIGIT((int)(*p))) {
 					//Positional argument field width
 					unsigned int uj;
 
@@ -10334,7 +10334,7 @@ eeVarPrintf0(
 					min_field_width = -j;
 					justify_left = 1;
 				}
-			} ei (EE_ISDIGIT((int)(*p))) {
+			} ei (ISDIGIT((int)(*p))) {
 				//Unt could be wider than unsigned int; make sure we treat
 				//argument like common implementations do
 				S digstart = p;
@@ -10351,7 +10351,7 @@ eeVarPrintf0(
 				p++;
 				precision_specified = 1;
 
-				if (EE_ISDIGIT((int)(*p))) {
+				if (ISDIGIT((int)(*p))) {
 					//Unt could be wider than unsigned int; make sure we
 					//treat argument like common implementations do
 					S digstart = p;
@@ -10367,7 +10367,7 @@ eeVarPrintf0(
 
 					p++;
 
-					if (EE_ISDIGIT((int)(*p))) {
+					if (ISDIGIT((int)(*p))) {
 						//positional argument
 						unsigned int uj;
 
@@ -11656,7 +11656,7 @@ json_decode_item(JsReader* reader, Var *res) {
 			break;
 
 		default:
-			if (EE_ISDIGIT(*p) || (*p == '-' && (EE_ISDIGIT(p[1]) || p[1] == ZERO))) {
+			if (ISDIGIT(*p) || (*p == '-' && (ISDIGIT(p[1]) || p[1] == ZERO))) {
 				S sp = p;
 
 				if (*sp == '-') {
@@ -11665,7 +11665,7 @@ json_decode_item(JsReader* reader, Var *res) {
 						retval = MAYBE;
 						break;
 					}
-					if (!EE_ISDIGIT(*sp)) {
+					if (!ISDIGIT(*sp)) {
 						showErrFmtMsg(_(e_json_decode_error_at_str), p);
 						retval = FAIL;
 						break;

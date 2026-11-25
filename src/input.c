@@ -411,7 +411,7 @@ get_number(Boole allowColonToUpdate, int* mouse_used) {
 	for (;;) {
 		drawMoveCursor(msgRowG, msgColG);
 		c = safe_vgetc();
-		if (EE_ISDIGIT(c)) {
+		if (ISDIGIT(c)) {
 			if (appendDigitInt(&n, c - '0') == FAIL)
 				return 0;
 			msg_putchar(c);
@@ -987,7 +987,7 @@ start_redo(long count, int old_redo) {
 
 	//try to enter the count (in place of a previous count)
 	if (count) {
-		while (EE_ISDIGIT(c))   //skip "old" count
+		while (ISDIGIT(c))   //skip "old" count
 			c = read_redo(false, old_redo);
 		addNumToBuf(&readbuf2, count);
 	}

@@ -1006,7 +1006,7 @@ parseAndSetNumeric(OUT Option* o, S arg, SetScope setScope) {
 	//Different ways to set a number option:
 	//[-]0-9       set number
 	//other       error
-	if (*arg == '-' || EE_ISDIGIT(*arg)) {
+	if (*arg == '-' || ISDIGIT(*arg)) {
 		//Allow negative (for @undolevels) and hex numbers.
 		int i;
 		readLongNumber(arg, NULL, OUT &i, STR2NR_ALL, OUT &newValue, NULL, 0, true, NULL);
@@ -1730,13 +1730,13 @@ check_stl_option(S s) {
 		}
 		if (*s == '-')
 			 s++;
-		while (EE_ISDIGIT(*s))
+		while (ISDIGIT(*s))
 			 s++;
 		if (*s == STL_USER_HL)
 			 continue;
 		if (*s == '.') {
 			 s++;
-			 while (*s && EE_ISDIGIT(*s))
+			 while (*s && ISDIGIT(*s))
 			s++;
 		}
 		if (*s == '(') {
@@ -2859,7 +2859,7 @@ setEeglinfo(OptionChange* cha) {
 			while (eeIsDigit(*++s))
 				 {}
 
-			if (!EE_ISDIGIT(*(s - 1))) {
+			if (!ISDIGIT(*(s - 1))) {
 				if (cha->errb.c) {
 					eeSnprintf(
 						 cha->errb.c, cha->errb.len, _(e_missing_number_after_angle_str_angle),
@@ -3360,7 +3360,7 @@ did_set_comments(OptionChange* cha) {
 
 	for (S s = *ref.string; *s; ) {
 		while (*s && *s != ':') {
-			if (firstOccurrence((S)COM_ALL, *s) == NULL && !EE_ISDIGIT(*s) && *s != '-') {
+			if (firstOccurrence((S)COM_ALL, *s) == NULL && !ISDIGIT(*s) && *s != '-') {
 				errmsg = illegal_char(OUT &cha->errb, *s);
 				break;
 			}

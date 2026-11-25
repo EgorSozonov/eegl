@@ -10563,7 +10563,7 @@ find_eeglinfo_parameter(int type) {
 pub int
 get_eeglinfo_parameter(int type) {
 	S p = find_eeglinfo_parameter(type);
-	if (p && EE_ISDIGIT(*p))
+	if (p && ISDIGIT(*p))
 		return atoi((char *)p);
 	return -1;
 }
@@ -12487,7 +12487,7 @@ read_eeglinfo_filemark(Vir *virp, int force) {
 	//Illegal mark names are ignored (for future expansion).
 	S str = virp->line + 1;
 	if (*str <= 127
-		 && ((*virp->line == '\'' && (EE_ISDIGIT(*str) || SAFE_isupper(*str)))
+		 && ((*virp->line == '\'' && (ISDIGIT(*str) || SAFE_isupper(*str)))
 		  || (*virp->line == '-' && *str == '\''))
 	){
 		if (*str == '\'') {
@@ -12503,7 +12503,7 @@ read_eeglinfo_filemark(Vir *virp, int force) {
 				fm->fmark.mark.lnum = 0;
 				fm->fname = NULL;
 			}
-		} ei (EE_ISDIGIT(*str))
+		} ei (ISDIGIT(*str))
 			fm = &namedfm_p[*str - '0' + NMARKS];
 		else
 			fm = &namedfm_p[*str - 'A'];
@@ -12561,7 +12561,7 @@ handle_eeglinfo_mark(ArrayList *values, int force) {
 		return;
 
 	int name = vp[0].bv_nr;
-	if (name != '\'' && !EE_ISDIGIT(name) && !ASCII_ISUPPER(name))
+	if (name != '\'' && !ISDIGIT(name) && !ASCII_ISUPPER(name))
 		return;
 	LineNr lnum = vp[1].bv_nr;
 	ColNr col = vp[2].bv_nr;
@@ -12619,7 +12619,7 @@ handle_eeglinfo_mark(ArrayList *values, int force) {
 		int      idx;
 		FileMarkExt* namedfm_p = get_namedfm();
 
-		if (EE_ISDIGIT(name)) {
+		if (ISDIGIT(name)) {
 			if (vi_namedfm)
 				idx = name - '0' + NMARKS;
 			else {

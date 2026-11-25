@@ -129,7 +129,7 @@ typedef struct pollfd {
 
 
 //Use our own isdigit() replacement, because isdigit() crashes for numbers below 0 and above 255
-#define EE_ISDIGIT(c) ((unsigned)(c) - '0' < 10)
+#define ISDIGIT(c) ((unsigned)(c) - '0' < 10)
 
 //{{{defines of libc functions to avoid casts between Byte* and char*
 
@@ -259,7 +259,7 @@ typedef struct pollfd {
 #define ASCII_ISLOWER(c) ((unsigned)(c) - 'a' < 26)
 #define ASCII_ISUPPER(c) ((unsigned)(c) - 'A' < 26)
 #define ASCII_ISALPHA(c) (ASCII_ISUPPER(c) || ASCII_ISLOWER(c))
-#define ASCII_ISALNUM(c) (ASCII_ISALPHA(c) || EE_ISDIGIT(c))
+#define ASCII_ISALNUM(c) ((c|32) - 'a' < 26 || (c) - '0' < 10)
 
 //}}}
 //{{{simple macros

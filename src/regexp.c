@@ -1179,7 +1179,7 @@ read_limits(long* minval, long* maxval) {
 			 *maxval = parseLong(&regparse);
 		else
 			 *maxval = MAX_LIMIT;
-	} ei (EE_ISDIGIT(*first_char))
+	} ei (ISDIGIT(*first_char))
 		*maxval = *minval;       //It was \{n} or \{-n}
 	else
 		*maxval = MAX_LIMIT;       //It was \{} or \{-}
@@ -4093,7 +4093,7 @@ parseAtom(OUT Boole* hadEol) {
 					cur = true;
 					c = getchr();
 				}
-				while (EE_ISDIGIT(c)) {
+				while (ISDIGIT(c)) {
 					Ulong tmp;
 
 					if (cur) {
@@ -6978,7 +6978,7 @@ check_char_class(int class, int c) {
 			return OK;
 		break;
 	case CHAR_CLASS_DIGIT:
-		if (EE_ISDIGIT(c))
+		if (ISDIGIT(c))
 			return OK;
 		break;
 	case CHAR_CLASS_GRAPH:
@@ -8249,7 +8249,7 @@ match(
 			break;
 
 		case SIDENT:   // \I
-			result = !EE_ISDIGIT(curc) && bookIsIdentifierChar(curc);
+			result = !ISDIGIT(curc) && bookIsIdentifierChar(curc);
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 
@@ -8259,7 +8259,7 @@ match(
 			break;
 
 		case SKWORD:   // \K
-			result = !EE_ISDIGIT(curc) && eeIsWordPtr_buf(exe.input, exe.book);
+			result = !ISDIGIT(curc) && eeIsWordPtr_buf(exe.input, exe.book);
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 
@@ -8269,7 +8269,7 @@ match(
 			break;
 
 		case SFNAME:   // \F
-			result = !EE_ISDIGIT(curc) && eeIsFnameChar(curc);
+			result = !ISDIGIT(curc) && eeIsFnameChar(curc);
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 
@@ -8279,7 +8279,7 @@ match(
 			break;
 
 		case SPRINT:   // \P
-			result = !EE_ISDIGIT(curc) && bookIsCharPrintable(mb_ptr2char(exe.input));
+			result = !ISDIGIT(curc) && bookIsCharPrintable(mb_ptr2char(exe.input));
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 

@@ -3196,7 +3196,7 @@ diffopt_changed(S newVal) {
 		} ei (STRNCMP(p, "anchor", 6) == 0) {
 			p += 6;
 			diff_flags_new |= DIFF_ANCHOR;
-		} ei (STRNCMP(p, "context:", 8) == 0 && EE_ISDIGIT(p[8])) {
+		} ei (STRNCMP(p, "context:", 8) == 0 && ISDIGIT(p[8])) {
 			p += 8;
 			diff_context_new = parseLong(&p);
 		} ei (STRNCMP(p, "iblank", 6) == 0) {
@@ -3273,7 +3273,7 @@ diffopt_changed(S newVal) {
 				diff_flags_new |= DIFF_INLINE_WORD;
 			} else
 				return FAIL;
-		} ei (STRNCMP(p, "linematch:", 10) == 0 && EE_ISDIGIT(p[10])) {
+		} ei (STRNCMP(p, "linematch:", 10) == 0 && ISDIGIT(p[10])) {
 			p += 10;
 			linematch_lines_new = parseLong(&p);
 			diff_flags_new |= DIFF_LINEMATCH;

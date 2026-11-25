@@ -3994,7 +3994,7 @@ nv_z_get_count(ActionArg* aArg, Unt* nchar_arg) {
 
 		if (nchar == K_DEL || nchar == K_KDEL)
 			n /= 10;
-		ei (EE_ISDIGIT(nchar)) {
+		ei (ISDIGIT(nchar)) {
 			if (appendDigitLong(OUT &n, nchar - '0') == FAIL) {
 				clearopbeep(aArg->oper);
 				break;
@@ -4025,7 +4025,7 @@ nv_zet(ActionArg* aArg) {
 	int      old_fen = curPor->o.foldEnable;
 	long   siso = get_sidescrolloff_value();
 
-	if (EE_ISDIGIT(nchar) && !nv_z_get_count(aArg, &nchar))
+	if (ISDIGIT(nchar) && !nv_z_get_count(aArg, &nchar))
 		 return;
 
 	if (
@@ -7021,7 +7021,7 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 		regname = aArg->oper->regname;
 		clipGetDefaultRegister(&regname);
 		if (regname == 0 || regname == '"'
-			 || EE_ISDIGIT(regname) || regname == '-'
+			 || ISDIGIT(regname) || regname == '-'
 			 || (regname == '*' || regname == '+')
 		) {
 			  //The delete is going to overwrite the register we want to put, save it first.
@@ -13029,7 +13029,7 @@ decodeModifyOtherKeys(int c) {
 		while (idx < typeBufG.validLen && argidx < 2) {
 			if (p[idx] == ';')
 				++argidx;
-			ei (EE_ISDIGIT(p[idx]))
+			ei (ISDIGIT(p[idx]))
 				arg[argidx] = arg[argidx] * 10 + (p[idx] - '0');
 			else
 				break;
@@ -13197,7 +13197,7 @@ get_literal(int noReduceKeys) {
 					break;
 				cc = cc * 16 + hex2nr(nc);
 			} else {
-				if (!EE_ISDIGIT(nc))
+				if (!ISDIGIT(nc))
 					 break;
 				cc = cc * 10 + nc - '0';
 			}
@@ -13465,7 +13465,7 @@ redo_literal(int c) {
 	Byte buf[10];
 
 	//Only digits need special treatment.  Translate them into a string of three digits.
-	if (EE_ISDIGIT(c)) {
+	if (ISDIGIT(c)) {
 		eeSnprintf(buf, sizeof(buf), "%03d", c);
 		inpAppendToRedoBuff(buf);
 	} else
