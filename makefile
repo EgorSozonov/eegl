@@ -44,12 +44,6 @@ INSTALL_TOOL_LANGS	= install-tool-languages
 ### Top directory for everything
 PREFIX ?= /usr
 
-### Top directory for the binary
-exec_prefix	= $(PREFIX)/bin
-
-### Prefix for location of data files
-BINDIR		= $(PREFIX)/share
-
 
 ### Prefix for location of data files
 DATADIR		= ${datarootdir}
@@ -87,159 +81,6 @@ APP = eegl
 #	  file'.  Adjust the include line below if yours does.
 #
 #{{{ 3. "make"
-# 4. "make test"  {{{1
-# This is optional.  This will run Eegl scripts on a number of test files, and compare the
-# produced output with the expected output. If all is well, you will get the "ALL DONE" message
-# in the end. If a test fails, you get "TEST FAILURE".  See below (search for "/^test").
-#{{{ 5. "make install"
-# If the new Eegl seems to be working OK you can install it and the documentation in the
-# appropriate location. The default is
-#	"/usr/local".  Change "prefix" below to change the location.
-#	Note that any existing executable is removed or overwritten.  If you
-#	want to keep it you will have to make a backup copy first.
-#	The runtime files are in a different directory for each version.  You
-#	might want to delete an older version.
-#	If you don't want to install everything, there are other targets:
-#		make installvim		only installs Eegl, not the tools
-#		make installvimbin	only installs the Eegl executable
-#		make installruntime	installs most of the runtime files
-#		make installrtbase	only installs the Eegl help and runtime files
-#		make installlinks	only installs the Eegl binary links
-#		make installmanlinks	only installs the Eegl manpage links
-#		make installmacros	only installs the Eegl macros
-#		make installpack	only installs the packages
-#		make installtutorbin	only installs the Eegl tutor program
-#		make installtutor	only installs the Eegl tutor files
-#		make installspell	only installs the spell files
-#	If you install Eegl, not to install for real but to prepare a package
-#	or RPM, set DESTDIR to the root of the tree.
-#
-
-# Argument for running ctags.
-TAGS_FILES = *.c *.h
-
-
-INDICES_FLAGS	= --std=c17 -Wfatal-errors -g3 -O0 -Wno-cpp -Werror=return-type
-
-DEPEND_FLAGS_FILTER = | sed 's;-I */;-isystem /;g'
-
-### Line break character as octal number for "tr"
-NL		= "\\012"
-
-
-# Make sure that "make first" will run "make all" once configure has done its
-# work.  This is needed when using the Makefile in the top directory.
-first: all
-
-
-# Include the configuration choices first, so we can override everything
-# below. As shipped, this file contains a target that causes to run
-# configure. Once configure was run, this file contains a list of
-# make variables with predefined values instead. Thus any second invocation
-# of make, will build Eegl.
-
-
-# Often used for GCC: mixed optimizing, lot of optimizing, debugging
-#C_FLAGS = -g -O2 -fno-strength-reduce -Wall -Wshadow -Wmissing-prototypes
-#C_FLAGS = -g -DDEBUG -Wall -Wshadow -Wmissing-prototypes
-#C_FLAGS = -g -O2 '-DSTARTUPTIME="vimstartup"' -fno-strength-reduce -Wall -Wmissing-prototypes
-
-# Use this with GCC to check for mistakes, unused arguments, etc.
-# Note: If you use -Wextra and get warnings in GTK code about function
-#       parameters, you can add -Wno-cast-function-type (but not with clang)
-#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wunreachable-code -Wno-cast-function-type -Wno-deprecated-declarations -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
-#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wunreachable-code -Wno-deprecated-declarations -D_REENTRANT -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
-# Add -Wpedantic to find // comments and other C99 constructs.
-#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wpedantic -Wunreachable-code -Wunused-result -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
-#C_FLAGS = -g -O2 -Wall -Wextra -Wshadow -Wmissing-prototypes -Wpedantic -Wunreachable-code -Wno-cast-function-type -Wunused-result -Wno-deprecated-declarations -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
-
-
-# VALGRIND - remove the # to use valgrind for memory leaks and access errors.
-#	     Used for the unittest targets.
-# VALGRIND = valgrind --tool=memcheck --leak-check=yes --num-callers=25 --log-file=valgrind.$@
-
-# }}}
-#{{{debug, lint and optimize
-
-# LINT - for running lint
-#  For standard Unix lint
-LINT = lint
-LINT_OPTIONS = -beprxzF
-#  For splint
-#  It doesn't work well, crashes on include files and non-ascii characters.
-#LINT = splint
-#LINT_OPTIONS = +unixlib -weak -macrovarprefixexclude -showfunc -linelen 9999
-
-# PROFILING - Uncomment the next two lines to do profiling with gcc and gprof.
-# Might not work with GUI or Perl.
-# After running Eegl see the profile result with: gprof vim gmon.out | vim -
-# Need to recompile everything after changing this: "make clean" "make".
-#PROFILE_FLAGS = -pg -g -DWE_ARE_PROFILING
-#PROFILE_LIBS = -pg
-
-# GCC 5 and later need the -no-pie argument.
-#PROFILE_LIBS = -pg -no-pie
-
-# For unknown reasons adding "-lc" fixes a linking problem with some versions
-# of GCC.  That's probably a bug in the "-pg" implementation.
-#PROFILE_LIBS = -pg -lc
-
-
-# TEST COVERAGE - Uncomment the two lines below the explanation to get code
-# coverage information. (provided by Yegappan Lakshmanan)
-# 1. make clean, run configure and build Eegl as usual.
-# 2. Generate the baseline code coverage information:
-#	$ lcov -c -i -b . -d objects -o $(OBJDIR)/coverage_base.info
-# 3. Run "make test" to run the unit tests.  The code coverage information will
-#    be generated in the src/objects directory.
-# 4. Generate the code coverage information from the tests:
-#	$ lcov -c -b . -d $(OBJDIR)/ -o $(OBJDIR)/coverage_test.info
-# 5. Combine the baseline and test code coverage data:
-#	$ lcov -a $(OBJDIR)/coverage_base.info -a objects/coverage_test.info -o objects/coverage_total.info
-# 6. Process the test coverage data and generate a report in html:
-#	$ genhtml $(OBJDIR)/coverage_total.info -o objects
-# 7. Open the $(OBJDIR)/index.html file in a web browser to view the coverage
-#    information.
-#
-# LDFLAGS=--coverage
-# PROFILE_FLAGS=-g -O0 -fprofile-arcs -ftest-coverage -DWE_ARE_PROFILING -DUSE_GCOV_FLUSH
-# Alternate flags
-# PROFILE_FLAGS=-g -O0 --coverage -DWE_ARE_PROFILING -DUSE_GCOV_FLUSH
-
-
-#Uncomment the next lines to compile Eegl on GCC with the address sanitizer (asan) and with the
-#undefined sanitizer.
-#You should also use -DEXITFREE to avoid false reports.
-#May make Eegl twice as slow.  Errors are reported on stderr.
-#More at: https://code.google.com/p/address-sanitizer/
-#Useful environment variables:
-# $ export ASAN_OPTIONS="print_stacktrace=1 log_path=asan"
-# $ export LSAN_OPTIONS="suppressions=`pwd`/tests/lsan-suppress.txt"
-# When running tests output can be found in tests/asan.*
-#SANITIZER_FLAGS = -g -O0 -fsanitize-recover=all \
-#		   -fsanitize=address -fsanitize=undefined \
-#		   -fno-omit-frame-pointer
-
-#Similarly when compiling with clang and using ubsan.
-#$ export UBSAN_OPTIONS="print_stacktrace=1 log_path=ubsan"
-#$ export LSAN_OPTIONS="suppressions=`pwd`/tests/lsan-suppress.txt"
-#When running tests output can be found in tests/ubsan.*
-#SANITIZER_FLAGS = -g -O0  -fsanitize-recover=all -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer
-
-SANITIZER_LIBS = $(SANITIZER_FLAGS)
-
-#MEMORY LEAK DETECTION
-#Requires installing the ccmalloc library.
-#Configuration is in the .ccmalloc or ~/.ccmalloc file.
-#Doesn't work very well, since memory linked to from global variables
-#(in libraries) is also marked as leaked memory.
-#LEAK_FLAGS = -DEXITFREE
-#LEAK_LIBS = -lccmalloc
-
-# Uncomment this line to have Eegl call abort() when an internal error is
-# detected. Useful when using a tool to find errors.
-#ABORT_FLAGS = -DABORT_ON_INTERNAL_ERROR
-
 ### Names of the programs and targets  {{{1
 EEGLTARGET	= ../bin/$(APP)
 VIEWTARGET	= $(VIEWNAME)$(LNKEXT)
@@ -278,8 +119,6 @@ COMPSUBDIR = /compiler
 KMAPSUBDIR = /keymap
 MACROSUBDIR = /macros
 PACKSUBDIR = /pack
-TOOLSSUBDIR = /tools
-TUTORSUBDIR = /tutor
 SPELLSUBDIR = /spell
 PRINTSUBDIR = /print
 PODIR = po
@@ -301,8 +140,6 @@ PODIR = po
 ### KMAPSUBLOC	location for keymap files
 ### MACROSUBLOC	location for macro files
 ### PACKSUBLOC	location for packages
-### TOOLSSUBLOC	location for tools files
-### TUTORSUBLOC	location for tutor files
 ### SPELLSUBLOC	location for spell files
 ### PRINTSUBLOC	location for PostScript files (prolog, latin1, ..)
 ### SCRIPTLOC	location for script files (menu.vim, bugreport.vim, ..)
@@ -325,7 +162,6 @@ KMAPSUBLOC	= $(VIMRTLOC)$(KMAPSUBDIR)
 MACROSUBLOC	= $(VIMRTLOC)$(MACROSUBDIR)
 PACKSUBLOC	= $(VIMRTLOC)$(PACKSUBDIR)
 TOOLSSUBLOC	= $(VIMRTLOC)$(TOOLSSUBDIR)
-TUTORSUBLOC	= $(VIMRTLOC)$(TUTORSUBDIR)
 SPELLSUBLOC	= $(VIMRTLOC)$(SPELLSUBDIR)
 PRINTSUBLOC	= $(VIMRTLOC)$(PRINTSUBDIR)
 SCRIPTLOC	= $(VIMRTLOC)
@@ -427,14 +263,6 @@ MACROSOURCE = ../runtime/macros
 # Where to copy the package files from
 PACKSOURCE = ../runtime/pack
 
-# Where to copy the tools files from
-TOOLSSOURCE = ../runtime/tools
-
-# Where to copy the tutor files from
-TUTORSOURCE = ../runtime/tutor
-
-# Where to copy the spell files from
-SPELLSOURCE = ../runtime/spell
 
 # Where to look for language specific files
 LANGSOURCE = ../runtime/lang
@@ -476,7 +304,7 @@ ALL_LIBS = \
     $(LEAK_LIBS)
 
 # abbreviations
-DEST_BIN = $(DESTDIR)$(BINDIR)
+DEST_BIN = $(DESTDIR)$(PREFIX)/share
 DEST_VIM = $(DESTDIR)$(VIMLOC)
 DEST_RT = $(DESTDIR)$(VIMRTLOC)
 DEST_HELP = $(DESTDIR)$(HELPSUBLOC)
@@ -486,17 +314,12 @@ DEST_IND = $(DESTDIR)$(INDSUBLOC)
 DEST_AUTO = $(DESTDIR)$(AUTOSUBLOC)
 DEST_IMPORT = $(DESTDIR)$(IMPORTSUBLOC)
 DEST_PLUG = $(DESTDIR)$(PLUGSUBLOC)
-DEST_FTP = $(DESTDIR)$(FTPLUGSUBLOC)
 DEST_LANG = $(DESTDIR)$(LANGSUBLOC)
 DEST_COMP = $(DESTDIR)$(COMPSUBLOC)
 DEST_KMAP = $(DESTDIR)$(KMAPSUBLOC)
 DEST_MACRO = $(DESTDIR)$(MACROSUBLOC)
 DEST_PACK = $(DESTDIR)$(PACKSUBLOC)
-DEST_TOOLS = $(DESTDIR)$(TOOLSSUBLOC)
-DEST_TUTOR = $(DESTDIR)$(TUTORSUBLOC)
-DEST_SPELL = $(DESTDIR)$(SPELLSUBLOC)
 DEST_SCRIPT = $(DESTDIR)$(SCRIPTLOC)
-DEST_PRINT = $(DESTDIR)$(PRINTSUBLOC)
 DEST_MAN_TOP = $(DESTDIR)$(MANDIR)
 
 # We assume that the ".../man/xx/man1/" directory is for latin1 manual pages.
@@ -506,8 +329,6 @@ DEST_MAN = $(DEST_MAN_TOP)$(MAN1DIR)
 DEST_MAN_RU = $(DEST_MAN_TOP)/ru.KOI8-R$(MAN1DIR)
 DEST_MAN_RU_U = $(DEST_MAN_TOP)/ru.UTF-8$(MAN1DIR)
 
-# get the list of tests
-include tests/Make_all.mak
 
 #}}}
 #{{{sources
@@ -541,28 +362,15 @@ BASIC_HEADERS:=$(addprefix src/h/, $(BASIC_SRC_NO_DIR:.c=.h))
 
 SRC =	$(BASIC_SRC)
 
-# Unittest files
-JSON_TEST_SRC = src/json_test.c
-JSON_TEST_TARGET = src/json_test
-KWORD_TEST_SRC = src/kword_test.c
-KWORD_TEST_TARGET = src/kword_test
-MEMFILE_TEST_SRC = src/memfile_test.c
-MEMFILE_TEST_TARGET = src/memfile_test
-MESSAGE_TEST_SRC = src/message_test.c
-MESSAGE_TEST_TARGET = src/message_test
-
-UNITTEST_SRC = $(JSON_TEST_SRC) $(KWORD_TEST_SRC) $(MEMFILE_TEST_SRC) $(MESSAGE_TEST_SRC)
-UNITTEST_TARGETS = $(JSON_TEST_TARGET) $(KWORD_TEST_TARGET) $(MEMFILE_TEST_TARGET) $(MESSAGE_TEST_TARGET)
-RUN_UNITTESTS = run_json_test run_kword_test run_memfile_test run_message_test
 
 # All sources, also the ones that are not configured
-ALL_LOCAL_SRC = $(BASIC_SRC) $(UNITTEST_SRC)
+ALL_LOCAL_SRC = $(BASIC_SRC)
 ALL_SRC = $(ALL_LOCAL_SRC)
 
 # Which files to check with lint.  Select one of these three lines.
 LINT_SRC = $(ALL_SRC)
 
-OBJ_COMMON = \
+ALL_OBJ = \
  $(OBJDIR)/book.o \
  $(OBJDIR)/data.o \
  $(OBJDIR)/diff.o \
@@ -574,6 +382,9 @@ OBJ_COMMON = \
  $(OBJDIR)/input.o \
  $(OBJDIR)/location.o \
  $(OBJDIR)/motor.o \
+ $(OBJDIR)/strings.o \
+ $(OBJDIR)/main.o \
+ $(OBJDIR)/message.o \
  $(OBJDIR)/option.o \
  $(OBJDIR)/portal.o \
  $(OBJDIR)/regexp.o \
@@ -584,58 +395,10 @@ OBJ_COMMON = \
  $(OBJDIR)/wheel.o \
  $(OBJDIR)/window.o
 
-# The files included by tests are not in OBJ_COMMON.
-OBJ_MAIN = \
- $(OBJDIR)/strings.o \
- $(OBJDIR)/main.o \
- $(OBJDIR)/message.o
 
-OBJ = $(OBJ_COMMON) $(OBJ_MAIN)
+# Default target is making the executable
+all: $(EEGLTARGET) languages
 
-OBJ_JSON_TEST = \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/data.o \
-	$(OBJDIR)/message.o \
-	$(OBJDIR)/json_test.o
-
-JSON_TEST_OBJ = $(OBJ_COMMON) $(OBJ_JSON_TEST)
-
-OBJ_KWORD_TEST = \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/data.o \
-	$(OBJDIR)/message.o \
-	$(OBJDIR)/kword_test.o
-
-KWORD_TEST_OBJ = $(OBJ_COMMON) $(OBJ_KWORD_TEST)
-
-OBJ_MEMFILE_TEST = \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/message.o \
-	$(OBJDIR)/memfile_test.o
-
-MEMFILE_TEST_OBJ = $(OBJ_COMMON) $(OBJ_MEMFILE_TEST)
-
-OBJ_MESSAGE_TEST = \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/strings.o \
-	$(OBJDIR)/data.o \
-	$(OBJDIR)/message_test.o
-
-MESSAGE_TEST_OBJ = $(OBJ_COMMON) $(OBJ_MESSAGE_TEST)
-
-ALL_OBJ = $(OBJ_COMMON) \
-   $(OBJ_MAIN) \
-   $(OBJ_JSON_TEST) \
-   $(OBJ_KWORD_TEST) \
-   $(OBJ_MEMFILE_TEST) \
-   $(OBJ_MESSAGE_TEST)
-
-
-# Default target is making the executable and tools
-all: $(EEGLTARGET) $(TOOLS) languages
-
-tools: $(TOOLS)
 
 MUSL_STUFF:=-static-pie -nostdinc -I/usr/lib/musl/include \
    -B/usr/lib/musl/lib -lgcc
@@ -669,9 +432,9 @@ CClink = $(CC)
 
 # MAIN.
 
-$(EEGLTARGET): $(OBJ) ##LINK the target for running or debugging
-	$(CClink) $(LDFLAGS) -o $(EEGLTARGET) $(OBJ) $(ALL_LIBS)
-	@echo "        E E G L                "
+$(EEGLTARGET): $(ALL_OBJ) ##LINK the target for running or debugging
+	$(CClink) $(LDFLAGS) -o $(EEGLTARGET) $(ALL_OBJ) $(ALL_LIBS)
+	@echo "         E E G L               "
 	@echo "         .^^~-.                "
 	@echo '         / ,__`)               '
 	@echo "        |   \o/|'--.           "
@@ -682,7 +445,6 @@ $(EEGLTARGET): $(OBJ) ##LINK the target for running or debugging
 	@echo "        \`-'--'--'             "
 	@echo "                               "
 
-#{{{tests
 # Build the language specific files if they were unpacked.
 # Generate the converted .mo files separately, it's no problem if this fails.
 languages:
@@ -700,12 +462,12 @@ update-po:
 	cd $(PODIR); CC="$(CC)" $(MAKE) prefix=$(DESTDIR)$(prefix) update-po
 
 notags:
-	-rm -f tags
+	/usr/bin/rm -f src/.tags
 
 # Note: tags is made for the currently configured version.
 # You can ignore error messages for missing files.
-tags TAGS: notags
-	$(TAGPRG) $(TAGS_FILES)
+tags: notags
+	$(TAGPRG) -R --tag-relative=always -f src/.tags src/*.c src/*.h
 
 # Build the cscope database.
 # This may search more files than necessary.
@@ -725,123 +487,134 @@ types.vim: $(TAGS_FILES)
 			{printf("%s ", $$1)}END{print ""}' > $@
 	echo "syn keyword Constant OK FAIL TRUE FALSE MAYBE" >> $@
 
-# TESTING
+
+
+
+#{{{ 5. "make install"
+# If the new Eegl seems to be working OK you can install it and the documentation in the
+# appropriate location. The default is
+#	"/usr/local".  Change "prefix" below to change the location.
+#	Note that any existing executable is removed or overwritten.  If you
+#	want to keep it you will have to make a backup copy first.
+#	The runtime files are in a different directory for each version.  You
+#	might want to delete an older version.
+#	If you don't want to install everything, there are other targets:
+#		make installEegl		installs Eegl
+#		make installEeglBin	only installs the Eegl executable
+#		make installruntime	installs most of the runtime files
+#		make installrtbase	only installs the Eegl help and runtime files
+#		make installlinks	only installs the Eegl binary links
+#		make installmanlinks	only installs the Eegl manpage links
+#		make installmacros	only installs the Eegl macros
+#		make installpack	only installs the packages
+#		make installtutor	only installs the Eegl tutor files
+#		make installspell	only installs the spell files
+#	If you install Eegl, not to install for real but to prepare a package
+#	or RPM, set DESTDIR to the root of the tree.
 #
-# Execute the test scripts and the unittests.
-# Do the scripttests first, so that the summary shows last.
-test check: unittests scripttests
 
-# Execute the test scripts.  Run these after compiling Eegl, before installing.
-# This doesn't depend on $(EEGLTARGET), because that won't work when configure
-# wasn't run yet.  Restart make to build it instead.
-#
-# This will produce a lot of garbage on your screen, including a few error
-# messages.  Don't worry about that.
-# If everything is alright, the final message will be "ALL DONE".  If not you
-# get "TEST FAILURE".
-#
-scripttests:
-	$(MAKE) -f Makefile $(EEGLTARGET)
-	if test -n "$(MAKEMO)" -a -f $(PODIR)/Makefile; then \
-		cd $(PODIR); $(MAKE) -f Makefile check VIMPROG=../$(EEGLTARGET); \
-	fi
-	-if test $(EEGLTARGET) != eegl -a ! -r eegl; then \
-		ln -s $(EEGLTARGET) eegl; \
-	fi
-	cd tests;\
-   $(MAKE) -f Makefile VIMPROG=../$(EEGLTARGET) SCRIPTSOURCE=../$(SCRIPTSOURCE)
+# Argument for running ctags.
+TAGS_FILES = *.c *.h
 
-testtiny:
-	cd tests; $(MAKE) -f Makefile tiny VIMPROG=../$(EEGLTARGET) SCRIPTSOURCE=../$(SCRIPTSOURCE)
+# LINT - for running lint
+#  For standard Unix lint
+LINT = lint
+LINT_OPTIONS = -beprxzF
+#  For splint
+#  It doesn't work well, crashes on include files and non-ascii characters.
+#LINT = splint
+#LINT_OPTIONS = +unixlib -weak -macrovarprefixexclude -showfunc -linelen 9999
 
-# Run benchmarks.
-benchmark:
-	cd tests; \
-		$(MAKE) -f Makefile benchmarkclean; \
-		$(MAKE) -f Makefile benchmark VIMPROG=../$(EEGLTARGET) SCRIPTSOURCE=../$(SCRIPTSOURCE)
+# PROFILING - Uncomment the next two lines to do profiling with gcc and gprof.
+# Might not work with GUI or Perl.
+# After running Eegl see the profile result with: gprof vim gmon.out | vim -
+# Need to recompile everything after changing this: "make clean" "make".
+#PROFILE_FLAGS = -pg -g -DWE_ARE_PROFILING
+#PROFILE_LIBS = -pg
 
-unittesttargets:
-	$(MAKE) -f Makefile $(UNITTEST_TARGETS)
+# GCC 5 and later need the -no-pie argument.
+#PROFILE_LIBS = -pg -no-pie
 
-VIMTESTTARGET = $(EEGLTARGET)
+# For unknown reasons adding "-lc" fixes a linking problem with some versions
+# of GCC.  That's probably a bug in the "-pg" implementation.
+#PROFILE_LIBS = -pg -lc
 
-# Execute the unittests one by one.
-unittest unittests: $(RUN_UNITTESTS)
+#Uncomment the next lines to compile Eegl on GCC with the address sanitizer (asan) and with the
+#undefined sanitizer.
+#You should also use -DEXITFREE to avoid false reports.
+#May make Eegl twice as slow.  Errors are reported on stderr.
+#More at: https://code.google.com/p/address-sanitizer/
+#Useful environment variables:
+# $ export ASAN_OPTIONS="print_stacktrace=1 log_path=asan"
+# $ export LSAN_OPTIONS="suppressions=`pwd`/tests/lsan-suppress.txt"
+# When running tests output can be found in tests/asan.*
+#SANITIZER_FLAGS = -g -O0 -fsanitize-recover=all \
+#		   -fsanitize=address -fsanitize=undefined \
+#		   -fno-omit-frame-pointer
 
-run_json_test: $(JSON_TEST_TARGET)
-	$(VALGRIND) ./$(JSON_TEST_TARGET) || exit 1; echo $* passed;
+#Similarly when compiling with clang and using ubsan.
+#$ export UBSAN_OPTIONS="print_stacktrace=1 log_path=ubsan"
+#$ export LSAN_OPTIONS="suppressions=`pwd`/tests/lsan-suppress.txt"
+#When running tests output can be found in tests/ubsan.*
+#SANITIZER_FLAGS = -g -O0  -fsanitize-recover=all -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer
 
-run_kword_test: $(KWORD_TEST_TARGET)
-	$(VALGRIND) ./$(KWORD_TEST_TARGET) || exit 1; echo $* passed;
+SANITIZER_LIBS = $(SANITIZER_FLAGS)
 
-run_memfile_test: $(MEMFILE_TEST_TARGET)
-	$(VALGRIND) ./$(MEMFILE_TEST_TARGET) || exit 1; echo $* passed;
+#MEMORY LEAK DETECTION
+#Requires installing the ccmalloc library.
+#Configuration is in the .ccmalloc or ~/.ccmalloc file.
+#Doesn't work very well, since memory linked to from global variables
+#(in libraries) is also marked as leaked memory.
+#LEAK_FLAGS = -DEXITFREE
+#LEAK_LIBS = -lccmalloc
 
-run_message_test: $(MESSAGE_TEST_TARGET)
-	$(VALGRIND) ./$(MESSAGE_TEST_TARGET) || exit 1; echo $* passed;
+# Uncomment this line to have Eegl call abort() when an internal error is
+# detected. Useful when using a tool to find errors.
+#ABORT_FLAGS = -DABORT_ON_INTERNAL_ERROR
 
-# Run individual OLD style test.
-# These do not depend on the executable, compile it when needed.
-$(SCRIPTS_TINY):
-	cd tests; rm -f $@.out; $(MAKE) -f Makefile $@.out VIMPROG=../$(VIMTESTTARGET) $(GUI_TESTARG) SCRIPTSOURCE=../$(SCRIPTSOURCE)
 
-# Run individual NEW style test.
-# These do not depend on the executable, compile it when needed.
-# Set $TEST_FILTER to select what test function to invoke, e.g.:
-#	export TEST_FILTER=Test_terminal_wipe_buffer
-# A partial match also works:
-#	export TEST_FILTER=wipe_buffer
-$(NEW_TESTS) test_vim9:
-	cd tests; $(MAKE) $@ VIMPROG=../$(VIMTESTTARGET) $(GUI_TESTARG) SCRIPTSOURCE=../$(SCRIPTSOURCE)
+INDICES_FLAGS	= --std=c17 -Wfatal-errors -g3 -O0 -Wno-cpp -Werror=return-type
 
-newtests:
-	cd tests; rm -f $@.res test.log messages; $(MAKE) -f Makefile newtestssilent VIMPROG=../$(VIMTESTTARGET) $(GUI_TESTARG) SCRIPTSOURCE=../$(SCRIPTSOURCE)
-	@if test -f tests/test.log; then \
-		cat tests/test.log; \
-	fi
-	cat tests/messages
+DEPEND_FLAGS_FILTER = | sed 's;-I */;-isystem /;g'
 
-testclean:
-	cd tests; $(MAKE) -f Makefile clean
-	if test -d $(PODIR); then \
-		cd $(PODIR); $(MAKE) checkclean; \
-	fi
+### Line break character as octal number for "tr"
+NL		= "\\012"
 
-# Unittests
-# It's build just like Eegl to satisfy all dependencies.
-$(JSON_TEST_TARGET): $(JSON_TEST_OBJ)
-	@LINK="$(CClink) $(LDFLAGS) \
-		-o $(JSON_TEST_TARGET) $(JSON_TEST_OBJ) $(ALL_LIBS)" \
-		MAKE="$(MAKE)" LINK_AS_NEEDED=yes \
-		PROG="json_test" \
-		sh $(srcdir)/link.sh
 
-$(KWORD_TEST_TARGET): $(KWORD_TEST_OBJ)
-	@LINK="$(CClink) $(LDFLAGS) \
-		-o $(KWORD_TEST_TARGET) $(KWORD_TEST_OBJ) $(ALL_LIBS)" \
-		MAKE="$(MAKE)" LINK_AS_NEEDED=yes \
-		PROG="kword_test" \
-		sh $(srcdir)/link.sh
+# Make sure that "make first" will run "make all" once configure has done its
+# work.  This is needed when using the Makefile in the top directory.
+first: all
 
-$(MEMFILE_TEST_TARGET): $(MEMFILE_TEST_OBJ)
-	@LINK="$(CClink) $(LDFLAGS) \
-		-o $(MEMFILE_TEST_TARGET) $(MEMFILE_TEST_OBJ) $(ALL_LIBS)" \
-		MAKE="$(MAKE)" LINK_AS_NEEDED=yes \
-		PROG="memfile_test" \
-		sh $(srcdir)/link.sh
 
-$(MESSAGE_TEST_TARGET): $(MESSAGE_TEST_OBJ)
-	@LINK="$(CClink) $(LDFLAGS) \
-		-o $(MESSAGE_TEST_TARGET) $(MESSAGE_TEST_OBJ) $(ALL_LIBS)" \
-		MAKE="$(MAKE)" LINK_AS_NEEDED=yes \
-		PROG="message_test" \
-		sh $(srcdir)/link.sh
+# Include the configuration choices first, so we can override everything
+# below. As shipped, this file contains a target that causes to run
+# configure. Once configure was run, this file contains a list of
+# make variables with predefined values instead. Thus any second invocation
+# of make, will build Eegl.
+
+
+# Often used for GCC: mixed optimizing, lot of optimizing, debugging
+#C_FLAGS = -g -O2 -fno-strength-reduce -Wall -Wshadow -Wmissing-prototypes
+#C_FLAGS = -g -DDEBUG -Wall -Wshadow -Wmissing-prototypes
+#C_FLAGS = -g -O2 '-DSTARTUPTIME="vimstartup"' -fno-strength-reduce -Wall -Wmissing-prototypes
+
+# Use this with GCC to check for mistakes, unused arguments, etc.
+# Note: If you use -Wextra and get warnings in GTK code about function
+#       parameters, you can add -Wno-cast-function-type (but not with clang)
+#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wunreachable-code -Wno-cast-function-type -Wno-deprecated-declarations -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
+#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wunreachable-code -Wno-deprecated-declarations -D_REENTRANT -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
+# Add -Wpedantic to find // comments and other C99 constructs.
+#C_FLAGS = -g -Wall -Wextra -Wshadow -Wmissing-prototypes -Wpedantic -Wunreachable-code -Wunused-result -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
+#C_FLAGS = -g -O2 -Wall -Wextra -Wshadow -Wmissing-prototypes -Wpedantic -Wunreachable-code -Wno-cast-function-type -Wunused-result -Wno-deprecated-declarations -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1
+
+
+# }}}
 
 # install targets
 
-install_normal: installvim installtools $(INSTALL_LANGS) install-icons
+install_normal: installEegl $(INSTALL_LANGS) install-icons
 
-installvim: installvimbin installtutorbin \
+installEegl: installEeglBin \
 		installruntime installlinks installmanlinks
 
 #
@@ -853,7 +626,7 @@ installvim: installvimbin installtutorbin \
 # If you want to keep an older version, rename it before running "make
 # install".
 #
-installvimbin: $(EEGLTARGET) $(DESTDIR)$(exec_prefix) $(DEST_BIN)
+installEeglBin: $(EEGLTARGET) $(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share
 	-if test -f $(DEST_BIN)/$(EEGLTARGET); then \
 	  mv -f $(DEST_BIN)/$(EEGLTARGET) $(DEST_BIN)/eegl.rm; \
 	  rm -f $(DEST_BIN)/eegl.rm; \
@@ -875,16 +648,16 @@ installruntime: installrtbase installmacros installpack installtutor installspel
 # Install the help files; first adjust the contents for the final location.
 # Also install most of the other runtime files.
 installrtbase: $(HELPSOURCE)/vim.1 $(DEST_VIM) $(EEGLTARGET) $(DEST_RT) \
-		$(DEST_HELP) $(DEST_PRINT) $(DEST_COL) \
+		$(DEST_HELP) $(DEST_COL) \
 		$(DEST_SYN) $(DEST_SYN)/modula2 $(DEST_SYN)/modula2/opt $(DEST_SYN)/shared \
-		$(DEST_IND) $(DEST_FTP) \
+		$(DEST_IND)  \
 		$(DEST_AUTO) $(DEST_AUTO)/dist $(DEST_AUTO)/xml \
 		$(DEST_AUTO)/rust $(DEST_AUTO)/cargo \
 		$(DEST_IMPORT) $(DEST_IMPORT)/dist \
 		$(DEST_PLUG) \
 	       	$(DEST_TUTOR) $(DEST_TUTOR)/en $(DEST_TUTOR)/it $(DEST_TUTOR)/sr \
 		$(DEST_TUTOR)/ru \
-		$(DEST_SPELL) $(DEST_COMP)
+		 $(DEST_COMP)
 	-$(SHELL) ./installman.sh install $(DEST_MAN) "" $(INSTALLMANARGS)
 # Generate the help tags with ":helptags" to handle all languages.
 # Move the distributed tags file aside and restore it, to avoid it being
@@ -902,13 +675,6 @@ installrtbase: $(HELPSOURCE)/vim.1 $(DEST_VIM) $(EEGLTARGET) $(DEST_RT) \
 		chmod $(HELPMOD) $$files
 	cp  $(HELPSOURCE)/*.pl $(DEST_HELP)
 	cd $(HELPSOURCE); if test -f tags.dist; then mv -f tags.dist tags; fi
-# install the menu files
-	cp $(SCRIPTSOURCE)/menu.vim $(SYS_MENU_FILE)
-	chmod $(VIMSCRIPTMOD) $(SYS_MENU_FILE)
-	cp $(SCRIPTSOURCE)/synmenu.vim $(SYS_SYNMENU_FILE)
-	chmod $(VIMSCRIPTMOD) $(SYS_SYNMENU_FILE)
-	cp $(SCRIPTSOURCE)/delmenu.vim $(SYS_DELMENU_FILE)
-	chmod $(VIMSCRIPTMOD) $(SYS_DELMENU_FILE)
 # install the defaults/evim/mswin file
 	cp $(SCRIPTSOURCE)/defaults.vim $(VIM_DEFAULTS_FILE)
 	chmod $(VIMSCRIPTMOD) $(VIM_DEFAULTS_FILE)
@@ -922,7 +688,6 @@ installrtbase: $(HELPSOURCE)/vim.1 $(DEST_VIM) $(EEGLTARGET) $(DEST_RT) \
 # install the example vimrc files
 	cp $(SCRIPTSOURCE)/vimrc_example.vim $(DEST_SCRIPT)
 	chmod $(VIMSCRIPTMOD) $(DEST_SCRIPT)/vimrc_example.vim
-	cp $(SCRIPTSOURCE)/gvimrc_example.vim $(DEST_SCRIPT)
 	chmod $(VIMSCRIPTMOD) $(DEST_SCRIPT)/gvimrc_example.vim
 # install the file type detection files
 	cp $(SCRIPTSOURCE)/filetype.vim $(SYS_FILETYPE_FILE)
@@ -946,9 +711,6 @@ installrtbase: $(HELPSOURCE)/vim.1 $(DEST_VIM) $(EEGLTARGET) $(DEST_RT) \
 	chmod $(HELPMOD) $(DEST_RT)/README.txt
 	cp ../LICENSE $(DEST_RT)
 	chmod $(HELPMOD) $(DEST_RT)/LICENSE
-# install the print resource files
-	cd $(PRINTSOURCE); cp *.ps $(DEST_PRINT)
-	cd $(DEST_PRINT); chmod $(FILEMOD) *.ps
 # install the colorscheme files
 	cd $(COLSOURCE); cp -r *.vim lists tools README.txt $(DEST_COL)
 	cd $(DEST_COL); chmod $(DIRMOD) lists tools
@@ -980,9 +742,6 @@ installrtbase: $(HELPSOURCE)/vim.1 $(DEST_VIM) $(EEGLTARGET) $(DEST_RT) \
 # install the standard plugin files
 	cd $(PLUGSOURCE); cp *.vim README.txt $(DEST_PLUG)
 	cd $(DEST_PLUG); chmod $(HELPMOD) *.vim README.txt
-# install the ftplugin files
-	cd $(FTPLUGSOURCE); cp *.vim README.txt logtalk.dict $(DEST_FTP)
-	cd $(DEST_FTP); chmod $(HELPMOD) *.vim README.txt logtalk.dict
 # install the compiler files
 	cd $(COMPSOURCE); cp *.vim README.txt $(DEST_COMP)
 	cd $(DEST_COMP); chmod $(HELPMOD) *.vim README.txt
@@ -1003,11 +762,6 @@ installpack: $(DEST_VIM) $(DEST_RT) $(DEST_PACK)
 	chmod $(DIRMOD) `find $(DEST_PACK) -type d -print`
 	chmod $(FILEMOD) `find $(DEST_PACK) -type f -print`
 
-# install the tutor files
-installtutorbin: $(DEST_BIN)
-	cp scripts/vimtutor $(DEST_BIN)/eegltutor
-	chmod $(SCRIPTMOD) $(DEST_BIN)/eegltutor
-
 
 installtutor: $(DEST_RT) $(DEST_TUTOR)/en $(DEST_TUTOR)/it $(DEST_TUTOR)/sr $(DEST_TUTOR)/ru
 	-cp $(TUTORSOURCE)/README* $(TUTORSOURCE)/tutor* $(DEST_TUTOR)
@@ -1021,21 +775,6 @@ installtutor: $(DEST_RT) $(DEST_TUTOR)/en $(DEST_TUTOR)/it $(DEST_TUTOR)/sr $(DE
 	chmod $(DIRMOD) $(DEST_TUTOR)/it
 	chmod $(DIRMOD) $(DEST_TUTOR)/ru
 	chmod $(DIRMOD) $(DEST_TUTOR)/sr
-
-# install the runtime tools
-	cp -r $(TOOLSSOURCE)/* $(DEST_TOOLS)
-# When using CVS some CVS directories might have been copied.
-	cvs=`find $(DEST_TOOLS) \( -name CVS -o -name AAPDIR \) -print`; \
-	      if test -n "$$cvs"; then \
-		 rm -rf $$cvs; \
-	      fi
-	-chmod $(FILEMOD) $(DEST_TOOLS)/*
-# replace the path in some tools
-	awkpath=`which nawk` && sed -e "s+/usr/bin/nawk+$$awkpath+" $(TOOLSSOURCE)/mve.awk >$(DEST_TOOLS)/mve.awk; if test -z "$$awkpath"; then \
-		awkpath=`which gawk` && sed -e "s+/usr/bin/nawk+$$awkpath+" $(TOOLSSOURCE)/mve.awk >$(DEST_TOOLS)/mve.awk; if test -z "$$awkpath"; then \
-		awkpath=`which awk` && sed -e "s+/usr/bin/nawk+$$awkpath+" $(TOOLSSOURCE)/mve.awk >$(DEST_TOOLS)/mve.awk; fi; fi
-	-chmod $(SCRIPTMOD) `grep -l "^#!" $(DEST_TOOLS)/*`
-
 
 # install the language specific files, if they were unpacked
 install-languages: languages $(DEST_LANG) $(DEST_KMAP) $(DEST_RT)
@@ -1143,16 +882,12 @@ $(HELPSOURCE)/eegl.1 $(MACROSOURCE) $(TOOLSSOURCE):
 	@echo You need to unpack the runtime archive before running "make install".
 	test -f error
 
-$(DESTDIR)$(exec_prefix) $(DEST_BIN) \
+$(DESTDIR)$(PREFIX)/bin $(DESTDIR)$(PREFIX)/share \
     $(DEST_VIM) $(DEST_RT) $(DEST_HELP) \
-    $(DEST_PRINT) $(DEST_COL) $(DEST_SYN) $(DEST_SYN)/shared \
-    $(DEST_SYN)/modula2 $(DEST_SYN)/modula2/opt \
-    $(DEST_IND) $(DEST_FTP) \
+    $(DEST_COL) $(DEST_SYN) $(DEST_SYN)/shared \
+    $(DEST_IND) \
     $(DEST_LANG) $(DEST_KMAP) $(DEST_COMP) $(DEST_MACRO) \
-    $(DEST_PACK) $(DEST_TOOLS) \
-    $(DEST_TUTOR) $(DEST_TUTOR)/en $(DEST_TUTOR)/it \
-    $(DEST_TUTOR)/sr $(DEST_TUTOR)/ru \
-    $(DEST_SPELL) \
+    $(DEST_PACK)  \
     $(DEST_AUTO) $(DEST_AUTO)/dist $(DEST_AUTO)/xml \
     $(DEST_AUTO)/cargo $(DEST_AUTO)/rust \
     $(DEST_IMPORT) $(DEST_IMPORT)/dist $(DEST_PLUG):
@@ -1186,7 +921,6 @@ installmanlinks:
 
 uninstall: uninstall_runtime
 	-rm -f $(DEST_BIN)/$(EEGLTARGET)
-	-rm -f $(DEST_BIN)/vimtutor
 	-rm -f $(DEST_BIN)/$(REEGLTARGET) $(DEST_BIN)/$(RVIEWTARGET)
 	-rm -f $(DEST_BIN)/$(RGEEGLTARGET) $(DEST_BIN)/$(RGVIEWTARGET)
 	-rm -f $(DEST_BIN)/$(VIMDIFFTARGET) $(DEST_BIN)/$(GVIMDIFFTARGET)
@@ -1199,20 +933,8 @@ uninstall_runtime:
 #	This will fail when other Eegl versions are installed, no worries.
 	-rmdir $(DEST_VIM)
 
-#Clean up all the files that have been produced, except configure's.
-clean: testclean
-	-rm -f *.o core $(EEGLTARGET).core $(EEGLTARGET) vim
-	-rm $(OBJDIR)/*
-	-rm $(OBJDIR)/os/*
-	-rm -f conftest* *~ auto/link.sed
-	-rm -f tests/opt_test.vim
-	-rm -f $(UNITTEST_TARGETS)
-	if test -d $(PODIR); then \
-		cd $(PODIR); $(MAKE) prefix=$(DESTDIR)$(prefix) clean; \
-	fi
-
 LINKEDFILES = ../*.[chm] ../*.cc ../*.in ../*.sh ../*.xs ../*.xbm ../gui_gtk_res.xml ../toolcheck \
-   ../h ../libvterm ../vimtutor ../install-sh ../Make_all.mak
+   ../h ../libvterm ../install-sh ../Make_all.mak
 
 
 distclean: clean scratch
@@ -1307,17 +1029,10 @@ $(OBJDIR)/ui.o: src/ui.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/ui.o: src/ui.c src/eegl.h \
  src/commands.h
-$(OBJDIR)/json_test.o: src/json_test.c src/main.c src/eegl.h \
- src/commands.h src/strings.c
-$(OBJDIR)/kword_test.o: src/kword_test.c src/main.c src/eegl.h \
- src/commands.h src/strings.c
-$(OBJDIR)/memfile_test.o: src/memfile_test.c src/main.c src/eegl.h \
- src/commands.h src/data.c
-$(OBJDIR)/message_test.o: src/message_test.c src/main.c src/eegl.h \
- src/commands.h src/message.c
 $(OBJDIR)/window.o: src/window.c src/eegl.h src/commands.h
 $(OBJDIR)/main.o: main.c src/eegl.h
 #}}}
 
 package: ##Create a package for Arch Linux by building a specific version
 	package/package.sh $(APP) $(OBJDIR) $(VERSION)
+

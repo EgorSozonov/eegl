@@ -48,7 +48,7 @@
 #define MAX_STATES 100000
 #define TOO_EXPENSIVE (-1)
 
-declStruct(RState);
+STRUCT(RState);
 //NFA state. Such a state may have no outgoing edge, when it is a MATCH state.
 struct RState {
 	Unt c; //a char

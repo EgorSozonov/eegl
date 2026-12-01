@@ -49,7 +49,7 @@ typedef struct {
 	int height;  //height of added line
 } LineOffset;
 
-declStruct(InsertCompletion);
+STRUCT(InsertCompletion);
 
 //state information used for getting the next set of insert completion matches.
 typedef struct {

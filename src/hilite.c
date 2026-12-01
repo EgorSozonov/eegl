@@ -327,7 +327,7 @@ private void load_current_state(SyntaxState *from);
 private int syn_stack_equal(SyntaxState *sp);
 private void invalidate_current_state(void);
 private void validate_current_state(void);
-private int syn_finish_line(int       syncing);
+private int syn_finish_line(int syncing);
 private Decoration getCurrentDeco(
 	Boole syncing,      //When 1: called for syncing
 	Boole displaying,      //result will be displayed
@@ -2556,9 +2556,9 @@ syntax_check_changed(LineNr lnum) {
 //This doesn't return any attributes, it only gets the state at the end of
 //the line.  It can start anywhere in the line, as Long as the current state is valid.
 private int
-syn_finish_line(int       syncing) {     //called for syncing
-	StateItem   *currStateItem;
-	ColNr   prev_current_col;
+syn_finish_line(int syncing) {     //called for syncing
+	StateItem* currStateItem;
+	ColNr prev_current_col;
 
 	while (!currentFinishedS) {
 		(void)getCurrentDeco(syncing, false, false);
@@ -2628,34 +2628,33 @@ getCurrentDeco(
 	Boole displaying,      //result will be displayed
 	Boole keep_state      //keep syntax stack afterwards
 ){
-	Short      hiId;
-	PosNoVirt   endpos;      //was: Byte *endp;
-	PosNoVirt   hl_startpos;   //was: int hl_startcol;
-	PosNoVirt   hl_endpos;
-	PosNoVirt   eos_pos;   //end-of-start match (start region)
-	PosNoVirt   eoe_pos;   //end-of-end pattern
-	int      end_idx;   //group ID for end pattern
-	int      idx;
+	PosNoVirt endpos;      //was: Byte *endp;
+	PosNoVirt hl_startpos;   //was: int hl_startcol;
+	PosNoVirt hl_endpos;
+	PosNoVirt eos_pos;   //end-of-start match (start region)
+	PosNoVirt eoe_pos;   //end-of-end pattern
+	int end_idx;   //group ID for end pattern
+	int idx;
 	SyntaxPattern   *spp;
 	StateItem   *currStateItem, *sip = NULL;
 	int      startcol;
 	int      endcol;
 	Long   flags;
-	int      cchar;
+	int cchar;
 	Short* next_list;
-	int      found_match;          //found usable match
+	int found_match;          //found usable match
 	static int   try_next_column = false;    //must try in next col
-	int      do_keywords;
+	int do_keywords;
 	RegMultilineMatch   regmatch;
 	PosNoVirt   pos;
-	int      lc_col;
+	int lc_col;
 	RegExternalMatch *cur_extmatch = NULL;
 	Byte bookKeywordChars[32];  //chartab array for syn iskyeyword
 	S line; //current line.  NOTE: becomes invalid after looking for a pattern match!
 
 	//variables for zero-width matches that have a "nextgroup" argument
-	int      keep_next_list;
-	int      zero_width_next_list = false;
+	int keep_next_list;
+	int zero_width_next_list = false;
 	ArrayList   zero_width_next_ga;
 
 	//No character, no attributes! Past end of line?
@@ -2700,7 +2699,7 @@ getCurrentDeco(
 	do {
 		found_match = false;
 		keep_next_list = false;
-		hiId = HILITE_NULL;
+		Short hiId = HILITE_NULL;
 
 		//1. Check for a current state. Only when there is no current state, or if the current state
 		//may contain other things, we need to check for keywords and patterns. Always need to check
@@ -2714,8 +2713,8 @@ getCurrentDeco(
 				line = syn_getcurline();
 				if (eeIsWordPtr_buf(line + currColS, synBookS)
 						&& (currColS == 0
-						  || !eeIsWordPtr_buf(line + currColS - 1
-						      - mb_head_off(line, line + currColS - 1), synBookS))
+							|| !eeIsWordPtr_buf(line + currColS - 1
+								- mb_head_off(line, line + currColS - 1), synBookS))
 				){
 					hiId = check_keyword_id(
 						line, (int)currColS, &endcol, &flags, OUT &next_list, currStateItem, &cchar
@@ -2741,7 +2740,8 @@ getCurrentDeco(
 						         currStateItem->transparentHiId = 0;
 						      } else {
 						         currStateItem->flags = CUR_STATE( current_state.len - 2).flags;
-						         currStateItem->transparentHiId = CUR_STATE( current_state.len - 2).transparentHiId;
+						         currStateItem->transparentHiId =
+										CUR_STATE(current_state.len - 2).transparentHiId;
 						      }
 						   } else
 						      currStateItem->flags = decorationsG[hiId].flags;
@@ -2775,137 +2775,136 @@ getCurrentDeco(
 						      ? !(spp->sp_flags & HL_CONTAINED)
 						      : in_id_list(currStateItem,
 						          currStateItem->si_containsHiId, &spp->syntax,
-						          spp->sp_flags))))
-						{
-						   int r;
+						          spp->sp_flags)))
+						) {
+							int r;
 
-						   //If we already tried matching in this line, and
-						   //there isn't a match before nextMatchCol, skip this item.
-						   if (spp->sp_line_id == current_line_id && spp->sp_startcol >= nextMatchCol)
-						      continue;
-						   spp->sp_line_id = current_line_id;
+							//If we already tried matching in this line, and
+							//there isn't a match before nextMatchCol, skip this item.
+							if (spp->sp_line_id == current_line_id && spp->sp_startcol >= nextMatchCol)
+								continue;
+							spp->sp_line_id = current_line_id;
 
-						   lc_col = currColS - spp->sp_offsets[SPO_LC_OFF];
-						   if (lc_col < 0)
-						      lc_col = 0;
+							lc_col = currColS - spp->sp_offsets[SPO_LC_OFF];
+							if (lc_col < 0)
+								lc_col = 0;
 
-						   regmatch.rmm_ic = spp->sp_ic;
-						   regmatch.regprog = spp->prog;
-						   r = syn_regexec(
-						         &regmatch, currLnumS, (ColNr)lc_col, IF_SYN_TIME(&spp->sp_time)
-						   );
-						   spp->prog = regmatch.regprog;
-						   if (!r) {
-						      //no match in this line, try another one
-						      spp->sp_startcol = MAXCOL;
-						      continue;
-						   }
+							regmatch.rmm_ic = spp->sp_ic;
+							regmatch.regprog = spp->prog;
+							r = syn_regexec(
+									&regmatch, currLnumS, (ColNr)lc_col, IF_SYN_TIME(&spp->sp_time)
+							);
+							spp->prog = regmatch.regprog;
+							if (!r) {
+								//no match in this line, try another one
+								spp->sp_startcol = MAXCOL;
+								continue;
+							}
 
-						   //Compute the first column of the match.
-						   syn_add_start_off(&pos, &regmatch, spp, SPO_MS_OFF, -1);
-						   if (pos.lnum > currLnumS) {
-						      //must have used end of match in a next line, we can't handle that
-						      spp->sp_startcol = MAXCOL;
-						      continue;
-						   }
-						   startcol = pos.col;
+							//Compute the first column of the match.
+							syn_add_start_off(&pos, &regmatch, spp, SPO_MS_OFF, -1);
+							if (pos.lnum > currLnumS) {
+								//must have used end of match in a next line, we can't handle that
+								spp->sp_startcol = MAXCOL;
+								continue;
+							}
+							startcol = pos.col;
 
-						   //remember the next column where this pattern matches in the current line
-						   spp->sp_startcol = startcol;
+							//remember the next column where this pattern matches in the current line
+							spp->sp_startcol = startcol;
 
-						   //If a previously found match starts at a lower column number, don't use
-						   //this one
-						   if (startcol >= nextMatchCol)
-						      continue;
+							//If a previously found match starts at a lower column number, don't use
+							//this one
+							if (startcol >= nextMatchCol)
+								continue;
 
-						   //If we matched this pattern at this position before, skip it.  Must retry
-						   //in the next column, because it may match from there.
-						   if (did_match_already(idx, &zero_width_next_ga)) {
-						      try_next_column = true;
-						      continue;
-						   }
+							//If we matched this pattern at this position before, skip it.  Must retry
+							//in the next column, because it may match from there.
+							if (did_match_already(idx, &zero_width_next_ga)) {
+								try_next_column = true;
+								continue;
+							}
 
-						   endpos.lnum = regmatch.endpos[0].lnum;
-						   endpos.col = regmatch.endpos[0].col;
+							endpos.lnum = regmatch.endpos[0].lnum;
+							endpos.col = regmatch.endpos[0].col;
 
-						   //Compute the hilite start.
-						   syn_add_start_off(&hl_startpos, &regmatch, spp, SPO_HS_OFF, -1);
+							//Compute the hilite start.
+							syn_add_start_off(&hl_startpos, &regmatch, spp, SPO_HS_OFF, -1);
 
-						   //Compute the region start. Default is to use the end of the match.
-						   syn_add_end_off(&eos_pos, &regmatch, spp, SPO_RS_OFF, 0);
+							//Compute the region start. Default is to use the end of the match.
+							syn_add_end_off(&eos_pos, &regmatch, spp, SPO_RS_OFF, 0);
 
-						   //Grab the external submatches before they get overwritten.  Reference count
-						   //doesn't change.
-						   unref_extmatch(cur_extmatch);
-						   cur_extmatch = re_extmatch_out;
-						   re_extmatch_out = NULL;
+							//Grab the external submatches before they get overwritten.  Reference count
+							//doesn't change.
+							unref_extmatch(cur_extmatch);
+							cur_extmatch = re_extmatch_out;
+							re_extmatch_out = NULL;
 
-						   flags = 0;
-						   eoe_pos.lnum = 0;   //avoid warning
-						   eoe_pos.col = 0;
-						   end_idx = 0;
-						   hl_endpos.lnum = 0;
+							flags = 0;
+							eoe_pos.lnum = 0;   //avoid warning
+							eoe_pos.col = 0;
+							end_idx = 0;
+							hl_endpos.lnum = 0;
 
-						   //For a "oneline" the end must be found in the same line too.  Search for
-						   //it after the end of the match with the start pattern.  Set the
-						   //resulting end positions at the same time.
-						   if (spp->sp_type == SPTYPE_START && (spp->sp_flags & HL_ONELINE)) {
-						      PosNoVirt   startpos;
+							//For a "oneline" the end must be found in the same line too.  Search for
+							//it after the end of the match with the start pattern.  Set the
+							//resulting end positions at the same time.
+							if (spp->sp_type == SPTYPE_START && (spp->sp_flags & HL_ONELINE)) {
+								PosNoVirt   startpos;
 
-						      startpos = endpos;
-						      find_endpos(
-						         idx, &startpos, &endpos, &hl_endpos, &flags, &eoe_pos, &end_idx,
-						         cur_extmatch
-						      );
-						      if (endpos.lnum == 0)
-						         continue;       //not found
-						   }
+								startpos = endpos;
+								find_endpos(
+									idx, &startpos, &endpos, &hl_endpos, &flags, &eoe_pos, &end_idx,
+									cur_extmatch
+								);
+								if (endpos.lnum == 0)
+									continue;       //not found
+							}
 
-						   //For a "match" the size must be > 0 after the
-						   //end offset needs has been added.  Except when syncing.
-						   ei (spp->sp_type == SPTYPE_MATCH) {
-						      syn_add_end_off(&hl_endpos, &regmatch, spp, SPO_HE_OFF, 0);
-						      syn_add_end_off(&endpos, &regmatch, spp, SPO_ME_OFF, 0);
-						      if (endpos.lnum == currLnumS && (int)endpos.col + syncing < startcol) {
-						         //If an empty string is matched, may need
-						         //to try matching again at next column.
-						         if (regmatch.startpos[0].col == regmatch.endpos[0].col)
-						            try_next_column = true;
-						         continue;
-						      }
-						   }
+							//For a "match" the size must be > 0 after the
+							//end offset needs has been added.  Except when syncing.
+							ei (spp->sp_type == SPTYPE_MATCH) {
+								syn_add_end_off(&hl_endpos, &regmatch, spp, SPO_HE_OFF, 0);
+								syn_add_end_off(&endpos, &regmatch, spp, SPO_ME_OFF, 0);
+								if (endpos.lnum == currLnumS && (int)endpos.col + syncing < startcol) {
+									//If an empty string is matched, may need
+									//to try matching again at next column.
+									if (regmatch.startpos[0].col == regmatch.endpos[0].col)
+										try_next_column = true;
+									continue;
+								}
+							}
 
-						   //keep the best match so far in next_match_*
-						   //Hiliting must start after startpos and end before endpos.
-						   if (hl_startpos.lnum == currLnumS && (int)hl_startpos.col < startcol)
-						      hl_startpos.col = startcol;
-						   limit_pos_zero(&hl_endpos, &endpos);
+							//keep the best match so far in next_match_*
+							//Hiliting must start after startpos and end before endpos.
+							if (hl_startpos.lnum == currLnumS && (int)hl_startpos.col < startcol)
+								hl_startpos.col = startcol;
+							limit_pos_zero(&hl_endpos, &endpos);
 
-						   nextMatchIdx = idx;
-						   nextMatchCol = startcol;
-						   next_match_m_endpos = endpos;
-						   next_match_h_endpos = hl_endpos;
-						   next_match_h_startpos = hl_startpos;
-						   next_match_flags = flags;
-						   next_match_eos_pos = eos_pos;
-						   next_match_eoe_pos = eoe_pos;
-						   next_match_end_idx = end_idx;
-						   unref_extmatch(next_match_extmatch);
-						   next_match_extmatch = cur_extmatch;
-						   cur_extmatch = NULL;
+							nextMatchIdx = idx;
+							nextMatchCol = startcol;
+							next_match_m_endpos = endpos;
+							next_match_h_endpos = hl_endpos;
+							next_match_h_startpos = hl_startpos;
+							next_match_flags = flags;
+							next_match_eos_pos = eos_pos;
+							next_match_eoe_pos = eoe_pos;
+							next_match_end_idx = end_idx;
+							unref_extmatch(next_match_extmatch);
+							next_match_extmatch = cur_extmatch;
+							cur_extmatch = NULL;
 						}
 					}
 				}
 
 				//If we found a match at the current column, use it.
 				if (nextMatchIdx >= 0 && nextMatchCol == (int)currColS) {
-
 					//When a zero-width item matched which has a nextgroup,
 					//don't push the item but set nextgroup.
 					SyntaxPattern* lspp = &(SYN_ITEMS(synBlockS)[nextMatchIdx]);
 					if (next_match_m_endpos.lnum == currLnumS
-						 && next_match_m_endpos.col == currColS
-						 && lspp->sp_next_list
+						&& next_match_m_endpos.col == currColS
+						&& lspp->sp_next_list
 					){
 						current_next_list = lspp->sp_next_list;
 						current_next_flags = lspp->sp_flags;
@@ -2915,8 +2914,8 @@ getCurrentDeco(
 						//Add the index to a list, so that we can check later that we don't match it
 						//again (and cause an endless loop).
 						if (ga_grow(&zero_width_next_ga, 1) == OK) {
-						   ((int *)(zero_width_next_ga.c))[zero_width_next_ga.len] = nextMatchIdx;
-						   zero_width_next_ga.len++;
+							((int *)(zero_width_next_ga.c))[zero_width_next_ga.len] = nextMatchIdx;
+							zero_width_next_ga.len++;
 						}
 						nextMatchIdx = -1;
 					} else
@@ -2933,8 +2932,7 @@ getCurrentDeco(
 			//- we are on white space and the "skipwhite" option was given
 			if (!found_match) {
 				line = syn_getcurline();
-				if (((current_next_flags & HL_SKIPWHITE) != 0
-						 && SPACE_OR_TAB(line[currColS]))
+				if (((current_next_flags & HL_SKIPWHITE) != 0 && SPACE_OR_TAB(line[currColS]))
 						|| ((current_next_flags & HL_SKIPEMPTY) != 0 && *line == ZERO)
 				)
 					 break;
@@ -2949,7 +2947,6 @@ getCurrentDeco(
 			if (!zero_width_next_list)
 				found_match = true;
 		}
-
 	} while (found_match);
 
 	restoreKeywordChars(bookKeywordChars);
@@ -2991,9 +2988,9 @@ getCurrentDeco(
 		}
 	}   //nextgroup ends at end of line, unless "skipnl" or "skipempty" present
 	if (current_next_list
-			 && (line = syn_getcurline())[currColS] != ZERO
-			 && line[currColS + 1] == ZERO
-			 && (current_next_flags & (HL_SKIPNL | HL_SKIPEMPTY)) == 0
+			&& (line = syn_getcurline())[currColS] != ZERO
+			&& line[currColS + 1] == ZERO
+			&& (current_next_flags & (HL_SKIPNL | HL_SKIPEMPTY)) == 0
 	)
 		current_next_list = NULL;
 

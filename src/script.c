@@ -112,8 +112,8 @@ typedef struct ucmd {
    S uc_compl_arg;   //completion argument if any
 } UserCommand;
 
-pub declStruct(AutoPat);
-pub declStruct(AutoComm);
+pub STRUCT(AutoPat);
+pub STRUCT(AutoComm);
 
 #define PATH_ESC_CHARS ((Byte *)" \t\n*?[{`$\\%#'\"|!<")
 #define SHELL_ESC_CHARS ((Byte *)" \t\n*?[{`$\\%#'\"|!<>();&")

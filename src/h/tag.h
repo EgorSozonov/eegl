@@ -42,8 +42,5 @@ void set_context_in_cscope_cmd(Expand* xp, S arg, CommIndex id);
 void c_cscope(Invocation* invo);
 void c_scscope(Invocation* invo);
 void c_cstag(Invocation* invo);
-int cs_fgets(S buf, int size);
-void cs_free_tags(void);
-void cs_print_tags(void);
 void cs_end(void);
 void f_cscope_connection(Arr(Var) argvars, Var *returnVar);

@@ -44,7 +44,7 @@
 #include <ctype.h> //for toupper()
 #include <string.h> //for memmove()
 #include <assert.h> //for assert()
-#include <fcntl.h>      //Definition of AT_* constants for utimensat()
+#include <fcntl.h>    //Definition of AT_* constants for utimensat()
 #include <sys/stat.h> //for stat,  utimensat() (modification time changin')
 #include <time.h> //for time
 #include <sys/sysinfo.h>
@@ -334,7 +334,7 @@ private void updateLinesFromVars(
 	Var* returnVar
 );
 private void setOrAppendLines(Arr(Var) argvars, OUT Var* returnVar, Boole append);
-private void bufPortalCommon(Var* argvars, Var* returnVar, int get_nr);
+private void bookPortalCommon(Arr(Var) argvars, OUT Var* returnVar, Boole getNr);
 private LineNr findLnum(Book* book);
 private Bag * getBookInfo(Book* book);
 private void getLinesIntoVar(
@@ -350,6 +350,7 @@ private int parseAnIsOption(S var, Book* book, Boole only_check);
 private int win_chartabsize(Portal *po, S p, ColNr col);
 private int win_nolbr_chartabsize(CharTableSize* cts);
 private int inPortalBorder(Portal *po, ColNr vcol);
+private void initProgrammingLanguages(RewindableArena* a);
 private int calc_percentage(long part, long whole);
 private int readBook(
 	int read_stdin,       //read file from stdin, otherwise fifo
@@ -5305,28 +5306,28 @@ f_bufnr(Var *argvars, OUT Var* returnVar) {
 }
 
 private void
-bufPortalCommon(Var* argvars, Var* returnVar, int get_nr) {
-	Portal   *po;
-	int      winnr = 0;
+bookPortalCommon(Arr(Var) argvars, OUT Var* returnVar, Boole getNr) {
+	Portal* po;
+	int winnr = 0;
 	Book* book = daGetBookFromArg(&argvars[0]);
 	FOR_ALL_PORTALS(po) {
 		++winnr;
 		if (po->book == book)
 			break;
 	}
-	returnVar->number = (po ? (get_nr ? winnr : po->id) : -1);
+	returnVar->number = (po ? (getNr ? winnr : po->id) : -1);
 }
 
-//"bufwinid(nr)" function
+//"bookPortId(nr)" function
 pub void
-f_bufwinid(Var *argvars, Var* returnVar) {
-	bufPortalCommon(argvars, returnVar, false);
+f_bookPortId(Var *argvars, Var* returnVar) {
+	bookPortalCommon(argvars, returnVar, false);
 }
 
-//"bufwinnr(nr)" function
+//"bookPortNr(nr)" function
 pub void
-f_bufwinnr(Var *argvars, OUT Var* returnVar){
-	bufPortalCommon(argvars, returnVar, true);
+f_bookPortNr(Var *argvars, OUT Var* returnVar){
+	bookPortalCommon(argvars, returnVar, true);
 }
 
 pub void
@@ -6504,11 +6505,19 @@ bookGetLeftRightVcols(
 
 
 //}}}
+//{{{programming language support
+
+private void
+initProgrammingLanguages(RewindableArena* a) {
+	S rawKeywords = u8"break\0const\0return";
+	ProgrammingLanguage pl = buildPl(text(rawKeywords), a);
+}
+
+//}}}
+//{{{book
 
 //Determines how deeply nested %{} blocks will be evaluated in statusline.
 # define MAX_STL_EVAL_DEPTH 100
-
-//{{{book
 
 typedef dev_t Device;
 

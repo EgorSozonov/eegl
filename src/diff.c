@@ -41,24 +41,24 @@ int stat(const char* restrict path, struct stat* restrict buf); //from sys/stat.
 
 struct DiffBlock {
 	DiffBlock* df_next;
-	LineNr   lnum[DB_COUNT];   //line number in book
-	LineNr   count[DB_COUNT];   //nr of inserted/changed lines
+	LineNr lnum[DB_COUNT];   //line number in book
+	LineNr count[DB_COUNT];   //nr of inserted/changed lines
 	Boole isLinematched;  //has the linematch algorithm run on this diff hunk to divide it into
 			  //smaller diff hunks?
 
-	int      has_changes;      //has cached list of inline changes
-	ArrayList   changes;      //list of inline changes (DifflineChange)
+	int has_changes;      //has cached list of inline changes
+	ArrayList changes;      //list of inline changes (DifflineChange)
 };
 
 typedef struct s_xdpsplit {
-	long i1, i2;
+	Long i1, i2;
 	int min_lo, min_hi;
 } XdpSplit;
 
 typedef struct s_diffdata {
-	long nrec;
-	unsigned long const *ha;
-	long *rindex;
+	Long nrec;
+	Ulong* ha;
+	Long* rindex;
 	S rchg;
 } DiffData;
 
@@ -75,40 +75,40 @@ typedef struct s_xdchange {
 	int ignore;
 } XdChange;
 
-pub declStruct(Record);
+pub STRUCT(Record);
 struct Record {
 	Record* next;
 	S ptr;
-	long size;
-	unsigned long ha;
+	Long size;
+	Ulong ha;
 };
 
-declStruct(ChaNode);
+STRUCT(ChaNode);
 struct ChaNode {
 	ChaNode* next;
-	long icurr;
+	Long icurr;
 };
 
 
 typedef struct s_chastore {
 	ChaNode *head, *tail;
-	long isize, nsize;
+	Long isize, nsize;
 	ChaNode *ancur;
 	ChaNode *sncur;
-	long scurr;
+	Long scurr;
 } ChaStore;
 
 typedef struct s_xdfile {
 	ChaStore rcha;
-	long nrec;
-	unsigned int hbits;
-	Record **rhash;
-	long dstart, dend;
-	Record **recs;
+	Long nrec;
+	Unt hbits;
+	Record** rhash;
+	Long dstart, dend;
+	Record** recs;
 	S rchg;
-	long *rindex;
-	long nreff;
-	unsigned long *ha;
+	Long* rindex;
+	Long nreff;
+	Ulong* ha;
 } XdFile;
 
 typedef struct s_xdfenv {
@@ -117,12 +117,12 @@ typedef struct s_xdfenv {
 
 typedef struct s_mmfile {
 	Byte* ptr;
-	long size;
+	Long size;
 } MmFile;
 
 typedef struct s_mmbuffer {
 	Byte* ptr;
-	long size;
+	Long size;
 } MmBuffer;
 
 typedef struct s_xpparam {
@@ -133,18 +133,18 @@ typedef struct s_xpparam {
 } XpParam;
 
 typedef long (*FindFn)(
-	S line, long line_len, char* buffer, long buffer_size, void *priv
+	S line, long line_len, char* buffer, long buffer_size, void* priv
 );
 
 typedef int (*XdlEmitHunkConsumeFn)(
-	long start_a, long count_a, long start_b, long count_b, void *cb_data
+	Long start_a, Long count_a, Long start_b, Long count_b, void* cb_data
 );
 
 
 typedef struct s_xdemitconf {
-	long ctxlen;
-	long interhunkctxlen;
-	unsigned long flags;
+	Long ctxlen;
+	Long interhunkctxlen;
+	Ulong flags;
 	FindFn find_func;
 	void* find_func_priv;
 	XdlEmitHunkConsumeFn hunk_func;
@@ -152,12 +152,12 @@ typedef struct s_xdemitconf {
 
 
 typedef struct s_xdemitcb {
-	void *priv;
-	int (*out_hunk)(void *,
+	void* priv;
+	int (*out_hunk)(void* ,
 			long old_begin, long old_nr,
 			long new_begin, long new_nr,
 			Byte* func, long funclen);
-	int (*out_line)(void *, MmBuffer *, int);
+	int (*out_line)(void* , MmBuffer *, int);
 } XdEmitCb;
 
 //used for diff input
@@ -250,7 +250,7 @@ typedef struct {
 	long end;
 } XdlGroup;
 
-pub declStruct(XdlClass);
+pub STRUCT(XdlClass);
 struct XdlClass {
 	XdlClass* next;
 	Ulong ha;
@@ -262,7 +262,7 @@ struct XdlClass {
 };
 
 //This is a hash mapping from line hash to line numbers in the first and second file.
-pub declStruct(Entry);
+pub STRUCT(Entry);
 struct Entry {
 	Ulong hash;
 	//0 = unused entry, 1 = first line, 2 = second, etc.
@@ -303,7 +303,7 @@ typedef struct {
 	XpParam const *xpp;
 } DiffMap;
 
-pub declStruct(XdRecord);
+pub STRUCT(XdRecord);
 struct XdRecord {
 	Unt ptr;
 	Unt cnt;
@@ -341,7 +341,7 @@ typedef struct {
 #define LN_DECISION_MAX 255  //pow(2, LN_MAX_BUFS(8)) - 1 = 255
 
 //struct for running the diff linematch algorithm
-pub declStruct(DiffCmpPath);
+pub STRUCT(DiffCmpPath);
 struct DiffCmpPath {
 	 //to keep track of the total score of this path
 	 int levScore;
@@ -433,7 +433,7 @@ private void clear_diffin(DiffInp* din);
 private void clear_diffout(DiffResult* dout);
 private int diff_write_buffer(Book* book, DiffInp* din, LineNr start, LineNr end);
 private int diff_write(Book* book, DiffInp* din, LineNr start, LineNr end);
-private int lnum_compare(const void *s1, const void *s2);
+private int lnum_compare(const void* s1, const void* s2);
 private void diff_try_update(DiffIo* dio, int iOrig, NULLABLE Invocation* invo);
 private int diff_internal_failed(void);
 private int check_external_diff(DiffIo *diffio);
@@ -1661,7 +1661,7 @@ diff_write(Book* book, DiffInp* din, LineNr start, LineNr end) {
 }
 
 private int
-lnum_compare(const void *s1, const void *s2) {
+lnum_compare(const void* s1, const void* s2) {
 	LineNr lnum1 = *(LineNr*)s1;
 	LineNr lnum2 = *(LineNr*)s2;
 	if (lnum1 < lnum2)
@@ -1722,7 +1722,7 @@ diff_try_update(DiffIo* dio, int iOrig, NULLABLE Invocation* invo) {
 				countAnchors = bufCountAnchors;
 
 			if (bufCountAnchors > 0)
-				qsort((void *)anchors[idx], bufCountAnchors, sizeof(LineNr), lnum_compare);
+				qsort((void* )anchors[idx], bufCountAnchors, sizeof(LineNr), lnum_compare);
 		}
 	}
 	if (countAnchors == UNT)
@@ -1849,7 +1849,7 @@ c_diffupdate(Invocation* invo) {  //"invo" can be NULL
 	//Only need to do something when there is another book.
 	Unt iNew;
 	for (iNew = iOrig + 1; iNew < DB_COUNT; ++iNew) {
-		if (curtab->diffbuf[iNew] != NULL)
+		if (curtab->diffbuf[iNew])
 			 break;
 	}
 	if (iNew == DB_COUNT)
@@ -1884,52 +1884,52 @@ theend:
 //there are differences.
 private int
 check_external_diff(DiffIo *diffio) {
-	FILE* fd;
-	int ok;
-	int io_error = false;
-
+	Boole ioError = false;
+	Boole ok;
 	//May try twice, first with "-a" and then without.
 	for (;;) {
 		ok = false;
-		fd = fopen((char *)diffio->orig.externalFname, "w");
-		if (fd == NULL)
-			io_error = true;
-		else {
-			if (fwrite("line1\n", (Unt)6, (Unt)1, fd) != 1)
-				io_error = true;
-			fclose(fd);
-			fd = fopen((char *)diffio->new.externalFname, "w");
-			if (!fd)
-				io_error = true;
-			else {
-				if (fwrite("line2\n", (Unt)6, (Unt)1, fd) != 1)
-					io_error = true;
-				fclose(fd);
-				fd = NULL;
-				if (diff_file(diffio) == OK)
-					fd = fopen((char *)diffio->dio_diff.outFname, "r");
-				if (fd == NULL)
-					io_error = true;
-				else {
-					Byte linebuf[LBUFLEN];
-
-					for (;;) {
-						//For normal diff there must be a line that contains
-						//"1c1".  For unified diff "@@ -1 +1 @@".
-						if (eeFgets(linebuf, LBUFLEN, fd))
-						   break;
-						if (STRNCMP(linebuf, "1c1", 3) == 0
-						      || STRNCMP(linebuf, "@@ -1 +1 @@", 11) == 0
-						)
-						   ok = true;
-					}
-					fclose(fd);
-				}
-				mch_remove(diffio->dio_diff.outFname);
-				mch_remove(diffio->new.externalFname);
-			}
-			mch_remove(diffio->orig.externalFname);
+		FILE* fd = fopen((char *)diffio->orig.externalFname, "w");
+		if (!fd) {
+			ioError = true;
+			goto nofile;
 		}
+
+		if (fwrite("line1\n", (Unt)6, (Unt)1, fd) != 1)
+			ioError = true;
+		fclose(fd);
+		fd = fopen((char *)diffio->new.externalFname, "w");
+		if (!fd)
+			ioError = true;
+		else {
+			if (fwrite("line2\n", (Unt)6, (Unt)1, fd) != 1)
+				ioError = true;
+			fclose(fd);
+			fd = NULL;
+			if (diff_file(diffio) == OK)
+				fd = fopen((char *)diffio->dio_diff.outFname, "r");
+			if (fd == NULL)
+				ioError = true;
+			else {
+				Byte linebuf[LBUFLEN];
+
+				for (;;) {
+					//For normal diff there must be a line that contains
+					//"1c1".  For unified diff "@@ -1 +1 @@".
+					if (eeFgets(linebuf, LBUFLEN, fd))
+						break;
+					if (STRNCMP(linebuf, "1c1", 3) == 0
+							|| STRNCMP(linebuf, "@@ -1 +1 @@", 11) == 0
+					)
+						ok = true;
+				}
+				fclose(fd);
+			}
+			mch_remove(diffio->dio_diff.outFname);
+			mch_remove(diffio->new.externalFname);
+		}
+		mch_remove(diffio->orig.externalFname);
+nofile:
 
 		//When using @diff.expr, break here.
 		if (p_dex)
@@ -1945,7 +1945,7 @@ check_external_diff(DiffIo *diffio) {
 			break;
 	}
 	if (!ok) {
-		if (io_error)
+		if (ioError)
 			emsg(_(e_cannot_read_or_write_temp_files));
 		emsg(_(e_cannot_create_diffs));
 		diff_a_works = MAYBE;

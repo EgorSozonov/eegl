@@ -103,7 +103,7 @@ typedef enum {
 } CommandAddress;
 
 
-typedef struct Invocation Invocation;
+STRUCT(Invocation);
 
 #define C(a, b, c, d, e)  a
 

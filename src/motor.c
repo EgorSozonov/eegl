@@ -732,17 +732,20 @@ do_intro_line(int row, S mesg, int add_version){
 	if (col < 0)
 		col = 0;
 
-	//Split up in parts to highlight <> items differently.
 	int l;
+	//Split up in parts to highlight <> items differently.
 	for (S p = mesg; *p != ZERO; p += l) {
 		int clen = 0;
 		for (l = 0; p[l] != ZERO
-				 && (l == 0 || (p[l] != '<' && p[l - 1] != '>')); ++l
+			 && (l == 0 || (p[l] != '<' && p[l - 1] != '>')); ++l
 		){
 			clen += bookPtr2Cells(p + l);
 			l += utfCharLen(p + l) - 1;
 		}
-		drawTextLen(p, l, row, col + firstPor->windowCol, *p == '<' ? getDecoFlags(HILITE_MetaSpecialKeys) : 0);
+		drawTextLen(
+			p, l, row, col + firstPor->windowCol,
+			*p == '<' ? getDecoFlags(HILITE_MetaSpecialKeys) : 0
+		);
 		col += clen;
 	}
 

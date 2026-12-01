@@ -1,6 +1,6 @@
 #ifndef AVOID_DUPLICATION
-declStruct(AutoPat);
-declStruct(AutoComm);
+STRUCT(AutoPat);
+STRUCT(AutoComm);
 #endif
 
 void estack_init(void);

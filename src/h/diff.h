@@ -1,9 +1,9 @@
 #ifndef AVOID_DUPLICATION
-declStruct(Record);
-declStruct(XdlClass);
-declStruct(Entry);
-declStruct(XdRecord);
-declStruct(DiffCmpPath);
+STRUCT(Record);
+STRUCT(XdlClass);
+STRUCT(Entry);
+STRUCT(XdRecord);
+STRUCT(DiffCmpPath);
 #endif
 
 void diffDeleteBook(Book* book);

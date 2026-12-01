@@ -70,8 +70,8 @@ typedef struct {
 //{{{@@forward declarations
 private Portal * horizNeighbor(Tab* t, Portal* po, Boole left, long count);
 private Portal * vertNeighbor(Tab* t, Portal* po, Boole up, long count);
-private void gotoPortal_hor(Boole goLeft, long count);
-private void gotoPortal_ver(Boole goUp, long count);
+private void gotoPortal_hor(Boole goLeft, Long count);
+private void gotoPortal_ver(Boole goUp, Long count);
 private void cmd_with_count(S cmd, S bufp, Unt bufsize, Long prenum);
 private int check_split_disallowed(Portal* po);
 private void init(Portal* newp, Portal* oldp, Unt);
@@ -566,7 +566,7 @@ end:
 
 //Move to left or right portal.
 private void
-gotoPortal_hor(Boole goLeft, long count) {
+gotoPortal_hor(Boole goLeft, Long count) {
 	if (portErrorIfTermPopup())
 		return;
 	Portal* port = horizNeighbor(curtab, curPor, goLeft, count);
@@ -576,7 +576,7 @@ gotoPortal_hor(Boole goLeft, long count) {
 
 //Move to portal above or below "count" times.
 private void
-gotoPortal_ver(Boole goUp, long count) {
+gotoPortal_ver(Boole goUp, Long count) {
 	if (portErrorIfTermPopup())
 		return;
 	Portal* port = vertNeighbor(curtab, curPor, goUp, count);
@@ -786,12 +786,12 @@ newPortal:
 		if (onePortal())
 			 msg(_(m_onlyone));
 		else {
-			 Tab   *oldtab = curtab;
-			 Tab   *newtab;
+			Tab* oldtab = curtab;
+			Tab* newtab;
 
-			 //First create a new tab with the portal, then go back to
-			 //the old tab and close the portal there.
-			 po = curPor;
+			//First create a new tab with the portal, then go back to
+			//the old tab and close the portal there.
+			po = curPor;
 			if (portNewTab((int)prenum) == OK && isTabValid(oldtab)) {
 				newtab = curtab;
 				gotoTab(oldtab, true, true);
@@ -819,9 +819,9 @@ newPortal:
 	case 'p':
 	case Ctrl_P:
 		if (!portalIsValid(prevPor))
-			 inpFlushIfNotSilent();
+			inpFlushIfNotSilent();
 		else
-			 gotoPortal(prevPor);
+			gotoPortal(prevPor);
 		break;
 
 	//exchange current and next portal
@@ -853,11 +853,11 @@ newPortal:
 	 case 'L':
 		CHECK_COMMPORT;
 		if (ONLY_ONE_PORTAL)
-			 inpFlushIfNotSilent();
+			inpFlushIfNotSilent();
 		else {
-			 int dir = ((nchar == 'H' || nchar == 'L') ? WSP_VERT : 0)
-				 | ((nchar == 'H' || nchar == 'K') ? WSP_TOP : WSP_BOT);
-			 (void)splitPortalmove(curPor, (int)prenum, dir);
+			int dir = ((nchar == 'H' || nchar == 'L') ? WSP_VERT : 0)
+				| ((nchar == 'H' || nchar == 'K') ? WSP_TOP : WSP_BOT);
+			(void)splitPortalmove(curPor, (int)prenum, dir);
 		}
 		break;
 
@@ -865,7 +865,8 @@ newPortal:
 	 case '=': {
 			int mod = commModifierG.cmod_split & (WSP_VERT | WSP_HOR);
 			portEqualizeHeight(
-				NULL, false, mod == WSP_VERT ? EAD_VERTICAL : mod == WSP_HOR ? EAD_HORIZONTAL : EAD_BOTH
+				NULL, false,
+				mod == WSP_VERT ? EAD_VERTICAL : mod == WSP_HOR ? EAD_HORIZONTAL : EAD_BOTH
 			);
 		}
 		break;
@@ -1011,9 +1012,9 @@ portGotoFile:
 		case '}':
 			xchar = Ctrl_RSB;
 			if (prenum)
-				 g_do_tagpreview = prenum;
+				g_do_tagpreview = prenum;
 			else
-				 g_do_tagpreview = p_pvh;
+				g_do_tagpreview = p_pvh;
 			//FALLTHROUGH
 		case ']':
 		case Ctrl_RSB:

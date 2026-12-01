@@ -203,7 +203,7 @@ typedef enum {
 	VTERM_N_VALUETYPES
 } VTermValueType;
 
-pub declStruct(VTermLineInfo);
+pub STRUCT(VTermLineInfo);
 
 //Copies of VTermState fields that the 'resize' callback might have reason to edit. 'resize'
 //callback gets total control of these fields and may free-and-reallocate them if required. They
@@ -398,13 +398,13 @@ rect_intersects(VTermRect* a, VTermRect* b) {
 #define BUFIDX_PRIMARY   0
 #define BUFIDX_ALTSCREEN 1
 
-declStruct(VTermState);
-declStruct(VTermScreen);
-declStruct(VTerm);
+STRUCT(VTermState);
+STRUCT(VTermScreen);
+STRUCT(VTerm);
 
 typedef void VTermOutputCallback(S s, Unt len, void *user);
 
-declStruct(VTermGlyphInfo);
+STRUCT(VTermGlyphInfo);
 
 typedef struct {
 	int (*text)(Byte *bytes, Unt len, void *user);

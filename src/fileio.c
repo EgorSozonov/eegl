@@ -79,7 +79,7 @@ typedef struct Visited {
 //the third search we can use the visited list of the first search. For the
 //second search we must start from a empty visited list.
 //The struct ff_visited_list_hdr is used to manage a linked list of already visited lists.
-pub declStruct(VisitedList);
+pub STRUCT(VisitedList);
 struct VisitedList {
 	VisitedList* next;
 
@@ -89,7 +89,7 @@ struct VisitedList {
 };
 
 //type for the directory search stack
-pub declStruct (DirSearchStack);
+pub STRUCT (DirSearchStack);
 struct DirSearchStack {
 	DirSearchStack* ffs_prev;
 

@@ -17,7 +17,7 @@ typedef uint16_t Short;
 typedef int64_t Long;
 typedef uint64_t Ulong;
 typedef unsigned char Byte;
-typedef Arr(Byte) CS;
+typedef Arr(Byte) S;
 #include "base.h"
 
 #include "actions.h"
@@ -38,7 +38,7 @@ typedef struct {
 } ActionPair;
 
 int actionComparer(void const* a, void const* b ){
-   return ((ActionPair*)a)->actionChar - ((ActionPair*)b)->actionChar; 
+   return ((ActionPair*)a)->actionChar - ((ActionPair*)b)->actionChar;
 }
 
 void
@@ -48,7 +48,7 @@ createActionIndices() {
       perror("Couldn't open src/indices/actions.h for writing");
       exit(1);
    }
-   
+
    fprintf(tgt, "%s",
       "//Automatically generated code by the `make indices` command.\n"
       "//\n"
@@ -56,40 +56,40 @@ createActionIndices() {
       "//\n"
       "//actionIndices[<normal mode command character>] => actions[] index\n"
       "static const unsigned short actionIndices[] = {\n"
-   ); 
+   );
    ActionPair sortedArray[ACTIONS_SIZE];
-   
+
    // Special keys are negative, use the negated value for sorting.
    for (int i = 0; i < ACTIONS_SIZE; i++) {
       sortedArray[i] = (ActionPair){
          .ind = i, .actionChar = actions[i] < 0 ? -actions[i] : actions[i]
       };
    }
-   
+
    int maxLinear = 0;
    qsort(sortedArray, ACTIONS_SIZE, sizeof(ActionPair), &actionComparer);
-   
+
    for (int i = 0; i < ACTIONS_SIZE; i++) {
       if (sortedArray[i].actionChar != i) {
          maxLinear = i - 1;
          break;
       }
    }
-   
+
    for (int i = 0; i < ACTIONS_SIZE - 1; i++) {
       fprintf(tgt, "   %d, // %d\n", sortedArray[i].ind, sortedArray[i].actionChar);
    }
    fprintf(tgt,
       "   %d // %d\n", sortedArray[ACTIONS_SIZE - 1].ind, sortedArray[ACTIONS_SIZE - 1].actionChar
    );
-   
+
    fprintf(tgt, "};\n\n");
-   
-   fprintf(tgt, "%s",    
+
+   fprintf(tgt, "%s",
       "//The highest index for which\n"
       "//actions[idx].actionChar == idx\n"
    );
-   
+
    fprintf(tgt, "static int const actionsMaxLinear = %d;", maxLinear);
    fclose(tgt);
 }
@@ -108,7 +108,7 @@ printInd1(int v1, int v0, FILE* tgt) {
       }
    } else {
       fprintf(tgt, " 0, ");
-   } 
+   }
 }
 
 void
@@ -122,14 +122,14 @@ printLastInd1(int v1, int v0, int letter, FILE* tgt) {
       }
    } else {
       fprintf(tgt, " 0 }, //%c\n", letter);
-   } 
+   }
 }
 
 void
 printLastLastInd1(int v1, int v0, int letter, FILE* tgt) {
    if (v1 > 0) {
       int diff = v1 - v0;
-      
+
       if (diff > 9) {
          fprintf(tgt, "%d } //%c\n ", diff, letter);
       } else {
@@ -137,7 +137,7 @@ printLastLastInd1(int v1, int v0, int letter, FILE* tgt) {
       }
    } else {
       fprintf(tgt, " 0 }  //%c\n", letter);
-   } 
+   }
 }
 
 int
@@ -152,8 +152,8 @@ createCommandIndices() {
    for (; commands[i].name[0] < asciiA || commands[i].name[0] > (asciiA + 26); i--)
       {}
    int const countLowercaseCommands = i + 1; // upper case commands are at end and not indexed
-   
-   // validate flags for all commands 
+
+   // validate flags for all commands
    int len = 0;
    for (int i = 0; i < COUNT_COMMANDS; i++) {
       CommandForIndexing cd = commands[i];
@@ -171,12 +171,12 @@ createCommandIndices() {
       }
       len++;
    }
-   
+
    int indices0[26];
    memset(indices0, 0, 26*4);
    int indices1[26][26];
    memset(indices1, 0, 26*26*4);
-   
+
    int prevC0 = -1;
    char prevC1 = 0;
    for (int i = 0; i < countLowercaseCommands; i++) {
@@ -185,33 +185,33 @@ createCommandIndices() {
       if (c0 != prevC0) {
          indices0[c0] = i;
          prevC0 = c0;
-         
+
          if (c1 >= 'a' && c1 <= 'z') {
-            indices1[c0][c1 - asciiA] = i; 
+            indices1[c0][c1 - asciiA] = i;
             prevC1 = c1;
          }
-      } else if (c1 >= 'a' && c1 <= 'z' && c1 != prevC1) { 
+      } else if (c1 >= 'a' && c1 <= 'z' && c1 != prevC1) {
          // first letter is same, but 2nd may be new
-         indices1[prevC0][c1 - asciiA] = i; 
+         indices1[prevC0][c1 - asciiA] = i;
          prevC1 = c1;
-      } 
+      }
    }
-   
-   
+
+
    fprintf(tgt, "%s",
       "//Automatically generated code by the `make indices` command.\n"
       "// Table giving the index of the first command in commands[] to lookup\n"
       "// based on the first letter of the command.\n"
       "static const unsigned short commandIndices0[26] =\n"
       "{\n"
-   ); 
+   );
    for (int i = asciiA; i < asciiA + 25; i++) {
       fprintf(tgt, "   %d, // %c\n", indices0[i - asciiA], i);
    }
    fprintf(tgt, "   %d  // z\n", indices0[25]);
-   
-   
-   fprintf(tgt, "%s",   
+
+
+   fprintf(tgt, "%s",
       "};\n"
       "\n"
       "// Table giving the index of the first command in cmdnames[] to lookup\n"
@@ -222,8 +222,8 @@ createCommandIndices() {
       "static const unsigned char commandIndices1[26][26] =\n"
       "{ //  a   b   c   d   e   f   g   h   i   j   k   l   m   n   o   p   q   r   "
          "s   t   u   v   w   x   y   z \n"
-   ); 
-   
+   );
+
    for (int i = 0; i < 25; i++) {
       fprintf(tgt, "   { ");
       for (int j = 0; j < 25; j++) {
@@ -231,18 +231,18 @@ createCommandIndices() {
       }
       printLastInd1(indices1[i][25], indices0[i], i + asciiA, tgt);
    }
-   
+
    fprintf(tgt, "   { ");
    for (int j = 0; j < 25; j++) {
       printInd1(indices1[25][j], indices0[25], tgt);
    }
    printLastLastInd1(indices1[25][25], indices0[25], 25 + asciiA, tgt);
-   
+
    fprintf(tgt, "};\n\n");
-   
+
    fprintf(tgt, "static const int generatedCommandCount = %d;\n", COUNT_COMMANDS);
-   
-   fclose(tgt); 
+
+   fclose(tgt);
    return 1;
 }
 
@@ -251,19 +251,19 @@ createCommandIndices() {
 
 #define OPTIONS_NAMES
 
-CS OPT_GLOBAL_NAMES[] = {
+S OPT_GLOBAL_NAMES[] = {
 #define OPTIONS_LIST_GLOBAL
 #include "defoption.h"
 #undef OPTIONS_LIST_GLOBAL
 };
 
-CS OPT_PORTAL_NAMES[] = {
+S OPT_PORTAL_NAMES[] = {
 #define OPTIONS_LIST_PORTAL
 #include "defoption.h"
 #undef OPTIONS_LIST_PORTAL
 };
 
-CS OPT_BOOK_NAMES[] = {
+S OPT_BOOK_NAMES[] = {
 #define OPTIONS_LIST_BOOK
 #include "defoption.h"
 #undef OPTIONS_LIST_BOOK
@@ -273,7 +273,7 @@ CS OPT_BOOK_NAMES[] = {
 
 
 typedef struct {
-   CS name; 
+   S name;
    Unt index;
 } NameIndex;
 
@@ -300,12 +300,12 @@ createOptionIndices() {
       perror("Couldn't open src/indices/options.h for writing");
       exit(1);
    }
-   
-   //{{{normal options 
-   
-   int countGlobal = sizeof(OPT_GLOBAL_NAMES)/sizeof(CS); 
-   int countPortal = sizeof(OPT_PORTAL_NAMES)/sizeof(CS); 
-   int countBook = sizeof(OPT_BOOK_NAMES)/sizeof(CS); 
+
+   //{{{normal options
+
+   int countGlobal = sizeof(OPT_GLOBAL_NAMES)/sizeof(S);
+   int countPortal = sizeof(OPT_PORTAL_NAMES)/sizeof(S);
+   int countBook = sizeof(OPT_BOOK_NAMES)/sizeof(S);
    int count = countGlobal + countPortal + countBook;
    Arr(NameIndex) nameIndices = malloc(count*sizeof(NameIndex));
    int j = 0;
@@ -319,20 +319,20 @@ createOptionIndices() {
       nameIndices[j] = (NameIndex){OPT_BOOK_NAMES[i], i + 2*(SHORT + 1)};
    }
    qsort(nameIndices, count, sizeof(NameIndex), &nameIndexComparer);
-   
+
    fprintf(tgt, "%s",
       "//Automatically generated code by the `make indices` command.\n"
-      "typedef struct {CS name; Unt index;} NameIndex;\n"
-   ); 
+      "typedef struct {S name; Unt index;} NameIndex;\n"
+   );
    fprintf(tgt, "static NameIndex const NAME_INDICES[%d] = {\n", count);
    for (int i = 0; i < count; i++) {
       fprintf(tgt, "{(Byte*)\"%s\", %u},\n", nameIndices[i].name, nameIndices[i].index);
    }
-   fprintf(tgt, "%s",   
+   fprintf(tgt, "%s",
       "};\n"
       "\n"
-   ); 
-   
+   );
+
    int firstLetterIndices[27];
    firstLetterIndices[0] = 0;
    firstLetterIndices[26] = count;
@@ -350,7 +350,7 @@ createOptionIndices() {
          j++;
          for (; j <= nameChar - 'a'; j++) {
             firstLetterIndices[j] = i;
-         } 
+         }
          expecting = j + 'a';
       }
    }
@@ -359,17 +359,17 @@ createOptionIndices() {
    }
    for (j = 0; j < 27; j++) {
       fprintf(tgt, "%d,\n", firstLetterIndices[j]);
-   } 
-   fprintf(tgt, "%s",   
+   }
+   fprintf(tgt, "%s",
       "};\n"
       "\n"
-   ); 
-   
-   //}}}   
-   
+   );
+
+   //}}}
+
    fprintf(tgt, "#define OPTION_COUNT %d\n", count);
-   fclose(tgt); 
-   
+   fclose(tgt);
+
    FILE* countsTgt = fopen("src/indices/optionCounts.h", "w");
    if (!countsTgt) {
       perror("Couldn't open src/indices/optionCounts.h for writing");
@@ -380,7 +380,7 @@ createOptionIndices() {
    fprintf(countsTgt, "#define OPTION_PORTAL_COUNT %d\n", countPortal);
    fprintf(countsTgt, "#define OPTION_BOOK_COUNT %d\n", countBook);
    fprintf(countsTgt, "\n");
-   fclose(countsTgt); 
+   fclose(countsTgt);
 }
 
 //}}}

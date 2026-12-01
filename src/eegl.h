@@ -1626,21 +1626,21 @@ typedef signed char SignedByte;
 //{{{ forward decls
 typedef struct Var Var;
 typedef struct List List;
-declStruct(Bag);
-declStruct(PartiallyApplied);
+STRUCT(Bag);
+STRUCT(PartiallyApplied);
 typedef struct Blob Blob;
 typedef sighandler_T SigHandler;
-declStruct(Portal);
-declStruct(Job);
+STRUCT(Portal);
+STRUCT(Job);
 
-declStruct(PortInfo);
-declStruct(Frame);
+STRUCT(PortInfo);
+STRUCT(Frame);
 typedef int         ScriptId;      //script ID
-declStruct(Book);
-declStruct(Terminal); //defined in ui.c
+STRUCT(Book);
+STRUCT(Terminal); //defined in ui.c
 
 typedef struct FuncDict FuncDict; //used in script.c
-declStruct(Callback);
+STRUCT(Callback);
 
 //}}}
 //{{{data structures
@@ -1904,8 +1904,8 @@ typedef struct {
    ColNr ul_textlen;   //length of the line excluding ZERO and any text properties
 } UndoLine;
 
-declStruct(UndoEntry);
-declStruct(UndoHeader);
+STRUCT(UndoEntry);
+STRUCT(UndoHeader);
 struct UndoEntry {
    UndoEntry* ue_next;   //pointer to next entry in list
    LineNr ue_top;      //number of line above undo block
@@ -1929,16 +1929,16 @@ struct UndoEntry {
 
 //things used in memfile.c
 
-declStruct(BlockHeader);
-declStruct(MemFile);
+STRUCT(BlockHeader);
+STRUCT(MemFile);
 typedef Long BlockId;
 
-declStruct(MfHashItem);
+STRUCT(MfHashItem);
 
 #define MHT_INIT_SIZE 64
 
-declStruct(TextChunk);
-declStruct(TextHeader);
+STRUCT(TextChunk);
+STRUCT(TextHeader);
 
 //structure used to store one block of the stuff/redo/recording buffers
 struct TextChunk {
@@ -1970,7 +1970,7 @@ typedef enum {
 //}}}
 //{{{regexp
 
-declStruct(RegProg);
+STRUCT(RegProg);
 
 //The number of sub-matches is limited to 10.
 //The first one (index 0) is the whole match, referenced with "\0".
@@ -2042,7 +2042,7 @@ typedef struct {
 } PosNoVirtLen;
 
 //provides a linked list for storing match items for ":match", matchadd() and matchaddpos()
-declStruct(MatchItem);
+STRUCT(MatchItem);
 struct MatchItem {
    MatchItem* next;
    int id;      //match ID
@@ -2071,9 +2071,9 @@ struct MatchItem {
 #define CSTACK_LEN   50
 
 //Struct used by those that are using an item in a list.
-declStruct(ListWatch);
-declStruct(ListItem);
-declStruct(ForInfo);
+STRUCT(ListWatch);
+STRUCT(ListItem);
+STRUCT(ForInfo);
 
 //A list used for saving values of "emsg_silent".  Used by ex_try() to save the
 //value of "emsg_silent" if it was non-zero.  When this is done, the CSF_SILENT flag below is set.
@@ -2225,8 +2225,8 @@ typedef struct {
 # define ML_CHNK_ADDLINE 1
 # define ML_CHNK_DELLINE 2
 # define ML_CHNK_UPDLINE 3
-declStruct(InfoPtr);
-declStruct(MemChunkSize);
+STRUCT(InfoPtr);
+STRUCT(MemChunkSize);
 
 //the memline structure holds all the information about a memline
 typedef struct memline {
@@ -2310,7 +2310,7 @@ typedef struct PropType {
    Byte name[1]; //property type name, actually longer
 } PropType;
 
-declStruct(SignEntry);
+STRUCT(SignEntry);
 
 //Sign hiliting. Used by the screen refresh routines.
 typedef struct {
@@ -2386,7 +2386,7 @@ typedef struct ArgFileEntry {
 #define CSL_HAD_CONT    4   //just found ":continue"
 #define CSL_HAD_FINA    8   //just found ":finally"
 
-declStruct(MsgList);
+STRUCT(MsgList);
 
 //Structure to save the error/interrupt/exception state between calls to
 //enter_cleanup() and leave_cleanup().  Must be allocated as an automatic
@@ -2395,7 +2395,7 @@ typedef struct {
    int pending;      //error/interrupt/exception state
 } Cleanup;
 
-declStruct(SyntaxState);
+STRUCT(SyntaxState);
 
 //Used for the typeahead buffer: typebuf.
 typedef struct {
@@ -2498,10 +2498,10 @@ typedef struct TypeSpec TypeSpec;
 typedef struct UserFunc UserFunc;
 
 typedef struct ReadChunk ReadChunk;
-declStruct(WriteQueue);
-declStruct(JsonQ);
-declStruct(CbNode);
-declStruct(Channel);
+STRUCT(WriteQueue);
+STRUCT(JsonQ);
+STRUCT(CbNode);
+STRUCT(Channel);
 typedef enum {
    VAR_UNKNOWN = 0,   //not set, any type or "void" allowed
    VAR_ANY,      //used for "any" type
@@ -2771,7 +2771,7 @@ struct FnCall {
    ArrayList   fc_ufuncs;   //list of UserFunc* which keep a reference to "fc_func"
 };
 
-declStruct(FnCallEntry);
+STRUCT(FnCallEntry);
 struct FnCallEntry {
    void       *top_funccal;
    FnCallEntry* next;
@@ -3184,8 +3184,8 @@ typedef pid_t ProId;
 //}}}
 //{{{gc
 
-declStruct(HtStack);
-declStruct(ListStack);
+STRUCT(HtStack);
+STRUCT(ListStack);
 
 //}}}
 //{{{timer
@@ -3196,9 +3196,9 @@ typedef struct {
    EeSetItem* dit_hi;
 } DictIterator;
 
-declStruct(LocationStack);
+STRUCT(LocationStack);
 
-declStruct(Timer);
+STRUCT(Timer);
 struct Timer {
    Long   id;
    Timer* next;
@@ -3215,20 +3215,6 @@ struct Timer {
 
 //}}}
 //{{{Programming language support
-
-#define PL_CHAR_COMMENT 1 // this char is the first in a comment or literal
-#define PL_CHAR_LITERAL 2 // this char is the first in a string literal
-
-typedef struct {
-   Byte initChars[64]; //2 bits per possible byte
-   Boole isInline; //are the filters inline in this obj or in separate allocations
-   union {
-      S external;
-		Byte internal[128];
-	} prefixes;
-	Text a[36];
-	S tails;
-} ProgrammingLanguage;
 
 //}}}
 //{{{Book
@@ -3535,7 +3521,7 @@ struct Book { //:Book
 //This is using a linked list, because the number of differences is expected to be reasonable
 //small. The list is sorted on lnum. Each diffblock also contains a cached list of inline diff of
 //changes within the block, used for highlighting.
-declStruct(DiffBlock);
+STRUCT(DiffBlock);
 
 //Each entry stores a single inline change within a diff block. Line numbers
 //are recorded as relative offsets, and columns are byte offsets, not character counts.
@@ -3571,7 +3557,7 @@ typedef enum {
 //Tabs point to the top frame of each tab. Note: Most values inside here are NOT valid! Use
 //"curPor", "firstPor", etc. for that. .topframe is always valid and can be compared against
 //topframeG to find the current tab.
-declStruct(Tab);
+STRUCT(Tab);
 struct Tab {        //:Tab
    Tab* next;       //next tab or NULL
    Frame* topframe;   //topframe for the portals
@@ -3900,7 +3886,7 @@ struct Portal { //:Portal
    LocationStack* locationStackRef;
 };
 
-declStruct(ClipBoard);
+STRUCT(ClipBoard);
 
 //Arguments for operators.
 typedef struct Operator {
@@ -3981,8 +3967,8 @@ typedef struct {
    Decoration kindDeco;   //hilite decoration for kind
 } PopupItem;
 
-declStruct(FileSearchCtx);
-declStruct(HistoryEntry);
+STRUCT(FileSearchCtx);
+STRUCT(HistoryEntry);
 
 //types for expressions.
 typedef enum {
@@ -4011,7 +3997,7 @@ typedef enum {
 } ExprType;
 
 //Structure used for reading in json_decode().
-declStruct(JsReader);
+STRUCT(JsReader);
 struct JsReader {
    Byte* js_buf;   //text to be decoded
    Byte* js_end;   //ZERO in js_buf

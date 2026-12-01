@@ -41,7 +41,7 @@ typedef _Atomic int32_t AtomicInt;
 
 #define MAXLNUM INT_MAX       // maximum (invalid) line number
 
-#define declStruct(T) typedef struct T T
+#define STRUCT(T) typedef struct T T
 
 // Strings with length
 typedef struct Text {
@@ -87,7 +87,7 @@ typedef struct {
    Arena* a;
 } DirName;
 
-declStruct(ChunkyString); // see string.c
+STRUCT(ChunkyString); // see string.c
 
 typedef struct {
    Unt key; // index into text

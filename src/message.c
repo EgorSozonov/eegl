@@ -66,7 +66,7 @@ private Boole confirm_msg_used = false;
 private S confirm_msg = null;
 private S confirm_msg_tail = null;
 
-declStruct(MsgChunk);
+STRUCT(MsgChunk);
 private MsgChunk *lastChunkS = NULL; //last displayed text
 
 //{{{@@forward declarations

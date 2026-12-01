@@ -109,8 +109,8 @@ typedef struct {
 	 int valid;
 } Fields;
 
-declStruct(LocLine);
-declStruct(DirStack);
+STRUCT(LocLine);
+STRUCT(DirStack);
 
 //Quickfix/Location list definition
 //Contains a list of entries (LocLine). first points to the first entry
@@ -163,7 +163,7 @@ typedef struct {
 	S title;   //quickfix list title
 } VimGrepArgs;
 
-declStruct(Sign);
+STRUCT(Sign);
 
 
 //Specific action on a location list

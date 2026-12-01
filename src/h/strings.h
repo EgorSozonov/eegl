@@ -1,12 +1,46 @@
 #ifndef AVOID_DUPLICATION
-typedef struct RewindableArena RewindableArena;
-declStruct(ChunkString);
+STRUCT(RewindableArena);
+typedef struct {
+	Byte initChars[64]; //2 bits per possible byte
+	Boole isInline; //are the filters inline in this obj or in separate allocations
+	Short maxKeywordLen;
+	Short keywordCount;
+	Short containerLen;
+	union {
+		Unt c[64];
+		Arr(Unt) external;
+	} hashes; //4-byte hashes of every keyword, sorted ascending
+   union {
+  		Short c[64];
+		Arr(Short) external;
+	} indsIntoContainer; //2-byte indices into 'container'
+	union {
+		Byte c[256];
+	   S external;
+	} container; //actual full keywords sorted by hash. Separated by ZEROes
+} ProgrammingLanguage;
+typedef enum {
+	COLORABLE_NO,
+	COLORABLE_KEYWORD,
+	COLORABLE_COMMENT,
+	COLORABLE_STRING_LITERAL
+} ColorableKind;
+STRUCT(ChunkString);
 #endif
 
 Arena* createArena();
 void* allocateOnArena(Unt allocSize, Arena* a);
 void deleteArena(Arena* ar);
 void arenaTryFree(void* start, Unt len, Arena* a);
+RewindableArena* createRewindableArena();
+void* allocateOnRewindableArena(Unt allocSize, RewindableArena* a);
+Text allocateTextOnRewindableArena(Unt len, RewindableArena* a);
+Text allocateConstTextOnRewindableArena(Text t, RewindableArena* a);
+Text allocateStringOnRewindableArena(Unt len, RewindableArena* a);
+Text allocateConstStringOnRewindableArena(Text t, RewindableArena* a);
+void deleteRewindableArena(RewindableArena* a);
+void setRewindPoint(OUT RewindableArena* a);
+void rewindArena(OUT RewindableArena* a);
 Unt mb_ptr2char(Byte* p);
 S str_foldcase(
 	S str,
@@ -90,6 +124,7 @@ int mb_charlen_len(S str, int len);
 S mb_unescape(OUT S* pp);
 Boole utf_iscomposing(Unt c);
 Boole utf_printable(Unt c);
+ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
 void appendSubDir(S subDir, OUT DirName* dn);
 Boole removeSubDir(OUT DirName* restrict dn);
 ChunkyString* createChunkyString(Arr(Byte const) c, Arena* a);
@@ -210,7 +245,7 @@ S sha256_bytes(S buf, int buf_len, S salt, int salt_len);
 S sha256_key(S buf, S salt, int salt_len);
 int sha256_self_test(void);
 void sha2_seed(S header, int header_len, S salt, int salt_len);
-int binarySearch_Unt(Unt key, int start, int end, Arr(Unt) arr);
+Unt binarySearch_Unt(Unt key, Unt start, Unt end, Arr(Unt) arr);
 int cmp_keyvalue_value(const void *a, const void *b);
 int cmp_keyvalue_value_n(const void *a, const void *b);
 int cmp_keyvalue_value_i(const void *a, const void *b);
@@ -226,8 +261,3 @@ Int getOrDefault_Text_DictStringInt128( 	Text needle, Int defaultValue, DictStri
 );
 Int getKv_Text_DictStringInt128( 	OUT Unt* key, Text needle, DictStringInt128* restrict haystack
 );
-RewindableArena* createRewindableArena();
-void* allocateOnRewindableArena(Unt allocSize, RewindableArena* a);
-void deleteRewindableArena(RewindableArena* a);
-void setRewindPoint(OUT RewindableArena* a);
-void rewindArena(OUT RewindableArena* a);

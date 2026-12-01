@@ -3824,9 +3824,9 @@ utf_class_buf(Unt c, Book* book) {
 	//First quick check for Latin1 characters, use 'iskeyword'.
 	if (c < 0x100) {
 		if (c == ' ' || c == '\t' || c == ZERO || c == 0xa0)
-			 return 0;       //blank
+			return 0;       //blank
 		if (bookIsWordChar(c, book))
-			 return 2;       //word character
+			return 2;       //word character
 		return 1;       //punctuation
 	}
 
@@ -3850,8 +3850,8 @@ utf_class_buf(Unt c, Book* book) {
 }
 
 typedef struct { //copy from strings.c
-	long first;
-	long last;
+	Long first;
+	Long last;
 } Interval;
 
 //For UTF-8 character "c" return 2 for a double-width character, 1 for others.
@@ -3897,8 +3897,8 @@ sanitizeStr(S s) {
 			if (bookIsCharPrintable(c))
 				len += l;
 			else {
-			  transchar_hex(hexbuf, c);
-			  len += (int)STRLEN(hexbuf);
+				transchar_hex(hexbuf, c);
+				len += (int)STRLEN(hexbuf);
 			}
 		} else {
 			l = byte2cells(*p++);

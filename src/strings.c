@@ -17,7 +17,6 @@
 
 #include <sys/mman.h>
 #include <string.h>
-#include <strings.h>
 #include <wchar.h>   //for towupper() and towlower()
 #include <wctype.h>  //for towlower()
 #include <ctype.h>   //for islower()
@@ -37,11 +36,11 @@ typedef struct {
 } ConvertStruct;
 
 typedef struct {
-	long first;
-	long last;
+	Long first;
+	Long last;
 } Interval;
 
-pub typedef struct RewindableArena RewindableArena;
+pub STRUCT(RewindableArena);
 
 //}}}
 #define AVOID_DUPLICATION
@@ -49,12 +48,22 @@ pub typedef struct RewindableArena RewindableArena;
 #undef AVOID_DUPLICATION
 //{{{@@forward declarations
 private Unt calculateChunkSize(Unt allocSize);
+private Unt calculateRewindableChunkSize(Unt allocSize);
 private int eeIsBDigit(int c);
 private Unt utf_safe_read_char_adv(OUT S* s, OUT Unt* n);
 private int utf_strnicmp(S s1, S s2, Unt n1, Unt n2);
 private Unt utf_convert(Unt a, ConvertStruct table[], int tableSize);
 private Boole intable(Arr(Interval) table, Unt size, Unt c);
 private Boole utf_allow_break_after(Unt cc);
+private Unt keywBinarySearch(Unt hash, ProgrammingLanguage* pl);
+private Boole asciiIsAlnum(Byte c);
+private KeywordCheckResult hiIsKeyword(S inp, ProgrammingLanguage* pl);
+private KeywordCheckResult hiIsColorable(S inp, ProgrammingLanguage* pl);
+private void detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl);
+private S skipSpaces(S i);
+private void buildKeywordHashes(
+		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
+);
 private int stringComparer(void const *s1, void const*s2);
 private void initBase64Table(void);
 private void sha256_process(ContextSha256 *ctx, Byte data[64]);
@@ -63,9 +72,7 @@ private Unt hashCode(Byte const* start);
 private Unt hashOfText(Text s);
 private DictStringInt128* initDict0(Arr(Byte const) text, Int size, Arena* a, OUT Arr(Unt)* temp);
 private void initDict1(Arena* a, int size, Arr(Unt) temp, OUT DictStringInt128* dict);
-private Unt calculateRewindableChunkSize(Unt allocSize);
 //}}}
-
 //{{{ Arena
 
 #define CHUNK_QUANT 32768
@@ -180,6 +187,148 @@ arenaTryFree(void* start, Unt len, Arena* a) {
 	if ((void*)&(a->currChunk->memory) + (a->currInd - len) == start) {
 		a->currInd -= len;
 	}
+}
+
+//}}}
+//{{{RewindableArena
+
+STRUCT(RewindableArenaChunk);
+STRUCT(RewindableArena);
+
+struct RewindableArenaChunk {
+	RewindableArenaChunk* prev;
+	Unt size;
+	char c[]; //flexible array member
+};
+
+struct RewindableArena {
+	RewindableArenaChunk* c; //current chunk
+	Unt ind;  //first free index in current chunk
+   Unt size; //size of current chunk
+   NULLABLE char* rewindSpot;
+};
+
+pub RewindableArena*
+createRewindableArena() {
+	Unt firstChunkSize = CHUNK_QUANT;
+	RewindableArenaChunk* firstChunk = mmap(
+		NULL, firstChunkSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0
+	);
+	if (firstChunk == MAP_FAILED)
+		abort();
+
+	firstChunk->size = firstChunkSize;
+	firstChunk->prev = null;
+
+	RewindableArena* a = (RewindableArena*)(&firstChunk->c);
+
+	a->c = firstChunk;
+	a->ind = sizeof(RewindableArena);
+	a->size = firstChunkSize - sizeof(RewindableArenaChunk);
+
+   printf("created chunk %p arena %p\n", firstChunk, a);
+	return a;
+}
+
+private Unt
+calculateRewindableChunkSize(Unt allocSize) {
+	Unt fullMemory = sizeof(ArenaChunk) + allocSize;
+	Unt size = fullMemory < CHUNK_QUANT
+						? CHUNK_QUANT
+						: (fullMemory % CHUNK_QUANT > 0
+							? (fullMemory/CHUNK_QUANT + 1)*CHUNK_QUANT
+							: fullMemory);
+
+	return size;
+}
+
+pub void*
+allocateOnRewindableArena(Unt allocSize, RewindableArena* a) {
+//Allocate memory in the arena, malloc'ing a new chunk if needed
+	if (a->ind + allocSize >= a->size) {
+		Unt newSize = calculateRewindableChunkSize(allocSize);
+		RewindableArenaChunk* newChunk = mmap(
+			NULL, newSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0
+		);
+		if (newChunk == MAP_FAILED) {
+			perror("mmap error when allocating arena chunk");
+			exit(EXIT_FAILURE);
+		};
+		newChunk->size = newSize;
+		newChunk->prev = a->c;
+		a->c = newChunk;
+		a->ind = 0;
+      a->size = newSize - sizeof(RewindableArenaChunk);
+	}
+	void* result = (void*)(a->c->c + a->ind);
+	a->ind += allocSize;
+	if (allocSize % 4 != 0)  {
+		a->ind += (4 - (allocSize % 4));
+	}
+	return result;
+}
+
+pub Text
+allocateTextOnRewindableArena(Unt len, RewindableArena* a) {
+   S str = allocateOnRewindableArena(len, a);
+	return (Text){str, len};
+}
+
+pub Text
+allocateConstTextOnRewindableArena(Text t, RewindableArena* a) {
+   S str = allocateOnRewindableArena(t.len, a);
+   memcpy(str, t.c, t.len);
+	return (Text){str, t.len};
+}
+
+pub Text
+allocateStringOnRewindableArena(Unt len, RewindableArena* a) {
+   S str = allocateOnRewindableArena(len, a);
+	str[len] = ZERO;
+	return (Text){str, len};
+}
+
+pub Text
+allocateConstStringOnRewindableArena(Text t, RewindableArena* a) {
+   S str = allocateOnRewindableArena(t.len + 1, a);
+   memcpy(str, t.c, t.len);
+	str[t.len] = ZERO;
+	return (Text){str, t.len};
+}
+
+pub void
+deleteRewindableArena(RewindableArena* a) {
+//Return memory of the arena to the OS
+	for (RewindableArenaChunk* curr = a->c; curr; ) {
+		RewindableArenaChunk* nextToFree = curr->prev;
+
+		Unt sz= curr->size; //TEMP
+
+		if (munmap(curr, curr->size) == -1) {
+			perror("munmap error when freeing arena");
+			exit(EXIT_FAILURE);
+		}
+		curr = nextToFree;
+	}
+}
+
+pub void
+setRewindPoint(OUT RewindableArena* a) {
+   a->rewindSpot = a->c->c + a->ind;
+}
+
+pub void
+rewindArena(OUT RewindableArena* a) {
+	if (!a->rewindSpot) {
+		return;
+	}
+   for (
+		RewindableArenaChunk* curr = a->c;
+		curr && (a->rewindSpot < curr->c || a->rewindSpot > (char*)curr + curr->size);
+		curr = curr->prev, a->c = curr, a->size = curr->size - sizeof(RewindableArenaChunk)
+	) {
+	}
+	a->ind = a->rewindSpot - a->c->c;
 }
 
 //}}}
@@ -1063,10 +1212,9 @@ utf_strnicmp(S s1, S s2, Unt n1, Unt n2){
 	return n1 == 0 ? -1 : 1;
 }
 
-//Code for Unicode case-dependent operations.  Based on notes in
-//http://www.unicode.org/Public/UNIDATA/CaseFolding.txt
-//This code uses simple case folding, not full case folding.
-//Last updated for Unicode 5.2.
+//Code for Unicode case-dependent operations. Based on notes in
+//http://www.unicode.org/Public/UNIDATA/CaseFolding.txt This code uses simple case folding, not
+//full case folding. Last updated for Unicode 5.2.
 
 //The following tables are built by ../runtime/tools/unicode.vim.
 //They must be in numeric order, because we use binary search.
@@ -1296,9 +1444,9 @@ utf_convert(Unt a, ConvertStruct table[], int tableSize) {
 			end = mid;
 	}
 	if (start < entries
-			 && table[start].rangeStart <= a
-			 && a <= table[start].rangeEnd
-			 && (a - table[start].rangeStart) % table[start].step == 0)
+			&& table[start].rangeStart <= a
+			&& a <= table[start].rangeEnd
+			&& (a - table[start].rangeStart) % table[start].step == 0)
 		return (Unt)((int)a + table[start].offset);
 	else
 		return a;
@@ -1367,152 +1515,152 @@ intable(Arr(Interval) table, Unt size, Unt c) {
 //Generated by ../runtime/tools/unicode.vim.
 //Excludes 0x00a9 and 0x00ae because they are considered latin1.
 private Interval emoji_all[] = {
-	 {0x203c, 0x203c},
-	 {0x2049, 0x2049},
-	 {0x2122, 0x2122},
-	 {0x2139, 0x2139},
-	 {0x2194, 0x2199},
-	 {0x21a9, 0x21aa},
-	 {0x231a, 0x231b},
-	 {0x2328, 0x2328},
-	 {0x23cf, 0x23cf},
-	 {0x23e9, 0x23f3},
-	 {0x23f8, 0x23fa},
-	 {0x24c2, 0x24c2},
-	 {0x25aa, 0x25ab},
-	 {0x25b6, 0x25b6},
-	 {0x25c0, 0x25c0},
-	 {0x25fb, 0x25fe},
-	 {0x2600, 0x2604},
-	 {0x260e, 0x260e},
-	 {0x2611, 0x2611},
-	 {0x2614, 0x2615},
-	 {0x2618, 0x2618},
-	 {0x261d, 0x261d},
-	 {0x2620, 0x2620},
-	 {0x2622, 0x2623},
-	 {0x2626, 0x2626},
-	 {0x262a, 0x262a},
-	 {0x262e, 0x262f},
-	 {0x2638, 0x263a},
-	 {0x2640, 0x2640},
-	 {0x2642, 0x2642},
-	 {0x2648, 0x2653},
-	 {0x265f, 0x2660},
-	 {0x2663, 0x2663},
-	 {0x2665, 0x2666},
-	 {0x2668, 0x2668},
-	 {0x267b, 0x267b},
-	 {0x267e, 0x267f},
-	 {0x2692, 0x2697},
-	 {0x2699, 0x2699},
-	 {0x269b, 0x269c},
-	 {0x26a0, 0x26a1},
-	 {0x26a7, 0x26a7},
-	 {0x26aa, 0x26ab},
-	 {0x26b0, 0x26b1},
-	 {0x26bd, 0x26be},
-	 {0x26c4, 0x26c5},
-	 {0x26c8, 0x26c8},
-	 {0x26ce, 0x26cf},
-	 {0x26d1, 0x26d1},
-	 {0x26d3, 0x26d4},
-	 {0x26e9, 0x26ea},
-	 {0x26f0, 0x26f5},
-	 {0x26f7, 0x26fa},
-	 {0x26fd, 0x26fd},
-	 {0x2702, 0x2702},
-	 {0x2705, 0x2705},
-	 {0x2708, 0x270d},
-	 {0x270f, 0x270f},
-	 {0x2712, 0x2712},
-	 {0x2714, 0x2714},
-	 {0x2716, 0x2716},
-	 {0x271d, 0x271d},
-	 {0x2721, 0x2721},
-	 {0x2728, 0x2728},
-	 {0x2733, 0x2734},
-	 {0x2744, 0x2744},
-	 {0x2747, 0x2747},
-	 {0x274c, 0x274c},
-	 {0x274e, 0x274e},
-	 {0x2753, 0x2755},
-	 {0x2757, 0x2757},
-	 {0x2763, 0x2764},
-	 {0x2795, 0x2797},
-	 {0x27a1, 0x27a1},
-	 {0x27b0, 0x27b0},
-	 {0x27bf, 0x27bf},
-	 {0x2934, 0x2935},
-	 {0x2b05, 0x2b07},
-	 {0x2b1b, 0x2b1c},
-	 {0x2b50, 0x2b50},
-	 {0x2b55, 0x2b55},
-	 {0x3030, 0x3030},
-	 {0x303d, 0x303d},
-	 {0x3297, 0x3297},
-	 {0x3299, 0x3299},
-	 {0x1f004, 0x1f004},
-	 {0x1f0cf, 0x1f0cf},
-	 {0x1f170, 0x1f171},
-	 {0x1f17e, 0x1f17f},
-	 {0x1f18e, 0x1f18e},
-	 {0x1f191, 0x1f19a},
-	 {0x1f1e6, 0x1f1ff},
-	 {0x1f201, 0x1f202},
-	 {0x1f21a, 0x1f21a},
-	 {0x1f22f, 0x1f22f},
-	 {0x1f232, 0x1f23a},
-	 {0x1f250, 0x1f251},
-	 {0x1f300, 0x1f321},
-	 {0x1f324, 0x1f393},
-	 {0x1f396, 0x1f397},
-	 {0x1f399, 0x1f39b},
-	 {0x1f39e, 0x1f3f0},
-	 {0x1f3f3, 0x1f3f5},
-	 {0x1f3f7, 0x1f4fd},
-	 {0x1f4ff, 0x1f53d},
-	 {0x1f549, 0x1f54e},
-	 {0x1f550, 0x1f567},
-	 {0x1f56f, 0x1f570},
-	 {0x1f573, 0x1f57a},
-	 {0x1f587, 0x1f587},
-	 {0x1f58a, 0x1f58d},
-	 {0x1f590, 0x1f590},
-	 {0x1f595, 0x1f596},
-	 {0x1f5a4, 0x1f5a5},
-	 {0x1f5a8, 0x1f5a8},
-	 {0x1f5b1, 0x1f5b2},
-	 {0x1f5bc, 0x1f5bc},
-	 {0x1f5c2, 0x1f5c4},
-	 {0x1f5d1, 0x1f5d3},
-	 {0x1f5dc, 0x1f5de},
-	 {0x1f5e1, 0x1f5e1},
-	 {0x1f5e3, 0x1f5e3},
-	 {0x1f5e8, 0x1f5e8},
-	 {0x1f5ef, 0x1f5ef},
-	 {0x1f5f3, 0x1f5f3},
-	 {0x1f5fa, 0x1f64f},
-	 {0x1f680, 0x1f6c5},
-	 {0x1f6cb, 0x1f6d2},
-	 {0x1f6d5, 0x1f6d7},
-	 {0x1f6dc, 0x1f6e5},
-	 {0x1f6e9, 0x1f6e9},
-	 {0x1f6eb, 0x1f6ec},
-	 {0x1f6f0, 0x1f6f0},
-	 {0x1f6f3, 0x1f6fc},
-	 {0x1f7e0, 0x1f7eb},
-	 {0x1f7f0, 0x1f7f0},
-	 {0x1f90c, 0x1f93a},
-	 {0x1f93c, 0x1f945},
-	 {0x1f947, 0x1f9ff},
-	 {0x1fa70, 0x1fa7c},
-	 {0x1fa80, 0x1fa88},
-	 {0x1fa90, 0x1fabd},
-	 {0x1fabf, 0x1fac5},
-	 {0x1face, 0x1fadb},
-	 {0x1fae0, 0x1fae8},
-	 {0x1faf0, 0x1faf8}
+	{0x203c, 0x203c},
+	{0x2049, 0x2049},
+	{0x2122, 0x2122},
+	{0x2139, 0x2139},
+	{0x2194, 0x2199},
+	{0x21a9, 0x21aa},
+	{0x231a, 0x231b},
+	{0x2328, 0x2328},
+	{0x23cf, 0x23cf},
+	{0x23e9, 0x23f3},
+	{0x23f8, 0x23fa},
+	{0x24c2, 0x24c2},
+	{0x25aa, 0x25ab},
+	{0x25b6, 0x25b6},
+	{0x25c0, 0x25c0},
+	{0x25fb, 0x25fe},
+	{0x2600, 0x2604},
+	{0x260e, 0x260e},
+	{0x2611, 0x2611},
+	{0x2614, 0x2615},
+	{0x2618, 0x2618},
+	{0x261d, 0x261d},
+	{0x2620, 0x2620},
+	{0x2622, 0x2623},
+	{0x2626, 0x2626},
+	{0x262a, 0x262a},
+	{0x262e, 0x262f},
+	{0x2638, 0x263a},
+	{0x2640, 0x2640},
+	{0x2642, 0x2642},
+	{0x2648, 0x2653},
+	{0x265f, 0x2660},
+	{0x2663, 0x2663},
+	{0x2665, 0x2666},
+	{0x2668, 0x2668},
+	{0x267b, 0x267b},
+	{0x267e, 0x267f},
+	{0x2692, 0x2697},
+	{0x2699, 0x2699},
+	{0x269b, 0x269c},
+	{0x26a0, 0x26a1},
+	{0x26a7, 0x26a7},
+	{0x26aa, 0x26ab},
+	{0x26b0, 0x26b1},
+	{0x26bd, 0x26be},
+	{0x26c4, 0x26c5},
+	{0x26c8, 0x26c8},
+	{0x26ce, 0x26cf},
+	{0x26d1, 0x26d1},
+	{0x26d3, 0x26d4},
+	{0x26e9, 0x26ea},
+	{0x26f0, 0x26f5},
+	{0x26f7, 0x26fa},
+	{0x26fd, 0x26fd},
+	{0x2702, 0x2702},
+	{0x2705, 0x2705},
+	{0x2708, 0x270d},
+	{0x270f, 0x270f},
+	{0x2712, 0x2712},
+	{0x2714, 0x2714},
+	{0x2716, 0x2716},
+	{0x271d, 0x271d},
+	{0x2721, 0x2721},
+	{0x2728, 0x2728},
+	{0x2733, 0x2734},
+	{0x2744, 0x2744},
+	{0x2747, 0x2747},
+	{0x274c, 0x274c},
+	{0x274e, 0x274e},
+	{0x2753, 0x2755},
+	{0x2757, 0x2757},
+	{0x2763, 0x2764},
+	{0x2795, 0x2797},
+	{0x27a1, 0x27a1},
+	{0x27b0, 0x27b0},
+	{0x27bf, 0x27bf},
+	{0x2934, 0x2935},
+	{0x2b05, 0x2b07},
+	{0x2b1b, 0x2b1c},
+	{0x2b50, 0x2b50},
+	{0x2b55, 0x2b55},
+	{0x3030, 0x3030},
+	{0x303d, 0x303d},
+	{0x3297, 0x3297},
+	{0x3299, 0x3299},
+	{0x1f004, 0x1f004},
+	{0x1f0cf, 0x1f0cf},
+	{0x1f170, 0x1f171},
+	{0x1f17e, 0x1f17f},
+	{0x1f18e, 0x1f18e},
+	{0x1f191, 0x1f19a},
+	{0x1f1e6, 0x1f1ff},
+	{0x1f201, 0x1f202},
+	{0x1f21a, 0x1f21a},
+	{0x1f22f, 0x1f22f},
+	{0x1f232, 0x1f23a},
+	{0x1f250, 0x1f251},
+	{0x1f300, 0x1f321},
+	{0x1f324, 0x1f393},
+	{0x1f396, 0x1f397},
+	{0x1f399, 0x1f39b},
+	{0x1f39e, 0x1f3f0},
+	{0x1f3f3, 0x1f3f5},
+	{0x1f3f7, 0x1f4fd},
+	{0x1f4ff, 0x1f53d},
+	{0x1f549, 0x1f54e},
+	{0x1f550, 0x1f567},
+	{0x1f56f, 0x1f570},
+	{0x1f573, 0x1f57a},
+	{0x1f587, 0x1f587},
+	{0x1f58a, 0x1f58d},
+	{0x1f590, 0x1f590},
+	{0x1f595, 0x1f596},
+	{0x1f5a4, 0x1f5a5},
+	{0x1f5a8, 0x1f5a8},
+	{0x1f5b1, 0x1f5b2},
+	{0x1f5bc, 0x1f5bc},
+	{0x1f5c2, 0x1f5c4},
+	{0x1f5d1, 0x1f5d3},
+	{0x1f5dc, 0x1f5de},
+	{0x1f5e1, 0x1f5e1},
+	{0x1f5e3, 0x1f5e3},
+	{0x1f5e8, 0x1f5e8},
+	{0x1f5ef, 0x1f5ef},
+	{0x1f5f3, 0x1f5f3},
+	{0x1f5fa, 0x1f64f},
+	{0x1f680, 0x1f6c5},
+	{0x1f6cb, 0x1f6d2},
+	{0x1f6d5, 0x1f6d7},
+	{0x1f6dc, 0x1f6e5},
+	{0x1f6e9, 0x1f6e9},
+	{0x1f6eb, 0x1f6ec},
+	{0x1f6f0, 0x1f6f0},
+	{0x1f6f3, 0x1f6fc},
+	{0x1f7e0, 0x1f7eb},
+	{0x1f7f0, 0x1f7f0},
+	{0x1f90c, 0x1f93a},
+	{0x1f93c, 0x1f945},
+	{0x1f947, 0x1f9ff},
+	{0x1fa70, 0x1fa7c},
+	{0x1fa80, 0x1fa88},
+	{0x1fa90, 0x1fabd},
+	{0x1fabf, 0x1fac5},
+	{0x1face, 0x1fadb},
+	{0x1fae0, 0x1fae8},
+	{0x1faf0, 0x1faf8}
 };
 
 
@@ -2561,6 +2709,181 @@ utf_printable(Unt c) {
 
 
 //}}}
+//{{{syntax lexing
+
+pub
+typedef struct {
+	Byte initChars[64]; //2 bits per possible byte
+	Boole isInline; //are the filters inline in this obj or in separate allocations
+	Short maxKeywordLen;
+	Short keywordCount;
+	Short containerLen;
+	union {
+		Unt c[64];
+		Arr(Unt) external;
+	} hashes; //4-byte hashes of every keyword, sorted ascending
+   union {
+  		Short c[64];
+		Arr(Short) external;
+	} indsIntoContainer; //2-byte indices into 'container'
+	union {
+		Byte c[256];
+	   S external;
+	} container; //actual full keywords sorted by hash. Separated by ZEROes
+} ProgrammingLanguage;
+
+pub
+typedef enum {
+	COLORABLE_NO,
+	COLORABLE_KEYWORD,
+	COLORABLE_COMMENT,
+	COLORABLE_STRING_LITERAL
+} ColorableKind;
+
+typedef struct {
+	ColorableKind kind;
+	Unt len; //length of keyword or comment or string literal, or 0 if no match was found
+} KeywordCheckResult;
+
+private Unt
+keywBinarySearch(Unt hash, ProgrammingLanguage* pl) {
+	if (pl->isInline) {
+		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.c);
+	} else {
+		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.external);
+	}
+}
+
+private Boole
+asciiIsAlnum(Byte c) {
+	return (c >= 65 && c < 91) || (c >= 97 && c < 129) || (c >= '0' && c <= '9');
+}
+
+//Judging by the first char, it might be a keyword. Check the rest of the word.
+private KeywordCheckResult
+hiIsKeyword(S inp, ProgrammingLanguage* pl) {
+	S p = inp + 1;
+   for (; p[0] != ZERO && (asciiIsAlnum(p[0]) || p[0] == '_'); p++) {
+	}
+	Unt wordLen = p - inp;
+
+	if (wordLen > pl->maxKeywordLen) {
+		return (KeywordCheckResult){COLORABLE_NO, wordLen};
+	}
+	Unt hash = hashOfText((Text){inp, wordLen});
+	Unt ind = keywBinarySearch(hash, pl);
+	printf("\ninp ||%s|| wordLen %d got hash %d, found it at %u\n", inp, wordLen, hash, ind);
+	return (KeywordCheckResult){(ind == UNT) ? COLORABLE_NO : COLORABLE_KEYWORD, wordLen};
+}
+
+//Check whether it's a keyword, and return its length
+private KeywordCheckResult
+hiIsColorable(S inp, ProgrammingLanguage* pl) {
+	Byte firstChar = inp[0];
+	Byte byteInd = firstChar / 4;
+	Byte foo;
+	Byte val = pl->initChars[firstChar / 4];
+	switch(firstChar % 4) {
+	case 0: foo = val & 3; break;
+	case 1: foo = (val & 12) >> 2; break;
+	case 2: foo = (val & 48) >> 4; break;
+	case 3: foo = (val & 192) >> 6; break;
+	}
+	if ((foo == COLORABLE_KEYWORD)) {
+		return hiIsKeyword(inp, pl);
+	} else {
+		return (KeywordCheckResult){.len = 0};
+	}
+}
+
+private void
+detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl) {
+	Unt o = 0;
+	S p = inp;
+	for (; p[0] != ZERO; p++) {
+		if (ASCII_ISALNUM(p[0])) {
+			KeywordCheckResult keywCheck = hiIsColorable(p, pl);
+			if (keywCheck.kind == COLORABLE_KEYWORD) {
+				keywords[o] = p - inp;
+				keywords[o + 1] = keywCheck.len;
+				o += 2;
+			}
+			p += keywCheck.len;
+		}
+	}
+	keywords[o] = UNT;
+}
+
+private S
+skipSpaces(S i) {
+	S p = i;
+	for (; p[0] == ' ' || p[0] == '\t' || p[0] == '\n'; p++) {
+	}
+	return p;
+}
+
+private void
+buildKeywordHashes(
+		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
+) {
+	S p = keywords.c;
+	S sentinel = keywords.c + keywords.len;
+	Unt i = 0;
+	for (; p < sentinel; p++, i++) {
+		indsIntoContainer[i] = p - keywords.c;
+		Unt h = 0;
+		S wordEnd = p;
+		for (; wordEnd[0] != ZERO; wordEnd++) {
+		}
+		hashes[i] = hashOfText((Text){p, wordEnd - p});
+		p = wordEnd; //no need to skip ZERO, outer loop will do it
+	}
+}
+
+pub ProgrammingLanguage
+buildPl(Text keywords, RewindableArena* a) {
+	ProgrammingLanguage pl = (ProgrammingLanguage){};
+
+	//fill init chars
+	S sentinel = keywords.c + keywords.len;
+	for (S p = keywords.c; p < sentinel; p++) {
+		Byte v = p[0];
+		pl.keywordCount++;
+		pl.initChars[v/4] = pl.initChars[v/4] | ((Byte)COLORABLE_KEYWORD << (2*(v % 4)));
+		S kStart = p;
+		for (; p[0] != ZERO; p++) {
+		}
+		if (p - kStart > pl.maxKeywordLen) {
+			pl.maxKeywordLen = p - kStart;
+		}
+	}
+
+	if (pl.keywordCount <= 64 && keywords.len <= 256) {
+		pl.isInline = true;
+		memcpy(OUT &pl.container.c, keywords.c, keywords.len);
+		buildKeywordHashes(
+			keywords, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
+		);
+		sortHashArraysSimultaneously(
+			pl.keywordCount, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
+		);
+	} else {
+		pl.isInline = false;
+		pl.container.external = keywords.c;
+		pl.hashes.external = allocateOnRewindableArena(pl.keywordCount*4, a);
+		pl.indsIntoContainer.external = allocateOnRewindableArena(pl.keywordCount*4, a);
+		buildKeywordHashes(
+				keywords, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
+		);
+		sortHashArraysSimultaneously(
+			pl.keywordCount, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
+		);
+	}
+
+	return pl;
+}
+
+//}}}
 //{{{directory name
 
 //Append a sub-directory name to DirName. Ensure that the underlying array end with a slash.
@@ -2610,7 +2933,7 @@ removeSubDir(OUT DirName* restrict dn) {
 
 //Linked lists of array chars living in an Arena. Very useful for file path construction
 
-pub declStruct(ChunkString);
+pub STRUCT(ChunkString);
 
 struct ChunkString {
 	Arr(Byte const) c;
@@ -4832,14 +5155,14 @@ sha2_seed(S header, int header_len, S salt, int salt_len) {
 //}}}
 //{{{searchin 'n' sortin'
 
-//Return index of key in a sorted array, or -1 if not found.
-pub int
-binarySearch_Unt(Unt key, int start, int end, Arr(Unt) arr) {
+//Return index of key in a sorted array, or UNT if not found.
+pub Unt
+binarySearch_Unt(Unt key, Unt start, Unt end, Arr(Unt) arr) {
 	if (end <= start) {
-		return -1;
+		return UNT;
 	}
-	int i = start;
-	int j = end - 1;
+	Unt i = start;
+	Unt j = end - 1;
 	if (arr[start] == key) {
 		return i;
 	} ei (arr[j] == key) {
@@ -4848,9 +5171,9 @@ binarySearch_Unt(Unt key, int start, int end, Arr(Unt) arr) {
 
 	while (i < j) {
 		if (j - i == 1) {
-			return -1;
+			return UNT;
 		}
-		int midInd = (i + j)/2;
+		Unt midInd = (i + j)/2;
 		Unt mid = arr[midInd];
 		if (mid > key) {
 			j = midInd;
@@ -4860,7 +5183,7 @@ binarySearch_Unt(Unt key, int start, int end, Arr(Unt) arr) {
 			return midInd;
 		}
 	}
-	return -1;
+	return UNT;
 }
 
 //}}}
@@ -5111,132 +5434,6 @@ pub Int getKv_Text_DictStringInt128(
 }
 
 #undef dictGetterFn
-
-//}}}
-//{{{RewindableArena
-
-typedef struct RewindableArenaChunk RewindableArenaChunk;
-typedef struct RewindableArena RewindableArena;
-
-struct RewindableArenaChunk { //:RewindableArenaChunk
-	RewindableArenaChunk* prev;
-	Unt size;
-	char c[]; //flexible array member
-};
-
-struct RewindableArena { //:RewindableArena
-	RewindableArenaChunk* c; //current chunk
-	Unt ind;  //first free index in current chunk
-   Unt size; //size of current chunk
-   NULLABLE char* rewindSpot;
-};
-
-pub RewindableArena*
-createRewindableArena() { //:createRewindableArena
-	Unt firstChunkSize = CHUNK_QUANT;
-	RewindableArenaChunk* firstChunk = mmap(
-		NULL, firstChunkSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0
-	);
-	if (firstChunk == MAP_FAILED)
-		abort();
-
-	firstChunk->size = firstChunkSize;
-	firstChunk->prev = null;
-
-	RewindableArena* a = (RewindableArena*)(&firstChunk->c);
-
-	a->c = firstChunk;
-	a->ind = sizeof(RewindableArena);
-	a->size = firstChunkSize - sizeof(RewindableArenaChunk);
-
-   printf("created chunk %p arena %p\n", firstChunk, a);
-	return a;
-}
-
-private Unt
-calculateRewindableChunkSize(Unt allocSize) { //:calculateRewindableChunkSize
-	Unt fullMemory = sizeof(ArenaChunk) + allocSize;
-	//struct header + main memory chunk + space for malloc bookkeep
-
-	Unt size = fullMemory < CHUNK_QUANT
-						? CHUNK_QUANT
-						: (fullMemory % CHUNK_QUANT > 0
-							? (fullMemory/CHUNK_QUANT + 1)*CHUNK_QUANT
-							: fullMemory);
-
-	return size;
-}
-
-pub void*
-allocateOnRewindableArena(Unt allocSize, RewindableArena* a) { //:allocateOnRewindableArena
-//Allocate memory in the arena, malloc'ing a new chunk if needed
-	if (a->ind + allocSize >= a->size) {
-		Unt newSize = calculateRewindableChunkSize(allocSize);
-		RewindableArenaChunk* newChunk = mmap(
-			NULL, newSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0
-		);
-		if (newChunk == MAP_FAILED) {
-			perror("mmap error when allocating arena chunk");
-			exit(EXIT_FAILURE);
-		};
-		newChunk->size = newSize;
-		newChunk->prev = a->c;
-		a->c = newChunk;
-		a->ind = 0;
-      a->size = newSize - sizeof(RewindableArenaChunk);
-	}
-	void* result = (void*)(a->c->c + a->ind);
-	a->ind += allocSize;
-	if (allocSize % 4 != 0)  {
-		a->ind += (4 - (allocSize % 4));
-	}
-	return result;
-}
-
-pub S
-allocateStringOnRewindableArena(Unt len, RewindableArena* a) {
-   S str = allocateOnRewindableArena(len + 1, a);
-	str[len] = ZERO;
-	return str;
-}
-
-pub void
-deleteRewindableArena(RewindableArena* a) { //:deleteRewindableArena
-//Return memory of the arena to the OS
-	for (RewindableArenaChunk* curr = a->c; curr; ) {
-		RewindableArenaChunk* nextToFree = curr->prev;
-
-		Unt sz= curr->size; //TEMP
-      printf("curr %p size %d\n", curr, sz);
-
-		if (munmap(curr, curr->size) == -1) {
-			perror("munmap error when freeing arena");
-			exit(EXIT_FAILURE);
-		} else {
-			printf("unmapped a block of memory addr %p size %d\n", curr, sz);
-		}
-		curr = nextToFree;
-	}
-}
-
-pub void
-setRewindPoint(OUT RewindableArena* a) {
-   a->rewindSpot = a->c->c + a->ind;
-}
-
-pub void
-rewindArena(OUT RewindableArena* a) {
-	if (!a->rewindSpot) {
-		return;
-	}
-   for (
-		RewindableArenaChunk* curr = a->c;
-		curr && (a->rewindSpot < curr->c || a->rewindSpot > (char*)curr + curr->size);
-		curr = curr->prev, a->c = curr, a->size = curr->size - sizeof(RewindableArenaChunk)
-	) {
-	}
-	a->ind = a->rewindSpot - a->c->c;
-}
 
 //}}}
 

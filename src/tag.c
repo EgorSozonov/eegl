@@ -286,13 +286,16 @@ private void tagstack_push_item(
 private void tagstack_push_items(Portal* wp, List* l);
 private void tagstack_set_curidx(Portal* po, int curidx);
 private void cs_usage_msg(csid_e x);
-private void do_cscope_general(Invocation* invo, int make_split);
+private void do_cscope_general(Invocation* invo, Boole make_split);
+private int cs_fgets(S buf, int size);
+private void cs_free_tags(void);
+private void cs_print_tags(void);
 private int cs_connection(int num, S dbpath, S ppath);
 private int cs_add(Invocation*, S argTail);
 private void cs_stat_emsg(S fname);
 private int cs_add_common(
-	Text arg1,       //filename - may contain environment variables
-	Text arg2,       //prepend path - may contain environment variables
+	Text arg1, //filename - may contain environment variables
+	Text arg2, //prepend path - may contain environment variables
 	Text flags
 );
 private int cs_check_for_connections(void);
@@ -308,7 +311,7 @@ private int cs_find_common(
 	S pat,
 	Boole forceit,
 	Boole verbose,
-	Boole   use_ll,
+	Boole use_ll,
 	S commline
 );
 private int cs_help(Invocation*, S);
@@ -3493,7 +3496,6 @@ f_taglist(Arr(Var) argvars, Var* returnVar) {
 	(void)get_tags(returnVar->list, tag_pattern, fname);
 }
 
-
 //{{{Cscope integration
 
 #include <sys/stat.h> //for fstat, stat, S_ISDIR
@@ -3504,7 +3506,7 @@ f_taglist(Arr(Var) argvars, Var* returnVar) {
 #define CSCOPE_DBFILE "cscope.out"
 #define CSCOPE_PROMPT ">> "
 
-//See ":help cscope-find" for the possible queries.
+//See ";help cscope-find" for the possible queries.
 
 typedef struct csi {
 	S fname;     //cscope db name
@@ -3592,7 +3594,7 @@ get_cscope_name(Expand*, int idx) {
 	}
 }
 
-//Handle command line completion for :cscope command.
+//Handle command line completion for ;cscope command.
 pub void
 set_context_in_cscope_cmd(Expand* xp, S arg, CommIndex id) {
 	//Default: expand subcommands
@@ -3624,7 +3626,7 @@ set_context_in_cscope_cmd(Expand* xp, S arg, CommIndex id) {
 
 //Find the command, print help if invalid, and then call the corresponding command function.
 private void
-do_cscope_general(Invocation* invo, int make_split) { //whether to split window
+do_cscope_general(Invocation* invo, Boole make_split) { //whether to split portal
 	CScopeCommand* cmdp;
 	if ((cmdp = cs_lookup_cmd(invo)) == NULL) {
 		cs_help(invo, invo->arg);
@@ -3647,19 +3649,19 @@ do_cscope_general(Invocation* invo, int make_split) { //whether to split window
 	postponed_split_tab = 0;
 }
 
-//Implementation of ":cscope" and ":lcscope"
+//Implementation of ";cscope" and ";lcscope"
 pub void
 c_cscope(Invocation* invo) {
 	do_cscope_general(invo, false);
 }
 
-//Implementation of ":scscope". Same as c_cscope(), but splits window, too.
+//Implementation of ";scscope". Same as c_cscope(), but splits window, too.
 pub void
 c_scscope(Invocation* invo) {
 	do_cscope_general(invo, true);
 }
 
-//Implementation of ":cstag"
+//Implementation of ";cstag"
 pub void
 c_cstag(Invocation* invo) {
 	int ret = false;
@@ -3718,7 +3720,7 @@ c_cstag(Invocation* invo) {
 //from the cscope output. should only be called from find_tags()
 //
 //return true if eof, false otherwise
-pub int
+private int
 cs_fgets(S buf, int size) {
 	S p;
 	if ((p = cs_manage_matches(NULL, NULL, -1, Get)) == NULL)
@@ -3729,25 +3731,23 @@ cs_fgets(S buf, int size) {
 }
 
 //Called only from do_tag(), when popping the tag stack.
-pub void
+private void
 cs_free_tags(void) {
 	cs_manage_matches(NULL, NULL, -1, Free);
 }
 
-//Called from do_tag().
-pub void
+private void
 cs_print_tags(void) {
 	cs_manage_matches(NULL, NULL, -1, Print);
 }
 
 //"cscope_connection([{num} , {dbpath} [, {prepend}]])" function
 //
-//    Checks for the existence of a |cscope| connection.  If no
+//    Checks for the existence of a |cscope| connection. If no
 //    parameters are specified, then the function returns:
 //
 //    0, if cscope was not available (not compiled in), or if there
-//    are no cscope connections; or
-//    1, if there is at least one cscope connection.
+//    are no cscope connections; or 1, if there is at least one cscope connection.
 //
 //    If parameters are specified, then the value of {num}
 //    determines how existence of a cscope connection is checked:
@@ -3755,14 +3755,10 @@ cs_print_tags(void) {
 //    {num}   Description of existence check
 //    -----   ------------------------------
 //    0   Same as no parameters (e.g., "cscope_connection()").
-//    1   Ignore {prepend}, and use partial string matches for
-//       {dbpath}.
-//    2   Ignore {prepend}, and use exact string matches for
-//       {dbpath}.
-//    3   Use {prepend}, use partial string matches for both
-//       {dbpath} and {prepend}.
-//    4   Use {prepend}, use exact string matches for both
-//       {dbpath} and {prepend}.
+//    1   Ignore {prepend}, and use partial string matches for {dbpath}.
+//    2   Ignore {prepend}, and use exact string matches for {dbpath}.
+//    3   Use {prepend}, use partial string matches for both {dbpath} and {prepend}.
+//    4   Use {prepend}, use exact string matches for both {dbpath} and {prepend}.
 //
 //    Note: All string comparisons are case sensitive!
 private int
@@ -3806,9 +3802,7 @@ cs_connection(int num, S dbpath, S ppath) {
 	return false;
 }
 
-//PRIVATE functions
-
-//Add cscope database or a directory name (to look for cscope.out) to the cscope connection list.
+//Add cscope database or a directory name (to look for cscope.out) to the cscope connection list
 private int
 cs_add(Invocation*, S argTail) {
 	Text fname = tokenizeSeparator(OUT &argTail, ' ');
@@ -3833,12 +3827,10 @@ cs_stat_emsg(S fname) {
 //The common routine to add a new cscope connection. Called by cs_add() and cs_reset().
 private int
 cs_add_common(
-	Text arg1,       //filename - may contain environment variables
-	Text arg2,       //prepend path - may contain environment variables
+	Text arg1, //filename - may contain environment variables
+	Text arg2, //prepend path - may contain environment variables
 	Text flags
 ) {
-	FileStat   statbuf;
-	int ret;
 	S fname2 = NULL;
 	S ppath = NULL;
 	int i;
@@ -3855,7 +3847,8 @@ cs_add_common(
 	fname = copySubstr((S)fname, len);
 	eeglFree(fbuf);
 
-	ret = STAT(fname, &statbuf);
+	FileStat statbuf;
+	int ret = STAT(fname, &statbuf);
 	if (ret < 0) {
 staterr:
 		if (p_csverbose)
@@ -3947,7 +3940,7 @@ cs_cnt_connections(void) {
 	int cnt = 0;
 	for (int i = 0; i < csinfo_size; i++) {
 		if (csinfo[i].fname != NULL)
-			 cnt++;
+			cnt++;
 	}
 	return cnt;
 }
@@ -3957,7 +3950,7 @@ cs_reading_emsg(int idx) {//connection index
 	showErrFmtMsg(_(e_error_reading_cscope_connection_nr), idx);
 }
 
-#define   CSREAD_BUFSIZE   2048
+#define CSREAD_BUFSIZE   2048
 
 //Count the number of matches for a given cscope connection.
 private int
@@ -3975,11 +3968,10 @@ cs_cnt_matches(int idx) {
 			return -1;
 		}
 
-		//If the database is out of date, or there's some other problem,
-		//cscope will output error messages before the number-of-lines output.
-		//Display/discard any output that doesn't match what we want.
-		//Accept "\S*cscope: X lines", also matches "mlcscope".
-		//Bail out for the "Unable to search" error.
+		//If the database is out of date, or there's some other problem, cscope will output error
+		//messages before the number-of-lines output. Display/discard any output that doesn't
+		//match what we want. Accept "\S*cscope: X lines", also matches "mlcscope". Bail out for
+		//the "Unable to search" error.
 		if (STRSTR(buf, "Unable to search database") != NULL)
 			break;
 		S p = buf;
@@ -4006,12 +3998,11 @@ cs_cnt_matches(int idx) {
 	return 0;
 }
 
-
 //Create the actual cscope command query from what the user entered.
 private S
 cs_create_cmd(S csoption, S pattern) {
 	S cmd;
-	short search;
+	Short search;
 
 	switch (csoption[0]) {
 	case '0' : case 's' :
@@ -4051,7 +4042,7 @@ cs_create_cmd(S csoption, S pattern) {
 	//they may want to use the leading white space.
 	S pat = pattern;
 	if (search != 4 && search != 6) {
-		while SPACE_OR_TAB(*pat)
+		while SPACE_OR_TAB(pat[0])
 			++pat;
 	}
 
@@ -4062,15 +4053,11 @@ cs_create_cmd(S csoption, S pattern) {
 	return cmd;
 }
 
-
-//This piece of code was taken/adapted from nvi.  do we need to add the BSD license notice?
+//This piece of code was taken/adapted from nvi. Do we need to add the BSD license notice?
 private int
 cs_create_connection(int i) {
-	int      to_cs[2], from_cs[2];
-	int      cmdlen;
-	int      len;
-	Byte   *cmd, *ppath = NULL;
-	Unt   proglen;
+	int to_cs[2], from_cs[2];
+	Byte *cmd, *ppath = NULL;
 
 	//Cscope reads from to_cs[0] and writes to from_cs[1]; vi reads from
 	//from_cs[0] and writes to to_cs[1].
@@ -4108,10 +4095,10 @@ cs_create_connection(int i) {
 		(void)close(from_cs[0]);
 		//expand the cscope exec for env var's
 		prog = alloc(MAXPATHL + 1);
-		proglen = doExpandEnv(OUT (Text){prog, MAXPATHL}, p_csprg);
+		Unt proglen = doExpandEnv(OUT (Text){prog, MAXPATHL}, p_csprg);
 
 		//alloc space to hold the cscope command
-		cmdlen = (int)(proglen + STRLEN(csinfo[i].fname) + 32);
+		int cmdlen = (int)(proglen + STRLEN(csinfo[i].fname) + 32);
 		if (csinfo[i].ppath) {
 			//expand the prepend path for env var's
 			ppath = alloc(MAXPATHL + 1);
@@ -4125,6 +4112,7 @@ cs_create_connection(int i) {
 
 		//run the cscope command
 		eeSnprintf(cmd, cmdlen, "/usr/bin/bash -c \"exec %s -dl -f %s", prog, csinfo[i].fname);
+		int len;
 		if (csinfo[i].ppath != NULL) {
 			len = (int)STRLEN(cmd);
 			eeSnprintf(cmd + len, cmdlen - len, " -P%s", csinfo[i].ppath);
@@ -4198,7 +4186,7 @@ cs_find_common(
 	S pat,
 	Boole forceit,
 	Boole verbose,
-	Boole   use_ll,
+	Boole use_ll,
 	S commline
 ) {
 	int i;
@@ -4279,7 +4267,7 @@ cs_find_common(
 				if (use_ll) {
 					//In the location list portal, use the displayed location list. Otherwise, use the
 					//global "cscope" location list.
-					llStack = (isLocationListBook(wp->book) && wp->locationStackRef != NULL)
+					llStack = (isLocationListBook(wp->book) && wp->locationStackRef)
 						   ?  wp->locationStackRef : getLocationStack(LOC_LIST_CSCOPE);
 				}
 				llJump(llStack, 0, 0, forceit);
@@ -4471,7 +4459,7 @@ cs_kill(Invocation*, S argTail) {
 	return 0;
 }
 
-//Actually kills a specific cscope connection.
+//Actually kill a specific cscope connection.
 private void
 cs_kill_execute(int i,  Text cname) {
 					 //cscope table index  // cscope database name
@@ -4485,11 +4473,10 @@ cs_kill_execute(int i,  Text cname) {
 	cs_release_csp(i, true);
 }
 
-//Convert the cscope output into a ctags style entry (as might be found
-//in a ctags tags file).  there's one catch though: cscope doesn't tell you
-//the type of the tag you are looking for.  for example, in Darren Hiebert's
-//ctags (the one that comes with vim), #define's use a line number to find the
-//tag in a file while function definitions use a regexp search pattern.
+//Convert the cscope output into a ctags style entry (as might be found in a ctags tags file).
+//There's one catch though: cscope doesn't tell you the type of the tag you are looking for. For
+//example, in Darren Hiebert's ctags (the one that comes with vim), #define's use a line number
+//to find the tag in a file while function definitions use a regexp search pattern.
 //
 //I'm going to always use the line number because cscope does something
 //quirky (and probably other things i don't know about):
@@ -4534,9 +4521,9 @@ cs_make_eegl_style_matches(S fname, S slno, S search, S tagstr) {
 //This is kind of hokey, but i don't see an easy way round this.
 //
 //Store: keep a ptr to the (malloc'd) memory of matches originally
-//generated from cs_find().  the matches are originally lines directly
+//generated from cs_find(). the matches are originally lines directly
 //from cscope output, but transformed to look like something out of a
-//ctags.  see cs_make_eegl_style_matches() for more details.
+//ctags. see cs_make_eegl_style_matches() for more details.
 //
 //Get: used only from cs_fgets(), this simulates a eeFgets() to return
 //the next line from the cscope output.  it basically keeps track of which
@@ -4697,7 +4684,7 @@ cs_file_results(FILE* f, int* nummatches_a) {
 	eeglFree(buf);
 }
 
-//Get parsed cscope output and calls cs_make_eegl_style_matches() to convert into ctags format.
+//Get parsed cscope output and call cs_make_eegl_style_matches() to convert into ctags format.
 //When there are no matches, set "*matches_p" to NULL.
 private void
 cs_fill_results(
@@ -4761,7 +4748,6 @@ cs_fill_results(
 
 	eeglFree(buf);
 }
-
 
 //get the requested path components
 private S
@@ -4893,7 +4879,6 @@ cs_print_tags_priv(Arr(S) matches, Arr(S) cntxts, int num_matches) {
 	eeglFree(buf);
 }
 
-
 //Read a cscope prompt (basically, skip over the ">> ").
 private int
 cs_read_prompt(int i) {
@@ -4976,7 +4961,7 @@ sig_handler(int) {
 private void
 cs_release_csp(int i, int freefnpp) {
 	//Trying to exit normally (not sure whether it is fit to Unix cscope
-	if (csinfo[i].to_fp != NULL) {
+	if (csinfo[i].to_fp) {
 		(void)fputs("q\n", csinfo[i].to_fp);
 		(void)fflush(csinfo[i].to_fp);
 	}
@@ -5046,7 +5031,7 @@ cs_release_csp(int i, int freefnpp) {
 }
 
 
-//Call cs_kill on all cscope connections then reinits.
+//Call cs_kill on all cscope connections then reinit
 private int
 cs_reset(Invocation*, S) {
 	Byte buf[20]; //for SPRINTF " (#%d)"
