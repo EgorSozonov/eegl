@@ -6210,7 +6210,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 
 						cells = text_prop_position(
 							po, tp, vcol, (vcol + size) % (po->width - col_off) + col_off, &n_extra,
-							&p, NULL, NULL, false
+							&p, NULL, false
 						);
 					} else
 						cells = eeglStrSize(p);

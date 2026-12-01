@@ -83,7 +83,6 @@ typedef struct {
 	S extraBytes;       //virtual text. This is only used when c_extra and c_final are ZERO
 	Decoration extraDeco; //decorations for extraBytes, should be combined with portalDeco if
 						       //needed
-	int toSkipBeforeDeco;    //chars to skip before using extraDeco
 	Unt c_extra;   //extra chars, virtual text
 	Unt c_final;   //final char, mandatory if set
 	Boole textPropHasExtra; //countExtraBytes set for textprop
@@ -237,7 +236,7 @@ private LineNr visibleLineDistanceFromCursor(Portal* po, LineNr lnum);
 private void drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int row);
 private void drawPortal(Portal* po, UpdatePortalInfo u);
 private void updatePortal(Portal* po, OUT Boole* didUpdateOnePortal);
-private void overlayDeco(OUT Decoration* baseDeco, OverlayDeco overlayingDeco);
+private void overlayDeco(OUT Decoration* baseDeco, DecoOvInternal overlayingDeco);
 private int useCursorLineHilite(Portal* po, LineNr lnum);
 private void drawSignOrPad(Portal* po, DrawCtx* m);
 private void drawLineNumber(OUT DrawCtx* m, Portal* po);
@@ -255,7 +254,7 @@ private void finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m);
 private void drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra);
 private void drawLineOnScreen_continue(DrawCtx* m);
 private void applyCursorlineHilite(DrawCtx* m);
-private Boole drawLineSub(
+private Boole drawLineContent(
 		DrawCtx* m, Portal* port, Subcontext* c, SubSubcontext* sc, Unt currSymb
 );
 private void drawDiff(DrawCtx* m, Subcontext* c, Portal* port);
@@ -4828,7 +4827,7 @@ redrawPortRangeLater(Portal* po, LineNr first, LineNr last) {
 #define MB_FILLER_CHAR '<'  //character used when a double-width character doesn't fit.
 
 private void
-overlayDeco(OUT Decoration* baseDeco, OverlayDeco overlayingDeco) {
+overlayDeco(OUT Decoration* baseDeco, DecoOvInternal overlayingDeco) {
 	switch (overlayingDeco) {
 	case OVERLAY_DECO_INVERT: baseDeco->flags |= DECO_INVERSE; return;
 	case OVERLAY_DECO_UNDER: baseDeco->flags |= DECO_UNDERLINE; return;
@@ -4978,7 +4977,6 @@ text_prop_position(
 	int* countExtraBytes,       //nr of bytes for virtual text
 	Byte** extraBytes,       //virtual text
 	OUT int* numDecoCells,       //decoration cells, NULL if not used
-	int* toSkipBeforeDeco,   //cells to skip deco, NULL if not used
 	int do_skip       //skip_cells is not zero
 ){
 	int right = (t->flags & TEXT_PROP_ALIGN_RIGHT);
@@ -5078,9 +5076,6 @@ text_prop_position(
 				*extraBytes = l;
 				*countExtraBytes = n_used + before + after + padding;
 				*numDecoCells = mb_charlen(*extraBytes);
-				//toSkipBeforeDeco will not be decremented until state is DRAWING_TEXT
-				*toSkipBeforeDeco = before + (padding > 0 ? padding : 0);
-				*numDecoCells -= *toSkipBeforeDeco;
 				if (above)
 					*numDecoCells -= after;
 			}
@@ -5175,7 +5170,6 @@ drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra) {
 		m->saved_n_extra = m->countExtraBytes;
 		m->saved_p_extra = m->extraBytes;
 		m->saved_extraDeco = m->extraDeco;
-		m->saved_toSkipBeforeDeco = m->toSkipBeforeDeco;
 		m->saved_extra_for_textprop = m->textPropHasExtra;
 		m->saved_c_extra = m->c_extra;
 		m->saved_c_final = m->c_final;
@@ -5184,7 +5178,6 @@ drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra) {
 
 		//these are not used until restored in drawLineOnScreen_continue()
 		m->countExtraBytes = 0;
-		m->toSkipBeforeDeco = 0;
 	}
 }
 
@@ -5199,7 +5192,6 @@ drawLineOnScreen_continue(DrawCtx* m) {
 		m->c_final = m->saved_c_final;
 		m->extraBytes = m->saved_p_extra;
 		m->extraDeco = m->saved_extraDeco;
-		m->toSkipBeforeDeco = m->saved_toSkipBeforeDeco;
 		m->textPropHasExtra = m->saved_extra_for_textprop;
 		m->charDeco = m->saved_charDeco;
 	} else
@@ -5213,17 +5205,17 @@ applyCursorlineHilite(DrawCtx* m) {
 
 #define VCOL_HLC (m->vcol - m->virtualOffset)
 
-//Return false if need to break from the loop in drawLineLoop
+//Actual text of the line. Return false if need to break from the loop in drawLineLoop
 private Boole
-drawLineSub(
+drawLineContent(
 		DrawCtx* m, Portal* port, Subcontext* c, SubSubcontext* sc, Unt currSymb
 ) {
 	int charsWithOverrulingUnder = 0;       //chars with overruling special deco
 	Decoration charDecoSavedForOverruling;
 
 	//Use "m->extraDeco", but don't override visual selection hiliting, unless text property
-	//overrides. Don't use "m->extraDeco" until m->toSkipBeforeDeco is 0.
-	if (m->toSkipBeforeDeco == 0 && sc->numDecoCells > 0
+	//overrides.
+	if (sc->numDecoCells > 0
 		&& m->state == DRAWING_TEXT
 		&& (!sc->decoPriority || (sc->textPropFlags & PT_FLAG_OVERRIDE) != 0)
 	){
@@ -5381,12 +5373,8 @@ drawLineSub(
 	charsWithOverrulingUnder--;
 
 	//restore decorations after last @listchars or 'number' char
-	if (sc->numDecoCells > 0 && m->state == DRAWING_TEXT && m->toSkipBeforeDeco == 0
-			&& --(sc->numDecoCells) == 0
-	)
+	if (sc->numDecoCells > 0 && m->state == DRAWING_TEXT && --(sc->numDecoCells) == 0)
 		m->charDeco = sc->charDecoSaved;
-	if (m->toSkipBeforeDeco > 0)
-		--m->toSkipBeforeDeco;
 
 	//At end of screen line and there is more to come: Display the line
 	//so far. If there is no more to display it is caught above.
@@ -5684,7 +5672,7 @@ drawTextProps(
 					//Shared with win_lbr_chartabsize(), must do exactly the same.
 					int start_line = text_prop_position(
 						port, t, m->vcol, m->col, &(m->countExtraBytes), &(m->extraBytes),
-						OUT &sc->numDecoCells, &(m->toSkipBeforeDeco), m->cellsToSkip > 0
+						OUT &sc->numDecoCells, m->cellsToSkip > 0
 					);
 
 					if (above)
@@ -5692,7 +5680,8 @@ drawTextProps(
 
 					if (sc->listCharEndOfLine == UNT
 						   && port->o.wrap
-						   && m->col + (int)m->countExtraBytes - 2 > (int)port->width)
+						   && m->col + (int)m->countExtraBytes - 2 > (int)port->width
+					)
 						//don't bail out at end of line
 						sc->textPropFollows = true;
 
@@ -5702,9 +5691,9 @@ drawTextProps(
 
 						//When line got too long for screen, break here.
 						if (m->row == m->endRow) {
-						   m->row++;
-						   *loopJump = 1;
-						   return retVal;
+							m->row++;
+							*loopJump = 1;
+							return retVal;
 						}
 						drawLineOnScreen_start(m, true);
 						bail_out = true;
@@ -5718,9 +5707,6 @@ drawTextProps(
 				if (m->countExtraBytes > m->cellsToSkip) {
 					m->countExtraBytes -= m->cellsToSkip;
 					m->extraBytes += m->cellsToSkip;
-					m->toSkipBeforeDeco -= m->cellsToSkip;
-					if (m->toSkipBeforeDeco < 0)
-						m->toSkipBeforeDeco = 0;
 					sc->skippedCells += m->cellsToSkip;
 					m->cellsToSkip = 0;
 				} else {
@@ -5728,7 +5714,6 @@ drawTextProps(
 					m->cellsToSkip -= m->countExtraBytes;
 					sc->skippedCells += m->countExtraBytes;
 					m->countExtraBytes = 0;
-					m->toSkipBeforeDeco = 0;
 					bail_out = true;
 				}
 			}
@@ -5742,7 +5727,7 @@ drawTextProps(
 					&& (port->o.wrap
 						|| (c->textProps[other_tpi].flags
 						    & (TEXT_PROP_ALIGN_BELOW | TEXT_PROP_ALIGN_RIGHT)))
-			);
+				);
 
 			if (bail_out) {
 				//starting a new line for "below"
@@ -6366,7 +6351,8 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 				 && ((m->fromcol == -10 && m->tocol == MAXCOL)
 						|| m->vcol < m->fromcol
 						|| sc.vcol_prev < c->fromcol_prev
-						|| m->vcol >= m->tocol)
+						|| m->vcol >= m->tocol
+					)
 			){
 				//Use m->lineDeco when not in the Visual or 'incsearch' area
 				//(areaDeco may be empty when "noInvertCursor" is set).
@@ -6399,7 +6385,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 					m, c, port, OUT &sc, textPropType, textPropDeco
 			  );
 
-		if (!drawLineSub(m, port, c, &sc, currSymb)) {
+		if (!drawLineContent(m, port, c, &sc, currSymb)) {
 			break;
 		}
 	}  //for every character in the line

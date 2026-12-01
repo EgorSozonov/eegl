@@ -529,37 +529,6 @@ private Kv* decoKindIndices[] = {
 
 #define COMBINE_DECORATIONS(d0, d1) ((((d1) & HL_NOCOMBINE) ? (d1) : (d0)) | (d1))
 
-enum {
-	 BLACK = 0,
-	 DARKBLUE,
-	 DARKGREEN,
-	 DARKCYAN,
-	 DARKRED,
-	 DARKMAGENTA,
-	 BROWN,
-	 DARKYELLOW,
-	 GRAY,
-	 GREY,
-	 LIGHTGRAY,
-	 LIGHTGREY,
-	 DARKGRAY,
-	 DARKGREY,
-	 BLUE,
-	 LIGHTBLUE,
-	 GREEN,
-	 LIGHTGREEN,
-	 CYAN,
-	 LIGHTCYAN,
-	 RED,
-	 LIGHTRED,
-	 MAGENTA,
-	 LIGHTMAGENTA,
-	 YELLOW,
-	 LIGHTYELLOW,
-	 WHITE,
-	 NONE
-};
-
 private Short countGroups;
 private DictStringInt128* hiNames;
 
@@ -595,7 +564,7 @@ initHilite() {
 //Returns true if the decos are set.
 private int
 setDecoration(Text arg, OUT HiliteGroup* g) {
-	Kv   input = (Kv){.value = arg};
+	Kv input = (Kv){.value = arg};
 	Kv* entry = (Kv *)bsearch(
 		&input, &decoKinds,
 		ARRAY_LENGTH(decoKinds), sizeof(decoKinds[0]), cmp_keyvalue_value_ni

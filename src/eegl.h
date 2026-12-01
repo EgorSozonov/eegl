@@ -1097,7 +1097,14 @@ typedef enum {
    OVERLAY_DECO_UNDER,
    OVERLAY_DECO_UNDERCURL,
    OVERLAY_DECO_UNDERDASH
-} OverlayDeco;
+} DecoOvInternal;
+
+//External decoration overlays (errors, warnings, spelling errors etc). They're all underlines
+typedef enum {
+   DECO_OVERLAY_UNDER,
+   DECO_OVERLAY_UNDERCURL,
+   DECO_OVERLAY_UNDERDASH
+} DecoOvExternal;
 
 //Boolean constants
 #define MAYBE   2   //sometimes used for a variant on true
@@ -2016,16 +2023,15 @@ typedef struct {
 #define REGSUB_MAGIC     2
 #define REGSUB_BACKSLASH 4
 
-//Struct used for highlighting @hlsearch matches, matches defined by
-//":match" and matches defined by match functions.
-//For @hlsearch there is one pattern for all portals.  For ":match" and the
-//match functions there is a different pattern for each portal.
+//Struct used for hiliting @hlsearch matches, matches defined by ";match" and matches defined by
+//match functions. For @hlsearch there is one pattern for all portals.  For ";match" and the
+//match functions, there is a different pattern for each portal.
 typedef struct {
    RegMultilineMatch rm; //points to the regexp program; contains last
             //found match (may continue in next line)
    Book* book;       //the book to search for a match
    LineNr lnum;       //the line to search for a match
-   OverlayDeco extra; //decoration to be used for a match
+   DecoOvInternal extra; //decoration to be used for a match
    enum HiliteId currHiId;   //decorations currently active in drawLineOnScreen()
    LineNr first_lnum; //first lnum to search for multi-line pat
    ColNr startcol;   //in win_line() points to char where HL starts

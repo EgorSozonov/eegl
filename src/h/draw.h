@@ -135,7 +135,6 @@ int text_prop_position(
 	int* countExtraBytes,       //nr of bytes for virtual text
 	Byte** extraBytes,       //virtual text
 	OUT int* numDecoCells,       //decoration cells, NULL if not used
-	int* toSkipBeforeDeco,   //cells to skip deco, NULL if not used
 	int do_skip       //skip_cells is not zero
 );
 void f_screenattr(Arr(Var) argvars, Var* returnVar);

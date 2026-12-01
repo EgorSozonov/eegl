@@ -4128,8 +4128,8 @@ remove_tail(S p, S pend, S name) {
 	S newend = pend - len;
 
 	if (newend >= p
-		 && STRNCMP(newend, name, len - 1) == 0
-		 && (newend == p || after_pathsep(p, newend))
+		&& STRNCMP(newend, name, len - 1) == 0
+		&& (newend == p || after_pathsep(p, newend))
 	)
 		return newend;
 	return pend;
@@ -4198,7 +4198,7 @@ shorten_dir_len(S str, int trim_len) {
 				//keep copying chars until we have our preferred length (or
 				//until the above if/else branches move us along)
 				if (dirchunk_len >= trim_len)
-					 skip = true;
+					skip = true;
 			}
 			int l = utfCharLen(s);
 
@@ -4497,10 +4497,13 @@ isValidForFirstCharDictKey(int c) {
 //If "c" is a hex digit, return the value. Otherwise return -1.
 pub int
 parse_hex_digit(int c) {
-	return (c >= '0' && c <= '9') ? c - '0'
-		: (c >= 'a' && c <= 'f') ? c - 'a' + 10
-		: (c >= 'A' && c <= 'F') ? c - 'A' + 10
-		: -1;
+	return (c >= '0' && c <= '9')
+		? c - '0'
+		: (c >= 'a' && c <= 'f')
+			? c - 'a' + 10
+			: (c >= 'A' && c <= 'F')
+				? c - 'A' + 10
+				: -1;
 }
 
 //}}}
@@ -4509,17 +4512,15 @@ parse_hex_digit(int c) {
 //Clear an allocated growing array.
 pub void
 ga_clear(ArrayList* gap) {
-	 eeglFree(gap->c);
-	 ga_init(gap);
+	eeglFree(gap->c);
+	ga_init(gap);
 }
 
 //Clear a growing array that contains a list of strings.
 pub void
 ga_clear_strings(ArrayList* gap) {
-	int i;
-
 	if (gap->c) {
-		for (i = 0; i < gap->len; ++i)
+		for (int i = 0; i < gap->len; ++i)
 			eeglFree(((Byte **)(gap->c))[i]);
 	}
 	ga_clear(gap);
@@ -4605,8 +4606,8 @@ ga_concat_strings(ArrayList *gap, char *sep) {
 	S p = s;
 	for (i = 0; i < gap->len; ++i) {
 		if (p != s) {
-			 STRCPY(p, sep);
-			 p += sep_len;
+			STRCPY(p, sep);
+			p += sep_len;
 		}
 		STRCPY(p, ((Byte **)(gap->c))[i]);
 		p += STRLEN(p);
@@ -4644,13 +4645,13 @@ ga_add_string(ArrayList *gap, S p) {
 //Note: Does NOT copy the ZERO at the end!
 pub void
 ga_concat(ArrayList *gap, S s) {
-	if (s == NULL || *s == ZERO)
+	if (!s || *s == ZERO)
 		return;
 	int len = (int)STRLEN(s);
 	if (ga_grow(gap, len) == OK) {
 		MEMMOVE((char *)gap->c + gap->len, s, (Unt)len);
 		gap->len += len;
-	 }
+	}
 }
 
 //Concatenate 'len' bytes from string 's' to a growarray. When "s" is NULL do not do anything.
@@ -4704,15 +4705,15 @@ mergesort_list(
 
 	int   size;
 	for (size = 1; size < n; size *= 2) {
-		void*   new_head = NULL;
-		void*   tail = NULL;
+		void* new_head = NULL;
+		void* tail = NULL;
 		curr = head;
 
 		while (curr) {
 			//Split two runs
 			void* left = curr;
 			void* right = left;
-			int       i;
+			int i;
 			for (i = 0; i < size && right; ++i)
 				right = get_next(right);
 
@@ -4734,32 +4735,32 @@ mergesort_list(
 				set_prev(next, NULL);
 
 			//Merge
-			void    *merged = NULL;
-			void    *merged_tail = NULL;
+			void* merged = NULL;
+			void* merged_tail = NULL ;
 
 			while (left || right) {
-				void   *chosen = NULL;
+				void* chosen = NULL;
 				if (!left) {
-					 chosen = right;
-					 right = get_next(right);
+					chosen = right;
+					right = get_next(right);
 				} ei (!right) {
-					 chosen = left;
-					 left = get_next(left);
+					chosen = left;
+					left = get_next(left);
 				} ei (compare(left, right) <= 0) {
-					 chosen = left;
-					 left = get_next(left);
+					chosen = left;
+					left = get_next(left);
 				} else {
-					 chosen = right;
-					 right = get_next(right);
+					chosen = right;
+					right = get_next(right);
 				}
 
 				if (merged_tail) {
-					 set_next(merged_tail, chosen);
-					 set_prev(chosen, merged_tail);
-					 merged_tail = chosen;
+					set_next(merged_tail, chosen);
+					set_prev(chosen, merged_tail);
+					merged_tail = chosen;
 				} else {
-					 merged = merged_tail = chosen;
-					 set_prev(chosen, NULL);
+					merged = merged_tail = chosen;
+					set_prev(chosen, NULL);
 				}
 			}
 
@@ -4801,7 +4802,6 @@ mergesort_list(
 // 1. sha256_key() hashes the password to 64 bytes char string.
 // 2. sha2_seed() generates a random header.
 // sha256_self_test() is implicitly called once.
-
 
 #define GET_UINT32(n, b, i)          \
 {                   \
@@ -5104,18 +5104,18 @@ sha256_self_test(void) {
 			);
 			STRCPY(output, hexit);
 		} else {
-			 sha256_start(&ctx);
-			 memset(buf, 'a', 1000);
-			 for (j = 0; j < 1000; j++)
-			sha256_update(&ctx, (S)buf, 1000);
-			 sha256_finish(&ctx, sha256sum);
-			 for (j = 0; j < 32; j++)
-			sprintf(output + j * 2, "%02x", sha256sum[j]);
+			sha256_start(&ctx);
+			memset(buf, 'a', 1000);
+			for (j = 0; j < 1000; j++)
+				sha256_update(&ctx, (S)buf, 1000);
+			sha256_finish(&ctx, sha256sum);
+			for (j = 0; j < 32; j++)
+				sprintf(output + j * 2, "%02x", sha256sum[j]);
 		}
 		if (memcmp(output, sha_self_test_vector[i], 64)) {
-			 failures++;
-			 output[sizeof(output) - 1] = '\0';
-			 //printf("sha256_self_test %d failed %s\n", i, output);
+			failures++;
+			output[sizeof(output) - 1] = '\0';
+			//printf("sha256_self_test %d failed %s\n", i, output);
 		}
 	 }
 	 return failures > 0 ? FAIL : OK;
@@ -5200,27 +5200,25 @@ pub int
 cmp_keyvalue_value_n(const void *a, const void *b) {
 	Kv *kv1 = (Kv *)a;
 	Kv *kv2 = (Kv *)b;
-
 	return STRNCMP(kv1->value.c, kv2->value.c, MAX(kv1->value.len, kv2->value.len));
 }
 
 //compare two Kv structs by case insensitive value
 pub int
 cmp_keyvalue_value_i(const void *a, const void *b) {
-	 Kv *kv1 = (Kv *)a;
-	 Kv *kv2 = (Kv *)b;
-
-	 return caseInsensitiveCompare(kv1->value.c, kv2->value.c);
+	Kv *kv1 = (Kv *)a;
+	Kv *kv2 = (Kv *)b;
+	return caseInsensitiveCompare(kv1->value.c, kv2->value.c);
 }
 
 //compare two Kv structs by case insensitive ASCII value with value.length
 pub int
 cmp_keyvalue_value_ni(const void *a, const void *b) {
-	 Kv *kv1 = (Kv *)a;
-	 Kv *kv2 = (Kv *)b;
-	 return compareAscii((Byte *)kv1->value.c,
-		 (Byte *)kv2->value.c, MAX(kv1->value.len,
-			 kv2->value.len));
+	Kv *kv1 = (Kv *)a;
+	Kv *kv2 = (Kv *)b;
+	return compareAscii((Byte *)kv1->value.c,
+		(Byte *)kv2->value.c, MAX(kv1->value.len,
+			kv2->value.len));
 }
 
 //}}}
@@ -5319,7 +5317,8 @@ initDict1(Arena* a, int size, Arr(Unt) temp, OUT DictStringInt128* dict) {
 	arenaTryFree((void*)temp, size*4, a);
 }
 
-pub DictStringInt128* dictStringInt128New(Arr(Byte const) text, Arr(Int) values, Int size, Arena* a) {
+pub DictStringInt128*
+dictStringInt128New(Arr(Byte const) text, Arr(Int) values, Int size, Arena* a) {
 	Arr(Unt) temp;
 	DictStringInt128* dict = initDict0(text, size, a, OUT &temp);
 
