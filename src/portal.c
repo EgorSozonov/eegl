@@ -5659,25 +5659,21 @@ plines_nofill(LineNr lnum) {
 
 pub int
 plines_win_nofill(
-	 Portal   *wp,
-	 LineNr   lnum,
-	 int      limit_winheight)   //when true limit to portal height
-{
-	 int      lines;
+	 Portal* wp,
+	 LineNr lnum,
+	 int limit_winheight   //when true limit to portal height
+){
+	 int lines;
 
-	 if (wp->width == 0)
-	return 1;
+	if (wp->width == 0)
+		return 1;
 
-	 //Folded lines are handled just like an empty line.
-	 //NOTE: Caller must handle lines that are MAYBE folded.
-	 if (lineFolded(wp, lnum) == true)
-	return 1;
+	//Folded lines are handled just like an empty line.
+	//NOTE: Caller must handle lines that are MAYBE folded.
+	if (lineFolded(wp, lnum) == true)
+		return 1;
 
-	if (!wp->o.wrap)
-		//add a line for each "above" and "below" aligned text property
-		lines = 1  + prop_count_above_below(wp->book, lnum);
-	else
-		lines = plines_win_nofold(wp, lnum);
+	lines = plines_win_nofold(wp, lnum);
 
 	if (limit_winheight && lines > (int)wp->height)
 		return wp->height;
@@ -5748,9 +5744,6 @@ private int
 plinesUpToCol(Portal *wp, LineNr lnum, long column) {
 	//Check for filler lines above this book line. When folded, the result is one line anyway.
 	int lines = diff_check_fill(wp, lnum);
-
-	if (!wp->o.wrap)
-		return lines + 1;
 
 	if (wp->width == 0)
 		return lines + 1;
@@ -10527,10 +10520,7 @@ apply_general_options(Portal* po, Bag* dict) {
 		po->pup.title = copyStr(str);
 	}
 
-	Boole bl = bagGetBool(dict, tConst("wrap"), false);
-	po->o.wrap = bl;
-
-	bl = bagGetBool(dict, tConst("drag"), false);
+	Boole bl = bagGetBool(dict, tConst("drag"), false);
 	if (bl)
 		po->pup.flags |= POPF_DRAG;
 	else
@@ -11060,13 +11050,11 @@ adjustPosition(Portal* po) {
 			maxwidth += shift_by;
 			po->width = maxwidth;
 		}
-		if (po->o.wrap) {
-			while (len + margin_width > maxwidth) {
-				++wrapped;
-				len -= maxwidth - margin_width;
-				po->width = maxwidth;
-				used_maxwidth = true;
-			}
+		while (len + margin_width > maxwidth) {
+			++wrapped;
+			len -= maxwidth - margin_width;
+			po->width = maxwidth;
+			used_maxwidth = true;
 		}
 		if ((int)po->width < len + margin_width) {
 			po->width = len + margin_width;
@@ -11115,10 +11103,6 @@ adjustPosition(Portal* po) {
 	if (minwidth > 0 && (int)po->width < minwidth)
 		po->width = minwidth;
 	if (po->width > (Unt)maxwidth) {
-		if (po->width > (Unt)maxspace && !po->o.wrap)
-			//some columns cut off on the right
-			po->pup.rightOff = po->width - maxspace;
-
 		//If the portal doesn't fit because 'minwidth' is set then the
 		//scrollbar is at the far right of the screen, use the size without the scrollbar.
 		if (po->pup.hasScrollbar && po->pup.minWidth > 0) {
@@ -11158,20 +11142,16 @@ adjustPosition(Portal* po) {
 		}
 	}
 
-	if (po->o.wrap
-			|| (!po->pup.fixed && (po->pup.pos == POPPOS_TOPLEFT || po->pup.pos == POPPOS_BOTLEFT))
-	) {
-		int want_col = 0;
+	int want_col = 0;
 
-		//try to show the right border and any scrollbar
-		want_col = left_extra + po->width + right_extra;
-		if (want_col > 0 && po->windowCol > 0
-				 && po->windowCol + want_col >= (int)(firstPor->windowCol + topframeG->width)
-		){
-			po->windowCol = firstPor->windowCol + topframeG->width - want_col;
-			if (po->windowCol < 0)
-				po->windowCol = 0;
-		}
+	//try to show the right border and any scrollbar
+	want_col = left_extra + po->width + right_extra;
+	if (want_col > 0 && po->windowCol > 0
+			 && po->windowCol + want_col >= (int)(firstPor->windowCol + topframeG->width)
+	){
+		po->windowCol = firstPor->windowCol + topframeG->width - want_col;
+		if (po->windowCol < 0)
+			po->windowCol = 0;
 	}
 
 	po->height = po->book->mem.lineCount - po->topLine
@@ -11576,7 +11556,6 @@ createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind) { //:createPop
 		optSetLocalOptionsToDefault(po, true);
 		initPopupBook(book);
 	}
-	po->o.wrap = true;   //'wrap' is default on
 	po->o.scrollOff = 0;      //'scrolloff' zero
 
 	if (tab) {
@@ -11687,7 +11666,6 @@ createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind) { //:createPop
 				eeglFree(callback.name);
 		}
 
-		po->o.wrap = 0;
 		po->pup.flags |= POPF_CURSORLINE;
 	} ei (kind == POPUP_PREVIEW) {
 			po->pup.flags |= POPF_DRAG | POPF_RESIZE;
@@ -12423,7 +12401,6 @@ f_popup_getoptions(Arr(Var) argvars, OUT Var* returnVar) {
 		bagAddNumber(b, u8"textpropid", po->pup.propId);
 	}
 	bagAddString(b, u8"title", po->pup.title);
-	bagAddNumber(b, u8"wrap", po->o.wrap);
 	bagAddNumber(b, u8"drag", (po->pup.flags & POPF_DRAG) != 0);
 	bagAddNumber(b, u8"dragall", (po->pup.flags & POPF_DRAGALL) != 0);
 	bagAddNumber(b, u8"mapping", (po->pup.flags & POPF_MAPPING) != 0);

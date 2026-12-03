@@ -195,7 +195,6 @@ private void find_start_of_word(Pos*pos);
 private void find_end_of_word(Pos* pos);
 private void do_mousescroll(ActionArg* cap);
 private int get_pseudo_mouse_code(Unt button, Boole is_click, Boole is_drag);
-private int do_mousescroll_horiz(Ulong leftcol);
 //}}}
 //{{{keyboard input
 
@@ -4088,7 +4087,6 @@ private Boole mouse_ison = false;
 private long mouse_hor_step = 6;
 private long mouse_vert_step = 3;
 
-private int do_mousescroll_horiz(Ulong leftcol);
 
 //Get class of a character for selection: same class means same word.
 //0: blank
@@ -4805,7 +4803,6 @@ do_mousescroll(ActionArg* cap) {
 		long leftcol = curPor->leftCol + (cap->arg == MSCR_RIGHT ? -step : step);
 		if (leftcol < 0)
 			 leftcol = 0;
-		do_mousescroll_horiz((Ulong)leftcol);
 	}
 	may_trigger_win_scrolled_resized();
 }
@@ -5395,25 +5392,6 @@ retnomove:
 	return count;
 }
 
-//Make a horizontal scroll to "leftcol". Return true if the cursor moved, false otherwise.
-private int
-do_mousescroll_horiz(Ulong leftcol) {
-	if (curPor->o.wrap)
-		return false;  //no horizontal scrolling when wrapping
-
-	if (curPor->leftCol == (ColNr)leftcol)
-		return false;  //already there
-
-	//When the line of the cursor is too short, move the cursor to the
-	//longest visible line.
-	if (!virtual_active() && (long)leftcol > scroll_line_len(curPor->cursor.lnum)) {
-		curPor->cursor.lnum = ui_find_longest_lnum();
-		curPor->cursor.col = 0;
-	}
-
-	return set_leftcol((ColNr)leftcol);
-}
-
 //Normal and Visual modes implementation for scrolling in direction
 //"cap->arg", which is one of the MSCR_ values.
 pub void
@@ -5660,9 +5638,6 @@ mouse_comp_pos(
 		if (lnum == port->topLine)
 			col += port->skipCol;
 	}
-
-	if (!port->o.wrap)
-		col += port->leftCol;
 
 	//skip line number and fold column in front of the line
 	col -= normalPortalColumnOffset(port);

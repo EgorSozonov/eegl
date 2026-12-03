@@ -14640,7 +14640,7 @@ update_search_hl(
 	return searchHiId;
 }
 
-pub int
+pub Boole
 get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
 	long prevcol = curcol;
 	Boole prevcol_hl_flag = false;
@@ -14651,7 +14651,7 @@ get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
 		return false;
 
 	//we're not really at that column when skipping some text
-	if ((long)(po->o.wrap ? po->skipCol : po->leftCol) > prevcol)
+	if ((Long)(po->skipCol) > prevcol)
 		++prevcol;
 
 	//Highlight a character after the end of the line if the match started
@@ -14676,11 +14676,11 @@ get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
 	return prevcol_hl_flag;
 }
 
-//Get hiliting for the char after the text in "char_attr" from 'hlsearch' or match hiliting
+//Get hiliting for the char after the text in "char_attr" from @hlsearch or match hiliting
 pub void
 get_search_match_hl(Portal* po, Match* search_hl, long col, OUT HiliteId* charHiId) {
-	MatchItem* cur = po->firstMatch;         //points to the match list
-	Boole isPopup = PORTAL_IS_POPUP(po);  //flag to indicate whether search_hl has been processed or not
+	MatchItem* cur = po->firstMatch;      //points to the match list
+	Boole isPopup = PORTAL_IS_POPUP(po);  //flag to indicate whether search_hl has been processed
 	Match* match; //points to search_hl or a match
 	while (cur || isPopup == false) {
 		if (isPopup == false && ((cur && cur->priority > SEARCH_HL_PRIORITY) || !cur)){
@@ -15007,21 +15007,21 @@ c_match(Invocation* invo) {
 //}}}
 //{{{help file searchin'
 
-//":help": open a read-only portal on a help file
+//";help": open a read-only portal into a help file
 pub void
 c_help(Invocation* invo) {
 	S arg;
-	int      n;
-	int      empty_fnum = 0;
-	int      alt_fnum = 0;
+	int n;
+	int empty_fnum = 0;
+	int alt_fnum = 0;
 	int len;
 	int old_keyWasTypedG = keyWasTypedG;
 
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	if (invo) {
-		//A ":help" command ends at the first LF
+		//A ";help" command ends at the first LF
 		for (arg = invo->arg; *arg; ++arg) {
 			 if (*arg == '\n' || *arg == '\r') {
 				*arg++ = ZERO;

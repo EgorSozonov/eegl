@@ -276,6 +276,7 @@
 [-] @lazyredraw (superfluous)
 [-] @loadplugins
 [-] @wrapmargin (superfluous, there's @textwidth instead)
+[-] @wrap (always on, we don't want horizontal scrollbars!)
 [-] Vimvars
 [-] Terminal portals (just use Tmux in accordance with Unix filosofy)
 [ ] s: variables

@@ -292,7 +292,6 @@ private S did_set_wildchar(OptionChange* cha);
 private S setWinHeight(OptionChange* cha);
 private S setHelpHeight(OptionChange* cha);
 private S did_set_winwidth(OptionChange* cha);
-private S did_set_wrap(OptionChange* cha);
 private S setTimeoutLen(OptionChange* cha);
 private S setHistory(OptionChange* cha);
 private S setScrollJump(OptionChange* cha);
@@ -2122,18 +2121,6 @@ did_set_winwidth(OptionChange* cha) {
 	return null;
 }
 
-//Process the updated @wrap value.
-private S
-did_set_wrap(OptionChange* cha) {
-	//Set leftCol or skipCol to zero.
-	if (cha->newVal.boole)
-		curPor->leftCol = 0;
-	else
-		curPor->skipCol = 0;
-
-	return NULL;
-}
-
 private S
 setTimeoutLen(OptionChange* cha) {
 	if (cha->newVal.num < 0) return e_argument_must_be_positive;
@@ -2266,10 +2253,7 @@ printSingleOption(
 pub void
 afterCopyPortOpt(Portal* po) {
 	//Set leftCol or skipCol to zero.
-	if (po->o.wrap)
-		po->leftCol = 0;
-	else
-		po->skipCol = 0;
+	po->leftCol = 0;
 }
 
 private S

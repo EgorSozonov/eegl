@@ -256,7 +256,7 @@ Short update_search_hl(
 	int lcs_eol_one,
 	OUT Boole* onLastCol
 );
-int get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol);
+Boole get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol);
 void get_search_match_hl(Portal* po, Match* search_hl, long col, OUT HiliteId* charHiId);
 void f_clearmatches(Var* argvars, Var*);
 void f_getmatches(Arr(Var) argvars, Var* returnVar);

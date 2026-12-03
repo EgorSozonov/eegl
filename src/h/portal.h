@@ -109,10 +109,10 @@ int plines_win(
 ;
 int plines_nofill(LineNr lnum);
 int plines_win_nofill(
-	 Portal   *wp,
-	 LineNr   lnum,
-	 int      limit_winheight)   //when true limit to portal height
-;
+	 Portal* wp,
+	 LineNr lnum,
+	 int limit_winheight   //when true limit to portal height
+);
 int plines_win_nofold(Portal *wp, LineNr lnum);
 int plines_m_win(Portal *wp, LineNr first, LineNr last, int max);
 void scroll_to_fraction(Portal* po, int prevHeight);

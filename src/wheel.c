@@ -3908,7 +3908,7 @@ nv_screengo(Operator* oper, Unt dir, long dist) {
 	else
 		doColAdvance(curPor->cursWant);
 
-	if (curPor->cursor.col > 0 && curPor->o.wrap) {
+	if (curPor->cursor.col > 0) {
 		//Check for landing on a character that got split at the end of the last line. We want
 		//to advance a screenline, not end up in the same screenline or move two screenlines.
 		validate_virtcol();
@@ -4004,15 +4004,12 @@ nv_z_get_count(ActionArg* aArg, Unt* nchar_arg) {
 //Actions that start with "z".
 private void
 nv_zet(ActionArg* aArg) {
-	long   n;
-	ColNr   col;
-	Unt      nchar = aArg->nchar;
-	long   old_fdl = curPor->o.foldLevel;
-	int      old_fen = curPor->o.foldEnable;
-	long   siso = get_sidescrolloff_value();
+	Unt nchar = aArg->nchar;
+	Long old_fdl = curPor->o.foldLevel;
+	int old_fen = curPor->o.foldEnable;
 
 	if (ISDIGIT(nchar) && !nv_z_get_count(aArg, &nchar))
-		 return;
+		return;
 
 	if (
 			 //"zf" and "zF" are always an operator, "zd", "zo", "zO", "zc" and "zC" only in Visual
@@ -4021,14 +4018,15 @@ nv_zet(ActionArg* aArg) {
 			 && !(VIsual_active && firstOccurrence(u8"dcCoO", aArg->nchar))
 			 && aArg->nchar != 'j' && aArg->nchar != 'k'
 			 &&
-			 checkclearop(aArg->oper))
+			 checkclearop(aArg->oper)
+	)
 		return;
 
-	 //For "z+", "z<CR>", "zt", "z.", "zz", "z^", "z-", "zb":
-	 //If line number given, set cursor.
+	//For "z+", "z<CR>", "zt", "z.", "zz", "z^", "z-", "zb":
+	//If line number given, set cursor.
 	if ((firstOccurrence(u8"+\r\nt.z^-b", nchar) != NULL)
-		 && aArg->count0
-		 && aArg->count0 != curPor->cursor.lnum
+		&& aArg->count0
+		&& aArg->count0 != curPor->cursor.lnum
 	) {
 		setpcmark();
 		if (aArg->count0 > curBook->mem.lineCount)
@@ -4082,7 +4080,7 @@ nv_zet(ActionArg* aArg) {
 			curPor->cursor.lnum = 1;
 		else
 			curPor->cursor.lnum = curPor->topLine - 1;
-	//FALLTHROUGH
+		//FALLTHROUGH
 	case '-':
 		beginline(BL_WHITE | BL_FIX);
 		//FALLTHROUGH
@@ -4092,68 +4090,7 @@ nv_zet(ActionArg* aArg) {
 		set_fraction(curPor);
 		break;
 
-	//"zH" - scroll screen right half-page
-	case 'H':
-		aArg->count1 *= curPor->width / 2;
-		//FALLTHROUGH
-
-	//"zh" - scroll screen to the right
-	case 'h':
-	case K_LEFT:
-		if (!curPor->o.wrap)
-			 (void)set_leftcol((ColNr)aArg->count1 > curPor->leftCol
-					 ? 0 : curPor->leftCol - (ColNr)aArg->count1);
-		break;
-
-	//"zL" - scroll portal left half-page
-	case 'L':   aArg->count1 *= curPor->width / 2;
-		//FALLTHROUGH
-
-	//"zl" - scroll portal to the left if not wrapping
-	case 'l':
-	case K_RIGHT:
-		if (!curPor->o.wrap)
-			(void)set_leftcol(curPor->leftCol + (ColNr)aArg->count1);
-		break;
-
-	//"zs" - scroll screen, cursor at the start
-	case 's':
-		if (!curPor->o.wrap)       {
-			if (getFolds(curPor->cursor.lnum, NULL, NULL))
-				col = 0;   //like the cursor is in col 0
-			else
-				getvcol(curPor, &curPor->cursor, &col, NULL, NULL);
-			if ((long)col > siso)
-				col -= siso;
-			else
-				col = 0;
-			if (curPor->leftCol != col) {
-				curPor->leftCol = col;
-				redraw_later(UPD_NOT_VALID);
-			}
-		}
-		break;
-
-		//"ze" - scroll screen, cursor at the end
-	 case 'e':
-		if (!curPor->o.wrap) {
-			if (getFolds(curPor->cursor.lnum, NULL, NULL))
-				col = 0;   //like the cursor is in col 0
-			else
-				getvcol(curPor, &curPor->cursor, NULL, NULL, &col);
-			n = widthLeft(curPor);
-			if ((long)col + siso < n)
-				col = 0;
-			else
-				col = col + siso - n + 1;
-			if (curPor->leftCol != col) {
-				curPor->leftCol = col;
-				redraw_later(UPD_NOT_VALID);
-			}
-		}
-		break;
-
-		//"zp", "zP" in block mode put without adding trailing spaces
+	//"zp", "zP" in block mode put without adding trailing spaces
 	 case 'P':
 	 case 'p':
 		nv_put(aArg);
@@ -4336,8 +4273,8 @@ nv_zet(ActionArg* aArg) {
 			//Adjust @foldenable in diff-synced portals.
 			FOR_ALL_PORTALS(po) {
 				if (po != curPor && po->o.foldMethod == FOLD_DIFF && po->o.diff) {
-					 po->o.foldEnable = curPor->o.foldEnable;
-					 didChangePortalSetting(po);
+					po->o.foldEnable = curPor->o.foldEnable;
+					didChangePortalSetting(po);
 				}
 			}
 		}
@@ -4679,7 +4616,7 @@ nv_ident(ActionArg* aArg) {
 
 			for (i = 0; i < len && n >= 1; ++i, --n)
 				*p++ = *ptr++;
-			 *p++ = *ptr++;
+			*p++ = *ptr++;
 		}
 		*p = ZERO;
 		buflen = p - buffer;
@@ -4747,8 +4684,7 @@ nv_scroll(ActionArg* aArg) {
 			for (n = 0; curPor->topLine + n < curBook->mem.lineCount; ++n) {
 			  //Count half he number of filler lines to be "below this
 			  //line" and half to be "above the next line".
-			  if (n > 0 && used + diff_check_fill(curPor, curPor->topLine
-						   + n) / 2 >= half)       {
+			  if (n > 0 && used + diff_check_fill(curPor, curPor->topLine + n) / 2 >= half) {
 					--n;
 					break;
 			  }
@@ -5900,7 +5836,7 @@ nv_g_home_m_cmd(ActionArg* aArg) {
 
 	aArg->oper->motion_type = MCHAR;
 	aArg->oper->inclusive = false;
-	if (curPor->o.wrap && curPor->width != 0) {
+	if (curPor->width != 0) {
 		int width1 = widthLeft(curPor);
 		int virtcol;
 
@@ -5975,30 +5911,30 @@ nvGDollarAction(ActionArg* aArg) {
 
 	oper->motion_type = MCHAR;
 	oper->inclusive = true;
-	if (curPor->o.wrap && curPor->width != 0) {
-	curPor->cursWant = MAXCOL;    //so we stay at the end
-	if (aArg->count1 == 1) {
-		int      width1 = curPor->width - col_off;
-		int      virtcol;
+	if (curPor->width != 0) {
+		curPor->cursWant = MAXCOL;    //so we stay at the end
+		if (aArg->count1 == 1) {
+			int      width1 = curPor->width - col_off;
+			int      virtcol;
 
-		validate_virtcol();
-		virtcol = curPor->virtCol - curPor->virtColFirstChar ;
-		i = width1 - 1;
-		if (virtcol >= (ColNr)width1)
-			i += ((virtcol - width1) / width1 + 1) * width1;
-		doColAdvance((ColNr)i);
+			validate_virtcol();
+			virtcol = curPor->virtCol - curPor->virtColFirstChar ;
+			i = width1 - 1;
+			if (virtcol >= (ColNr)width1)
+				i += ((virtcol - width1) / width1 + 1) * width1;
+			doColAdvance((ColNr)i);
 
-		//Make sure we stick in this column.
-		update_curswant_force();
-		if (curPor->cursor.col > 0 && curPor->o.wrap) {
-			//Check for landing on a character that got split at
-			//the end of the line.  We do not want to advance to the next screen line.
-			if (curPor->virtCol - curPor->virtColFirstChar > (ColNr)i)
-				--curPor->cursor.col;
-		 }
-	}
-	ei (nv_screengo(oper, FORWARD, aArg->count1 - 1) == FAIL)
-		clearopbeep(oper);
+			//Make sure we stick in this column.
+			update_curswant_force();
+			if (curPor->cursor.col > 0) {
+				//Check for landing on a character that got split at
+				//the end of the line.  We do not want to advance to the next screen line.
+				if (curPor->virtCol - curPor->virtColFirstChar > (ColNr)i)
+					--curPor->cursor.col;
+			 }
+		}
+		ei (nv_screengo(oper, FORWARD, aArg->count1 - 1) == FAIL)
+			clearopbeep(oper);
 	} else {
 		if (aArg->count1 > 1)
 			 //if it fails, let the cursor still move to the last char
@@ -6104,28 +6040,18 @@ nv_g_cmd(ActionArg* aArg) {
 			clearopbeep(oper);
 		break;
 
-	//"gj" and "gk" two new funny movement keys -- up and down
+	//"gj" and "gk" movement keys -- up and down
 	//movement based on *screen* line rather than *file* line.
 	case 'j':
 	case K_DOWN:
-		//with 'nowrap' it works just like the normal "j" command.
-		if (!curPor->o.wrap) {
-			 oper->motion_type = MLINE;
-			 i = cursor_down(aArg->count1, oper->opTy == OP_NOP);
-		} else
-			i = nv_screengo(oper, FORWARD, aArg->count1);
+		i = nv_screengo(oper, FORWARD, aArg->count1);
 		if (i == FAIL)
 			clearopbeep(oper);
 		break;
 
 	case 'k':
 	case K_UP:
-		//with 'nowrap' it works just like the normal "k" command.
-		if (!curPor->o.wrap) {
-			 oper->motion_type = MLINE;
-			 i = cursor_up(aArg->count1, oper->opTy == OP_NOP);
-		} else
-			 i = nv_screengo(oper, BACKWARD, aArg->count1);
+		i = nv_screengo(oper, BACKWARD, aArg->count1);
 		if (i == FAIL)
 			 clearopbeep(oper);
 		break;
@@ -7912,7 +7838,7 @@ validate_cursor_col(void) {
 	int width = curPor->width - off;
 
 	//long line wrapping, adjust curPor->cursorRow
-	if (curPor->o.wrap && col >= (ColNr)curPor->width && width > 0)
+	if (col >= (ColNr)curPor->width && width > 0)
 		//use same formula as what is used in curs_columns()
 		col -= ((col - curPor->width) / width + 1) * width;
 	if (col > (int)curPor->leftCol)
@@ -7977,17 +7903,13 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		//No room for text, put cursor in last char of portal.
 		//If not wrapping, the last non-empty line.
 		curPor->cursorCol = curPor->width - 1;
-		if (curPor->o.wrap)
-			curPor->cursorRow = curPor->height - 1;
-		else
-			curPor->cursorRow = curPor->height - 1 - curPor->emptyRowCount;
-	} ei (curPor->o.wrap && curPor->width != 0) {
-
+		curPor->cursorRow = curPor->height - 1;
+	} ei (curPor->width != 0) {
 		//skip columns that are not visible
 		if (curPor->cursor.lnum == curPor->topLine
 			&& curPor->skipCol > 0
-			&& curPor->cursorCol >= curPor->skipCol)
-		{
+			&& curPor->cursorCol >= curPor->skipCol
+		) {
 			//Deduct by multiples of width2.  This allows the long line
 			//wrapping formula below to correctly calculate the cursorCol value
 			//when wrapping.
@@ -8204,7 +8126,7 @@ textpos2screenpos(
 			int width = po->width - off;
 
 			//long line wrapping, adjust row
-			if (po->o.wrap && col >= (ColNr)po->width && width > 0) {
+			if (col >= (ColNr)po->width && width > 0) {
 				//use same formula as what is used in curs_columns()
 				int rowoff = ((col - po->width) / width + 1);
 				col -= rowoff * width;
@@ -8303,8 +8225,7 @@ f_virtcol2col(Var* argvars, Var* returnVar) {
 //Make sure the cursor is in the visible part of the topline after scrolling
 //the screen with 'smoothscroll'.
 private void cursor_correct_sms(void) {
-	if (!curPor->o.smoothScroll || !curPor->o.wrap
-			|| curPor->cursor.lnum != curPor->topLine)
+	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->topLine)
 		return;
 
 	long scrollOff = curPor->o.scrollOff;
@@ -8422,7 +8343,7 @@ scrolldown(long line_count, int byfold) {  //true: count a closed fold as one li
 	long done = 0;   //total # of physical lines done
 	int wrow;
 	int moved = false;
-	int doSmoothly = curPor->o.wrap && curPor->o.smoothScroll;
+	Boole doSmoothly = curPor->o.smoothScroll;
 	int width1 = 0;
 
 	if (doSmoothly) {
@@ -8493,7 +8414,7 @@ scrolldown(long line_count, int byfold) {  //true: count a closed fold as one li
 	//Compute the row number of the last row of the cursor line
 	//and move the cursor onto the displayed part of the portal.
 	wrow = curPor->cursorRow;
-	if (curPor->o.wrap && curPor->width != 0) {
+	if (curPor->width != 0) {
 		validate_virtcol();
 		validate_cheight();
 		wrow += curPor->cursorLineHeight - 1 - curPor->virtCol / curPor->width;
@@ -8524,12 +8445,9 @@ scrolldown(long line_count, int byfold) {  //true: count a closed fold as one li
 //Scroll the current portal up by "line_count" logical lines.  "CTRL-E"
 pub void
 scrollup(long line_count, int byfold) {  //true: count a closed fold as one line
-	int      doSmoothly = curPor->o.wrap && curPor->o.smoothScroll;
+	Boole doSmoothly = curPor->o.smoothScroll;
 
-	if (doSmoothly
-		 || (byfold && hasAnyFolding(curPor))
-		 || (curPor->o.diff && !curPor->o.wrap)
-	) {
+	if (doSmoothly || (byfold && hasAnyFolding(curPor))) {
 		int width1 = widthLeft(curPor);
 		int size = 0;
 		ColNr prev_skipcol = curPor->skipCol;
@@ -8612,10 +8530,7 @@ scrollup(long line_count, int byfold) {  //true: count a closed fold as one line
 //After changing the cursor column: make sure that curPor->skipCol is valid for @smoothscroll
 private void
 adjustSkipCol(void) { //:adjustSkipCol
-	if (!curPor->o.wrap
-			|| !curPor->o.smoothScroll
-			|| curPor->cursor.lnum != curPor->topLine
-	)
+	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->topLine)
 		return;
 
 	int width1 = widthLeft(curPor);
@@ -8723,7 +8638,7 @@ scrolldown_clamp(void) {
 		++end_row;
 	else
 		end_row += plines_nofill(curPor->topLine - 1);
-	if (curPor->o.wrap && curPor->width != 0) {
+	if (curPor->width != 0) {
 		validate_cheight();
 		validate_virtcol();
 		end_row += curPor->cursorLineHeight - 1 - curPor->virtCol / curPor->width;
@@ -8754,7 +8669,7 @@ scrollup_clamp(void) {
 	//and make sure it doesn't go off the screen. Make sure the cursor
 	//doesn't go before 'scrolloff' lines from the screen start.
 	int start_row = curPor->cursorRow - plines_nofill(curPor->topLine) - curPor->topFill;
-	if (curPor->o.wrap && curPor->width != 0) {
+	if (curPor->width != 0) {
 		validate_virtcol();
 		start_row -= curPor->virtCol / curPor->width;
 	}
@@ -8957,22 +8872,22 @@ normSetEmptyRowCount(Portal* po, int used) {
 //If "set_topbot" is true, set topline and botline first (for "zb"). This is messy stuff!!!
 pub void
 scroll_cursor_bot(int min_scroll, int set_topbot) {
-	int      used;
-	int      scrolled = 0;
-	int      extra = 0;
-	int      i;
-	LineNr   line_count;
-	LineNr   old_topline = curPor->topLine;
-	int      old_skipcol = curPor->skipCol;
+	int used;
+	int scrolled = 0;
+	int extra = 0;
+	int i;
+	LineNr line_count;
+	LineNr old_topline = curPor->topLine;
+	int old_skipcol = curPor->skipCol;
 	LineOffset   loff;
 	LineOffset   boff;
-	int      old_topfill = curPor->topFill;
-	LineNr   old_botline = curPor->bottomLine;
-	LineNr   old_valid = curPor->cacheState;
-	int      old_empty_rows = curPor->emptyRowCount;
-	LineNr   cln;          //Cursor Line Number
-	long   so = curPor->o.scrollOff;
-	int      doSmoothly = curPor->o.wrap && curPor->o.smoothScroll;
+	int old_topfill = curPor->topFill;
+	LineNr old_botline = curPor->bottomLine;
+	LineNr old_valid = curPor->cacheState;
+	int old_empty_rows = curPor->emptyRowCount;
+	LineNr cln;          //Cursor Line Number
+	Long so = curPor->o.scrollOff;
+	Boole doSmoothly = curPor->o.smoothScroll;
 
 	cln = curPor->cursor.lnum;
 	if (set_topbot) {
@@ -9186,7 +9101,7 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 	LineNr topline = loff.lnum;
 
 	int want_height;
-	int doSmoothly = curPor->o.wrap && curPor->o.smoothScroll;
+	Boole doSmoothly = curPor->o.smoothScroll;
 	if (doSmoothly) {
 		//@smoothscroll and @wrap are set
 		if (atend) {
@@ -9326,16 +9241,6 @@ cursor_correct(void) {
 		 && !hasAnyFolding(curPor)
 	) {
 		return;
-	}
-
-	if (curPor->o.smoothScroll && !curPor->o.wrap) {
-		//@smoothscroll is active
-		if (curPor->cursorLineHeight == curPor->height) {
-			 //The cursor line just fits in the portal, don't scroll.
-			 reset_skipcol();
-			 return;
-		}
-		//TODO: If the cursor line doesn't fit in the portal then only adjust skipCol.
 	}
 
 	//Narrow down the area where the cursor can be put by taking lines from
@@ -9524,12 +9429,7 @@ pagescroll(int dir, long count, int half) {
 		}
 
 		//Move the cursor the same amount of screen lines.
-		if (curPor->o.wrap)
-			 nv_screengo(&oa, dir, curscount);
-		ei (dir == FORWARD)
-			 cursor_down_inner(curPor, curscount);
-		else
-			 cursor_up_inner(curPor, curscount);
+		nv_screengo(&oa, dir, curscount);
 	} else {
 
 		//Scroll [count] times @window or current portal height lines.
@@ -12269,7 +12169,6 @@ edit(Unt commChar, int startln, long count){
 		//(by insertchar() calling openLine())). Also don't do this when @smoothscroll is set, as
 		//the portal should then be scrolled by screen lines.
 		if (curBook->needsRedraw
-				&& curPor->o.wrap
 				&& !curPor->o.smoothScroll
 				&& !did_backspace
 				&& curPor->topLine == old_topline

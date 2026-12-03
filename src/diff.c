@@ -2255,9 +2255,6 @@ diff_win_options(Portal* po, int addbuf) {     //Add book to diff.
 	curPor = old_curPor;
 
 	if ((diff_flags & DIFF_FOLLOWWRAP) == 0) {
-		if (!po->o.diff)
-			po->o.wrapSaved = po->o.wrap;
-		po->o.wrap = false;
 		po->skipCol = 0;
 	}
 	if (!po->o.diff) {
@@ -2298,12 +2295,6 @@ c_diffoff(Invocation* invo) {
 			 set_diff_option(po, false);
 
 			if (po->o.diffSaved) {
-				if ((diff_flags & DIFF_FOLLOWWRAP) == 0) {
-					if (!po->o.wrap && po->o.wrapSaved) {
-						po->o.wrap = true;
-						po->leftCol = 0;
-					}
-				}
 				po->o.foldMethod = po->o.foldMethodSaved;
 
 				if (po->o.foldLevel == 0)

@@ -4923,7 +4923,7 @@ textprop_size_after_trunc(
 	int strsize = 0;
 
 	//if the remaining size is too small and 'wrap' is set we wrap anyway and use the next line
-	if (space < PROP_TEXT_MIN_CELLS && po->o.wrap)
+	if (space < PROP_TEXT_MIN_CELLS)
 		space += po->width;
 	if (flags & (TEXT_PROP_ALIGN_BELOW | TEXT_PROP_ALIGN_ABOVE))
 		space -= padding;
@@ -4995,9 +4995,9 @@ text_prop_position(
 
 			if (before < 0
 				 || !(right || below)
-				 || (below ? (col_with_padding <= col_off || !po->o.wrap) : (n_used < *countExtraBytes))
+				 || (below ? (col_with_padding <= col_off) : (n_used < *countExtraBytes))
 			) {
-				if (right && (wrap || (room < PROP_TEXT_MIN_CELLS && po->o.wrap))) {
+				if (right && (wrap || (room < PROP_TEXT_MIN_CELLS))) {
 					//right-align on next line instead of wrapping if possible
 					before = po->width - col_off - strsize + room;
 					if (before < 0)
@@ -5031,7 +5031,7 @@ text_prop_position(
 				cells += before + after + padding;
 			}
 			if (numDecoCells) {
-				if (n_used < *countExtraBytes && po->o.wrap) {
+				if (n_used < *countExtraBytes) {
 					S lp = l + off - 1;
 
 					Byte buf[MB_MAXBYTES + 1];
@@ -5062,7 +5062,7 @@ text_prop_position(
 
 	if (!numDecoCells)
 		return cells;
-	return (below && col_with_padding > normalPortalColumnOffset(po) && !po->o.wrap);
+	return false;
 }
 
 //Call drawFlushLine() using values from "m". Also takes care of putting "<<<" on the first line
@@ -5098,7 +5098,7 @@ smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end) {
 //right of the portal.
 private void
 finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
-	Long v = (po->o.wrap) ? (m->startrow == 0 ? po->skipCol : 0) : po->leftCol;
+	Long v = (m->startrow == 0 ? po->skipCol : 0);
 	int wcol = m->col;
 	//check if line ends before left margin
 	if (m->vcol < v + wcol - normalPortalColumnOffset(po))
@@ -5191,24 +5191,11 @@ drawLineContent(
 	int charsWithOverrulingUnder = 0;       //chars with overruling special deco
 	Decoration charDecoSavedForOverruling;
 
-	//Use "m->extraDeco", but don't override visual selection hiliting, unless text property
-	//overrides.
-	if (sc->numDecoCells > 0
-		&& m->state == DRAWING_TEXT
-		&& (!sc->decoPriority || (sc->textPropFlags & PT_FLAG_OVERRIDE) != 0)
-	){
-		m->charDeco = m->extraDeco;
-		if (sc->resetOverlayDeco) {
-			sc->resetOverlayDeco = false;
-			m->extraDeco = EMPTY_DECO;
-		}
-	}
-
 	//At end of the text line or just after the last character.
 	if ((m->didLine || sc->didLineDeco == 1) && m->eol_hl_off == 0) {
 		//flag to indicate whether prevcol equals startcol of search_hl or one of the matches
 		int prevcol_hl_flag = get_prevcol_hl_flag(
-				 port, &screenSearchP, (long)(m->ptr - m->line) - (currSymb == ZERO)
+			 port, &screenSearchP, (long)(m->ptr - m->line) - (currSymb == ZERO)
 		);
 		//Invert at least one char, used for Visual and empty line or hilite match at end of
 		//line. If it's beyond the last char on the screen, just overwrite that one (tricky!)  Not
@@ -5220,10 +5207,10 @@ drawLineContent(
 						      || c->lnum == curPor->cursor.lnum)
 						 && currSymb == ZERO
 				  )
-				  //hilite 'hlsearch' match at end of line
+				  //hilite @hlsearch match at end of line
 				  || (prevcol_hl_flag
 						&& !(port->o.cursorLine && c->lnum == port->cursor.lnum
-						   && !(port == curPor && VIsual_active))
+							&& !(port == curPor && VIsual_active))
 						&& m->diff_hlf == 0
 						&& sc->didLineDeco <= 1
 					  )
@@ -5368,19 +5355,6 @@ drawLineContent(
 		smoothFlushScreenLine(port, m, true);
 		++m->row;
 		++m->screen_row;
-
-		//When not wrapping and finished diff lines, break here.
-		if (!port->o.wrap
-				&& m->filler_todo <= 0
-				&& !sc->textPropAbove
-				&& !sc->textPropFollows
-		)
-			return false;
-
-		if (!port->o.wrap && sc->textPropFollows && !sc->textPropAbove) {
-			//do not output more of the line, only the "below" prop
-			m->ptr = m->line + (Unt)memGetBookLen(port->book, c->lnum);
-		}
 
 		//When the portal is too narrow, draw all "@" lines.
 		if (m->state != DRAWING_TEXT && m->filler_todo <= 0) {
@@ -5531,10 +5505,7 @@ drawTextProps(
 			ei (*m->ptr != ZERO)
 				break;
 			else {
-				//Without @wrap and not in the first screen line only "below" text prop can show
-				active = port->o.wrap
-					|| m->row == m->startrow
-					|| (t->flags & TEXT_PROP_ALIGN_BELOW);
+				active = true;
 			}
 		} else {
 			if (bcol < t->col - 1)
@@ -5580,16 +5551,7 @@ drawTextProps(
 
 			//Only use a text property that can be displayed. Skip "after" properties when
 			//wrap is off and at the end of the portal.
-			if (pt
-				&& (pt->hilite > 0 || t->id < 0)
-				&& t->id != -MAXCOL
-				&& !(t->id < 0
-					 && !port->o.wrap
-					 && (t->flags & (TEXT_PROP_ALIGN_RIGHT | TEXT_PROP_ALIGN_ABOVE
-								| TEXT_PROP_ALIGN_BELOW)
-						 ) == 0
-					 && m->col >= (int)port->width)
-			){
+			if (pt && (pt->hilite > 0 || t->id < 0) && t->id != -MAXCOL){
 				if (t->col == MAXCOL
 						&& *m->ptr == ZERO
 						&& ((port->o.list && sc->listCharEndOfLine != UNT
@@ -5657,7 +5619,6 @@ drawTextProps(
 						m->virtualOffset += eeglStrSize(m->extraBytes);
 
 					if (sc->listCharEndOfLine == UNT
-						   && port->o.wrap
 						   && m->col + (int)m->countExtraBytes - 2 > (int)port->width
 					)
 						//don't bail out at end of line
@@ -5700,12 +5661,7 @@ drawTextProps(
 			//must know.
 			//If this is an "above" text prop and @wrap is off, then we must wrap anyway
 			sc->textPropAbove = above;
-			sc->textPropFollows = sc->textPropFollows
-				|| (other_tpi != -1
-					&& (port->o.wrap
-						|| (c->textProps[other_tpi].flags
-						    & (TEXT_PROP_ALIGN_BELOW | TEXT_PROP_ALIGN_RIGHT)))
-				);
+			sc->textPropFollows = sc->textPropFollows || (other_tpi != -1);
 
 			if (bail_out) {
 				//starting a new line for "below"
@@ -5714,21 +5670,17 @@ drawTextProps(
 			}
 		}
 	} ei (m->textPropNext < c->textPropCount
-			&& ((*m->ptr != ZERO && m->ptr[utfCharLen(m->ptr)] == ZERO)
-				 || (!port->o.wrap && m->col == (int)port->width - 1))
+			&& ((*m->ptr != ZERO && m->ptr[utfCharLen(m->ptr)] == ZERO))
 	){
 		//When at last-but-one character and a text property follows after it, we may
 		//need to flush the line after displaying that character.
 		//Or when not wrapping and at the rightmost column.
 
-		int only_below_follows = !port->o.wrap && m->col == (int)port->width - 1;
 		//TODO: Store "after"/"right"/"below" text properties in order
 		//     in the buffer so only `textProps[textPropCount - 1]`
 		//     needs to be checked for following "below" virtual text
 		for (int i = m->textPropNext; i < c->textPropCount; ++i) {
-			if (c->textProps[i].col == MAXCOL
-				&& (!only_below_follows || (c->textProps[i].flags & TEXT_PROP_ALIGN_BELOW))
-			){
+			if (c->textProps[i].col == MAXCOL){
 				sc->textPropFollows = true;
 				break;
 			}
@@ -6645,12 +6597,8 @@ drawLineOnScreen(
 
 	c.vcolFirstChar = 0;
 
-	//'nowrap' or 'wrap' and a single line that doesn't fit: Advance to the
-	//first character to be displayed.
-	if (port->o.wrap)
-		m.bufferLen = startScreenRow == 0 ? port->skipCol - skippedVirtualLen : 0;
-	else
-		m.bufferLen = port->leftCol;
+	//If a single line that doesn't fit: Advance to the first character to be displayed.
+	m.bufferLen = startScreenRow == 0 ? port->skipCol - skippedVirtualLen : 0;
 	if (m.bufferLen > 0 && drawingOnlyNumberCol == 0) {
 		Byte* prev_ptr = m.ptr;
 		CharTableSize cts;

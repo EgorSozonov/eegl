@@ -10007,23 +10007,7 @@ put_view(
 			if (put_line(fd, u8"normal! 0") == FAIL)
 				return FAIL;
 		} else {
-			if (!wp->o.wrap && wp->leftCol > 0 && wp->width > 0) {
-				if (fprintf(fd,
-					  "let s:c = %ld - ((%ld * winwidth(0) + %ld) / %ld)",
-						 (Long)wp->virtCol + 1,
-						 (Long)(wp->virtCol - wp->leftCol),
-						 (Long)wp->width / 2, (Long)wp->width) < 0
-					|| put_eol(fd) == FAIL
-					|| put_line(fd, u8"if s:c > 0") == FAIL
-					|| fprintf(fd,
-						 "  exe 'normal! ' . s:c . '|zs' . %ld . '|'",
-						 (Long)wp->virtCol + 1) < 0
-					|| put_eol(fd) == FAIL
-					|| put_line(fd, u8"else") == FAIL
-					|| put_view_curpos(fd, wp, "  ") == FAIL
-					|| put_line(fd, u8"endif") == FAIL)
-					 return FAIL;
-			} ei (put_view_curpos(fd, wp, "") == FAIL)
+			if (put_view_curpos(fd, wp, "") == FAIL)
 				return FAIL;
 		}
 	}

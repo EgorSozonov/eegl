@@ -6120,9 +6120,7 @@ clear_chartabsize_arg(OUT CharTableSize* cts) {
 pub int
 lbr_chartabsize(CharTableSize* cts) {
 	if (!cts->cts_has_prop_with_text) {
-		if (curPor->o.wrap)
-			return win_nolbr_chartabsize(cts);
-		RET_PORT_BOOK_CHARSIZE(curPor, curBook, cts->cts_ptr, cts->cts_vcol)
+		return win_nolbr_chartabsize(cts);
 	}
 	return win_lbr_chartabsize(cts);
 }
@@ -6155,9 +6153,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 
 	//No text properties that insert text: finish quickly
 	if (!cts->cts_has_prop_with_text) {
-		if (po->o.wrap)
-			return win_nolbr_chartabsize(cts);
-		RET_PORT_BOOK_CHARSIZE(po, po->book, s, vcol)
+		return win_nolbr_chartabsize(cts);
 	}
 
 	int has_lcs_eol = po->o.list && listCharsG.eol != ZERO;
@@ -13025,7 +13021,7 @@ do_argfile(Invocation* invo, int argn){
 	int old_arg_idx = curPor->argListInd;
 	Boole isSplitCommand = *invo->comm == 's';
 
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 	if (argn < 0 || argn >= ARGCOUNT) {
 		if (ARGCOUNT <= 1)

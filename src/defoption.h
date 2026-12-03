@@ -310,7 +310,6 @@ OPTION("cursor.line", cursorLine, Boole, true, P_REDRAW_PORT|P_HLONLY, null, nul
 OPTION("statusline", statusLine, S,
       "%n\\:%f%m\\ \\|%l\\:%c\\/%L\\L\\|\\ %{strftime('%H:%M')}",
       P_RSTAT, &did_set_statusline, NULL)
-OPTION("wrap", wrap, Boole, true, P_REDRAW_PORT, &did_set_wrap, NULL)
 OPTION("signcolumn", signColumn, Boole, false, P_RCLR, null, null)
 OPTION("sidescrolloff", sideScrollOff, long, 0, P_RBUF, &setSideScrollOff, null)
 OPTION("scroll.off", scrollOff, long, 3, P_RALL, &setScrollOff, null)

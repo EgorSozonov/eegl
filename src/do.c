@@ -9455,8 +9455,6 @@ pub void
 update_topline_cursor(void) {
 	check_cursor();      //put cursor on valid line
 	update_topline();
-	if (!curPor->o.wrap)
-		validate_cursor();
 	update_curswant();
 }
 
@@ -18483,7 +18481,6 @@ doColAdvance2(
 		CharTableSize   cts;
 
 		if (finetune
-			&& curPor->o.wrap
 			&& curPor->width != 0
 			&& wcol >= (ColNr)width
 			&& width > 0)
