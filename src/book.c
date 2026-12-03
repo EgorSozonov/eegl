@@ -350,7 +350,6 @@ private int parseAnIsOption(S var, Book* book, Boole only_check);
 private int win_chartabsize(Portal *po, S p, ColNr col);
 private int win_nolbr_chartabsize(CharTableSize* cts);
 private int inPortalBorder(Portal *po, ColNr vcol);
-private void initProgrammingLanguages(RewindableArena* a);
 private int calc_percentage(long part, long whole);
 private int readBook(
 	int read_stdin,       //read file from stdin, otherwise fifo
@@ -6507,11 +6506,11 @@ bookGetLeftRightVcols(
 //}}}
 //{{{programming language support
 
-private void
-initProgrammingLanguages(RewindableArena* a) {
-	S rawKeywords = u8"break\0const\0return";
-	ProgrammingLanguage pl = buildPl(text(rawKeywords), a);
-}
+//private void
+//initProgrammingLanguages(RewindableArena* a) {
+//	S rawKeywords = u8"break\0const\0return";
+//	ProgrammingLanguage pl = buildPl(text(rawKeywords), a);
+//}
 
 //}}}
 //{{{book
@@ -6885,45 +6884,6 @@ bookClose(
 
 	CHECK_CURBOOK;
 
-	//The caller must take care of NOT deleting/freeing (otherwise we could never free or delete
-	//a book).
-	//depending on how we get here countPortals may already be zero
-	if (bt_terminal(book) && (book->countPortals <= 1 || del_buf)) {
-		CHECK_CURBOOK;
-		if (term_job_running(book->term)) {
-			if (wipe_buf || unload_buf) {
-				if (!canUnloadBook(book))
-					return false;
-
-				//Wiping out or unloading a terminal book kills the job.
-				free_terminal(book);
-
-				//A terminal book is wiped out when job has finished.
-				del_buf = true;
-				unload_buf = true;
-				wipe_buf = true;
-			} else {
-				//The job keeps running, hide the book.
-				del_buf = false;
-				unload_buf = false;
-			}
-		} ei (!del_buf) {
-			 //Hide a terminal book.
-			 unload_buf = false;
-		} else {
-			if (del_buf || unload_buf) {
-				//A terminal book is wiped out if the job has finished.
-				//We only do this when there's an intention to unload the
-				//book. This way, :hide and other similar commands won't
-				//wipe the book.
-				del_buf = true;
-				unload_buf = true;
-				wipe_buf = true;
-			}
-		}
-		CHECK_CURBOOK;
-	 }
-
 	//Disallow deleting the book when it is locked (already being closed or
 	//halfway a command that relies on it). Unloading is allowed.
 	if ((del_buf || wipe_buf) && !canUnloadBook(book))
@@ -6937,9 +6897,10 @@ bookClose(
 		//@foldmethod may be lost with a ":only" command.
 		if (book->countPortals == 1)
 			set_last_cursor(port);
-		bookSetPosInPort(book, port,
-				 port->cursor.lnum == 1 ? 0 : port->cursor.lnum,
-				 port->cursor.col, true
+		bookSetPosInPort(
+				book, port,
+				port->cursor.lnum == 1 ? 0 : port->cursor.lnum,
+				port->cursor.col, true
 		);
 	}
 
@@ -6968,7 +6929,8 @@ bookClose(
 			++book->locked;
 			++book->lockedSplit;
 			if (applyAutocomms(EVENT_BUFHIDDEN, book->currFileName, book->currFileName, false, book)
-					 && !bookRefValid(&bookRef))
+					&& !bookRefValid(&bookRef)
+			)
 				//Autocommands deleted the book.
 				goto aucmd_abort;
 			--book->locked;
@@ -7094,7 +7056,7 @@ bookClose(
 		}
 		buf_clear_file(book);
 		if (del_buf)
-			 book->o.bookListed = false;
+			book->o.bookListed = false;
 	}
 	//NOTE: at this point "curBook" may be invalid!
 	return true;
@@ -7205,7 +7167,6 @@ freeBook(Book* book){
 	unref_var_dict(book->bVars);
 	remove_listeners(book);
 	chaFreeBook(book);
-	free_terminal(book);
 	eeglFree(book->promptText);
 	evFreeCallback(&book->promptCallback);
 	evFreeCallback(&book->promptInterrupt);
@@ -7517,7 +7478,7 @@ bookDo(
 			emsg(_(e_cannot_go_before_first_book));
 		return FAIL;
 	}
-	if ((flags & DOBOOK_NOPOPUP) && bt_popup(book) && !bt_terminal(book))
+	if ((flags & DOBOOK_NOPOPUP) && bt_popup(book))
 		return OK;
 	if (action == DOBOOK_GOTO && book != curBook) {
 		if (!portCheckCanSetCurBookForceIt((flags & DOBOOK_FORCEIT) != 0))
@@ -7556,18 +7517,13 @@ bookDo(
 
 		if ((flags & DOBOOK_FORCEIT) == 0 && bookWasChanged(book)) {
 			if (p_confirm || (commModifierG.cmod_flags & CMOD_CONFIRM)) {
-				if (term_job_running(book->term)) {
-					if (term_confirm_stop(book) == FAIL)
-						return FAIL;
-				} else {
-					dialog_changed(book, false);
-					if (!bookRefValid(&bookRef))
-						//Autocommand deleted book, oops!  It's not changed now.
-						return FAIL;
-					//If it's still changed fail silently, the dialog already mentioned why it fails.
-					if (bookWasChanged(book))
-						return FAIL;
-				}
+				dialog_changed(book, false);
+				if (!bookRefValid(&bookRef))
+					//Autocommand deleted book, oops!  It's not changed now.
+					return FAIL;
+				//If it's still changed fail silently, the dialog already mentioned why it fails.
+				if (bookWasChanged(book))
+					return FAIL;
 			} else {
 				no_write_message_buf(book);
 				return FAIL;
@@ -7973,26 +7929,17 @@ enterBook(Book* book){
 
 private void
 no_write_message_buf(Book* book) {
-	if (term_job_running(book->term))
-		emsg(_(e_job_still_running_add_bang_to_end_the_job));
-	else
-		showErrFmtMsg(_(e_no_write_since_last_change_for_buffer_nr_add_bang_to_override), book->fiNum);
+	showErrFmtMsg(_(e_no_write_since_last_change_for_buffer_nr_add_bang_to_override), book->fiNum);
 }
 
 pub void
 no_write_message(void) {
-	if (term_job_running(curBook->term))
-		emsg(_(e_job_still_running_add_bang_to_end_the_job));
-	else
-		emsg(_(e_no_write_since_last_change_add_bang_to_override));
+	emsg(_(e_no_write_since_last_change_add_bang_to_override));
 }
 
 pub void
-no_write_message_nobang(Book* book) {
-	if (term_job_running(book->term))
-		emsg(_(e_job_still_running));
-	else
-		emsg(_(e_no_write_since_last_change));
+no_write_message_nobang(Book* ) {
+	emsg(_(e_no_write_since_last_change));
 }
 
 //functions for dealing with the book list
@@ -8805,15 +8752,11 @@ bookFindFpos(Book* book){
 	return poInfo ? &(poInfo->wi_fpos) : &no_position;
 }
 
-//List all known file names (for :files and :books command).
+//List all known file names (for ;files and ;books command).
 pub void
 bookListFiles(Invocation* invo) {
 	Book* book = firstBook;
 	int i;
-	int ro_char;
-	int changed_char;
-	int job_running;
-	int job_none_open;
 
 	ArrayList buflist;
 	Book** booklistData = NULL;
@@ -8837,8 +8780,6 @@ bookListFiles(Invocation* invo) {
 		 ? (++p < booklistData + buflist.len ? *p : NULL)
 		 : book->next
 	){
-		job_running = term_job_running(book->term);
-		job_none_open = term_none_open(book->term);
 		//skip unlisted books, unless ! was used
 		if ((!book->o.bookListed && !invo->forceit && !firstOccurrence(invo->arg, 'u'))
 				|| (firstOccurrence(invo->arg, 'u') && book->o.bookListed)
@@ -8851,11 +8792,9 @@ bookListFiles(Invocation* invo) {
 				|| (firstOccurrence(invo->arg, 'h')
 						&& (book->mem.mfile == NULL || book->countPortals != 0)
 					)
-				|| (firstOccurrence(invo->arg, 'R') && (!job_running || (job_running && job_none_open)))
-				|| (firstOccurrence(invo->arg, '?')
-						&& (!job_running || (job_running && !job_none_open))
-					)
-				|| (firstOccurrence(invo->arg, 'F') && (job_running || book->term == NULL))
+				|| (firstOccurrence(invo->arg, 'R'))
+				|| (firstOccurrence(invo->arg, '?'))
+				|| (firstOccurrence(invo->arg, 'F'))
 				|| (firstOccurrence(invo->arg, '-') && book->o.modifiable)
 				|| (firstOccurrence(invo->arg, '=') && book->o.modifiable)
 				|| (firstOccurrence(invo->arg, 'x') && !(book->flags & BF_READERR))
@@ -8874,18 +8813,8 @@ bookListFiles(Invocation* invo) {
 		if (message_filtered(nameBuffG))
 			continue;
 
-		changed_char = (book->flags & BF_READERR) ? 'x' : (bookWasChanged(book) ? '+' : ' ');
-		if (job_running) {
-			if (job_none_open)
-				ro_char = '?';
-			else
-				ro_char = 'R';
-			changed_char = ' ';  //bookWasChanged() returns true to avoid
-					 //closing, but it's not actually changed.
-		} ei (book->term)
-			ro_char = 'F';
-		else
-			ro_char = !book->o.modifiable ? '-' : '=';
+		Unt changed_char = (book->flags & BF_READERR) ? 'x' : (bookWasChanged(book) ? '+' : ' ');
+		Unt ro_char = !book->o.modifiable ? '-' : '=';
 
 		msg_putchar('\n');
 		len = (int)eeSnprintfSafelen(ioBuffG, IOSIZE - 20, "%3d%c%c%c%c%c \"%s\"",
@@ -9031,9 +8960,6 @@ bookHandleNameChange(Book* book) {
 	//If the file name changed, also change the name of the swapfile
 	if (book->mem.mfile)
 		ml_setname(book);
-
-	if (book->term != NULL)
-		term_clear_status_text(book->term);
 
 	if (curPor->book == book)
 		check_arg_idx(curPor);   //check file name for arg list
@@ -10245,12 +10171,6 @@ isLocationListBook(Book* book) {
 	return book && bookIsValid(book) && book->kind == BOOK_LOCATION;
 }
 
-//Return true if "book" is a terminal book.
-pub int
-bt_terminal(Book* book) {
-	return book && book->kind == BOOK_TERMINAL;
-}
-
 //Return true if "book" is a help book.
 pub int
 bookIsHelp(Book* book) {
@@ -10275,7 +10195,6 @@ pub int
 bt_nofilename(Book* book) {
 	return book && (book->kind == BOOK_NOFILE
 		 || book->kind == BOOK_ACWRITE
-		 || book->kind == BOOK_TERMINAL
 		 || book->kind == BOOK_PROMPT
 		 );
 }
@@ -10285,7 +10204,6 @@ bt_nofilename(Book* book) {
 private int
 bt_nofileread(Book* book) {
 	return book && (book->kind == BOOK_NOFILE
-		 || book->kind == BOOK_TERMINAL
 		 || book->kind == BOOK_LOCATION
 		 || book->kind == BOOK_PROMPT
 		 );
@@ -10302,7 +10220,6 @@ pub Boole
 bookDontWrite(Book* book) {
 	 return book && (book->kind == BOOK_NOWRITE
 		 || book->kind == BOOK_NOFILE
-		 || book->kind == BOOK_TERMINAL
 		 || book->kind == BOOK_PROMPT
 		 || book->kind == BOOK_POPUP
 		 );
@@ -10332,8 +10249,6 @@ bookSpName(Book* book) {
 	//There is no _file_ when 'buftype' is "nofile", shortFileName
 	//contains the name as specified by the user.
 	if (bt_nofilename(book)) {
-		if (book->term)
-			 return term_get_status_text(book->term);
 		if (book->currFileName)
 			 return book->currFileName;
 		if (book == commPortBookG)
@@ -10541,14 +10456,6 @@ bookCompare(const void* s0, const void* s1) {
 //contains a running job.
 pub Boole
 bookWasChanged(Book* book) {
-	if (term_job_running_not_none(book->term))
-		return true;
-	return bookWasChangedNotTerm(book);
-}
-
-//Like bookWasChanged() but ignoring a terminal portal.
-pub Boole
-bookWasChangedNotTerm(Book* book) {
 	//In a "prompt" book we do respect 'modified', so that we can control
 	//closing the portal by setting or resetting that option.
 	return (!bookDontWrite(book) || bt_prompt(book)) && book->wasModified;
@@ -10606,10 +10513,7 @@ bookStartEditingFile(
 	LineNr newlnum,
 	Unt flags,
 	Portal* oldPort
-) {//:bookStartEditingFile
-	if (portErrorIfTermPopup())
-		return FAIL;
-
+) {
 	int oldbuf;           //true if using existing book
 	int auto_buf = false; //true if autocommands brought us into the book unexpectedly
 	S new_name = NULL;
@@ -11204,7 +11108,6 @@ bookCheckTimestamp(Book* book){
 		 || !bt_normal(book)
 		 || book->isBeingSaved
 		 || busy
-		 || book->term
 	)
 		return 0;
 

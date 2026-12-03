@@ -17,18 +17,18 @@ int find_script_by_name(Byte *name);
 int get_new_scriptitem_for_fname(int* error, S fname);
 void check_script_symlink(int sid);
 int doInPath(
-   S path,
-   S prefix,
-   S name,
-   int    flags,
-   void   (*callback)(Byte *fname, void *ck),
-   void   *cookie
+	S path,
+	S prefix,
+	S name,
+	int    flags,
+	void   (*callback)(Byte *fname, void *ck),
+	void   *cookie
 );
 int do_in_runtimepath(
-   Byte   *name,
-   int      flags,
-   void   (*callback)(Byte *fname, void *ck),
-   void   *cookie
+	Byte   *name,
+	int      flags,
+	void   (*callback)(Byte *fname, void *ck),
+	void   *cookie
 );
 int source_runtime(Byte *name, int flags);
 int source_in_path(S path, S name, int flags, OUT int* ret_sid);
@@ -38,10 +38,10 @@ void c_packloadall(Invocation* invo);
 void c_packadd(Invocation* invo);
 void remove_duplicates(OUT ExpandMatch* matches);
 int expandRuntimeDir(
-   S pat,
-   Unt flags,
-   Arr(S) dirnames,
-   OUT ExpandMatch* matches
+	S pat,
+	Unt flags,
+	Arr(S) dirnames,
+	OUT ExpandMatch* matches
 );
 void c_source(Invocation* invo);
 void c_options(Invocation*);
@@ -58,10 +58,10 @@ void free_autoload_scriptnames(void);
 LineNr get_sourced_lnum(LineGetter fgetline, void *cookie);
 void f_getscriptinfo(Arr(Var) argvars, Var* returnVar);
 S scrGetSourceLine(
-   Unt,
-   void* cookie,
-   int,
-   GetlineAlgo options
+	Unt,
+	void* cookie,
+	int,
+	GetlineAlgo options
 );
 int sourcing_a_script(Invocation* invo);
 S get_autoload_prefix(ScriptItem *si);
@@ -85,17 +85,17 @@ int debug_has_expr_breakpoint(void);
 void c_breakdel(Invocation* invo);
 void c_breaklist(Invocation*);
 LineNr dbg_find_breakpoint(
-   int      file,       //true for a file, false for a function
-   Byte   *fname,       //file or function name
-   LineNr   after       //after this line number
+	int      file,       //true for a file, false for a function
+	Byte   *fname,       //file or function name
+	LineNr   after       //after this line number
 );
 void dbg_breakpoint(Byte *name, LineNr lnum);
 Boole scrIsCommlineFuzzyCompletable(S fuzzystr);
 void expandEscape(
-   OUT Expand* xp,
-   S str,
-   int options,
-   OUT ExpandMatch* files
+	OUT Expand* xp,
+	S str,
+	int options,
+	OUT ExpandMatch* files
 );
 void cmdline_pum_display(void);
 int cmdline_pum_active(void);
@@ -105,11 +105,11 @@ int cmdline_compl_startcol(void);
 S cmdline_compl_pattern(void);
 int cmdline_compl_is_fuzzy(void);
 S expandWildcard(
-   OUT Expand* xp,
-   S str,
-   S orig,       //allocated copy of original of expanded string
-   Unt      options,
-   int      mode
+	OUT Expand* xp,
+	S str,
+	S orig,       //allocated copy of original of expanded string
+	Unt      options,
+	int      mode
 );
 void expandInit(OUT Expand* xp);
 void scrExpandCleanup(OUT Expand* xp);
@@ -118,30 +118,30 @@ int showmatches(Expand *xp, int wildmenu, int noselect);
 S addstar(Text fname, Unt context);
 void set_expand_context(Expand *xp);
 void setCompletionContextForCommand(
-   OUT Expand* xp,
-   Text searchPattern,
-   int col,        //position of cursor
-   Boole use_ccline //use ccline for info
+	OUT Expand* xp,
+	Text searchPattern,
+	int col,        //position of cursor
+	Boole use_ccline //use ccline for info
 );
 int expandCommline(
-   Expand* xp,
-   S str,      //start of command line
-   int col,      //position of cursor
-   OUT ExpandMatch* matches
+	Expand* xp,
+	S str,      //start of command line
+	int col,      //position of cursor
+	OUT ExpandMatch* matches
 );
 int expandFromContext(
-   Expand   *xp,
-   S pat,
-   Unt options, //WILD_ flags
-   OUT ExpandMatch* matches
+	Expand   *xp,
+	S pat,
+	Unt options, //WILD_ flags
+	OUT ExpandMatch* matches
 );
 int expandGeneric(
-   S pat,
-   Expand* xp,
-   RegMatch* regmatch,
-   S (*fn)(Expand *, int), //return a string from the list
-   int      escaped,
-   OUT ExpandMatch* matches
+	S pat,
+	Expand* xp,
+	RegMatch* regmatch,
+	S (*fn)(Expand *, int), //return a string from the list
+	int      escaped,
+	OUT ExpandMatch* matches
 );
 int wildmenu_process_key(CommlineInfo *cclp, Unt key, Expand *xp);
 void wildmenu_cleanup(CommlineInfo* cclp);
@@ -158,17 +158,17 @@ S get_history_arg(Expand *xp, int idx);
 void init_history(void);
 void clear_hist_entry(HistoryEntry* hisptr);
 int in_history(
-    int       type,
-    Byte  *str,
-    int       move_to_front,   //Move the entry to the front if it exists
-    int       sep,
-    int       writing)      //ignore entries read from eeglinfo
+	 int       type,
+	 Byte  *str,
+	 int       move_to_front,   //Move the entry to the front if it exists
+	 int       sep,
+	 int       writing)      //ignore entries read from eeglinfo
 ;
 void scrAddToHistory(
-   int histype,
-   Text newEntry,
-   int in_map,      //consider maptick when inside a mapping
-   int sep      //separator character used (search hist)
+	int histype,
+	Text newEntry,
+	int in_map,      //consider maptick when inside a mapping
+	int sep      //separator character used (search hist)
 );
 void f_histadd(Arr(Var) argvars, Var* returnVar);
 void f_histdel(Arr(Var) argvars, Var* returnVar);
@@ -177,17 +177,17 @@ void f_histnr(Arr(Var) argvars, Var* returnVar);
 void remove_key_from_history(void);
 void c_history(Invocation* invo);
 int parse_pattern_and_range(
-   OUT Pos* incsearch_start,
-   OUT Unt* searchDelim,
-   OUT int* skiplen,
-   OUT int* patlen
+	OUT Pos* incsearch_start,
+	OUT Unt* searchDelim,
+	OUT int* skiplen,
+	OUT int* patlen
 );
 void cmdline_init(void);
 S getCommline(
-   Unt firstc,
-   Long count,   //only used for incremental search
-   int indent,   //indent for inside conditionals
-   GetlineAlgo
+	Unt firstc,
+	Long count,   //only used for incremental search
+	int indent,   //indent for inside conditionals
+	GetlineAlgo
 );
 int check_opt_wim(void);
 int text_locked(void);
@@ -197,10 +197,10 @@ int text_or_buf_locked(void);
 int curBookLocked(void);
 int allbuf_locked(void);
 S scrGetTypedCommand(
-   Unt c,      //normally ';', ZERO for ";append"
-   void*,
-   int indent,      //indent for inside conditionals
-   GetlineAlgo options
+	Unt c,      //normally ';', ZERO for ";append"
+	void*,
+	int indent,      //indent for inside conditionals
+	GetlineAlgo options
 );
 int cmdline_overstrike(void);
 int cmdline_at_end(void);
@@ -234,27 +234,27 @@ int get_list_range(Byte **str, int *num1, int *num2);
 int inCommPort(void);
 S script_get(Invocation* invo, Byte* comm);
 void get_user_input(
-    Var   *argvars,
-    Var   *returnVar,
-    int      inputdialog,
-    int      secret
+	 Var   *argvars,
+	 Var   *returnVar,
+	 int      inputdialog,
+	 int      secret
 );
 void f_wildtrigger(Arr(Var), Var*);
 S find_ucmd(
-   Invocation   *invo,
-   Byte   *p,    //end of the command (possibly including count)
-   int      *full,    //set to true for a full match
-   Expand   *xp,    //used for completion, NULL otherwise
-   OUT Unt* context //completion flags or NULL
+	Invocation   *invo,
+	Byte   *p,    //end of the command (possibly including count)
+	int      *full,    //set to true for a full match
+	Expand   *xp,    //used for completion, NULL otherwise
+	OUT Unt* context //completion flags or NULL
 );
 S set_context_in_user_cmd(Expand *xp, S arg_in);
 S set_context_in_user_cmdarg(
-   S,
-   S arg,
-   Long argFlags,
-   Unt context,
-   Expand* xp,
-   Boole forceit
+	S,
+	S arg,
+	Long argFlags,
+	Unt context,
+	Expand* xp,
+	Boole forceit
 );
 S expand_user_command_name(int idx);
 S get_user_commands(Expand*, int idx);
@@ -267,11 +267,11 @@ S cmdcomplete_type_to_str(int expand, S compl_arg);
 int cmdcomplete_str_to_type(Byte *complete_str);
 S uc_fun_cmd(void);
 int parse_compl_arg(
-   S value,
-   int vallen,
-   int* context,
-   Long* argFlags,
-   OUT S* compl_arg
+	S value,
+	int vallen,
+	int* context,
+	Long* argFlags,
+	OUT S* compl_arg
 );
 void c_command(Invocation* invo);
 void c_comclear(Invocation*);
@@ -284,38 +284,38 @@ EeSet * func_tbl_get(void);
 S make_ufunc_name_readable(Byte *name, Byte* builder, Unt bufsize);
 Text get_lambda_name(void);
 int get_lambda_tv(
-   Byte       **arg,
-   Var    *returnVar,
-   EvalCtx   *evalarg
+	Byte       **arg,
+	Var    *returnVar,
+	EvalCtx   *evalarg
 );
 Text deref_func_name(
-   Text name,
-   OUT PartiallyApplied** partialp,
-   TypeSpec** type,
-   Boole no_autoload,
-   OUT Boole* found_var)
+	Text name,
+	OUT PartiallyApplied** partialp,
+	TypeSpec** type,
+	Boole no_autoload,
+	OUT Boole* found_var)
 ;
 void emsg_funcname(S ermsg, Byte *name);
 int get_func_arguments(
-   Byte** arg,
-   OUT EvalCtx* evalarg,
-   int partial_argc,
-   Var* argvars,
-   int* argcount
+	Byte** arg,
+	OUT EvalCtx* evalarg,
+	int partial_argc,
+	Var* argvars,
+	int* argcount
 );
 int get_func_tv(
-   S name,      //name of the function
-   int len,      //length of "name" or -1 to use strlen()
-   Var* returnVar,
-   Byte   **arg,      //argument, pointing to the '('
-   EvalCtx* evalarg,   //for line continuation
-   FnExe* funcexe)   //various values
+	S name,      //name of the function
+	int len,      //length of "name" or -1 to use strlen()
+	Var* returnVar,
+	Byte   **arg,      //argument, pointing to the '('
+	EvalCtx* evalarg,   //for line continuation
+	FnExe* funcexe)   //various values
 ;
 Byte * fname_trans_sid(
-   Byte       *name,
-   Byte       *fname_buf,
-   Byte       **tofree,
-   FnError *error)
+	Byte       *name,
+	Byte       *fname_buf,
+	Byte       **tofree,
+	FnError *error)
 ;
 void func_name_with_sid(S name, int sid, S builder);
 UserFunc * find_func_even_dead(S name, int flags);
@@ -332,12 +332,12 @@ FnCall * create_funccal(UserFunc *fp, Var* returnVar);
 void remove_funccal(void);
 FnError check_user_func_argcount(UserFunc *fp, int argcount);
 FnError call_user_func_check(
-   UserFunc       *fp,
-   int       argcount,
-   Var    *argvars,
-   Var    *returnVar,
-   FnExe   *funcexe,
-   Bag       *selfdict
+	UserFunc       *fp,
+	int       argcount,
+	Var    *argvars,
+	Var    *returnVar,
+	FnExe   *funcexe,
+	Bag       *selfdict
 );
 void save_funccal(FnCallEntry *entry);
 void restore_funccal(void);
@@ -346,54 +346,54 @@ int at_script_level(void);
 void delete_scrifntions(int sid);
 void free_all_functions(void);
 int func_call(
-   Byte   *name,
-   Var   *args,
-   PartiallyApplied   *partial,
-   Bag   *selfdict,
-   Var   *returnVar)
+	Byte   *name,
+	Var   *args,
+	PartiallyApplied   *partial,
+	Bag   *selfdict,
+	Var   *returnVar)
 ;
 int get_callback_depth(void);
 int call_callback(
-   Callback   *callback,
-   int      len,      //length of "name" or -1 to use strlen()
-   Var   *returnVar,      //return value goes here
-   int      argcount,   //number of "argvars"
-   Var   *argvars)   //vars for arguments, must have "argcount" PLUS ONE elements!
+	Callback   *callback,
+	int      len,      //length of "name" or -1 to use strlen()
+	Var   *returnVar,      //return value goes here
+	int      argcount,   //number of "argvars"
+	Var   *argvars)   //vars for arguments, must have "argcount" PLUS ONE elements!
 ;
 Long call_callback_retnr(
-   Callback   *callback,
-   int      argcount,   //number of "argvars"
-   Var   *argvars)   //vars for arguments, must have "argcount" PLUS ONE elements!
+	Callback   *callback,
+	int      argcount,   //number of "argvars"
+	Var   *argvars)   //vars for arguments, must have "argcount" PLUS ONE elements!
 ;
 void user_func_error(FnError error, Byte *name, int found_var);
 int call_func(
-   Arr(Byte) funcname,   //name of the function
-   int      len,      //length of "name" or -1 to use strlen()
-   Var   *returnVar,      //return value goes here
-   int      argcount_in,   //number of "argvars"
-   Var   *argvars_in,   //vars for arguments, must have "argcount" PLUS ONE elements!
-   FnExe   *funcexe)   //more arguments
+	Arr(Byte) funcname,   //name of the function
+	int      len,      //length of "name" or -1 to use strlen()
+	Var   *returnVar,      //return value goes here
+	int      argcount_in,   //number of "argvars"
+	Var   *argvars_in,   //vars for arguments, must have "argcount" PLUS ONE elements!
+	FnExe   *funcexe)   //more arguments
 ;
 int call_simple_func(
-   S funcname,   //name of the function
-   Unt len,      //length of "name"
-   OUT Var* returnVar      //return value goes here
+	S funcname,   //name of the function
+	Unt len,      //length of "name"
+	OUT Var* returnVar      //return value goes here
 );
 S printable_func_name(UserFunc *fp);
 S trans_function_name(
-   OUT S* name,
-   OUT Boole* is_global,
-   Boole skip,      //only find the end, don't evaluate
-   Unt flags
+	OUT S* name,
+	OUT Boole* is_global,
+	Boole skip,      //only find the end, don't evaluate
+	Unt flags
 );
 S get_scriptlocal_funcname(S funcname);
 S alloc_printable_func_name(Byte *fname);
 S save_function_name(
-   OUT S* name,
-   OUT Boole* is_global,
-   Boole skip,
-   Unt flags,
-   OUT FuncDict* fudi
+	OUT S* name,
+	OUT Boole* is_global,
+	Boole skip,
+	Unt flags,
+	OUT FuncDict* fudi
 );
 void list_functions(RegMatch *regmatch);
 int get_func_arity(S name, int *required, int *optional, int *varargs);
@@ -430,8 +430,8 @@ EeSetItem* find_hi_in_scoped_ht(S name, EeSet** pht);
 DictItem * findVar_in_scoped_ht(Text name, Boole no_autoload);
 UserFunc * define_function(Invocation* invo, ArrayList* lines_to_free);
 int var_wrong_func_name(
-   Text name,   //points to start of variable name
-   int new_var  //true when creating the variable
+	Text name,   //points to start of variable name
+	int new_var  //true when creating the variable
 );
 void scrRemoveAutocommsFromBook(Book* book);
 Boole auGroupExists(S name);
@@ -446,38 +446,38 @@ void au_event_restore(S old_ei);
 void do_autocmd(S arg_in, int forceit);
 int autoEventImpl(AutoEvent event, S pat, AutoCommCreation creation);
 int do_doautocmd(
-   S arg_start,
-   Boole do_msg,       //give message for no matching autocmds?
-   OUT Boole* didSomething
+	S arg_start,
+	Boole do_msg,       //give message for no matching autocmds?
+	OUT Boole* didSomething
 );
 void c_doautoall(Invocation* invo);
 void auCommPrepareBook(
-   AutocommSave* aco,      //structure to save values in
-   Book* book      //new curBook
+	AutocommSave* aco,      //structure to save values in
+	Book* book      //new curBook
 );
 void auCommRestoreBook(AutocommSave* aco) ;
 int applyAutocomms(
-   AutoEvent   event,
-   S fname,       //NULL or empty means use actual file name
-   S fname_io,  //fname to use for <afile> on cmdline
-   Boole force,       //when true, ignore autocmd_busy
-   Book* book       //buffer for <abuf>
+	AutoEvent   event,
+	S fname,       //NULL or empty means use actual file name
+	S fname_io,  //fname to use for <afile> on cmdline
+	Boole force,       //when true, ignore autocmd_busy
+	Book* book       //buffer for <abuf>
 );
 int auCommApplyWithInvo(
-   AutoEvent event,
-   S fname,
-   S fname_io,
-   Boole force,
-   Book* book,
-   Invocation* invo
+	AutoEvent event,
+	S fname,
+	S fname_io,
+	Boole force,
+	Book* book,
+	Invocation* invo
 );
 int applyAutocommsRetval(
-   AutoEvent   event,
-   S fname,      //NULL or empty means use actual file name
-   S fname_io,   //fname to use for <afile> on cmdline
-   Boole force,     //when true, ignore autocmd_busy
-   Book* book,      //book for <abuf>
-   int* retval    //pointer to caller's retval
+	AutoEvent   event,
+	S fname,      //NULL or empty means use actual file name
+	S fname_io,   //fname to use for <afile> on cmdline
+	Boole force,     //when true, ignore autocmd_busy
+	Book* book,      //book for <abuf>
+	int* retval    //pointer to caller's retval
 );
 int trigger_cursorhold(void);
 int has_winresized(void);

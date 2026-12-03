@@ -995,14 +995,14 @@ set_termname(S termName) {
 		check_map_keycodes();   //check mappings for terminal codes used
 
 		{
-			Book* buf;
+			Book* book;
 			AutocommSave aco;
 
 			//Execute the TermChanged autocommands for each buffer that is loaded.
-			FOR_ALL_BOOKS(buf) {
+			FOR_ALL_BOOKS(book) {
 				if (curBook->mem.mfile) {
-					auCommPrepareBook(&aco, buf);
-					if (curBook == buf) {
+					auCommPrepareBook(&aco, book);
+					if (curBook == book) {
 						applyAutocomms(EVENT_TERMCHANGED, NULL, NULL, false, curBook);
 						//restore curPor/curBook and a few other things
 						auCommRestoreBook(&aco);
@@ -1033,8 +1033,8 @@ free_cur_term(void) {
 //Return error message if it fails, NULL if it's OK.
 private S
 invoke_tgetent(S tbuf, S terminalName) {
-	//Note: Valgrind may report a leak here, because the library keeps one text buffer around that
-	//we can't ever free.
+	//Note: Valgrind may report a leak here, because the library keeps one text buffer around
+	//that we can't ever free.
 	int i = TGETENT(tbuf, terminalName);
 	if  (i < 0          //-1 is always an error
  # ifdef TGETENT_ZERO_ERR
@@ -4508,7 +4508,6 @@ may_adjust_key_for_ctrl(int modifiers, Unt key) {
 		return key;
 
 	if (ASCII_ISALPHA(key)) {
-		check_no_reduce_keys();  //may update the no_reduce_keys flag
 		return no_reduce_keys == 0 ? TOUPPER_ASC(key) : key;
 	}
 	if (key == '2')
@@ -4616,7 +4615,7 @@ trans_special(
 
 //The stuff in this section mostly comes from the "screen" program.
 //Included with permission from Juergen Weigert.
-//Copied from "pty.c".  "putenv.c" was used for putenv() in misc2.c.
+//Copied from "pty.c". "putenv.c" was used for putenv() in misc2.c.
 //
 //It has been modified to work better with Eegl.
 //The parts that are not used in Eegl have been deleted.

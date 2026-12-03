@@ -59,7 +59,7 @@ typedef struct {
 } Polystring;
 
 typedef struct {
-   Arr(S) c;      //array of args
+   Arr(S) c;       //array of args
    Unt len;        //num of args in .c
    Unt cap;        //capacity of .c
    Polystring buf; //container where .c points into

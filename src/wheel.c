@@ -2025,13 +2025,6 @@ get_mode(S buf) {
 		i++;
 		buf[i] = '!';
 		i++;
-	} ei (term_use_loop()) {
-		if (stateG & MODE_COMMLINE) {
-			 buf[i] = 'c';
-			 i++;
-		}
-		buf[i] = 't';
-		i++;
 	} ei (stateG == MODE_HITRETURN || stateG == MODE_ASKMORE
 			|| stateG == MODE_SETWSIZE || stateG == MODE_CONFIRM
 	) {
@@ -2079,9 +2072,6 @@ get_mode(S buf) {
 			buf[i] = 'i';
 			i++;
 			buf[i] = restart_edit;
-			i++;
-		} ei (term_in_normal_mode()) {
-			buf[i] = 't';
 			i++;
 		}
 	}
@@ -2700,10 +2690,6 @@ normal_end:
 		validate_cursor();   //may need to update leftCol
 		do_check_cursorbind();
 	}
-
-	//don't go to Insert mode if a terminal has a running job
-	if (term_job_running(curBook->term))
-		restart_edit = 0;
 
 	//May restart edit(), if we got here with CTRL-O in Insert mode (but not
 	//if still inside a mapping that started in Visual mode).
@@ -4983,9 +4969,6 @@ nv_gotofile(ActionArg* aArg) {
 	if (check_text_or_curbuf_locked(aArg->oper))
 		return;
 
-	if (portErrorIfTermPopup())
-		return;
-
 	if (!portCheckCanSetCurBookDisabled())
 		return;
 
@@ -5629,9 +5612,6 @@ nv_cursormark(ActionArg* aArg, int flag, Pos *pos) {
 //"s" and "u8" commands. TODO
 private void
 nv_subst(ActionArg* aArg) {
-	//When showing output of term_dumpdiff() swap the top and bottom.
-	if (term_swap_diff() == OK)
-	return;
 	if (bt_prompt(curBook) && !prompt_curpos_editable()) {
 		clearopbeep(aArg->oper);
 		return;
@@ -6672,12 +6652,6 @@ nv_edit(ActionArg* aArg) {
 
 	//in Visual mode "A" and "I" are an operator
 	if (VIsual_active && (aArg->cmdchar == 'A' || aArg->cmdchar == 'I')) {
-		if (term_in_normal_mode()) {
-			whEndVisualMode();
-			clearop(aArg->oper);
-			term_enter_job_mode();
-			return;
-		}
 		vVisualOperators(aArg);
 	}
 
@@ -6685,10 +6659,6 @@ nv_edit(ActionArg* aArg) {
 	ei ((aArg->cmdchar == 'a' || aArg->cmdchar == 'i')
 			&& (aArg->oper->opTy != OP_NOP || VIsual_active)) {
 		nv_object(aArg);
-	} ei (term_in_normal_mode()) {
-		clearop(aArg->oper);
-		term_enter_job_mode();
-		return;
 	} ei (IMMUTABLE) {
 		emsg(_(e_cannot_make_changes_modifiable_is_off));
 		clearop(aArg->oper);
@@ -8184,12 +8154,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		redraw_later(UPD_SOME_VALID);
 
 	redraw_for_cursorcolumn(curPor);
-	if (portalIsPopup(curPor) && curBook->term != NULL) {
-		curPor->cursorRow += popup_top_extra(curPor);
-		curPor->cursorCol += popup_left_extra(curPor);
-		curPor->flags |= WFLAG_WCOL_OFF_ADDED + WFLAG_WROW_OFF_ADDED;
-	} else
-		curPor->flags &= ~(WFLAG_WCOL_OFF_ADDED + WFLAG_WROW_OFF_ADDED);
+	curPor->flags &= ~(WFLAG_WCOL_OFF_ADDED + WFLAG_WROW_OFF_ADDED);
 
 	//now leftCol and skipCol are valid, avoid check_cursor_moved()
 	//thinking otherwise
@@ -12369,14 +12334,13 @@ edit(Unt commChar, int startln, long count){
 			do {
 				c = safe_vgetc();
 
-				if (stop_insert_mode || (c == K_IGNORE && term_use_loop())) {
-					//Insert mode ended, possibly from a callback, or a timer
-					//must have opened a terminal portal.
+				if (stop_insert_mode) {
+					//Insert mode ended, possibly from a callback
 					if (c != K_IGNORE && c != K_NOP)
 						vungetc(c);
 					count = 0;
 
-					if (!bt_prompt(curPor->book) && !bt_terminal(curPor->book) && stop_insert_mode)
+					if (!bt_prompt(curPor->book) && stop_insert_mode)
 						//:stopinsert command via callback or via server command
 						nomove = false;
 					else
@@ -12686,9 +12650,6 @@ edit(Unt commChar, int startln, long count){
 		case K_SCRIPT_COMMAND: {      //<ScriptCmd>command<CR>
 			do_cmdkey_command(c, 0);
 
-			if (term_use_loop())
-				//Started a terminal that gets the input, exit Insert mode.
-				goto doESCkey;
 			if (curBook->undo.synced)
 				//The command caused undo to be synced.  Need to save the
 				//line for undo before inserting the next char.

@@ -42,6 +42,20 @@ typedef struct {
 
 pub STRUCT(RewindableArena);
 
+pub
+typedef enum {
+	COLORABLE_NO,
+	COLORABLE_KEYWORD,
+	COLORABLE_COMMENT,
+	COLORABLE_STRING_LITERAL
+} ColorableKind;
+
+typedef struct {
+	ColorableKind kind;
+	Unt len; //length of keyword or comment or string literal, or 0 if no match was found
+} KeywordCheckResult;
+
+
 //}}}
 #define AVOID_DUPLICATION
 #include "h/strings.h"
@@ -64,6 +78,8 @@ private S skipSpaces(S i);
 private void buildKeywordHashes(
 		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
 );
+private void sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr);
+private ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
 private int stringComparer(void const *s1, void const*s2);
 private void initBase64Table(void);
 private void sha256_process(ContextSha256 *ctx, Byte data[64]);
@@ -301,8 +317,6 @@ deleteRewindableArena(RewindableArena* a) {
 //Return memory of the arena to the OS
 	for (RewindableArenaChunk* curr = a->c; curr; ) {
 		RewindableArenaChunk* nextToFree = curr->prev;
-
-		Unt sz= curr->size; //TEMP
 
 		if (munmap(curr, curr->size) == -1) {
 			perror("munmap error when freeing arena");
@@ -2711,8 +2725,7 @@ utf_printable(Unt c) {
 //}}}
 //{{{syntax lexing
 
-pub
-typedef struct {
+struct ProgrammingLanguage {
 	Byte initChars[64]; //2 bits per possible byte
 	Boole isInline; //are the filters inline in this obj or in separate allocations
 	Short maxKeywordLen;
@@ -2730,20 +2743,7 @@ typedef struct {
 		Byte c[256];
 	   S external;
 	} container; //actual full keywords sorted by hash. Separated by ZEROes
-} ProgrammingLanguage;
-
-pub
-typedef enum {
-	COLORABLE_NO,
-	COLORABLE_KEYWORD,
-	COLORABLE_COMMENT,
-	COLORABLE_STRING_LITERAL
-} ColorableKind;
-
-typedef struct {
-	ColorableKind kind;
-	Unt len; //length of keyword or comment or string literal, or 0 if no match was found
-} KeywordCheckResult;
+};
 
 private Unt
 keywBinarySearch(Unt hash, ProgrammingLanguage* pl) {
@@ -2780,7 +2780,6 @@ hiIsKeyword(S inp, ProgrammingLanguage* pl) {
 private KeywordCheckResult
 hiIsColorable(S inp, ProgrammingLanguage* pl) {
 	Byte firstChar = inp[0];
-	Byte byteInd = firstChar / 4;
 	Byte foo;
 	Byte val = pl->initChars[firstChar / 4];
 	switch(firstChar % 4) {
@@ -2831,7 +2830,6 @@ buildKeywordHashes(
 	Unt i = 0;
 	for (; p < sentinel; p++, i++) {
 		indsIntoContainer[i] = p - keywords.c;
-		Unt h = 0;
 		S wordEnd = p;
 		for (; wordEnd[0] != ZERO; wordEnd++) {
 		}
@@ -2840,7 +2838,36 @@ buildKeywordHashes(
 	}
 }
 
-pub ProgrammingLanguage
+private void
+sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr) {
+	if (len < 2)
+		return;
+
+	for (Unt i = 0; i < len; i++) {
+		Unt minValue = mainArr[i];
+		Unt minInd = i;
+		for (Unt j = i + 1; j < len; j++) {
+			if (mainArr[j] < minValue) {
+				minValue = mainArr[j];
+				minInd = j;
+			}
+		}
+		if (minInd == i) {
+			continue;
+		}
+
+		// swap the keys
+		Unt tmp = mainArr[i];
+		mainArr[i] = mainArr[minInd];
+		mainArr[minInd] = tmp;
+		// swap the corresponding values
+		Short auxTmp = auxArr[i];
+		auxArr[i] = auxArr[minInd];
+		auxArr[minInd] = auxTmp;
+	}
+}
+
+private ProgrammingLanguage
 buildPl(Text keywords, RewindableArena* a) {
 	ProgrammingLanguage pl = (ProgrammingLanguage){};
 

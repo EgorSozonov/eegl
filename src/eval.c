@@ -8820,28 +8820,8 @@ private BuiltinFn globalFunctions[] = {
 	{u8"tan",      1, 1, FEARG_1,            &f_tan},
 	{u8"tanh",      1, 1, FEARG_1,           &f_tanh},
 	{u8"tempname",   0, 0, 0,            &f_tempname},
-	{u8"term_dumpdiff",   2, 3, FEARG_1,        TERM_FUNC(f_term_dumpdiff)},
-	{u8"term_dumpload",   1, 2, FEARG_1,        TERM_FUNC(f_term_dumpload)},
-	{u8"term_dumpwrite",   2, 3, FEARG_2,       TERM_FUNC(f_term_dumpwrite)},
-	{u8"term_getaltscreen", 1, 1, FEARG_1,         TERM_FUNC(f_term_getaltscreen)},
 //  {u8"term_getattr",   2, 2, FEARG_1,            TERM_FUNC(f_term_getattr)},
-	{u8"term_getcursor",   1, 1, FEARG_1,          TERM_FUNC(f_term_getcursor)},
-	{u8"term_getjob",   1, 1, FEARG_1,            TERM_FUNC(f_term_getjob)},
-	{u8"term_getline",   2, 2, FEARG_1,           TERM_FUNC(f_term_getline)},
-	{u8"term_getscrolled", 1, 1, FEARG_1,         TERM_FUNC(f_term_getscrolled)},
-	{u8"term_getsize",   1, 1, FEARG_1,        TERM_FUNC(f_term_getsize)},
-	{u8"term_getstatus",   1, 1, FEARG_1,         TERM_FUNC(f_term_getstatus)},
-	{u8"term_gettitle",   1, 1, FEARG_1,          TERM_FUNC(f_term_gettitle)},
-	{u8"term_gettty",   1, 2, FEARG_1,            TERM_FUNC(f_term_gettty)},
 	{u8"term_list",   0, 0, 0,         TERM_FUNC(f_term_list)},
-	{u8"term_scrape",   2, 2, FEARG_1,  TERM_FUNC(f_term_scrape)},
-	{u8"term_sendkeys",   2, 2, FEARG_1,        TERM_FUNC(f_term_sendkeys)},
-	{u8"term_setapi",   2, 2, FEARG_1,            TERM_FUNC(f_term_setapi)},
-	{u8"term_setkill",   2, 2, FEARG_1,           TERM_FUNC(f_term_setkill)},
-	{u8"term_setrestore",   2, 2, FEARG_1,        TERM_FUNC(f_term_setrestore)},
-	{u8"term_setsize",   3, 3, FEARG_1,           TERM_FUNC(f_term_setsize)},
-	{u8"term_start",   1, 2, FEARG_1,            TERM_FUNC(f_term_start)},
-	{u8"term_wait",   1, 2, FEARG_1,            TERM_FUNC(f_term_wait)},
 	{u8"terminalprops",   0, 0, 0,         &f_terminalprops},
 	{u8"test_alloc_fail",   3, 3, FEARG_1,       &f_test_alloc_fail},
 	{u8"test_autochdir",   0, 0, 0,           &f_test_autochdir},
@@ -10100,7 +10080,7 @@ f_feedkeys(Arr(Var) argvars, Var*) {
 				++ex_normal_busy;
 				++in_feedkeys;
 			}
-			exec_normal(true, lowlevel, true);
+			exec_normal(true, lowlevel);
 			if (!dangerous) {
 				--ex_normal_busy;
 				--in_feedkeys;

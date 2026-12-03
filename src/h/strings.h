@@ -1,24 +1,5 @@
 #ifndef AVOID_DUPLICATION
 STRUCT(RewindableArena);
-typedef struct {
-	Byte initChars[64]; //2 bits per possible byte
-	Boole isInline; //are the filters inline in this obj or in separate allocations
-	Short maxKeywordLen;
-	Short keywordCount;
-	Short containerLen;
-	union {
-		Unt c[64];
-		Arr(Unt) external;
-	} hashes; //4-byte hashes of every keyword, sorted ascending
-   union {
-  		Short c[64];
-		Arr(Short) external;
-	} indsIntoContainer; //2-byte indices into 'container'
-	union {
-		Byte c[256];
-	   S external;
-	} container; //actual full keywords sorted by hash. Separated by ZEROes
-} ProgrammingLanguage;
 typedef enum {
 	COLORABLE_NO,
 	COLORABLE_KEYWORD,
@@ -124,7 +105,6 @@ int mb_charlen_len(S str, int len);
 S mb_unescape(OUT S* pp);
 Boole utf_iscomposing(Unt c);
 Boole utf_printable(Unt c);
-ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
 void appendSubDir(S subDir, OUT DirName* dn);
 Boole removeSubDir(OUT DirName* restrict dn);
 ChunkyString* createChunkyString(Arr(Byte const) c, Arena* a);

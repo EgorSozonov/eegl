@@ -2089,11 +2089,10 @@ parse_queued_messages(void) {
 		//changes, e.g. stdin may have been closed.
 		if (job_check_ended())
 			continue;
-		free_unused_terminals();
 
 		if (got_sigusr1) {
-			 applyAutocomms(EVENT_SIGUSR1, NULL, NULL, false, curBook);
-			 got_sigusr1 = false;
+			applyAutocomms(EVENT_SIGUSR1, NULL, NULL, false, curBook);
+			got_sigusr1 = false;
 		}
 		break;
 	}
@@ -2421,8 +2420,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 				  fin.keylen = KEYLEN_INCOMPLETE_KEYCODE;
 
 			  //If no termcode matched, try to include the modifier into the
-			  //key.  This is for when modifyOtherKeys is working.
-			  check_no_reduce_keys();  //may update the no_reduce_keys flag
+			  //key. This is for when modifyOtherKeys is working.
 			  if (fin.keylen == 0 && !no_reduce_keys) {
 				  fin.keylen = checkSimplifyModifier(fin.maxMLen + 1);
 
@@ -4777,11 +4775,7 @@ private void
 do_mousescroll(ActionArg* cap) {
 	int shift_or_ctrl = modMaskG & (MOD_MASK_SHIFT | MOD_MASK_CTRL);
 
-	if (term_use_loop())
-		//This portal is a terminal portal, send the mouse event there.
-		//Set "typed" to false to avoid an endless loop.
-		send_keys_to_term(curBook->term, cap->cmdchar, modMaskG, false);
-	ei (cap->arg == MSCR_UP || cap->arg == MSCR_DOWN) {
+	if (cap->arg == MSCR_UP || cap->arg == MSCR_DOWN) {
 		//Vertical scrolling
 		if (!(stateG & MODE_INSERT) && (mouse_vert_step < 0 || shift_or_ctrl)) {
 			 //whole page up or down
@@ -5211,9 +5205,7 @@ retnomove:
 				return IN_STATUS_LINE;
 			return IN_OTHER_WIN;
 		}
-		if (portalIsPopup(curPor) && curBook->term != NULL)
-			//terminal in popup portal: don't jump to another portal
-			return IN_OTHER_WIN;
+
 		//Only change portal focus when not clicking on or dragging the
 		//status line.  Do change focus when releasing the mouse button
 		//(MOUSE_FOCUS was set above if we dragged first).
@@ -5223,8 +5215,6 @@ retnomove:
 		if (curPor != old_curPor) {
 			//set topline, to be able to check for double click ourselves
 			set_mouse_topline(curPor);
-			//when entering a terminal portal may change state
-			term_enterPortaled();
 		}
 		if (on_status_line) {        //In (or below) status line
 			//Don't use start_arrow() if we're in the same portal

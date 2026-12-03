@@ -236,7 +236,7 @@ S do_bufdel(
 );
 void bookSetCurBook(Book* book, int action);
 void no_write_message(void);
-void no_write_message_nobang(Book* book);
+void no_write_message_nobang(Book* );
 Book* bookNew(
 	S ffname_arg, //full path of fname or relative
 	S sfname_arg, //short fname or NULL
@@ -305,7 +305,6 @@ void fname_expand(S* fullFName, S* sfname);
 void c_bookAll(Invocation* invo);
 int bt_normal(Book* book);
 Boole isLocationListBook(Book* book);
-int bt_terminal(Book* book);
 int bookIsHelp(Book* book);
 int bt_prompt(Book* book);
 int bt_popup(Book* book);
@@ -321,7 +320,6 @@ void bookWipe(Book* book, int aucmd);
 void printMsgWithWrap(S s);
 int bookCompare(const void* s0, const void* s1);
 Boole bookWasChanged(Book* book);
-Boole bookWasChangedNotTerm(Book* book);
 void drawGetTranslatedBookName(Book* book);
 int bookStartEditingFile(
 	int fnum,

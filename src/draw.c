@@ -140,7 +140,6 @@ typedef struct {
 	DiffLine* lineChanges;
 	int* changeStart;
 	int* changeEnd;
-	Boole needDecoFromTerm;
 	int currCheckedCol;
 	int vcolFirstChar;
 	ColNr trailcol;   //start of trailing spaces
@@ -2743,15 +2742,7 @@ recording_mode(char flags) {
 //Get the character to use in a status line. Write its decorations into "*deco"
 pub Unt
 statusLineNextChar(OUT Decoration* deco, Portal* po) {
-	if (bt_terminal(po->book)) {
-		if (po == curPor) {
-			*deco = getFullDecoration(HILITE_TerminalStatusLine);
-			return fillCharsG.stl;
-		} else {
-			*deco = getFullDecoration(HILITE_TerminalNoncurrentStatusLine);
-			return fillCharsG.stlnc;
-		}
-	} ei (po == curPor) {
+	if (po == curPor) {
 		*deco = getFullDecoration(HILITE_StatusLine);
 		return fillCharsG.stl;
 	} else {
@@ -3127,7 +3118,7 @@ drawUpdateScreen(Unt type_arg) {
 	}
 
 	//May need to update lines[].
-	if (curPor->validLines == 0 && type < UPD_NOT_VALID && !termDoUpdatePortal(curPor))
+	if (curPor->validLines == 0 && type < UPD_NOT_VALID)
 		type = UPD_NOT_VALID;
 
 	//Postpone the redrawing when it's not needed and when being called recursively.
@@ -3274,12 +3265,6 @@ drawUpdateScreen(Unt type_arg) {
 	//Display popup portals on top of the portals and command line.
 	update_popups(updatePortal);
 
-	FOR_ALL_PORTALS(po) {
-		//If this portal is into a terminal, after redrawing all portals, the
-		//dirty row range can be reset.
-		termDidUpdatePortal(po);
-	}
-
 	after_updating_screen(true);
 
 	//Clear or redraw the command line.  Done last, because scrolling may
@@ -3342,7 +3327,7 @@ redrawPortalStatusLine(Portal* po, Boole ignore_pum) {
 			plen += eeSnprintf(p + plen, MAXPATHL - plen, "%s", _("[Help]"));
 		if (po->isPreview)
 			plen += eeSnprintf(p + plen, MAXPATHL - plen, "%s", _("[Preview]"));
-		if (bookWasChanged(po->book) && !bt_terminal(po->book)) {
+		if (bookWasChanged(po->book)) {
 			plen += eeSnprintf(p + plen, MAXPATHL - plen, "[+]");
 		}
 		if (!po->book->o.modifiable)
@@ -4126,13 +4111,6 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	if (po->width == 0) {
 		//draw the vertical separator right of this portal
 		drawVerticalSeparator(po, 0);
-		po->redrawType = 0;
-		return;
-	}
-
-	//If this portal is into a terminal, redraw works completely differently.
-	if (termDoUpdatePortal(po)) {
-		termUpdatePortal(po);
 		po->redrawType = 0;
 		return;
 	}
@@ -5845,11 +5823,6 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		m->didLine = true;
 		//no more cells to skip
 		m->cellsToSkip = 0;
-		if (term_shobuffer(port->book)
-				&& m->vcol == 0
-				&& decoEq(m->portalDeco, uiGetDeco(port, c->lnum, -1))
-		) //reset hiliting decoration
-			m->portalDeco = EMPTY_DECO;
 	}
 
 	sc->multiByte = currSymb;
@@ -6298,11 +6271,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			}
 
 			if (c->hasExtraHiliting && m->countExtraBytes == 0) {
-				if (c->needDecoFromTerm)
-					syntaxDeco = uiGetDeco(port, c->lnum, m->vcol);
-				else {
-					syntaxDeco = EMPTY_DECO;
-				}
+				syntaxDeco = EMPTY_DECO;
 				//Get syntax decoration.
 				if (m->syntaxHilitingOn) {
 					//Get the syntax decoration for the character. If there is an error, disable
@@ -6431,7 +6400,6 @@ drawLineOnScreen(
 	m.changeIndex = -1;
 	m.inMultispace = false;   //in multiple consecutive spaces
 	m.multispacePos = 0;   //position in lcs-multispace string
-	c.needDecoFromTerm = false;
 
 	//margin columns for the screen line, needed for when @cursorlineopt contains "screenline"
 	c.left_curline_col = 0;
@@ -6466,12 +6434,6 @@ drawLineOnScreen(
 				m.syntaxHilitingOn = true;
 				c.hasExtraHiliting = true;
 			}
-		}
-
-		if (term_shobuffer(port->book)) {
-			c.hasExtraHiliting = true;
-			c.needDecoFromTerm = true;
-			m.portalDeco = uiGetDeco(port, lnum, -1);
 		}
 
 		//handle Visual active in this portal

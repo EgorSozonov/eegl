@@ -898,7 +898,6 @@ private void setup_job_options(JobOptions *opt, int rows, int cols);
 private Boole mch_check_messages(void);
 private void term_flush_messages(void);
 private void closeFailedTerminalBook(Book* book, Book* old_curBook);
-private Book* startSubterminal(Var* argvar, Multistring* argv, JobOptions* opt, Unt flags);
 private S get_terminaloname(Expand*, int idx);
 private S get_termkill_name(Expand*, int idx);
 private void free_scrollback(Terminal* term);
@@ -920,17 +919,13 @@ private int forAllPortalsAndCurPort(OUT Portal **po, OUT int *did_curPor);
 private void may_move_terminal_to_buffer(Terminal* term, int redraw);
 private void set_terminal_mode(Terminal *term, int normal_mode);
 private void cleanup_vterm(Terminal *term);
-private void term_enter_normal_mode(void);
-private int vterm_using_key_protocol(void);
 private int term_vgetc(void);
 private void term_paste_register(Unt prev_c);
 private void ui_cursor_shape_forced(Boole forced);
 private void may_output_cursor_props(void);
 private void may_set_cursor_props(Terminal *term);
 private void prepare_restoreCursor_props(void);
-private int term_use_loop_check(Boole check_job_status);
 private Unt raw_c_to_ctrl(Unt c);
-private int ctrl_to_raw_c(Unt c);
 private void may_toggle_cursor(Terminal *term);
 private void set_dirty_snapshot(Terminal* term);
 private int handle_damage(VTermRect rect, void *user);
@@ -962,13 +957,11 @@ private int parse_csi(
 private void * vterm_malloc(Unt size);
 private void vterm_memfree(void *ptr);
 private int create_vterm(Terminal* term, int rows, int cols);
-private Book * term_get_buf(Var* argvars, S where);
 private void dump_term_color(FILE* fd, VTermColor color);
 private void dump_is_corrupt(ArrayList* gap);
 private void append_cell(ArrayList* gap, CellDeco* cell);
 private Unt read_dump_file(FILE *fd, VTermPos* cursor_pos);
 private S get_separator(int text_width, S fname);
-private void term_load_dump(Arr(Var) argvars, Var* returnVar, int do_diff);
 private int get_row_number(Var *tv, Terminal *term);
 private int initSubtermAndJob(
 	Terminal* term,
@@ -2693,8 +2686,8 @@ struct VTermScreen {
 	VTerm* vt;
 	VTermState* state;
 
-	const VTermScreenCallbacks *callbacks;
-	void *cbdata;
+	const VTermScreenCallbacks* callbacks;
+	void* cbdata;
 
 	VTermDamageSize damage_merge;
 	//start_row == -1 => no damage
@@ -2712,10 +2705,10 @@ struct VTermScreen {
 	ScreenCell* buffers[2];
 
 	//buffer will == buffers[0] or buffers[1], depending on altscreen
-	ScreenCell *buffer;
+	ScreenCell* buffer;
 
 	//buffer for a single screen row used in scrollback storage callbacks
-	ScreenCell *sb_buffer;
+	ScreenCell* sb_buffer;
 
 	CellDeco pen;
 };
@@ -2756,7 +2749,7 @@ damagerect(VTermScreen* screen, VTermRect rect) {
 
 	switch(screen->damage_merge) {
 	case VTERM_DAMAGE_CELL:
-		//Always emit damage event */
+		//Always emit damage event
 		emit = rect;
 		break;
 
@@ -6384,10 +6377,6 @@ vterm_state_focus_out(VTermState *state) {
 //}}}
 //{{{auxiliary functions
 
-//flags for startSubterminal()
-#define TERM_START_NOJOB   1
-#define TERM_START_FORCEIT 2
-#define TERM_START_SYSTEM  4
 
 typedef struct sb_line_S {
 	Unt cols;   //can differ per line
@@ -6458,7 +6447,6 @@ struct Terminal {
 	int tl_cursor_shape;  //1: block, 2: underline, 3: bar
 	Byte* tl_cursor_color; //NULL or allocated
 
-	Ulong* palette; //array of 16 colors specified by startSubterminal, can be NULL
 	int tl_using_altscreen;
 	ArrayList oscBuilder;       //incomplete OSC string
 };
@@ -6644,7 +6632,6 @@ term_flush_messages(void) {
 //Close a terminal book (and its portal). Used when creating the terminal fails.
 private void
 closeFailedTerminalBook(Book* book, Book* old_curBook) {
-	free_terminal(book);
 	if (old_curBook) {
 		--curBook->countPortals;
 		curBook = old_curBook;
@@ -6653,380 +6640,8 @@ closeFailedTerminalBook(Book* book, Book* old_curBook) {
 	}
 	CHECK_CURBOOK;
 
-	//Wiping out the book will also close the portal and call free_terminal().
+	//Wiping out the book will also close the portal
 	bookDo(DOBOOK_WIPE, DOBOOK_FIRST, FORWARD, book->fiNum, DOBOOK_FORCEIT);
-}
-
-//Start a terminal portal and return its book. Use either "argvar" or "argv", the other must be
-//NULL. When "flags" has TERM_START_NOJOB only create the buffer, term and open the portal.
-//Return NULL when failed.
-private Book*
-startSubterminal(Var* argvar, Multistring* argv, JobOptions* opt, Unt flags){
-	Invocation splitInvo;
-	Portal* old_curPor = curPor;
-	Book* curBookSaved = NULL;
-	Book* newBook;
-	int vertical = opt->vertical || (commModifierG.cmod_split & WSP_VERT);
-	JobOptions orig_opt;  //only partly filled
-	Pos save_cursor;
-
-	if (commPortTypeG != 0) {
-		emsg(_(e_cannot_open_terminal_from_command_line_window));
-		return NULL;
-	}
-
-	if ((opt->set & (JO_IN_IO + JO_OUT_IO + JO_ERR_IO)) == (JO_IN_IO + JO_OUT_IO + JO_ERR_IO)
-			|| (!(opt->set & JO_OUT_IO) && (opt->set & JO_OUT_BUF))
-			|| (!(opt->set & JO_ERR_IO) && (opt->set & JO_ERR_BUF))
-			|| (argvar != NULL
-				 && argvar->tag == VAR_LIST
-				 && argvar->list != NULL
-				 && argvar->list->first == &range_list_item)
-	) {
-		emsg(_(e_invalid_argument));
-		return NULL;
-	}
-
-	Terminal* term = ALLOC_CLEAR_ONE(Terminal);
-	term->dirtyRowEnd = MAX_ROW;
-	term->tl_cursor_visible = true;
-	term->tl_cursor_shape = VTERM_PROP_CURSORSHAPE_BLOCK;
-	term->tl_finish = opt->jo_term_finish;
-	ga_init2(&term->scrollback, sizeof(ScrollbackLine), 300);
-	ga_init2(&term->scrollbackPostponed, sizeof(ScrollbackLine), 300);
-	ga_init2(&term->oscBuilder, sizeof(char), 300);
-
-	setpcmark();
-	CLEAR_FIELD(splitInvo);
-	if (opt->curPor) {
-		//Create a new buffer in the current portal.
-		if (bookStartEditingFile(
-				  0, NULL, NULL, OUT &splitInvo, ECMD_ONE,
-				  ECMD_HIDE + ((flags & TERM_START_FORCEIT) ? ECMD_FORCEIT : 0), curPor
-			 ) == FAIL) {
-			eeglFree(term);
-			return NULL;
-		}
-	 } ei (opt->jo_hidden || (flags & TERM_START_SYSTEM)) {
-		//Create a new buffer without a portal. Make it the current buffer for
-		//a moment to be able to do the initializations.
-		Book* book = bookNew(u8"", NULL, (LineNr)0, BLN_NEW | BLN_LISTED);
-		if (!book || ml_open(book) == FAIL) {
-			 eeglFree(term);
-			 return NULL;
-		}
-		curBookSaved = curBook;
-		--curBook->countPortals;
-		curBook = book;
-		save_cursor = curPor->cursor;
-		curPor->book = book;
-		++curBook->countPortals;
-	} else {
-		//Open a new portal or tab.
-		splitInvo.id = C_new;
-		splitInvo.comm = u8"new";
-		splitInvo.arg = u8"";
-		if (opt->jo_term_rows > 0 && !vertical) {
-			splitInvo.line2 = opt->jo_term_rows;
-			splitInvo.addrCount = 1;
-		}
-		if (opt->jo_term_cols > 0 && vertical) {
-			splitInvo.line2 = opt->jo_term_cols;
-			splitInvo.addrCount = 1;
-		}
-
-		int cmod_split_modified = false;
-		if (vertical) {
-			if (!(commModifierG.cmod_split & WSP_VERT))
-				cmod_split_modified = true;
-			commModifierG.cmod_split |= WSP_VERT;
-		}
-		c_splitview(&splitInvo);
-		if (cmod_split_modified)
-			commModifierG.cmod_split &= ~WSP_VERT;
-		if (curPor == old_curPor) {
-			//split failed
-			eeglFree(term);
-			return NULL;
-		}
-	}
-	term->book = curBook;
-	curBook->term = term;
-
-	if (!opt->jo_hidden) {
-		//Only one size was taken care of with :new, do the other one. With "curPor" both needed
-		if (opt->jo_term_rows > 0 && (opt->curPor || vertical))
-			 portSetHeight(opt->jo_term_rows, curPor);
-		if (opt->jo_term_cols > 0 && (opt->curPor || !vertical))
-			 portSetWidth(opt->jo_term_cols, curPor);
-	}
-
-	//Link the new terminal in the list of active terminals.
-	term->next = fstTermP;
-	fstTermP = term;
-
-	applyAutocomms(EVENT_BUFFILEPRE, NULL, NULL, false, curBook);
-
-	if (opt->jo_term_name != NULL) {
-		eeglFree(curBook->fullFileName);
-		curBook->fullFileName = copyStr(opt->jo_term_name);
-	} ei (argv->len > 0) {
-		eeglFree(curBook->fullFileName);
-		curBook->fullFileName = copyStr(u8"!system");
-	} else {
-		int i;
-		Unt len;
-		S cmd;
-
-		if (argvar->tag == VAR_STRING) {
-			cmd = argvar->string;
-			if (!cmd)
-				cmd = u8"";
-			ei (STRCMP(cmd, "NONE") == 0)
-				cmd = u8"pty";
-		} ei (argvar->tag != VAR_LIST
-				|| argvar->list == NULL
-				|| argvar->list->len == 0
-				|| (cmd = convertVarToStringSingleUse( &argvar->list->first->c)) == NULL)
-			cmd = u8"";
-
-		len = STRLEN(cmd) + 10;
-		S p = alloc(len);
-
-		for (i = 0; p; ++i) {
-			//Prepend a ! to the command name to avoid the buffer name equals
-			//the executable, otherwise ":w!" would overwrite it.
-			if (i == 0)
-				eeSnprintf(p, len, "!%s", cmd);
-			else
-				eeSnprintf(p, len, "!%s (%d)", cmd, i);
-			if (booklistFindName(p) == NULL) {
-				eeglFree(curBook->fullFileName);
-				curBook->fullFileName = p;
-				break;
-			}
-		}
-	}
-	eeglFree(curBook->shortFileName);
-	curBook->shortFileName = copyStr(curBook->fullFileName);
-	curBook->currFileName = curBook->fullFileName;
-
-	applyAutocomms(EVENT_BUFFILEPOST, NULL, NULL, false, curBook);
-
-	if (opt->jo_term_opencmd)
-		term->openComm = copyStr(opt->jo_term_opencmd);
-
-	if (opt->jo_eof_chars)
-		term->tl_eof_chars = copyStr(opt->jo_eof_chars);
-
-	optSetByName(u8"booktype", optEnum(BOOK_TERMINAL), SET_LOCAL);
-	//Avoid that @buftype is reset when this buffer is entered.
-	curBook->o.initialized = true;
-
-	//Mark the buffer as immutable. It can only be made modifiable after the job finished.
-	curBook->o.modifiable = false;
-
-	set_term_and_win_size(term, opt);
-	setup_job_options(opt, term->rows, term->cols);
-
-	if (flags & TERM_START_NOJOB)
-		return curBook;
-
-	//Remember the command for the session file.
-	if (opt->jo_term_norestore || argv->len > 0)
-		term->command = copyStr(u8"NONE");
-	ei (argvar->tag == VAR_STRING) {
-		S cmd = argvar->string;
-		if (cmd && STRCMP(cmd, "bash") != 0)
-			term->command = copyStr(cmd);
-	} ei (argvar->tag == VAR_LIST && argvar->list != NULL && argvar->list->len > 0) {
-		ArrayList   ga;
-		ListItem   *item;
-
-		ga_init2(&ga, 1, 100);
-		FOR_ALL_LIST_ITEMS(argvar->list, item) {
-			S s = convertVarToStringSingleUse(&item->c);
-			if (!s)
-				break;
-			S p = copyStr_fnameescape(s, VSE_NONE);
-			ga_concat(&ga, p);
-			eeglFree(p);
-			ga_append(&ga, ' ');
-		}
-		if (item == NULL) {
-			ga_append(&ga, ZERO);
-			term->command = ga.c;
-		} else
-			ga_clear(&ga);
-	}
-
-	if (opt->jo_term_kill) {
-		S p = skiptowhite(opt->jo_term_kill);
-		term->tl_kill = copySubstr(opt->jo_term_kill, p - opt->jo_term_kill);
-	}
-
-	if (opt->jo_term_api) {
-		S p = skiptowhite(opt->jo_term_api);
-		term->tl_api = copySubstr(opt->jo_term_api, p - opt->jo_term_api);
-	} else
-		term->tl_api = copyStr(u8"Tapi_");
-
-	if (opt->set1 & JO2_TERM_HIGHLIGHT)
-		term->hiliteName = copyStr(opt->jo_term_highlight);
-
-	//System dependent: setup the vterm and maybe start the job in it.
-	int res;
-	if (argv->len == 0 && argvar->tag == VAR_STRING && argvar->string && eq(argvar->string, u8"NONE"))
-		res = create_pty_only(term, opt);
-	else
-		res = initSubtermAndJob(term, argvar, argv, opt, &orig_opt);
-
-	newBook = curBook;
-	if (res == OK) {
-		//Get and remember the size we ended up with.  Update the pty.
-		vterm_get_size(term->vterm, &term->rows, &term->cols);
-		term_report_winsize(term, term->rows, term->cols);
-
-		//Make sure we don't get stuck on sending keys to the job, it leads to
-		//a deadlock if the job is waiting for Eegl to read.
-		channel_set_nonblock(motJobGetChannel(term->job), PART_IN);
-
-		if (curBookSaved) {
-			--curBook->countPortals;
-			curBook = curBookSaved;
-			curPor->book = curBook;
-			curPor->cursor = save_cursor;
-			++curBook->countPortals;
-		} ei (vgetcBusyG || timer_busy || input_busy) {
-			//When waiting for input need to return and possibly end up in terminal_loop() instead
-			Byte ignore[4] = {K_SPECIAL, KS_EXTRA, KE_IGNORE, ZERO};
-			insertIntoTypebuf(ignore, REMAP_NONE, 0, true, false);
-			typebuf_was_filled = true;
-		}
-	} else {
-		closeFailedTerminalBook(curBook, curBookSaved);
-		return NULL;
-	}
-
-	applyAutocomms(EVENT_TERMINALOPEN, NULL, NULL, false, newBook);
-	if (!opt->jo_hidden && !(flags & TERM_START_SYSTEM))
-		applyAutocomms(EVENT_TERMINALWINOPEN, NULL, NULL, false, newBook);
-	return newBook;
-}
-
-//":terminal": open a terminal portal and execute a job in it.
-pub void
-c_terminal(Invocation* invo) {
-	Var argvar[2];
-	JobOptions opt;
-	Boole opt_shell = false;
-
-	init_job_options(&opt);
-
-	S shellComm = invo->arg;
-	while (*shellComm == '+' && *(shellComm + 1) == '+') {
-		shellComm += 2;
-		S p = skiptowhite(shellComm);
-		S ep = firstOccurrence(shellComm, '=');
-		if (ep) {
-			if (ep < p)
-				p = ep;
-			else
-				ep = NULL;
-		}
-
-//Note: Keep this in sync with get_terminaloname.
-
-# define OPTARG_HAS(name) ((int)(p - shellComm) == sizeof(name) - 1 \
-					 && STRNICMP(shellComm, name, sizeof(name) - 1) == 0)
-
-		if (OPTARG_HAS("close"))
-			opt.jo_term_finish = 'c';
-		ei (OPTARG_HAS("noclose"))
-			opt.jo_term_finish = 'n';
-		ei (OPTARG_HAS("open"))
-			opt.jo_term_finish = 'o';
-		ei (OPTARG_HAS("curPor"))
-			opt.curPor = 1;
-		ei (OPTARG_HAS("hidden"))
-			opt.jo_hidden = 1;
-		ei (OPTARG_HAS("norestore"))
-			opt.jo_term_norestore = 1;
-		ei (OPTARG_HAS("shell"))
-			opt_shell = true;
-		ei (OPTARG_HAS("kill") && ep != NULL) {
-			opt.set1 |= JO2_TERM_KILL;
-			opt.jo_term_kill = ep + 1;
-			p = skiptowhite(shellComm);
-		} ei (OPTARG_HAS("api")) {
-			opt.set1 |= JO2_TERM_API;
-			if (ep) {
-				opt.jo_term_api = ep + 1;
-				p = skiptowhite(shellComm);
-			} else
-				opt.jo_term_api = NULL;
-		} ei (OPTARG_HAS("rows") && ep != NULL && SAFE_isdigit(ep[1])) {
-			opt.set1 |= JO2_TERM_ROWS;
-			opt.jo_term_rows = atoi((char *)ep + 1);
-			p = skiptowhite(shellComm);
-		} ei (OPTARG_HAS("cols") && ep && SAFE_isdigit(ep[1])) {
-			opt.set1 |= JO2_TERM_COLS;
-			opt.jo_term_cols = atoi((char *)ep + 1);
-			p = skiptowhite(shellComm);
-		} ei (OPTARG_HAS("eof") && ep) {
-			S buf = NULL;
-
-			eeglFree(opt.jo_eof_chars);
-			p = skiptowhite(shellComm);
-			*p = ZERO;
-			S keys = replace_termcodes(
-				ep + 1, &buf, 0, REPTERM_FROM_PART | REPTERM_DO_LT | REPTERM_SPECIAL, NULL, false
-			);
-			opt.set1 |= JO2_EOF_CHARS;
-			opt.jo_eof_chars = copyStr(keys);
-			eeglFree(buf);
-			*p = ' ';
-		} else {
-			if (*p)
-				*p = ZERO;
-			showErrFmtMsg(_(e_invalidDecorationStr), shellComm);
-			goto theend;
-		}
-# undef OPTARG_HAS
-		shellComm = skipwhite(p);
-	}
-	if (*shellComm == ZERO) {
-		//default to close when the shell exits
-		if (opt.jo_term_finish == ZERO)
-			opt.jo_term_finish = TL_FINISH_CLOSE;
-	}
-
-	if (invo->addrCount > 0) {
-		//Write lines from current buffer to the job.
-		opt.set |= JO_IN_IO | JO_IN_BUF | JO_IN_TOP | JO_IN_BOT;
-		opt.ioMode[PART_IN] = JIO_BUFFER;
-		opt.ioText[PART_IN] = curBook->fiNum;
-		opt.jo_in_top = invo->line1;
-		opt.jo_in_bot = invo->line2;
-	}
-
-	Multistring args = {};
-	args.buf.cap = args.buf.len;
-	if (opt_shell) {
-		//:term ++shell command
-		args = chBuildArgv(text(shellComm));
-		startSubterminal(NULL, &args, &opt, invo->forceit ? TERM_START_FORCEIT : 0);
-		freeMultistring(&args);
-		goto theend;
-	}
-	argvar[0].tag = VAR_STRING;
-	argvar[0].string = shellComm;
-	argvar[1].tag = VAR_UNKNOWN;
-	startSubterminal(argvar, NULL, &opt, invo->forceit ? TERM_START_FORCEIT : 0);
-
-theend:
-	eeglFree(shellComm);
-	eeglFree(opt.jo_eof_chars);
 }
 
 private S
@@ -7103,58 +6718,6 @@ expand_terminal_opt(S pat, Expand* xp, RegMatch* rmp, OUT ExpandMatch* matches) 
 	);
 }
 
-//Write a :terminal command to the session file to restore the terminal in portal "po".
-//Return FAIL if writing fails.
-pub int
-term_write_session(FILE* fd, Portal* po, EeSet* terminal_bufs){
-	const int   bufnr = po->book->fiNum;
-	Terminal   *term = po->book->term;
-
-	if (terminal_bufs && po->book->countPortals > 1) {
-		//There are multiple views into this terminal buffer. We don't want to create the terminal
-		//multiple times. If it's the first time, create, otherwise link to the first buffer.
-		Byte id_as_str[NUMBUFLEN];
-
-		eeSnprintf(id_as_str, sizeof(id_as_str), "%d", bufnr);
-
-		EeSetItem* entry = hash_find(terminal_bufs, mbText(id_as_str));
-		if (!HASHITEM_EMPTY(entry)) {
-			//we've already opened this terminal buffer
-			if (fprintf(fd, "execute 'buffer ' . s:term_buf_%d", bufnr) < 0)
-				return FAIL;
-			return put_eol(fd);
-		}
-	}
-
-	//Create the terminal and run the command. This is not without
-	//risk, but let's assume the user only creates a session when this will be OK.
-	if (fprintf(fd, "terminal ++curPor ++cols=%d ++rows=%d ", term->cols, term->rows) < 0)
-		return FAIL;
-	if (term->command != NULL && fputs((char *)term->command, fd) < 0)
-		return FAIL;
-	if (put_eol(fd) != OK)
-		return FAIL;
-
-	if (fprintf(fd, "let s:term_buf_%d = bufnr()", bufnr) < 0)
-		return FAIL;
-
-	if (terminal_bufs != NULL && po->book->countPortals > 1) {
-		S hash_key = alloc(NUMBUFLEN);
-
-		eeSnprintf(hash_key, NUMBUFLEN, "%d", bufnr);
-		hash_add(terminal_bufs, text(hash_key), u8"terminal session");
-	}
-
-	return put_eol(fd);
-}
-
-//Return true if "buf" has a terminal that should be restored.
-pub int
-term_should_restore(Book* book) {
-	Terminal* term = book->term;
-	return term && (term->command == NULL || STRCMP(term->command, "NONE") != 0);
-}
-
 //Free the scrollback buffer for "term".
 private void
 free_scrollback(Terminal* term) {
@@ -7166,72 +6729,6 @@ free_scrollback(Terminal* term) {
 	for (i = 0; i < term->scrollbackPostponed.len; ++i)
 		eeglFree(((ScrollbackLine *)term->scrollbackPostponed.c + i)->sb_cells);
 	ga_clear(&term->scrollbackPostponed);
-}
-
-
-//Terminals that need to be freed soon.
-private Terminal* terminals_to_free = NULL;
-
-//Free a terminal and everything it refers to. Kills the job if there is one.
-//Called when wiping out a buffer. The actual terminal structure is freed later in
-//free_unused_terminals(), because callbacks may wipe out a buffer while the terminal is still
-//referenced.
-pub void
-free_terminal(Book* book) {
-	Terminal* term = book->term;
-	if (!term)
-		return;
-
-	//Unlink the terminal form the list of terminals.
-	if (fstTermP == term)
-		fstTermP = term->next;
-	else {
-		for (Terminal* tp = fstTermP; tp->next; tp = tp->next) {
-			if (tp->next == term) {
-				tp->next = term->next;
-				break;
-			}
-		}
-	}
-
-	if (term->job) {
-		JobStatus status = motJobGetStatus(term->job);
-		if (status != JOB_ENDED && status != JOB_FINISHED && status != JOB_FAILED)
-			job_stop(term->job, NULL, u8"kill");
-		job_unref(term->job);
-	}
-	term->next = terminals_to_free;
-	terminals_to_free = term;
-
-	book->term = NULL;
-	if (in_terminal_loop == term)
-		in_terminal_loop = NULL;
-}
-
-pub void
-free_unused_terminals(void) {
-	while (terminals_to_free) {
-		Terminal* term = terminals_to_free;
-
-		terminals_to_free = term->next;
-
-		free_scrollback(term);
-		ga_clear(&term->oscBuilder);
-
-		term_free_vterm(term);
-		eeglFree(term->tl_api);
-		eeglFree(term->title);
-		eeglFree(term->command);
-		eeglFree(term->tl_kill);
-		eeglFree(term->tl_status_text);
-		eeglFree(term->openComm);
-		eeglFree(term->tl_eof_chars);
-		eeglFree(term->tl_arg0_cmd);
-		eeglFree(term->hiliteName);
-		eeglFree(term->tl_cursor_color);
-		eeglFree(term->palette);
-		eeglFree(term);
-	}
 }
 
 //Get the part that is connected to the tty. Normally this is PART_IN, but
@@ -7306,51 +6803,12 @@ private void
 update_cursor(Terminal *term, int redraw) {
 	if (term->isNormalMode)
 		return;
-	if (!term_job_running(term)) {
-		//avoid the cursor positioned below the last used line
-		setcursor();
-	} else {
-		//do not use the portal cursor position
-		position_cursor(curPor, &curBook->term->cursorPos);
-		drawMoveCursor(curPor->windowRow + curPor->cursorRow, curPor->windowCol + curPor->cursorCol);
-	}
+	//avoid the cursor positioned below the last used line
+	setcursor();
 	if (redraw) {
 		if (term->book == curBook && term->tl_cursor_visible)
 			cursor_on();
 		termOutFlush();
-	}
-}
-
-//Invoked when "msg" output from a job was received.  Write it to the terminal of "buffer"
-pub void
-write_to_term(Book *book, S msg, Channel* channel) {
-	Unt   len = STRLEN(msg);
-	Terminal* term = book->term;
-
-
-	if (term->vterm == NULL) {
-		ch_log(channel, "NOT writing %d bytes to terminal", (int)len);
-		return;
-	}
-	ch_log(channel, "writing %d bytes to terminal", (int)len);
-	cursor_off();
-	term_write_job_output(term, msg, len);
-
-	//In Terminal-Normal mode we are displaying the book, not the terminal
-	//contents, thus no screen update is needed.
-	if (!term->isNormalMode) {
-		//Don't use drawUpdateScreen() when editing the command line, it gets cleared.
-		//TODO: only update once in a while.
-		ch_log(motJobGetChannel(term->job), "updating screen");
-		if (book == curBook && (stateG & MODE_COMMLINE) == 0) {
-			drawUpdateScreen(UPD_VALID_NO_UPDATE);
-			if (needRedrawTabpanelG)
-				 draw_tabpanel();
-			//drawUpdateScreen() can be slow, check the terminal wasn't closed already
-			if (book == curBook && curBook->term != NULL)
-				update_cursor(curBook->term, true);
-		} else
-			redraw_after_callback(true, false);
 	}
 }
 
@@ -7372,7 +6830,6 @@ sendMouse(VTerm *vterm, int button, int pressed) {
 }
 
 private int enter_mouse_col = -1;
-private int enter_mouse_row = -1;
 
 //Handle a mouse click, drag or release. Return true when a mouse event is sent to the terminal.
 private int
@@ -7642,51 +7099,12 @@ term_confirm_stop(Book* book) {
 		return FAIL;
 }
 
-//Used when exiting: kill the job in "book" if so desired. Return OK when the job finished.
-//Return FAIL when the job is still running.
-pub int
-term_try_stop_job(Book* book) {
-	int       count;
-	S  how = book->term->tl_kill;
-
-	if ((how == NULL || *how == ZERO) && (p_confirm || (commModifierG.cmod_flags & CMOD_CONFIRM))) {
-		if (term_confirm_stop(book) == OK)
-			how = u8"kill";
-		else
-			return FAIL;
-	}
-	if (how == NULL || *how == ZERO)
-		return FAIL;
-
-	job_stop(book->term->job, NULL, how);
-
-	//wait for up to a second for the job to die
-	for (count = 0; count < 100; ++count) {
-		Job *job;
-
-		//book, terminal and job may be cleaned up while waiting
-		if (!bookIsValid(book) || book->term == NULL || book->term->job == NULL)
-			return OK;
-		job = book->term->job;
-
-		//Call job_status() to update jv_status. It may cause the job to be
-		//cleaned up but it won't be freed.
-		job_status(job);
-		if (motJobGetStatus(job) >= JOB_ENDED)
-			return OK;
-
-		ui_delay(10L, true);
-		term_flush_messages();
-	}
-	return FAIL;
-}
-
 //Add the last line of the scrollback buffer to the buffer in the portal.
 private void
 add_scrollback_line_to_buffer(Terminal *term, S text, Unt len) {
 	Book* book = term->book;
-	int      empty = (book->mem.flags & ML_EMPTY);
-	LineNr   lnum = book->mem.lineCount;
+	int empty = (book->mem.flags & ML_EMPTY);
+	LineNr lnum = book->mem.lineCount;
 
 	memAppendBook(term->book, lnum, text, len + 1, false);
 	if (empty) {
@@ -7906,13 +7324,13 @@ may_move_terminal_to_buffer(Terminal* term, int redraw) {
 //Check if any terminal timer expired.  If so, copy text from the terminal to the buffer.
 //Return the time until the next timer will expire.
 pub int
-term_check_timers(int next_due_arg, ProfTime *now) {
+term_check_timers(int next_due_arg, ProfTime* now) {
 	Terminal* term;
-	int       next_due = next_due_arg;
+	int next_due = next_due_arg;
 
 	FOR_ALL_TERMS(term) {
 		if (term->timerSet && !term->isNormalMode) {
-			long    this_due = proftime_time_left(&term->timerDue, now);
+			Long this_due = proftime_time_left(&term->timerDue, now);
 
 			if (this_due <= 1) {
 				term->timerSet = false;
@@ -7945,52 +7363,8 @@ cleanup_vterm(Terminal *term) {
 	term_free_vterm(term);
 }
 
-//Switch from Terminal-Job mode to Terminal-Normal mode. Suspend updating the terminal portal.
-private void
-term_enter_normal_mode(void) {
-	Terminal *term = curBook->term;
-
-	set_terminal_mode(term, true);
-
-	//Append the current terminal contents to the buffer.
-	may_move_terminal_to_buffer(term, true);
-
-	//Move the portal cursor to the position of the cursor in the terminal.
-	curPor->cursor.lnum = term->scrollbackScrolled
-						  + term->cursorPos.row + 1;
-	check_cursor();
-	if (doColAdvance(term->cursorPos.col) == FAIL)
-		doColAdvance(MAXCOL);
-	curPor->setCursWant = true;
-
-	//Display the same lines as in the terminal.
-	curPor->topLine = term->scrollbackScrolled + 1;
-}
-
-//Return true if the current portal contains a terminal and we are in Terminal-Normal mode.
-pub int
-term_in_normal_mode(void) {
-	Terminal *term = curBook->term;
-	return term && term->isNormalMode;
-}
-
-//Switch from Terminal-Normal mode to Terminal-Job mode. Restores updating the terminal portal.
-pub void
-term_enter_job_mode(void) {
-	Terminal   *term = curBook->term;
-
-	set_terminal_mode(term, false);
-
-	if (term->isChannelClosed)
-		cleanup_vterm(term);
-	drawBookAndStatusLater(curBook, UPD_NOT_VALID);
-	if (PORTAL_IS_POPUP(curPor))
-		redraw_later(UPD_NOT_VALID);
-}
-
 //When "modify_other_keys" is set, then vgetc() should not reduce a key with modifiers into a basic
-//key.  However, we may only find out after calling vgetc().  Therefore vgetorpeek() will call
-//check_no_reduce_keys() to update "no_reduce_keys" before using it.
+//key.  However, we may only find out after calling vgetc().
 typedef enum {
 	NRKS_NONE,   //initial value
 	NRKS_CHECK,  //modify_other_keys was off before calling vgetc()
@@ -7999,31 +7373,6 @@ typedef enum {
 } reduce_key_state_T;
 
 private reduce_key_state_T  no_reduce_key_state = NRKS_NONE;
-
-//Return true if the term is using modifyOtherKeys level 2 or the kitty keyboard protocol.
-private int
-vterm_using_key_protocol(void) {
-	 return curBook->term
-		&& curBook->term->vterm
-		&& (vterm_is_modify_other_keys(curBook->term->vterm)
-			|| vterm_is_kitty_keyboard(curBook->term->vterm));
-}
-
-pub void
-check_no_reduce_keys(void) {
-	if (no_reduce_key_state != NRKS_CHECK
-		 || no_reduce_keys >= 1
-		 || !curBook->term
-		 || !curBook->term->vterm
-	)
-		return;
-
-	if (vterm_using_key_protocol()) {
-		//"modify_other_keys" or kitty keyboard protocol was enabled while waiting.
-		no_reduce_key_state = NRKS_SET;
-		++no_reduce_keys;
-	}
-}
 
 //Get a key from the user with terminal mode mappings.
 //Note: while waiting a terminal may be closed and freed if the channel is
@@ -8035,12 +7384,7 @@ term_vgetc(void) {
 	stateG = MODE_TERMINAL;
 	gotInterruptG = false;
 
-	if (vterm_using_key_protocol()) {
-		++no_reduce_keys;
-		no_reduce_key_state = NRKS_SET;
-	} else {
-		no_reduce_key_state = NRKS_CHECK;
-	}
+	no_reduce_key_state = NRKS_CHECK;
 
 	Unt c = vgetc();
 	gotInterruptG = false;
@@ -8146,39 +7490,13 @@ send_keys_to_term(Terminal *term, Unt c, int modmask, int typed) {
 //Handle CTRL-W "": send register contents to the job.
 private void
 term_paste_register(Unt prev_c) {
-	Long reglen = 0;
-
 	if (add_to_showcmd(prev_c) && add_to_showcmd('"'))
 		termOutFlush();
 
-	Unt c = term_vgetc();
+	term_vgetc();
 	clear_showcmd();
 
-	if (!term_use_loop())
-		//job finished while waiting for a character
-		return;
-
-	//CTRL-W "= prompt for expression to evaluate.
-	if (c == '=' && get_expr_register() != '=')
-		return;
-	if (!term_use_loop())
-		//job finished while waiting for a character
-		return;
-
-	List* l = (List *)get_reg_contents(c, GREG_LIST);
-	if (!l)
-		return;
-
-	int type = get_reg_type(c, &reglen);
-
-	ListItem* item;
-	FOR_ALL_LIST_ITEMS(l, item) {
-		S s = tv_get_string(&item->c);
-		channel_send(motJobGetChannel(curBook->term->job), PART_IN, s, (int)STRLEN(s), NULL);
-		if (item->next || type == MLINE)
-			channel_send(motJobGetChannel(curBook->term->job), PART_IN, u8"\r", 1, NULL);
-	}
-	list_free(l);
+	//job finished while waiting for a character
 }
 
 //Return true when waiting for a character in the terminal, the cursor of the terminal should be
@@ -8232,57 +7550,6 @@ prepare_restoreCursor_props(void) {
 	may_output_cursor_props();
 }
 
-//Return true if the current portal contains a terminal and we are sending keys to the job.
-//If "check_job_status" is true, update the job status.
-private int
-term_use_loop_check(Boole check_job_status) {
-	Terminal *term = curBook->term;
-
-	return term && !term->isNormalMode && term->vterm
-		&& term_job_running_check(term, check_job_status);
-}
-
-//Return true if the current portal contains a terminal and we are sending keys to the job.
-pub int
-term_use_loop(void) {
-	return term_use_loop_check(false);
-}
-
-//Called when entering a portal with the mouse. If this is a terminal portal, we may
-//want to change state.
-pub void
-term_enterPortaled(void) {
-	Terminal *term = curBook->term;
-
-	if (!term)
-		return;
-
-	if (term_use_loop_check(true)) {
-		reset_VIsual_and_resel();
-		if ((stateG & MODE_INSERT) != 0)
-			stop_insert_mode = true;
-	}
-	mouse_was_outside = false;
-	enter_mouse_col = mouseColG;
-	enter_mouse_row = mouseRowG;
-}
-
-pub void
-term_focus_change(int in_focus) {
-	Terminal *term = curBook->term;
-
-	if (!term || !term->vterm)
-		return;
-
-	VTermState* state = vterm_obtain_state(term->vterm);
-
-	if (in_focus)
-		vterm_state_focus_in(state);
-	else
-		vterm_state_focus_out(state);
-	term_forward_output(term);
-}
-
 //vgetc() may not include CTRL in the key when modify_other_keys is set.
 //Return the Ctrl-key value in that case.
 private Unt
@@ -8290,163 +7557,6 @@ raw_c_to_ctrl(Unt c) {
 	if ((modMaskG & MOD_MASK_CTRL) && ((c >= '`' && c <= 0x7f) || (c >= '@' && c <= '_')))
 		return c & 0x1f;
 	return c;
-}
-
-//When modify_other_keys is set then do the reverse of raw_c_to_ctrl().
-//Also when the Kitty keyboard protocol is used. May set "modMaskG".
-private int
-ctrl_to_raw_c(Unt c) {
-	if (c < 0x20 && vterm_using_key_protocol()) {
-		modMaskG |= MOD_MASK_CTRL;
-		return c + '@';
-	}
-	return c;
-}
-
-//Wait for input and send it to the job. When "blocking" is true wait for a character to be
-//typed. Otherwise return when there is no more typahead. Return when the start of a CTRL-W
-//command is typed or anything else that should be handled as a Normal mode command. Returns OK
-//if a typed character is to be handled in Normal mode, FAIL if the terminal was closed.
-pub int
-terminal_loop(int blocking) {
-	Unt c;
-	Unt raw_c;
-	Unt termwinkey = 0;
-	int ret;
-	int tty_fd = motJobGetFd(curBook->term->job, get_tty_part(curBook->term));
-	Boole restoreCursor = false;
-
-	//Remember the terminal we are sending keys to. However, the terminal might be closed while
-	//waiting for a character, e.g. typing "exit" in a shell and ++close was used. Therefore use
-	//curBook->term instead of a stored reference.
-	in_terminal_loop = curBook->term;
-
-	if (curPor->o.termWinKey) {
-		termwinkey = stringToChar(curPor->o.termWinKey, true);
-
-		if (termwinkey == Ctrl_W)
-			termwinkey = 0;
-	}
-	position_cursor(curPor, &curBook->term->cursorPos);
-	may_set_cursor_props(curBook->term);
-
-	while (blocking || vpeekc_nomap() != ZERO) {
-		//TODO: skip screen update when handling a sequence of keys.
-		//Repeat redrawing in case a message is received while redrawing.
-		while (mustRedrawG != 0) {
-			if (drawUpdateScreen(0) == FAIL)
-				break;
-		}
-		if (!term_use_loop_check(true) || in_terminal_loop != curBook->term)
-			//job finished while redrawing
-			break;
-
-		update_cursor(curBook->term, false);
-		restoreCursor = true;
-
-		raw_c = term_vgetc();
-		if (!term_use_loop_check(true) || in_terminal_loop != curBook->term) {
-			 //Job finished while waiting for a character.  Push back the received character.
-			 if (raw_c != K_IGNORE)
-				 vungetc(raw_c);
-			 break;
-		}
-		if (raw_c == K_IGNORE)
-			continue;
-		c = raw_c_to_ctrl(raw_c);
-
-		//The shell or another program may change the tty settings.  Getting them for every typed
-		//character is a bit of overhead, but it's needed for the first character typed, e.g. when
-		//Eegl starts in a shell.
-		if (mch_isatty(tty_fd)) {
-			TtyInfo info;
-
-			//Get the current backspace character of the pty.
-			if (get_tty_info(tty_fd, &info) == OK)
-				term_backspace_char = info.backspace;
-		}
-
-		//Was either CTRL-W (termwinkey) or CTRL-\ pressed? Not in a system terminal.
-		if ((c == (termwinkey == 0 ? Ctrl_W : termwinkey) || c == Ctrl_BSL)) {
-			Unt prev_c = c;
-			Unt prev_raw_c = raw_c;
-			int prev_modMaskG = modMaskG;
-
-			if (add_to_showcmd(c))
-				termOutFlush();
-
-			raw_c = term_vgetc();
-			c = raw_c_to_ctrl(raw_c);
-
-			clear_showcmd();
-
-			if (!term_use_loop_check(true) || in_terminal_loop != curBook->term)
-				//job finished while waiting for a character
-				break;
-
-			if (prev_c == Ctrl_BSL) {
-				if (c == Ctrl_N) {
-					//CTRL-\ CTRL-N : go to Terminal-Normal mode.
-					term_enter_normal_mode();
-					ret = FAIL;
-					goto theend;
-				}
-				//Send both keys to the terminal, first one here, second one below.
-				send_keys_to_term(curBook->term, prev_raw_c, prev_modMaskG, true);
-			} ei (c == Ctrl_C) {
-				//"CTRL-W CTRL-C" or 'termwinkey' CTRL-C: end the job
-				chSendSignalToJob(curBook->term->job, u8"kill");
-			} ei (c == '.') {
-				//"CTRL-W .": send CTRL-W to the job
-				//"'termwinkey' .": send 'termwinkey' to the job
-				raw_c = ctrl_to_raw_c(termwinkey == 0 ? Ctrl_W : termwinkey);
-			} ei (c == Ctrl_BSL) {
-				//"CTRL-W CTRL-\": send CTRL-\ to the job
-				raw_c = ctrl_to_raw_c(Ctrl_BSL);
-			} ei (c == 'N') {
-				//CTRL-W N : go to Terminal-Normal mode.
-				term_enter_normal_mode();
-				ret = FAIL;
-				goto theend;
-		  } ei (c == '"') {
-				term_paste_register(prev_c);
-				continue;
-		  } ei (termwinkey == 0 || c != termwinkey) {
-				//space for CTRL-W, modifier, multi-byte char and ZERO
-				Byte buf[1 + 3 + MB_MAXBYTES + 1];
-
-				//Put the command into the typeahead buffer, when using the
-				//stuff buffer keyWasStuffedG is set and 'langmap' won't be used.
-				buf[0] = Ctrl_W;
-				buf[special_to_buf(c, modMaskG, false, buf + 1) + 1] = ZERO;
-				insertIntoTypebuf(buf, REMAP_NONE, 0, true, false);
-				ret = OK;
-				goto theend;
-			}
-		}
-		if (send_keys_to_term(curBook->term, raw_c, modMaskG, true) != OK) {
-			  if (raw_c == K_MOUSEMOVE)
-				  //We are sure to come back here, don't reset the cursor color
-				  //and shape to avoid flickering.
-				  restoreCursor = false;
-
-			  ret = OK;
-			  goto theend;
-		}
-	}
-	ret = FAIL;
-
-theend:
-	in_terminal_loop = NULL;
-	if (restoreCursor)
-		prepare_restoreCursor_props();
-
-	//Move a snapshot of the screen contents to the buffer, so that completion
-	//works in other buffers.
-	if (curBook->term != NULL && !curBook->term->isNormalMode)
-		may_move_terminal_to_buffer(curBook->term, false);
-
-	return ret;
 }
 
 private void
@@ -8584,9 +7694,6 @@ handle_settermprop(VTermProp prop, VTermValue* value, void* user) {
 			strval = NULL;
 		}
 		EE_CLEAR(term->tl_status_text);
-		if (term == curBook->term) {
-			curPor->statusLineNeedsRedraw = true;
-		}
 		break;
 
 	case VTERM_PROP_CURSORVISIBLE:
@@ -8894,21 +8001,6 @@ term_after_channel_closed(Terminal* term) {
 	return false;
 }
 
-//If the current portal is a terminal in a popup portal and the job has finished, close the
-//popup and to back to the previous portal. Otherwise return FAIL.
-pub int
-may_close_term_popup(void) {
-	if (!portalIsPopup(curPor) || !curBook->term || term_job_running_not_none(curBook->term))
-		return FAIL;
-
-	Portal* po = curPor;
-
-	if (portalIsValid(prevPor))
-		enterPortal(prevPor, false);
-	popup_close_with_retval(po, 0);
-	return OK;
-}
-
 //Called when a channel is going to be closed, before invoking the close callback.
 pub void
 term_channel_closing(Channel* ch) {
@@ -8925,7 +8017,7 @@ term_channel_closed(Channel* ch) {
 	Terminal* next_term;
 	int did_one = false;
 
-	for (term = fstTermP; term != NULL; term = next_term) {
+	for (term = fstTermP; term; term = next_term) {
 		next_term = term->next;
 		if (term->job == motChannelGetJob(ch) && !term->isChannelClosed) {
 			term->isChannelClosed = true;
@@ -8951,11 +8043,6 @@ term_channel_closed(Channel* ch) {
 		//Need to break out of vgetc().
 		ins_char_typebuf(K_IGNORE, 0);
 		typebuf_was_filled = true;
-
-		term = curBook->term;
-		if (term) {
-			update_cursor(term, term->tl_cursor_visible);
-		}
 	}
 }
 
@@ -8964,7 +8051,7 @@ pub void
 term_check_channel_closed_recently(void) {
 	Terminal* next_term;
 
-	for (Terminal* term = fstTermP; term != NULL; term = next_term) {
+	for (Terminal* term = fstTermP; term; term = next_term) {
 		next_term = term->next;
 		if (term->isChannelRecentlyClosed) {
 			term->isChannelRecentlyClosed = false;
@@ -8986,166 +8073,6 @@ term_line2screenline(VTermScreen* screen, VTermPos* pos, Unt max_col) {
 
 		drawMsgSetCharAtOffset(cell.chars[0], off, cell);
 	}
-}
-
-//Return true if portal "po" is to be redrawn with term_update_window().
-//Return false when there is no terminal running in this portal or it is in Terminal-Normal mode.
-pub int
-termDoUpdatePortal(Portal* po) {
-	Terminal* term = po->book->term;
-	return term && term->vterm && !term->isNormalMode;
-}
-
-//Called to update a portal that contains an active terminal.
-pub void
-termUpdatePortal(Portal* po) {
-	Terminal* term = po->book->term;
-	VTerm   *vterm;
-	VTermScreen *screen;
-	VTermState   *state;
-	VTermPos   pos;
-	Portal   *twp;
-
-	vterm = term->vterm;
-	screen = vterm_obtain_screen(vterm);
-	state = vterm_obtain_state(vterm);
-
-	//We use UPD_NOT_VALID on a resize or scroll, redraw everything then.
-	//With UPD_SOME_VALID only redraw what was marked dirty.
-	if (po->redrawType > UPD_SOME_VALID) {
-		term->dirtyRowStart = 0;
-		term->dirtyRowEnd = MAX_ROW;
-
-		if (term->postponedScroll > 0 && term->postponedScroll < term->rows / 3)
-			//Scrolling is usually faster than redrawing, when there are only
-			//a few lines to scroll.
-			term_scroll_up(term, 0, term->postponedScroll);
-		term->postponedScroll = 0;
-	}
-
-	//If the portal was resized a redraw will be triggered and we get here.
-	//Adjust the size of the vterm unless 'termwinsize' specifies a fixed size.
-	Unt rows, cols;
-	Boole minsize = parse_termwinsize(po, &rows, &cols);
-
-	Unt newrows = 99999;
-	Unt newcols = 99999;
-	for (twp = firstPor; ; twp = twp->next) {
-		//Always use curPor, it may be a popup portal.
-		Portal *wwp = twp == NULL ? curPor : twp;
-
-		//When more than one portal shows the same terminal, use the smallest size.
-		if (wwp->book == term->book) {
-			newrows = MIN(newrows, wwp->height);
-			newcols = MIN(newcols, wwp->width);
-		}
-		if (!twp)
-			break;
-	}
-	if (newrows == 99999 || newcols == 99999)
-		return; //safety exit
-	newrows = rows == 0 ? newrows : (minsize ? MAX(rows, newrows) : rows);
-	newcols = cols == 0 ? newcols : (minsize ? MAX(cols, newcols) : cols);
-
-	//If no cell is visible there is no point in resizing.  Also, vterm can't
-	//handle a zero height.
-	if (newrows == 0 || newcols == 0)
-		return;
-
-	if (term->rows != newrows || term->cols != newcols) {
-		term->vterm_size_changed = true;
-		vterm_set_size(vterm, newrows, newcols);
-		ch_log(motJobGetChannel(term->job), "Resizing terminal to %d lines", newrows);
-		term_report_winsize(term, newrows, newcols);
-
-		//Updating the terminal size will cause the snapshot to be cleared.
-		//When not in terminal_loop() we need to restore it.
-		if (term != in_terminal_loop)
-			 may_move_terminal_to_buffer(term, false);
-	}
-
-	//The cursor may have been moved when resizing.
-	vterm_state_get_cursorpos(state, &pos);
-	position_cursor(po, &pos);
-
-	for (pos.row = term->dirtyRowStart;
-		  pos.row < (Unt)term->dirtyRowEnd && pos.row < (Unt)po->height;
-		  ++pos.row
-	){
-		if (pos.row < term->rows) {
-			Unt max_col = MIN(po->width, term->cols);
-			term_line2screenline(screen, &pos, max_col);
-		} else
-			pos.col = 0;
-
-		drawFlushLine(
-			po->windowRow + pos.row, po->windowCol, pos.col, po->width, -1,
-			portalIsPopup(po) ? SLF_POPUP : 0
-		);
-	}
-}
-
-//Called after updating all portals: may reset dirty rows.
-pub void
-termDidUpdatePortal(Portal* po) {
-	Terminal* term = po->book->term;
-
-	if (!term || !term->vterm || term->isNormalMode || po->redrawType != 0)
-		return;
-
-	term->dirtyRowStart = MAX_ROW;
-	term->dirtyRowEnd = 0;
-}
-
-//Return true if "po" is a terminal portals where the job has finished.
-pub int
-term_is_finished(Book* book) {
-	return book->term && book->term->vterm == NULL;
-}
-
-//Return true if "po" is a terminal portals where the job has finished or we
-//are in Terminal-Normal mode, thus we show the buffer contents.
-pub int
-term_shobuffer(Book* book) {
-	Terminal* term = book->term;
-
-	return term && (term->vterm == NULL || term->isNormalMode);
-}
-
-//The current book is going to be changed. If there is terminal hiliting, remove it now.
-pub void
-uiBeforeLeavingTerminal(void) {
-	Terminal* term = curBook->term;
-
-	if (!term_is_finished(curBook) || term->scrollback.len <= 0)
-		return;
-
-	free_scrollback(term);
-	drawBookLater(term->book, UPD_NOT_VALID);
-
-	//The book is now like a normal book, it cannot be easily abandoned when changed.
-	optChangeStringOptionDirect(u8"book.type", BOOK_NORMAL, OPT_LOCAL, 0);
-}
-
-//Get the screen decoration for a position in the book. Use a negative "col" to get the
-//filler bg color
-pub Decoration
-uiGetDeco(Portal* po, LineNr lnum, int col) {
-	Book* book = po->book;
-	Terminal* term = book->term;
-	ScrollbackLine* line;
-	CellDeco* cellattr;
-
-	if (lnum > term->scrollback.len)
-		cellattr = &term->cellDeco;
-	else {
-		line = (ScrollbackLine *)term->scrollback.c + lnum - 1;
-		if (col < 0 || (Unt)col >= line->cols)
-			cellattr = &line->sb_fillDeco;
-		else
-			cellattr = line->sb_cells + col;
-	}
-	return cellToDecoration(cellattr->flags, cellattr->fg, cellattr->bg);
 }
 
 //Handles a "drop" command from the job in the terminal. "item" is the file name,
@@ -9499,177 +8426,10 @@ term_clear_status_text(Terminal* term) {
 	EE_CLEAR(term->tl_status_text);
 }
 
-//Get the buffer from the first argument in "argvars".
-//Return NULL when the buffer is not for a terminal portal and logs a message with "where".
-private Book *
-term_get_buf(Var* argvars, S where) {
-	++emsg_off;
-	Book* book = daGetBook(&argvars[0], false);
-	--emsg_off;
-	if (!book || !book->term) {
-		(void)tv_get_number(&argvars[0]);    //issue errmsg if type error
-		lo("%s: invalid buffer argument", where);
-		return NULL;
-	}
-	return book;
-}
-
 private void
 dump_term_color(FILE* fd, VTermColor color) {
 	int index = color + 1;
 	fprintf(fd, "%d", index);
-}
-
-//"term_dumpwrite(book, filename, options)" function
-//
-//Each screen cell in full is:
-//   |{characters}+{decorations}#{fg-color}{color-idx}#{bg-color}{color-idx}
-//{characters} is a space for an empty cell
-//{decorations} is the decimal value of DECO_BOLD + DECO_UNDERLINE, etc.
-//          when "&" use the same as the previous cell.
-//{fg-color} is a 256-color index, when "&" use the same as the previous cell.
-//{bg-color} is a 256-color index, when "&" use the same as the previous cell.
-//{color-idx} is a number from 0 to 255
-//
-//Screen cell with same width, decorations and color as the previous one:
-//   |{characters}
-//
-//To use the color of the previous cell, use "&" instead of {color}-{idx}.
-//
-//Repeating the previous screen cell:
-//   @{count}
-pub void
-f_term_dumpwrite(Var* argvars, Var*) {
-	Unt max_height = 0;
-	Unt max_width = 0;
-	FileStat st;
-	FILE* fd;
-	VTermPos cursor_pos;
-
-	Book* book = term_get_buf(argvars, u8"term_dumpwrite()");
-	if (!book)
-		return;
-	Terminal* term = book->term;
-	if (!term->vterm) {
-		emsg(_(e_job_already_finished));
-		return;
-	}
-
-	if (argvars[2].tag != VAR_UNKNOWN) {
-		if (check_for_dict_arg(argvars, 2) == FAIL)
-			return;
-		Bag* d = argvars[2].bag;
-		if (d) {
-			max_height = bagGetNumber(d, tConst("rows"));
-			max_width = bagGetNumber(d, tConst("columns"));
-		}
-	}
-
-	S fname = convertVarToStringSingleUse(&argvars[1]);
-	if (!fname)
-		return;
-	if (stat((char *)fname, &st) >= 0) {
-		showErrFmtMsg(_(e_file_exists_str), fname);
-		return;
-	}
-
-	if (*fname == ZERO || (fd = fopen((char *)fname, WRITEBIN)) == NULL) {
-		showErrFmtMsg(_(e_cant_create_file_str), *fname == ZERO ? _("<empty>") : fname);
-		return;
-	}
-
-	ScreenCell prev_cell;
-	CLEAR_FIELD(prev_cell);
-
-	VTermScreen* screen = vterm_obtain_screen(term->vterm);
-	VTermState* state = vterm_obtain_state(term->vterm);
-	vterm_state_get_cursorpos(state, &cursor_pos);
-
-	VTermPos pos;
-	for (pos.row = 0;
-		  (max_height == 0 || pos.row < max_height) && pos.row < term->rows;
-		  ++pos.row
-	){
-		int repeat = 0;
-
-		for (pos.col = 0;
-			(max_width == 0 || pos.col < max_width) && pos.col < term->cols;
-			++pos.col
-		){
-			Boole same_chars = true;
-			int is_cursor_pos = (pos.col == cursor_pos.col && pos.row == cursor_pos.row);
-
-			ScreenCell cell;
-			if (vterm_screen_get_cell(screen, pos, OUT &cell) == 0)
-				CLEAR_FIELD(cell);
-
-			for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
-				int c = cell.chars[i];
-				int pc = prev_cell.chars[i];
-				int should_break = c == ZERO || pc == ZERO;
-
-				//For the first character ZERO is the same as space.
-				if (i == 0) {
-					 c = (c == ZERO) ? ' ' : c;
-					 pc = (pc == ZERO) ? ' ' : pc;
-				}
-				if (c != pc)
-					same_chars = false;
-				if (should_break)
-					break;
-			}
-			Boole sameFlags = cell.deco.flags == prev_cell.deco.flags
-				&& cell.deco.fg == prev_cell.deco.fg
-				&& cell.deco.bg == prev_cell.deco.bg;
-			if (same_chars && sameFlags && !is_cursor_pos) {
-				++repeat;
-			} else {
-				if (repeat > 0) {
-					fprintf(fd, "@%d", repeat);
-					repeat = 0;
-				}
-				fputs(is_cursor_pos ? ">" : "|", fd);
-
-				if (cell.chars[0] == ZERO)
-					fputs(" ", fd);
-				else {
-					Byte charbuf[10];
-					int len;
-
-					for (Unt i = 0; i < MAX_COMBINED_SYMBOLS && cell.chars[i] != ZERO; ++i) {
-						len = mb_char2bytes(cell.chars[i], charbuf);
-						fwrite(charbuf, len, 1, fd);
-					}
-				}
-
-				//When only the characters differ we don't write anything, the
-				//following "|", "@" or NL will indicate using the same decorations.
-				if (!sameFlags) {
-					fputs("+", fd);
-					fprintf(fd, "%d", cell.deco.flags);
-					if (cell.deco.fg == prev_cell.deco.fg)
-						fputs("&", fd);
-					else {
-						fputs("#", fd);
-						dump_term_color(fd, cell.deco.fg);
-					}
-					if (cell.deco.bg == prev_cell.deco.bg)
-						fputs("&", fd);
-					else {
-						fputs("#", fd);
-						dump_term_color(fd, cell.deco.bg);
-					}
-				}
-
-				prev_cell = cell;
-			}
-		}
-		if (repeat > 0)
-			fprintf(fd, "@%d", repeat);
-		fputs("\n", fd);
-	}
-
-	fclose(fd);
 }
 
 //Called when a dump is corrupted.  Put a breakpoint here when debugging.
@@ -9697,9 +8457,7 @@ read_dump_file(FILE *fd, VTermPos* cursor_pos) {
 	char decoFlags = 0;
 	CellDeco       cell;
 	CellDeco       empty_cell;
-	Terminal       *term = curBook->term;
 	int          max_cells = 0;
-	int          start_row = term->scrollback.len;
 
 	ga_init2(&ga_text, 1, 90);
 	ga_init2(&ga_cell, sizeof(CellDeco), 90);
@@ -9719,21 +8477,6 @@ read_dump_file(FILE *fd, VTermPos* cursor_pos) {
 			//End of a line: append it to the buffer.
 			if (ga_text.c == NULL)
 				dump_is_corrupt(&ga_text);
-			if (ga_grow(&term->scrollback, 1) == OK) {
-				ScrollbackLine   *line = (ScrollbackLine *)term->scrollback.c + term->scrollback.len;
-
-				if (max_cells < ga_cell.len)
-					 max_cells = ga_cell.len;
-				line->cols = ga_cell.len;
-				line->sb_cells = ga_cell.c;
-				line->sb_fillDeco = term->cellDeco;
-				++term->scrollback.len;
-				ga_init(&ga_cell);
-
-				ga_append(&ga_text, ZERO);
-				ml_append(curBook->mem.lineCount, ga_text.c, ga_text.len, false);
-			} else
-				ga_clear(&ga_cell);
 			 ga_text.len = 0;
 
 			 c = fgetc(fd);
@@ -9743,7 +8486,6 @@ read_dump_file(FILE *fd, VTermPos* cursor_pos) {
 			if (c == '>') {
 				if (cursor_pos->row != SHORT)
 					dump_is_corrupt(&ga_text);   //duplicate cursor
-				cursor_pos->row = term->scrollback.len - start_row;
 				cursor_pos->col = ga_cell.len;
 			}
 
@@ -9888,526 +8630,11 @@ get_separator(int text_width, S fname) {
 	return textline;
 }
 
-//Common for "term_dumpdiff()" and "term_dumpload()".
-private void
-term_load_dump(Arr(Var) argvars, Var* returnVar, int do_diff) {
-	JobOptions   opt;
-	Book* book = NULL;
-	Byte buf1[NUMBUFLEN];
-	Byte buf2[NUMBUFLEN];
-	S fname2 = NULL;
-	S fname_tofree = NULL;
-	FILE* fd1;
-	FILE* fd2 = NULL;
-
-	//First open the files.  If this fails bail out.
-	S fname1 = convertVarToString(&argvars[0], buf1);
-	if (do_diff)
-		fname2 = convertVarToString(&argvars[1], buf2);
-	if (fname1 == NULL || (do_diff && !fname2)) {
-		emsg(_(e_invalid_argument));
-		return;
-	}
-	fd1 = fopen((char *)fname1, READBIN);
-	if (fd1 == NULL) {
-		showErrFmtMsg(_(e_cant_read_file_str), fname1);
-		return;
-	}
-	if (do_diff) {
-		fd2 = fopen((char *)fname2, READBIN);
-		if (fd2 == NULL) {
-			fclose(fd1);
-			showErrFmtMsg(_(e_cant_read_file_str), fname2);
-			return;
-		}
-	}
-
-	init_job_options(&opt);
-	if (argvars[do_diff ? 2 : 1].tag != VAR_UNKNOWN
-		 && get_job_options(&argvars[do_diff ? 2 : 1], &opt, 0,
-				 JO2_TERM_NAME + JO2_TERM_COLS + JO2_TERM_ROWS
-				 + JO2_VERTICAL + JO2_CURPOR + JO2_NORESTORE) == FAIL
-	)
-		goto theend;
-
-	if (opt.jo_term_name == NULL) {
-		Unt len = STRLEN(fname1) + 12;
-
-		fname_tofree = alloc(len);
-		if (fname_tofree != NULL) {
-			eeSnprintf(fname_tofree, len, "dump diff %s", fname1);
-			opt.jo_term_name = fname_tofree;
-		}
-	}
-
-	if (opt.jo_bufnr_buf != NULL) {
-		Portal *po = portTryFindOpenBook(opt.jo_bufnr_buf);
-
-		//With "bufnr" argument: enter the portal into this buffer and make it empty.
-		if (!po)
-			showErrFmtMsg(_(e_invalid_argument_str), "bufnr");
-		else {
-			book = curBook;
-			while (!(curBook->mem.flags & ML_EMPTY))
-				ml_delete((LineNr)1);
-			free_scrollback(curBook->term);
-			redraw_later(UPD_NOT_VALID);
-		}
-	} else
-		//Create a new terminal portal.
-		book = startSubterminal(&argvars[0], NULL, &opt, TERM_START_NOJOB);
-
-	if (!book || !book->term) {
-		goto theend;
-	}
-	LineNr   lnum;
-	Terminal      *term = book->term;
-	VTermPos   cursor_pos1;
-	VTermPos   cursor_pos2;
-
-	returnVar->number = book->fiNum;
-
-	//read the files, fill the buffer with the diff
-	Unt width = read_dump_file(fd1, &cursor_pos1);
-
-	//position the cursor
-	if (cursor_pos1.row != SHORT) {
-		curPor->cursor.lnum = cursor_pos1.row + 1;
-		doColAdvance(cursor_pos1.col);
-	}
-
-	//Delete the empty line that was in the empty buffer.
-	ml_delete(1);
-
-	//For term_dumpload() we are done here.
-	if (!do_diff)
-		goto theend;
-
-	term->topDiffRows = curBook->mem.lineCount;
-
-	S textline = get_separator(width, fname1);
-	if (!textline)
-		goto theend;
-	if (add_empty_scrollback(term, &term->cellDeco, 0) == OK)
-		ml_append(curBook->mem.lineCount, textline, 0, false);
-	eeglFree(textline);
-
-	textline = get_separator(width, fname2);
-	if (!textline)
-		goto theend;
-	if (add_empty_scrollback(term, &term->cellDeco, 0) == OK)
-		ml_append(curBook->mem.lineCount, textline, 0, false);
-	textline[width] = ZERO;
-
-	LineNr bot_lnum = curBook->mem.lineCount;
-	Unt width2 = read_dump_file(fd2, &cursor_pos2);
-	if (width2 > width) {
-		eeglFree(textline);
-		textline = alloc(width2 + 1);
-		if (!textline)
-			goto theend;
-		width = width2;
-		textline[width] = ZERO;
-	}
-	term->bottDiffRows = curBook->mem.lineCount - bot_lnum;
-
-	for (lnum = 1; lnum <= term->topDiffRows; ++lnum) {
-		if (lnum + bot_lnum > curBook->mem.lineCount) {
-			//bottom part has fewer rows, fill with "-"
-			for (Unt i = 0; i < width; ++i)
-				textline[i] = '-';
-		} else {
-			S line2;
-			S p1;
-			S p2;
-			Unt col;
-			ScrollbackLine* sb_line = (ScrollbackLine *)term->scrollback.c;
-			CellDeco* cellattr1 = (sb_line + lnum - 1)->sb_cells;
-			CellDeco* cellattr2 = (sb_line + lnum + bot_lnum - 1) ->sb_cells;
-
-			//Make a copy, getting the second line will invalidate it.
-			S line1 = copyStr(ml_get(lnum));
-			p1 = line1;
-
-			line2 = ml_get(lnum + bot_lnum);
-			p2 = line2;
-			for (col = 0; col < width && *p1 != ZERO && *p2 != ZERO; ++col) {
-				int len1 = utfCharLen(p1);
-				int len2 = utfCharLen(p2);
-
-				textline[col] = ' ';
-				if (len1 != len2 || STRNCMP(p1, p2, len1) != 0)
-					//text differs
-					textline[col] = 'X';
-				ei (lnum == cursor_pos1.row + 1
-						 && col == cursor_pos1.col
-						    && (cursor_pos1.row != cursor_pos2.row || cursor_pos1.col != cursor_pos2.col))
-					//cursor in first but not in second
-					textline[col] = '>';
-				ei (lnum == cursor_pos2.row + 1
-						 && col == cursor_pos2.col
-						    && (cursor_pos1.row != cursor_pos2.row || cursor_pos1.col != cursor_pos2.col))
-					//cursor in second but not in first
-					textline[col] = '<';
-				ei (cellattr1 != 0 && cellattr2 != 0) {
-					if (cellattr1[col].fg != cellattr2[col].fg)
-						textline[col] = 'f';
-					ei (cellattr1[col].bg != cellattr2[col].bg)
-						textline[col] = 'b';
-					ei (cellattr1[col].flags != cellattr2[col].flags)
-						textline[col] = 'a';
-				}
-				p1 += len1;
-				p2 += len2;
-				//TODO: handle different width
-			}
-
-			while (col < width) {
-				if (*p1 == ZERO && *p2 == ZERO)
-					textline[col] = '?';
-				ei (*p1 == ZERO) {
-					textline[col] = '+';
-					p2 += utfCharLen(p2);
-				} else {
-					textline[col] = '-';
-					p1 += utfCharLen(p1);
-				}
-				++col;
-			}
-
-			eeglFree(line1);
-		}
-		if (add_empty_scrollback(term, &term->cellDeco, term->topDiffRows) == OK)
-			ml_append(term->topDiffRows + lnum, textline, 0, false);
-		++bot_lnum;
-	}
-
-	while (lnum + bot_lnum <= curBook->mem.lineCount) {
-		//bottom part has more rows, fill with "+"
-		for (Unt i = 0; i < width; ++i)
-			textline[i] = '+';
-		if (add_empty_scrollback(term, &term->cellDeco, term->topDiffRows) == OK)
-			ml_append(term->topDiffRows + lnum, textline, 0, false);
-		++lnum;
-		++bot_lnum;
-	}
-
-	term->cols = width;
-
-	//looks better without wrapping
-	curPor->o.wrap = 0;
-
-theend:
-	eeglFree(textline);
-	eeglFree(fname_tofree);
-	fclose(fd1);
-	if (fd2)
-		fclose(fd2);
-}
-
-//If the current buffer shows the output of term_dumpdiff(), swap the top and bottom files.
-//Return FAIL when this is not possible.
-pub int
-term_swap_diff(void) {
-	Terminal* term = curBook->term;
-	LineNr line_count;
-	LineNr top_rows;
-	LineNr bot_rows;
-	LineNr bot_start;
-	LineNr lnum;
-	S p;
-	ScrollbackLine* sb_line;
-
-	if (!term || !term_is_finished(curBook) || term->topDiffRows == 0 || term->scrollback.len == 0)
-		return FAIL;
-
-	line_count = curBook->mem.lineCount;
-	top_rows = term->topDiffRows;
-	bot_rows = term->bottDiffRows;
-	bot_start = line_count - bot_rows;
-	sb_line = (ScrollbackLine *)term->scrollback.c;
-
-	//move lines from top to above the bottom part
-	for (lnum = 1; lnum <= top_rows; ++lnum) {
-		p = copyStr(ml_get(1));
-		ml_append(bot_start, p, 0, false);
-		ml_delete(1);
-		eeglFree(p);
-	}
-
-	//move lines from bottom to the top
-	for (lnum = 1; lnum <= bot_rows; ++lnum) {
-		p = copyStr(ml_get(bot_start + lnum));
-		ml_delete(bot_start + lnum);
-		ml_append(lnum - 1, p, 0, false);
-		eeglFree(p);
-	}
-
-	//move top title to bottom
-	p = copyStr(ml_get(bot_rows + 1));
-	ml_append(line_count - top_rows - 1, p, 0, false);
-	ml_delete(bot_rows + 1);
-	eeglFree(p);
-
-	//move bottom title to top
-	p = copyStr(ml_get(line_count - top_rows));
-	ml_delete(line_count - top_rows);
-	ml_append(bot_rows, p, 0, false);
-	eeglFree(p);
-
-	if (top_rows == bot_rows) {
-		//rows counts are equal, can swap cell properties
-		for (lnum = 0; lnum < top_rows; ++lnum) {
-			 ScrollbackLine   temp;
-
-			 temp = *(sb_line + lnum);
-			 *(sb_line + lnum) = *(sb_line + bot_start + lnum);
-			 *(sb_line + bot_start + lnum) = temp;
-		}
-	} else {
-		Unt      size = sizeof(ScrollbackLine) * term->scrollback.len;
-		ScrollbackLine* temp = alloc(size);
-
-		//need to copy cell properties into temp memory
-		if (temp) {
-			MEMMOVE(temp, term->scrollback.c, size);
-			MEMMOVE(term->scrollback.c, temp + bot_start, sizeof(ScrollbackLine) * bot_rows);
-			MEMMOVE((ScrollbackLine *)term->scrollback.c + bot_rows,
-				 temp + top_rows,
-				 sizeof(ScrollbackLine) * (line_count - top_rows - bot_rows));
-			MEMMOVE((ScrollbackLine *)term->scrollback.c + line_count - top_rows,
-				 temp,
-				 sizeof(ScrollbackLine) * top_rows
-			);
-			eeglFree(temp);
-		}
-	}
-
-	term->topDiffRows = bot_rows;
-	term->bottDiffRows = top_rows;
-
-	drawUpdateScreen(UPD_NOT_VALID);
-	return OK;
-}
-
-//"term_dumpdiff(filename, filename, options)" function
-pub void
-f_term_dumpdiff(Arr(Var) argvars, Var* returnVar) {
-	term_load_dump(argvars, returnVar, true);
-}
-
-//"term_dumpload(filename, options)" function
-pub void
-f_term_dumpload(Arr(Var) argvars, Var* returnVar) {
-	term_load_dump(argvars, returnVar, false);
-}
-
-//"term_getaltscreen(book)" function
-pub void
-f_term_getaltscreen(Var* argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_getaltscreen()");
-	if (book == NULL)
-		return;
-	returnVar->number = book->term->tl_using_altscreen;
-}
-
-//"term_getcursor(book)" function
-pub void
-f_term_getcursor(Var* argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_getcursor()");
-	if (!book)
-		return;
-
-	allocReturnList(returnVar);
-	Terminal* term = book->term;
-
-	List* l = returnVar->list;
-	list_append_number(l, term->cursorPos.row + 1);
-	list_append_number(l, term->cursorPos.col + 1);
-
-	Bag* b = allocBag();
-
-	bagAddNumber(b, u8"visible", term->tl_cursor_visible);
-	bagAddNumber(b, u8"blink", blink_state_is_inverted()
-		 ? !term->tl_cursor_blink : term->tl_cursor_blink);
-	bagAddNumber(b, u8"shape", term->tl_cursor_shape);
-	bagAddString(b, u8"color", cursor_color_get(term->tl_cursor_color));
-	listAppendBag(l, b);
-}
-
-//"term_getjob(book)" function
-pub void
-f_term_getjob(Arr(Var) argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_getjob()");
-	if (!book) {
-		returnVar->tag = VAR_VOID;
-		returnVar->number = 0;
-		return;
-	}
-
-	returnVar->tag = VAR_JOB;
-	returnVar->job = book->term->job;
-	if (returnVar->job)
-		incRefCount(returnVar->job);
-}
-
 private int
 get_row_number(Var *tv, Terminal *term) {
 	if (tv->tag == VAR_STRING && tv->string && STRCMP(tv->string, ".") == 0)
 		return term->cursorPos.row;
 	return (int)tv_get_number(tv) - 1;
-}
-
-//"term_getline(book, row)" function
-pub void
-f_term_getline(Arr(Var) argvars, Var* returnVar) {
-	Terminal* term;
-	int row;
-
-	returnVar->tag = VAR_STRING;
-
-	Book* book = term_get_buf(argvars, u8"term_getline()");
-	if (!book)
-		return;
-	term = book->term;
-	row = get_row_number(&argvars[1], term);
-
-	if (term->vterm == NULL) {
-		LineNr lnum = row + term->scrollbackScrolled + 1;
-
-		//vterm is finished, get the text from the book
-		if (lnum > 0 && lnum <= book->mem.lineCount)
-			returnVar->string = copyStr(memGetLine(book, lnum, false));
-	} else {
-		VTermScreen* screen = vterm_obtain_screen(term->vterm);
-		VTermRect rect;
-
-		if (row < 0 || (Unt)row >= term->rows)
-			 return;
-		int len = term->cols * MB_MAXBYTES + 1;
-		S p = alloc(len);
-		returnVar->string = p;
-
-		rect.start_col = 0;
-		rect.end_col = term->cols;
-		rect.start_row = row;
-		rect.end_row = row + 1;
-		p[vterm_screen_get_text(screen, p, len, rect)] = ZERO;
-	 }
-}
-
-//"term_getscrolled(book)" function
-pub void
-f_term_getscrolled(Arr(Var) argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_getscrolled()");
-	if (!book)
-		return;
-	returnVar->number = book->term->scrollbackScrolled;
-}
-
-//"term_getsize(book)" function
-pub void
-f_term_getsize(Arr(Var) argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_getsize()");
-	if (!book)
-		return;
-
-	allocReturnList(returnVar);
-	List* l = returnVar->list;
-	list_append_number(l, book->term->rows);
-	list_append_number(l, book->term->cols);
-}
-
-//"term_setsize(book, rows, cols)" function
-pub void
-f_term_setsize(Arr(Var) argvars, Var*) {
-	Terminal* term;
-	Long rows, cols;
-
-	Book* book = term_get_buf(argvars, u8"term_setsize()");
-	if (!book) {
-		emsg(_(e_not_terminal_buffer));
-		return;
-	}
-	if (!book->term->vterm)
-		return;
-	term = book->term;
-	rows = tv_get_number(&argvars[1]);
-	rows = rows <= 0 ? term->rows : rows;
-	cols = tv_get_number(&argvars[2]);
-	cols = cols <= 0 ? term->cols : cols;
-	vterm_set_size(term->vterm, rows, cols);
-	//handleShellResize() will resize the portals
-
-	//Get and remember the size we ended up with.  Update the pty.
-	vterm_get_size(term->vterm, &term->rows, &term->cols);
-	term_report_winsize(term, term->rows, term->cols);
-}
-
-//"term_getstatus(book)" function
-pub void
-f_term_getstatus(Arr(Var) argvars, Var* returnVar) {
-	Terminal* term;
-	Byte val[100];
-
-	returnVar->tag = VAR_STRING;
-
-	Book* book = term_get_buf(argvars, u8"term_getstatus()");
-	if (!book)
-		return;
-	term = book->term;
-
-	if (term_job_running(term))
-		STRCPY(val, "running");
-	else
-		STRCPY(val, "finished");
-	if (term->isNormalMode)
-		STRCAT(val, ",normal");
-	returnVar->string = copyStr(val);
-}
-
-//"term_gettitle(book)" function
-pub void
-f_term_gettitle(Arr(Var) argvars, Var* returnVar) {
-
-	returnVar->tag = VAR_STRING;
-
-	Book* book = term_get_buf(argvars, u8"term_gettitle()");
-	if (!book)
-		return;
-
-	if (book->term->title)
-		returnVar->string = copyStr(book->term->title);
-}
-
-//"term_gettty(book)" function
-pub void
-f_term_gettty(Arr(Var) argvars, Var* returnVar) {
-	Book* book = term_get_buf(argvars, u8"term_gettty()");
-	if (!book)
-		return;
-
-	S p = NULL;
-	int num = 0;
-	returnVar->tag = VAR_STRING;
-	if (argvars[1].tag != VAR_UNKNOWN)
-		num = tv_get_bool(&argvars[1]);
-
-	switch (num) {
-	case 0:
-		if (book->term->job)
-			p = motJobGetTty(book->term->job, true);
-		break;
-	case 1:
-		if (book->term->job)
-			p = motJobGetTty(book->term->job, false);
-		break;
-	default:
-		showErrFmtMsg(_(e_invalid_argument_str), tv_get_string(&argvars[1]));
-		return;
-	}
-	if (p)
-		returnVar->string = copyStr(p);
 }
 
 //"term_list()" function
@@ -10422,227 +8649,6 @@ f_term_list(Arr(Var), Var* returnVar) {
 	FOR_ALL_TERMS(term) {
 		if (term->book && list_append_number(l, (Long)term->book->fiNum) == FAIL)
 			return;
-	}
-}
-
-//"term_scrape(book, row)" function
-pub void
-f_term_scrape(Arr(Var) argvars, Var* returnVar) {
-	VTermScreen* screen = NULL;
-	S p;
-	ScrollbackLine* line;
-
-	allocReturnList(returnVar);
-
-	Book* book = term_get_buf(argvars, u8"term_scrape()");
-	if (!book)
-		return;
-
-	Terminal* term = book->term;
-
-	List* l = returnVar->list;
-	VTermPos pos;
-	pos.row = get_row_number(&argvars[1], term);
-
-	if (term->vterm != NULL) {
-		screen = vterm_obtain_screen(term->vterm);
-		if (!screen)  //can't really happen
-			return;
-		p = NULL;
-		line = NULL;
-	 } else {
-		LineNr   lnum = pos.row + term->scrollbackScrolled;
-
-		if (lnum < 0 || lnum >= term->scrollback.len)
-			return;
-		p = memGetLine(book, lnum + 1, false);
-		line = (ScrollbackLine *)term->scrollback.c + lnum;
-	}
-
-	for (pos.col = 0; pos.col < term->cols; ) {
-		VTermDeco deco;
-		VTermColor fg, bg;
-		Byte colorBuf[4];
-		Byte mbs[MB_MAXBYTES*MAX_COMBINED_SYMBOLS + 1];
-		int off = 0;
-		int i;
-
-		if (!screen) {
-			//vterm has finished, get the cell from scrollback
-			if (pos.col >= line->cols)
-				break;
-			CellDeco* cellattr = line->sb_cells + pos.col;
-			deco = cellattr->flags;
-			fg = cellattr->fg;
-			bg = cellattr->bg;
-			int len = utfCharLen(p);
-			MEMMOVE(mbs, p, len);
-			mbs[len] = ZERO;
-			p += len;
-		} else {
-			ScreenCell cell;
-
-			if (vterm_screen_get_cell(screen, pos, OUT &cell) == 0)
-				break;
-			for (i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
-				if (cell.chars[i] == 0)
-					 break;
-				off += mb_char2bytes((int)cell.chars[i], mbs + off);
-			}
-			mbs[off] = ZERO;
-			deco = cell.deco.flags;
-			fg = cell.deco.fg;
-			bg = cell.deco.bg;
-		}
-		Bag* dcell = allocBag();
-		listAppendBag(l, dcell);
-
-		bagAddString(dcell, u8"chars", mbs);
-
-		eeSnprintf(colorBuf, 3, "%d", fg);
-		bagAddString(dcell, u8"fg", colorBuf);
-		eeSnprintf(colorBuf, 3, "%d", bg);
-		bagAddString(dcell, u8"bg", colorBuf);
-
-		bagAddNumber(dcell, u8"deco", cellToDecoration(deco, fg, bg).flags);
-
-		++pos.col;
-	}
-}
-
-//"term_sendkeys(book, keys)" function
-pub void
-f_term_sendkeys(Arr(Var) argvars, Var*) {
-	Book* book = term_get_buf(argvars, u8"term_sendkeys()");
-	if (!book)
-		return;
-
-	S msg = convertVarToStringSingleUse(&argvars[1]);
-	if (!msg)
-		return;
-	Terminal* term = book->term;
-	if (!term->vterm)
-		return;
-
-	while (*msg != ZERO) {
-		Unt c;
-
-		if (*msg == K_SPECIAL && msg[1] != ZERO && msg[2] != ZERO) {
-			c = TO_SPECIAL(msg[1], msg[2]);
-			msg += 3;
-		} else {
-			c = mb_ptr2char(msg);
-			msg += MB_CPTR2LEN(msg);
-		}
-		send_keys_to_term(term, c, 0, false);
-	}
-}
-
-//"term_setapi(book, api)" function
-pub void
-f_term_setapi(Arr(Var) argvars, Var*) {
-	Book* book = term_get_buf(argvars, u8"term_setapi()");
-	if (!book)
-		return;
-	Terminal* term = book->term;
-	eeglFree(term->tl_api);
-	S api = convertVarToStringSingleUse(&argvars[1]);
-	term->tl_api = api ? copyStr(api) : null;
-}
-
-//"term_setrestore(book, command)" function
-pub void
-f_term_setrestore(Arr(Var) argvars, Var*) {
-	Book* book = term_get_buf(argvars, u8"term_setrestore()");
-	if (!book)
-		return;
-	Terminal* term = book->term;
-	eeglFree(term->command);
-	S comm = convertVarToStringSingleUse(&argvars[1]);
-	term->command = comm ? copyStr(comm) : null;
-}
-
-//"term_setkill(book, how)" function
-pub void
-f_term_setkill(Arr(Var) argvars, Var*) {
-	Book* book = term_get_buf(argvars, u8"term_setkill()");
-	if (!book)
-		return;
-	Terminal* term = book->term;
-	eeglFree(term->tl_kill);
-	S how = convertVarToStringSingleUse(&argvars[1]);
-	term->tl_kill = how ? copyStr(how) : null;
-}
-
-//"term_start(command, options)" function
-pub void
-f_term_start(Arr(Var) argvars, Var* returnVar) {
-	JobOptions opt;
-	init_job_options(OUT &opt);
-
-	if (argvars[1].tag != VAR_UNKNOWN
-		 && get_job_options(&argvars[1], OUT &opt,
-				JO_TIMEOUT_ALL + JO_STOPONEXIT
-					 + JO_CALLBACK + JO_OUT_CALLBACK + JO_ERR_CALLBACK
-					 + JO_EXIT_CB + JO_CLOSE_CALLBACK + JO_OUT_IO,
-				JO2_TERM_NAME + JO2_TERM_FINISH + JO2_HIDDEN + JO2_TERM_OPENCMD
-					 + JO2_TERM_COLS + JO2_TERM_ROWS + JO2_VERTICAL + JO2_CURPOR
-					 + JO2_CWD + JO2_ENV + JO2_EOF_CHARS
-					 + JO2_NORESTORE + JO2_TERM_KILL + JO2_TERM_HIGHLIGHT
-					 + JO2_ANSI_COLORS + JO2_TTY_TYPE + JO2_TERM_API) == FAIL
-	)
-		return;
-
-	Book* book = startSubterminal(&argvars[0], NULL, &opt, 0);
-	if (book && book->term)
-		returnVar->number = book->fiNum;
-}
-
-pub void
-f_term_wait(Arr(Var) argvars, Var*) {
-	Book* book = term_get_buf(argvars, u8"term_wait()");
-	if (!book)
-		return;
-	if (!book->term->job) {
-		lo("term_wait(): no job to wait for");
-		return;
-	}
-	if (!motJobGetChannel(book->term->job))
-		//channel is closed, nothing to do
-		return;
-
-	//Get the job status, this will detect a job that finished.
-	if (!motJobIsKeepOpen(book->term->job)
-		 && STRCMP(job_status(book->term->job), "dead") == 0
-	){
-		//The job is dead, keep reading channel I/O until the channel is
-		//closed. book->term may become NULL if the terminal was closed while waiting.
-		lo("term_wait(): waiting for channel to close");
-		while (book->term && !book->term->isChannelClosed) {
-			term_flush_messages();
-
-			ui_delay(10L, false);
-			if (!bookIsValid(book))
-				//If the terminal is closed when the channel is closed, the book disappears.
-				break;
-			if (!book->term || book->term->isChannelClosing)
-				//came here from a close callback, only wait one time
-				break;
-		}
-
-		term_flush_messages();
-	} else {
-		long wait = 10L;
-
-		term_flush_messages();
-
-		//Wait for some time for any channel I/O.
-		if (argvars[1].tag != VAR_UNKNOWN)
-			wait = tv_get_number(&argvars[1]);
-		ui_delay(wait, true);
-
-		//Flushing messages on channels is hopefully sufficient. TODO: is there a better way?
-		term_flush_messages();
 	}
 }
 
@@ -11621,8 +9627,6 @@ ui_focus_change(int in_focus) {  //true if focus gained.
 		need_redraw = check_timestamps( false);
 		last_time = time(NULL);
 	}
-
-	term_focus_change(in_focus);
 
 	//Fire the focus gained/lost autocommand.
 	need_redraw |= applyAutocomms(in_focus ? EVENT_FOCUSGAINED

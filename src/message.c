@@ -1693,7 +1693,6 @@ wait_return(Boole redraw) {
 		commlineRowG = msgRowG;
 		skip_redraw = true;       //skip redraw once
 		do_redraw = false;
-		skip_term_loop = true;
 	}
 
 	//If the window size changed set_shellsize() will redraw the screen.
@@ -2051,7 +2050,6 @@ do_more_prompt(int typedChar) {
 				//Since gotInterruptG is set all typeahead will be flushed, but we
 				//want to keep this ':', remember that in a special way.
 				typeahead_noflush(':');
-				skip_term_loop = true;
 				commlineRowG = visibleRowsG - 1;      //put ':' on this line
 				skip_redraw = true;      //skip redraw once
 				need_wait_return = false;   //don't wait in main()

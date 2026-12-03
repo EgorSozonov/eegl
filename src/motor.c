@@ -448,18 +448,17 @@ private Boole ses_do_frame(Frame* fr);
 private Frame* ses_skipframe(Frame* fr);
 private int recreatePortals(FILE* fd, Frame* fr);
 private int portalSizes(FILE* fd, int restore_size, Portal* tab_firstPor);
-private int put_view_curpos(FILE *fd, Portal *wp, char *spaces);
+private int put_view_curpos(FILE* fd, Portal* wp, char* spaces);
 private int put_view(
 	FILE* fd,
 	Portal* wp,
 	Tab* tp,
-	int add_edit,        //add ":edit" command to view
-	int current_arg_idx,     //current argument index of the portal, use -1 if unknown
-	EeSet* terminal_bufs //already encountered terminal books, can be NULL
+	int add_edit,        //add ";edit" command to view
+	int current_arg_idx //current argument index of the portal, use -1 if unknown
 );
 private VarFlavor getVarFlavor(S varname);
 private int store_session_globals(FILE *fd);
-private int makeopens(FILE   *fd, Byte   *currDir);
+private int makeopens(FILE* fd, S currDir);
 private S find_eeglinfo_parameter(int type);
 private S eeglinfo_filename(S file);
 private void eeglinfo_writestring(FILE* fd, S p);
@@ -502,7 +501,7 @@ private void handle_eeglinfo_register(ArrayList *values, int force);
 private void write_eeglinfo_registers(FILE* fp);
 private void write_one_mark(FILE* fp_out, int c, Pos* pos);
 private void writeBookMarks(Book* book, FILE* fp_out);
-private int skip_for_eeglinfo(Book *book);
+private int skip_for_eeglinfo(Book* book);
 private void write_eeglinfo_marks(FILE* fp_out, ArrayList* buflist);
 private void write_one_filemark(FILE* fp, FileMarkExt* fm, int c1, int c2);
 private void write_eeglinfo_filemarks(FILE* fp);
@@ -1419,21 +1418,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 		//Postponed until here to avoid computing virtCol too often.
 		update_curswant();
 
-		//get and execute a normal mode command.
-		if (term_use_loop()
-			 && oper.opTy == OP_NOP && oper.regname == ZERO
-			 && !VIsual_active
-			 && !skip_term_loop
-		){
-			//If terminal_loop() returns OK we got a key that is handled in Normal mode.  With FAIL
-			//we first need to position the cursor and the screen needs to be redrawn.
-			if (terminal_loop(true) == OK) {
-				normalAction(OUT &oper);
-			}
-		} else {
-			skip_term_loop = false;
-			normalAction(&oper);
-		}
+		normalAction(&oper);
 	}
 
 	currOperatorG = operPrev;
@@ -5642,14 +5627,11 @@ may_invoke_callback(Channel* channel, ChannelFdKind part) {
 		}
 	} ei (nativeCallback != NULL || callback != NULL || book != NULL) {
 		if (book) {
-			if (msg == NULL)
+			if (!msg)
 				//JSON or JS mode: re-encode the message.
 				msg = json_encode(listtv, ch_mode);
-			if (msg != NULL) {
-				if (book->term != NULL)
-					write_to_term(book, msg, channel);
-				else
-					appendToBook(book, msg, channel, part);
+			if (msg) {
+				appendToBook(book, msg, channel, part);
 			}
 		}
 		if (nativeCallback != NULL && msg != NULL) {
@@ -8532,7 +8514,9 @@ get_job_options(Var* tv, OUT JobOptions* opt, int supported, int supported2) {
 				opt->set1 |= JO2_BUFNR;
 				int nr = tv_get_number(item);
 				if (nr <= 0) {
-					showErrFmtMsg(_(e_invalid_value_for_argument_str_str), hi->hi_key, tv_get_string(item));
+					showErrFmtMsg(
+						_(e_invalid_value_for_argument_str_str), hi->hi_key, tv_get_string(item)
+					);
 					return FAIL;
 				}
 				opt->jo_bufnr_buf = bookFindFileByBookNr(nr);
@@ -8540,10 +8524,8 @@ get_job_options(Var* tv, OUT JobOptions* opt, int supported, int supported2) {
 					showErrFmtMsg(_(e_book_nr_does_not_exist), (Long)nr);
 					return FAIL;
 				}
-				if (opt->jo_bufnr_buf->countPortals == 0 || opt->jo_bufnr_buf->term == NULL) {
-					showErrFmtMsg(_(e_invalid_argument_str), "bufnr");
-					return FAIL;
-				}
+				showErrFmtMsg(_(e_invalid_argument_str), "bufnr");
+				return FAIL;
 			} ei (STRCMP(hi->hi_key, "hidden") == 0) {
 				if ((supported2 & JO2_HIDDEN) == 0)
 					break;
@@ -8766,7 +8748,6 @@ job_free_all(void) {
 		job_free(firstJobS);
 	free_jobs_to_free_later();
 
-	free_unused_terminals();
 }
 #endif
 
@@ -8779,13 +8760,13 @@ job_need_end_check(Job* job) {
 //true if the channel of "job" is still useful.
 private int
 job_channel_still_useful(Job* job) {
-	return job->channel != NULL && channel_still_useful(job->channel);
+	return job->channel && channel_still_useful(job->channel);
 }
 
 //true if the channel of "job" is closeable.
 private int
 job_channel_can_close(Job* job) {
-	return job->channel != NULL && channel_can_close(job->channel);
+	return job->channel && channel_can_close(job->channel);
 }
 
 //Return true if the job should not be freed yet.  Do not free the job when
@@ -9769,9 +9750,6 @@ ses_arglist(FILE* fd, S cmd, ArrayList* gap, int fullname) {   //true: use full 
 //Return non-zero if portal "po" is to be stored in the Session.
 private Boole
 portNeedsToBeSaved(Portal* po) {
-	if (bt_terminal(po->book)) {
-		return !term_is_finished(po->book) && term_should_restore(po->book);
-	}
 	if (!po->book->currFileName || bt_nofilename(po->book))
 		//When 'buftype' is "nofile", can't restore the portal contents.
 		return false;
@@ -9880,7 +9858,7 @@ portalSizes(FILE* fd, int restore_size, Portal* tab_firstPor) {
 }
 
 private int
-put_view_curpos(FILE *fd, Portal *wp, char *spaces) {
+put_view_curpos(FILE* fd, Portal* wp, char* spaces) {
 	int r;
 	if (wp->cursWant == MAXCOL)
 		r = fprintf(fd, "%snormal! $", spaces);
@@ -9896,13 +9874,12 @@ put_view(
 	FILE* fd,
 	Portal* wp,
 	Tab* tp,
-	int add_edit,        //add ":edit" command to view
-	int current_arg_idx,     //current argument index of the portal, use -1 if unknown
-	EeSet* terminal_bufs //already encountered terminal books, can be NULL
+	int add_edit,        //add ";edit" command to view
+	int current_arg_idx //current argument index of the portal, use -1 if unknown
 ){
-	Portal   *save_curPor;
-	int      f;
-	int      did_next = false;
+	Portal* save_curPor;
+	int f;
+	int did_next = false;
 
 	//Always restore cursor position for ":mksession".
 	Boole do_cursor = true;
@@ -9941,9 +9918,6 @@ put_view(
 			if (put_line(fd, u8"enew | setl bt=help") == FAIL
 					 || fprintf(fd, "help %s", curtag) < 0
 					 || put_eol(fd) == FAIL)
-				return FAIL;
-		} ei (bt_terminal(wp->book)) {
-			if (term_write_session(fd, wp, terminal_bufs) == FAIL)
 				return FAIL;
 		}
 		//Load the file.
@@ -10134,30 +10108,26 @@ store_session_globals(FILE *fd) {
 //Write openfile commands for the current books to an .exrc file.
 //Return FAIL on error, OK otherwise.
 private int
-makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
-	Book   *book;
-	int      nr;
-	int      restore_size = true;
-	int      restore_height_width = false;
-	Portal   *wp;
-	Byte   *sname;
-	Portal   *edited_win = NULL;
-	int      restore_stal = false;
-	Portal   *tab_firstPor;
-	Frame   *tab_topframe;
-	int      cur_arg_idx = 0;
-	int      next_arg_idx = 0;
-	int      ret = FAIL;
-	Tab   *tp;
-	EeSet   terminal_bufs;
-
-	hash_init(&terminal_bufs);
-
+makeopens(FILE* fd, S currDir) {  //Current directory name
+	Book* book;
+	int nr;
+	int restore_size = true;
+	int restore_height_width = false;
+	Portal* wp;
+	Portal* edited_win = NULL;
+	int restore_stal = false;
+	Portal* tab_firstPor;
+	Frame* tab_topframe;
+	int cur_arg_idx = 0;
+	int next_arg_idx = 0;
+	int ret = FAIL;
+	Tab* tp;
 
 	//Begin by setting the this_session variable, and then other
 	//sessionable variables.
 	if (put_line(fd, u8"let v:this_session=expand(\"<sfile>:p\")") == FAIL
-		  || store_session_globals(fd) == FAIL)
+		  || store_session_globals(fd) == FAIL
+	)
 		goto fail;
 
 	//Close all portals and tabs but one.
@@ -10167,7 +10137,7 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 		goto fail;
 
 	//Now a :cd command to the current directory
-	sname = home_replace_save(NULL, globaldir != NULL ? globaldir : currDir);
+	S sname = home_replace_save(NULL, globaldir != NULL ? globaldir : currDir);
 	if (  fputs("cd ", fd) < 0
 		|| ses_put_fname(fd, sname) == FAIL
 		|| put_eol(fd) == FAIL
@@ -10204,9 +10174,7 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 	}
 
 	//the global argument list
-	if (ses_arglist(fd, u8"argglobal", &argListG.al_ga, false)
-			== FAIL
-	)
+	if (ses_arglist(fd, u8"argglobal", &argListG.al_ga, false) == FAIL)
 		goto fail;
 
 	//Note: after the restore we still check it worked!
@@ -10227,8 +10195,8 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 
 	//Assume "tabs" is in 'sessionoptions'. If not then we only do "curtab" and bail out of the loop
 	FOR_ALL_TABS(tp) {
-		int   need_tabnext = false;
-		int   cnr = 1;
+		int need_tabnext = false;
+		int cnr = 1;
 
 		//May repeat putting Portals for each tab, when "tabs" is in 'sessionoptions'.
 		//Don't use goto_tabpage(), it may change directory and trigger autocommands.
@@ -10312,7 +10280,8 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 			 if (put_line(fd, u8"set winminheight=0") == FAIL
 					 || put_line(fd, u8"set winheight=1") == FAIL
 					 || put_line(fd, u8"set winminwidth=0") == FAIL
-					 || put_line(fd, u8"set winwidth=1") == FAIL)
+					 || put_line(fd, u8"set winwidth=1") == FAIL
+			)
 				goto fail;
 			restore_height_width = true;
 		}
@@ -10335,14 +10304,11 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 		for (wp = tab_firstPor; wp != NULL; wp = wp->next) {
 			if (!portNeedsToBeSaved(wp))
 				continue;
-			 if (put_view(fd, wp, tp, wp != edited_win,
-						       cur_arg_idx,
-						       &terminal_bufs
-			 ) == FAIL)
-			goto fail;
-			 if (nr > 1 && put_line(fd, u8"wincmd w") == FAIL)
-			goto fail;
-			 next_arg_idx = wp->argListInd;
+			if (put_view(fd, wp, tp, wp != edited_win, cur_arg_idx) == FAIL)
+				goto fail;
+			if (nr > 1 && put_line(fd, u8"wincmd w") == FAIL)
+				goto fail;
+			next_arg_idx = wp->argListInd;
 		}
 
 		//The argument index in the first tab is zero, need to set it in each portal. For further
@@ -10394,7 +10360,6 @@ makeopens(FILE   *fd, Byte   *currDir) {  //Current directory name
 
 	ret = OK;
 fail:
-	hash_clear_all(&terminal_bufs, 0);
 	return ret;
 }
 
@@ -10465,7 +10430,7 @@ c_mkrc(Invocation* invo) {
 				shorten_fnames(true);
 			}
 		} else {
-			failed |= (put_view(fd, curPor, curtab, !using_vdir, -1, NULL) == FAIL);
+			failed |= (put_view(fd, curPor, curtab, !using_vdir, -1) == FAIL);
 		}
 		if (put_line(fd, u8"let &g:so = s:so_save | let &g:siso = s:siso_save") == FAIL)
 			failed = true;
@@ -10823,7 +10788,6 @@ writeEeglInfoBookList(FILE* fp) {
 		if (book->currFileName == NULL
 				|| !book->o.bookListed
 				|| isLocationListBook(book)
-				|| bt_terminal(book)
 				|| removable(book->fullFileName))
 			continue;
 
@@ -12101,8 +12065,8 @@ writeBookMarks(Book* book, FILE* fp_out) {
 
 //Return true if marks for "book" should not be written.
 private int
-skip_for_eeglinfo(Book *book) {
-	 return bt_terminal(book) || removable(book->fullFileName);
+skip_for_eeglinfo(Book* book) {
+	 return removable(book->fullFileName);
 }
 
 //Write all the named marks for all books.

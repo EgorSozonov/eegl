@@ -1531,7 +1531,7 @@ do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
 	if (!autocmd_busy && msg_silent == 0) {
 		Book* book;
 		FOR_ALL_BOOKS(book) {
-			if (bookWasChangedNotTerm(book)) {
+			if (bookWasChanged(book)) {
 				msg_puts(_("[No write since last change]\n"));
 				break;
 			}
@@ -2001,10 +2001,7 @@ do_wqall(Invocation* invo){
 
 	Book* book;
 	FOR_ALL_BOOKS(book) {
-		if (isExitingG && term_job_running(book->term)) {
-			 no_write_message_nobang(book);
-			 ++error;
-		} ei (bookWasChanged(book) && !bookDontWrite(book)) {
+		if (bookWasChanged(book) && !bookDontWrite(book)) {
 			//Check if there is a reason the book cannot be written:
 			//1. if the book is not modifiable
 			//2. if there is no file name (even after browsing)
@@ -3716,12 +3713,11 @@ c_smile(Invocation*) {
 //";drop" Open the first argument in a portal, and the argument list is redefined.
 pub void
 c_drop(Invocation* invo) {
-	int      split = false;
-	Portal   *po;
-
-	if (portErrorIfPopup(false) || portErrorIfTermPopup())
+	if (portErrorIfPopup())
 		return;
 
+	int split = false;
+	Portal* po;
 	//Check if the first argument is already being edited in a portal. If so, jump to that portal.
 	//We would actually need to check all arguments, but that's complicated
 	//and mostly only one file is dropped.
@@ -4134,8 +4130,8 @@ doFlushAllBooks(void) {
 }
 
 //Return true if buffer was changed and cannot be abandoned. For flags use the CCGD_ values.
-pub int
-check_changed(Book *book, int flags) {
+pub Boole
+check_changed(Book* book, Unt flags) {
 	int      forceit = (flags & CCGD_FORCEIT);
 	BookRef   bookRef;
 
@@ -4147,16 +4143,13 @@ check_changed(Book *book, int flags) {
 		 && (!(flags & CCGD_AW) || autowrite(book, forceit) == FAIL)
 	 ){
 		if ((p_confirm || (commModifierG.cmod_flags & CMOD_CONFIRM)) && book->o.modifiable) {
-			if (term_job_running(book->term)) {
-				return term_confirm_stop(book) == FAIL;
-			}
 
-			Book   *buf2;
-			int      count = 0;
+			Book* book1;
+			int count = 0;
 
 			if (flags & CCGD_ALLBOOKS) {
-				FOR_ALL_BOOKS(buf2) {
-					if (bookWasChanged(buf2) && (buf2->fullFileName)) {
+				FOR_ALL_BOOKS(book1) {
+					if (bookWasChanged(book1) && (book1->fullFileName)) {
 						++count;
 					}
 				}
@@ -4186,7 +4179,7 @@ pub void
 dialog_changed(Book* book, int checkall) {  //may abandon all changed buffers
 	Byte buff[DIALOG_MSG_SIZE];
 	int ret;
-	Book* buf2;
+
 	Invocation invo;
 
 	dialog_msg(buff, _("Save changes to \"%s\"?"), book->currFileName);
@@ -4221,31 +4214,33 @@ dialog_changed(Book* book, int checkall) {  //may abandon all changed buffers
 	} ei (ret == EE_NO) {
 		doResetChangedFlag(book, false);
 	} ei (ret == EE_ALL) {
+		Book* book1;
 		//Write all modified files that can be written.
 		//Skip readonly buffers, these need to be confirmed individually.
-		FOR_ALL_BOOKS(buf2) {
-			if (bookWasChanged(buf2)
-				 && buf2->fullFileName
-				 && !bookDontWrite(buf2)
-				 && buf2->o.modifiable
+		FOR_ALL_BOOKS(book1) {
+			if (bookWasChanged(book1)
+				 && book1->fullFileName
+				 && !bookDontWrite(book1)
+				 && book1->o.modifiable
 			) {
 				BookRef bookRef;
 
-				bookStoreInRef(OUT &bookRef, buf2);
-				if (buf2->currFileName && check_overwrite(&invo, buf2,
-						  buf2->currFileName, buf2->fullFileName, false) == OK
+				bookStoreInRef(OUT &bookRef, book1);
+				if (book1->currFileName && check_overwrite(&invo, book1,
+						  book1->currFileName, book1->fullFileName, false) == OK
 				)
 					//didn't hit Cancel
-					(void)bookWrite_all(buf2, false);
+					(void)bookWrite_all(book1, false);
 
 				//an autocommand may have deleted the buffer
 				if (!bookRefValid(&bookRef))
-					buf2 = firstBook;
+					book1 = firstBook;
 			 }
 		}
 	} ei (ret == EE_DISCARDALL) {
-		FOR_ALL_BOOKS(buf2)
-			doResetChangedFlag(buf2, false);
+		Book* book1;
+		FOR_ALL_BOOKS(book1)
+			doResetChangedFlag(book1, false);
 	}
 }
 
@@ -4313,17 +4308,13 @@ check_changed_any(Boole checkOnlyHidden, Boole unload) {
 			BookRef bookRef;
 
 			bookStoreInRef(OUT &bookRef, book);
-			if (term_job_running(book->term)) {
-				if (term_try_stop_job(book) == FAIL)
-					 break;
-			} else
-				//Try auto-writing the buffer.  If this fails but the buffer no
-				//longer exists it's not changed, that's OK.
-				if (check_changed(book, (p_awa ? CCGD_AW : 0)
-					 | CCGD_MULTWIN
-					 | CCGD_ALLBOOKS) && bookRefValid(&bookRef)
-				)
-					break;       //didn't save - still changes
+			//Try auto-writing the buffer.  If this fails but the buffer no
+			//longer exists it's not changed, that's OK.
+			if (check_changed(book, (p_awa ? CCGD_AW : 0)
+				 | CCGD_MULTWIN
+				 | CCGD_ALLBOOKS) && bookRefValid(&bookRef)
+			)
+				break;       //didn't save - still changes
 		}
 	}
 
@@ -4343,13 +4334,10 @@ check_changed_any(Boole checkOnlyHidden, Boole unload) {
 			 msgColG = 0;
 			 msg_didout = false;
 		}
-		if (
-			term_job_running(book->term)
-				 ? showErrFmtMsg(_(e_job_still_running_in_buffer_str), book->currFileName)
-				 :
-			showErrFmtMsg(_(e_no_write_since_last_change_for_buffer_str),
-				 bookSpName(book) ? bookSpName(book) : book->currFileName))
-		{
+		if ( showErrFmtMsg(
+					_(e_no_write_since_last_change_for_buffer_str),
+				 bookSpName(book) ? bookSpName(book) : book->currFileName)
+		) {
 			 save = no_wait_return;
 			 no_wait_return = false;
 			 wait_return(false);
@@ -5148,7 +5136,6 @@ doOneCommand(
 	if ((invo.argFlags & TRLBAR) && !invo.usefilter) {
 		separateNextCommand(&invo, false);
 	} ei ( invo.id == C_bang
-		 || invo.id == C_terminal
 		 || invo.id == C_global
 		 || invo.id == C_vglobal
 		 || invo.usefilter
@@ -7094,7 +7081,6 @@ expand_filename(Invocation* invo, OUT S* commline, OUT S* errorMsg){
 			&& invo->id != C_grep
 			&& invo->id != C_grepadd
 			&& invo->id != C_make
-			&& invo->id != C_terminal
 		) {
 			S l;
 # define ESCAPE_CHARS escape_chars
@@ -7109,10 +7095,8 @@ expand_filename(Invocation* invo, OUT S* commline, OUT S* errorMsg){
 			}
 		}
 
-		//For a shell command a '!' must be escaped.
-		if ((invo->usefilter || invo->id == C_bang || invo->id == C_terminal)
-					 && eeStrpbrk(repl, u8"!") != NULL
-		) {
+		//For a shell command, a '!' must be escaped.
+		if ((invo->usefilter || invo->id == C_bang) && eeStrpbrk(repl, u8"!") != NULL) {
 			S l = copyStr_escaped(repl, u8"!");
 			eeglFree(repl);
 			repl = l;
@@ -7451,7 +7435,7 @@ c_doautocmd(Invocation* invo) {
 //;[N]bwipeout[!] [N] [bookname] delete book really
 pub void
 c_bunload(Invocation* invo) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 	invo->errmsg = do_bufdel(
 		 invo->id == C_bdelete
@@ -7463,7 +7447,7 @@ c_bunload(Invocation* invo) {
 //;[N]sbook [N]  to book N
 pub void
 c_book(Invocation* invo) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 	do_exbuffer(invo);
 }
@@ -7496,7 +7480,7 @@ c_bmodified(Invocation* invo) {
 //;[N]sbnext [N]   split and to next book
 pub void
 c_bnext(Invocation* invo){
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	bookGoto(invo, DOBOOK_CURRENT, FORWARD, (int)invo->line2);
@@ -7510,7 +7494,7 @@ c_bnext(Invocation* invo){
 //;[N]sbprevious [N]   split and to previous book
 pub void
 c_bprevious(Invocation* invo) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	bookGoto(invo, DOBOOK_CURRENT, BACKWARD, (int)invo->line2);
@@ -7524,7 +7508,7 @@ c_bprevious(Invocation* invo) {
 //;sbfirst      split and to first book
 pub void
 c_brewind(Invocation* invo) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	bookGoto(invo, DOBOOK_FIRST, FORWARD, 0);
@@ -7536,7 +7520,7 @@ c_brewind(Invocation* invo) {
 //;sblast      split and to last book
 pub void
 c_blast(Invocation* invo) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	bookGoto(invo, DOBOOK_LAST, BACKWARD, 0);
@@ -8259,7 +8243,7 @@ c_splitview(Invocation* invo) {
 				 || invo->id == C_tabfind
 				 || invo->id == C_tabnew;
 
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	//A ";split" in the location portal works like ";new".  Don't want two
@@ -8335,7 +8319,7 @@ pub void
 c_tabnext(Invocation* invo) {
 	int tabId;
 
-	if (portErrorIfPopup(false))
+	if (portErrorIfPopup())
 		return;
 	switch (invo->id) {
 	case C_tabfirst:
@@ -8573,7 +8557,7 @@ c_edit(Invocation* invo) {
 //";edit <file>" command and alike.
 pub void
 do_exedit(Invocation* invo, NULLABLE Portal* old_curPor) {      //curPor before doing a split
-	if ((invo->id != C_pedit && portErrorIfPopup(false)) || portErrorIfTermPopup())
+	if (invo->id != C_pedit && portErrorIfPopup())
 		return;
 
 	if ((invo->id == C_new || invo->id == C_tabnew
@@ -9596,9 +9580,6 @@ c_startinsert(Invocation* invo) {
 			curPor->cursor.lnum = 1;
 		set_cursor_for_append_to_line();
 	}
-	//Ignore this when running in an active terminal.
-	if (term_job_running(curBook->term))
-		return;
 
 	//Ignore the command when already in Insert mode.  Inserting an
 	//expression register that invokes a function can do this.
@@ -9634,13 +9615,13 @@ pub void
 exec_normal_cmd(S cmd, int remap, int silent) {
 	//Stuff the argument into the typeahead buffer.
 	insertIntoTypebuf(cmd, remap, 0, true, silent);
-	exec_normal(false, false, false);
+	exec_normal(false, false);
 }
 
 //Execute normalAction() until there is no typeahead left.
 //When "use_vpeekc" is true use vpeekc() to check for available chars.
 pub void
-exec_normal(int was_typed, int use_vpeekc, int may_use_terminal_loop) {
+exec_normal(Boole was_typed, Boole use_vpeekc) {
 	//When calling vpeekc() from feedkeys() it will return Ctrl_C when there
 	//is nothing to get, so also check for Ctrl_C.
 	Operator oper;
@@ -9652,19 +9633,8 @@ exec_normal(int was_typed, int use_vpeekc, int may_use_terminal_loop) {
 		|| (use_vpeekc && (c = vpeekc()) != ZERO && c != Ctrl_C)) && !gotInterruptG
 	) {
 		update_topline_cursor();
-		if (may_use_terminal_loop && term_use_loop()
-			&& oper.opTy == OP_NOP && oper.regname == ZERO
-			&& !VIsual_active
-		) {
-			//If terminal_loop() returns OK we got a key that is handled
-			//in Normal model.  With FAIL we first need to position the
-			//cursor and the screen needs to be redrawn.
-			if (terminal_loop(true) == OK)
-				normalAction(&oper);
-		} else {
-			 //execute a Normal mode comm
-			 normalAction(&oper);
-		}
+		//execute a Normal mode comm
+		normalAction(&oper);
 	}
 }
 
@@ -9804,7 +9774,7 @@ c_pbuffer(Invocation* invo) {
 
 private void
 prepare_preview_window(void) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 	//Open the preview portal or popup and make it the current portal.
@@ -10918,22 +10888,19 @@ has_prop_w_flags(LineNr lnum, int flags) {
 //Return FAIL when lines could not be saved, OK otherwise.
 pub int
 u_savecommon(LineNr top, LineNr bot, LineNr newbot, int reload) {
-	LineNr   lnum;
-	Long   i;
-	UndoHeader   *uhp;
-	UndoHeader   *old_curhead;
-	UndoEntry   *uep;
-	UndoEntry   *prev_uep;
-	Long   size;
+	LineNr lnum;
+	Long i;
+	UndoHeader* uhp;
+	UndoHeader* old_curhead;
+	UndoEntry* uep;
+	UndoEntry* prev_uep;
+	Long size;
 
 	if (!reload) {
 		//When making changes is not allowed return FAIL.  It's a crude way
 		//to make all change commands fail.
 		if (!undo_allowed())
 			 return FAIL;
-
-		//A change in a terminal book removes the hiliting.
-		uiBeforeLeavingTerminal();
 
 		//Saving text for undo means we are going to make a change.  Give a
 		//warning for a read-only file before making the change, so that the
@@ -17224,12 +17191,12 @@ addSubtractImpl(
 		endpos = curPor->cursor;
 		curPor->cursor.col = col;
 	} else {
-		Byte   *buf1;
-		int   buf1len;
-		Byte   buf2[NUMBUFLEN];
-		int   buf2len;
-		Pos   save_pos;
-		int   i;
+		Byte* buf1;
+		int buf1len;
+		Byte buf2[NUMBUFLEN];
+		int buf2len;
+		Pos save_pos;
+		int i;
 
 		//get the number value (unsigned)
 		if (visual && VIsual_mode != 'V')
@@ -17326,7 +17293,7 @@ addSubtractImpl(
 			--length;
 		}
 
-		//Put the number characters in buf2[].
+		//Put the number characters into buf2[].
 		if (pre == 'b' || pre == 'B') {
 			int bit = 0;
 			int bits = sizeof(Ulong) * 8;

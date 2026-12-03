@@ -273,7 +273,6 @@ private int isNotification(PopupKind kind);
 private inline void setBookText(Book* book, Var text);
 private int parse_popup_option(Portal* po, Boole is_preview);
 private void add_border_left_right_padding(Portal* po);
-private Boole popup_terminal_exists(void);
 private void updateNotificationColor(Portal* po, PopupKind type);
 private void initPopupBook(Book* book);
 private Portal* createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind);
@@ -567,8 +566,6 @@ end:
 //Move to left or right portal.
 private void
 gotoPortal_hor(Boole goLeft, Long count) {
-	if (portErrorIfTermPopup())
-		return;
 	Portal* port = horizNeighbor(curtab, curPor, goLeft, count);
 	if (port)
 		gotoPortal(port);
@@ -577,8 +574,6 @@ gotoPortal_hor(Boole goLeft, Long count) {
 //Move to portal above or below "count" times.
 private void
 gotoPortal_ver(Boole goUp, Long count) {
-	if (portErrorIfTermPopup())
-		return;
 	Portal* port = vertNeighbor(curtab, curPor, goUp, count);
 	if (port)
 		gotoPortal(port);
@@ -594,7 +589,7 @@ doPortal(int nchar, Long prenum, Unt xchar) { //extra char from ";wincmd gx" or 
 	int len;
 	Byte cbuf[40];
 
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 
 #define CHECK_COMMPORT \
@@ -1184,7 +1179,7 @@ check_split_disallowed(Portal* po) {
 //return FAIL for failure, OK otherwise
 pub int
 splitPortal(int size, Unt flags) {
-	if (portErrorIfPopup(true) || check_split_disallowed(curPor) == FAIL)
+	if (portErrorIfPopup() || check_split_disallowed(curPor) == FAIL)
 		return FAIL;
 
 	//When the ":tab" modifier was used, open a new tab instead.
@@ -1811,7 +1806,7 @@ exchangePortal(long prenum) {
 	Portal* po1;
 	int temp;
 
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 	if (ONLY_ONE_PORTAL) {      //just one portal
 		inpFlushIfNotSilent();
@@ -2522,10 +2517,7 @@ closePortal(Portal* port, int free_buf) {
 	int had_diffmode = port->o.diff;
 	Boole did_decrement = false;
 
-	//Can close a popup portal with a terminal if the job has finished.
-	if (may_close_term_popup() == OK)
-		return OK;
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return FAIL;
 
 	if (lastPortal()) {
@@ -4403,7 +4395,7 @@ moveTab(Unt nr) {
  //Visual area.
 pub void
 gotoPortal(Portal* po) {
-	if (portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		return;
 	if (portalIsPopup(po)) {
 		emsg(_(e_not_allowed_to_enter_popup_portal));
@@ -4530,9 +4522,6 @@ enterPortalWorker(Portal* po, Unt flags) {
 			applyAutocomms(EVENT_BUFENTER, NULL, NULL, false, curBook);
 	}
 	curPor->statusLineNeedsRedraw = true;
-	if (bt_terminal(curPor->book))
-		//terminal is likely in another mode
-		redrawModeG = true;
 	needRedrawTabpanelG = true;
 	if (restart_edit)
 		redraw_later(UPD_VALID);   //causes status line redraw
@@ -6661,7 +6650,6 @@ get_win_info(Portal* po, short tpnr, short winnr) {
 	bagAddNumber(bag, u8"textoff", normalPortalColumnOffset(po));
 	bagAddNumber(bag, u8"bufnr", po->book->fiNum);
 	bagAddNumber(bag, u8"leftcol", po->leftCol);
-	bagAddNumber(bag, u8"terminal", bt_terminal(po->book));
 	bagAddNumber(bag, u8"quickfix", isLocationListBook(po->book));
 	bagAddNumber(bag, u8"loclist", (isLocationListBook(po->book) && po->locationStackRef));
 
@@ -6902,12 +6890,8 @@ f_gotoPortalid(Arr(Var) argvars, Var* returnVar) {
 
 	if (text_or_buf_locked())
 		return;
-	if (portalIsPopup(curPor) && curBook->term) {
-		emsg(_(e_not_allowed_for_terminal_in_popup_portal));
-		return;
-	}
-	Portal   *po;
-	Tab   *t;
+	Portal* po;
+	Tab* t;
 	FOR_ALL_TAB_PORTALS(t, po)
 	if (po->id == id) {
 		 //When jumping to another book, stop Visual mode.
@@ -11026,14 +11010,6 @@ adjustPosition(Portal* po) {
 
 	minwidth = po->pup.minWidth;
 	minheight = po->pup.minHeight;
-	//A terminal popup initially does not have content, use a default minimal width of 20
-	//characters and height of 5 lines.
-	if (po->book->term != NULL) {
-		if (minwidth == 0)
-			 minwidth = 20;
-		if (minheight == 0)
-			 minheight = 5;
-	}
 
 	if (po->pup.maxHeight > 0)
 		maxheight = po->pup.maxHeight;
@@ -11117,9 +11093,6 @@ adjustPosition(Portal* po) {
 
 	po->pup.hasScrollbar = po->pup.wantScrollbar
 		&& (po->topLine > 1 || lnum <= po->book->mem.lineCount);
-	if (po->book->term != NULL && !term_is_finished(po->book))
-	//Terminal portal with running job never has a scrollbar, adjusts to window height.
-	po->pup.hasScrollbar = false;
 	maxwidth_no_scrollbar = maxwidth;
 	if (po->pup.hasScrollbar) {
 		++right_extra;
@@ -11254,11 +11227,9 @@ adjustPosition(Portal* po) {
 	){
 		//Bottom of the popup goes below the last line, reduce the height and add a scrollbar.
 		po->height = visibleRowsG - po->windowRow - extra_height;
-		if (po->book->term == NULL || term_is_finished(po->book)) {
-			 po->pup.hasScrollbar = true;
-			 if (width_with_scrollbar > 0)
+		po->pup.hasScrollbar = true;
+		if (width_with_scrollbar > 0)
 			po->width = width_with_scrollbar;
-		}
 	}
 
 	//make sure windowRow is valid
@@ -11486,24 +11457,6 @@ add_border_left_right_padding(Portal* po) {
 	}
 }
 
-//Return true if there is any popup portal with a terminal book.
-private Boole
-popup_terminal_exists(void) {
-	Portal   *po;
-	FOR_ALL_POPUPPORTS(po) {
-		if (po->book->term)
-			return true;
-	}
-	Tab   *t;
-	FOR_ALL_TABS(t) {
-		FOR_ALL_POPUPPORTS_IN_TAB(t, po) {
-			if (po->book->term)
-				return true;
-		}
-	}
-	return false;
-}
-
 //Mark all popup portals in the current tab and global for redrawing.
 pub void
 popup_redraw_all(void) {
@@ -11552,10 +11505,6 @@ createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind) { //:createPop
 			book = bookFindFileByBookNr(argvars[0].number);
 			if (!book) {
 				showErrFmtMsg(_(e_book_nr_does_not_exist), argvars[0].number);
-				return NULL;
-			}
-			if (book->term && popup_terminal_exists()) {
-				emsg(_(e_cannot_open_second_popup_with_terminal));
 				return NULL;
 			}
 		} ei (!(argvars[0].tag == VAR_STRING && argvars[0].string != NULL)
@@ -11779,10 +11728,6 @@ createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind) { //:createPop
 	redraw_all_later(UPD_NOT_VALID);
 	needRefreshPopupMaskG = true;
 
-	//When running a terminal in the popup it becomes the current portal.
-	if (book->term)
-		enterPortal(po, false);
-
 	return po;
 }
 
@@ -11859,33 +11804,8 @@ popup_close_and_callback(Portal* po, Var *arg) {
 
 	int id = po->id;
 
-	if (po == curPor && curBook->term != NULL) {
-		Portal *owp;
-
-		//Closing popup portal with a terminal: put focus back on the first that works:
-		//- another popup portal with a terminal
-		//- the previous portal
-		//- the first one.
-		FOR_ALL_POPUPPORTS(owp) {
-			if (owp != curPor && owp->book->term != NULL)
-				break;
-		}
-		if (owp)
-			enterPortal(owp, false);
-		else {
-			FOR_ALL_POPUPPORTS_IN_TAB(curtab, owp) {
-				if (owp != curPor && owp->book->term != NULL)
-					break;
-			}
-			if (owp)
-				enterPortal(owp, false);
-			else
-				back_to_prevPor(po);
-		}
-	}
-
 	//Just in case a check higher up is missing.
-	if (po == curPor && portErrorIfPopup(false)) {
+	if (po == curPor && portErrorIfPopup()) {
 		//To avoid getting stuck when win_execute() does something that causes
 		//an error, stop calling the filter callback.
 		evFreeCallback(&po->pup.filterCb);
@@ -12095,7 +12015,7 @@ f_popup_close(Arr(Var) argvars, Var*) {
 	Portal* po;
 
 	int id = (int)tv_get_number(argvars);
-	if (curBook->term == NULL && portErrorIfPopup(true))
+	if (portErrorIfPopup())
 		//if the popup contains a terminal, it will become hidden
 		return;
 
@@ -12106,7 +12026,7 @@ f_popup_close(Arr(Var) argvars, Var*) {
 
 pub void
 popup_hide(Portal* po) {
-	if (portErrorIfTermPopup() || (po->pup.flags & POPF_HIDDEN) != 0)
+	if ((po->pup.flags & POPF_HIDDEN) != 0)
 		return;
 
 	po->pup.flags |= POPF_HIDDEN;
@@ -12184,10 +12104,6 @@ f_popup_setbuf(Arr(Var) argvars, Var* returnVar) {
 
 	if (!book)
 		return;
-	if (book->term && popup_terminal_exists()) {
-		emsg(_(e_cannot_open_second_popup_with_terminal));
-		return;
-	}
 
 	if (po->book != book) {
 		po->book->countPortals--;
@@ -12223,11 +12139,10 @@ error_for_popup_portal(void) {
 }
 
 pub Boole
-portErrorIfPopup(Boole also_with_term) {
+portErrorIfPopup() {
 	//win_execute() may set "curPor" to a popup portal temporarily, but many
-	//commands are disallowed then. When a terminal runs in the popup, most
-	//things are allowed. When a terminal is finished it can be closed.
-	if (PORTAL_IS_POPUP(curPor) && (also_with_term || curBook->term == NULL)) {
+	//commands are disallowed then.
+	if (PORTAL_IS_POPUP(curPor)) {
 		error_for_popup_portal();
 		return true;
 	}
@@ -12296,7 +12211,7 @@ popupCloseTab(Tab* tab, int id, int force) {
 
 pub void
 close_all_popups(int force) {
-	if (!force && portErrorIfPopup(true))
+	if (!force && portErrorIfPopup())
 		return;
 	while (firstPopupPortG) {
 		if (popup_close(firstPopupPortG->id, force) == FAIL)
@@ -12566,17 +12481,6 @@ f_popup_getoptions(Arr(Var) argvars, OUT Var* returnVar) {
 	bagAddNumber(b, u8"time", po->pup.timer ? (long)po->pup.timer->tr_interval : 0L);
 }
 
-//Return true if the current portal is running a terminal in a popup portal.
-//false when the job has ended.
-pub Boole
-portErrorIfTermPopup(void) {
-	if (PORTAL_IS_POPUP(curPor) && curBook->term && term_job_running(curBook->term)) {
-		emsg(_(e_not_allowed_for_terminal_in_popup_portal));
-		return true;
-	}
-	return false;
-}
-
 //Reset all the "handled_flag" flags in global popup portals and popup portals in the current tab
 //Each calling function should use a different flag, see the list at
 //POPUP_HANDLED_1.  This won't work with recursive calls though.
@@ -12706,10 +12610,6 @@ popup_do_filter(Unt c) {
 	Boole keyWasTypedSaved = keyWasTypedG;
 	int state;
 	Unt mustRedrawSaved = mustRedrawG;
-
-	//Popup portal with terminal always gets focus.
-	if (portalIsPopup(curPor) && curBook->term != NULL)
-		return false;
 
 	if (recursive)
 		return false;
@@ -13057,33 +12957,28 @@ may_update_popup_mask(int type) {
 						int      line_cp = line;
 						int      col_cp = col;
 
-						//The screen position "line" / "col" needs to be redrawn.  Figure out what portal that
-						//is and update redrawTop and redrawBott.  Only needs to be done once for each
-						//portal line.
+						//The screen position "line" / "col" needs to be redrawn. Figure out what
+						//portal that is and update redrawTop and redrawBott.  Only needs to be done
+						//once for each portal line.
 						po = mouseFindPortal(&line_cp, &col_cp, IGNORE_POPUP);
-						if (po != NULL) {
-						    //A terminal portal needs to be redrawn.
-						   if (bt_terminal(po->book))
-						      redrawPortLater(po, UPD_NOT_VALID);
-						   else {
-						      if (po != prev_wp) {
-						         memset(plines_cache, 0, sizeof(int) * visibleRowsG);
-						         prev_wp = po;
-						      }
+						if (po) {
+							if (po != prev_wp) {
+								memset(plines_cache, 0, sizeof(int) * visibleRowsG);
+								prev_wp = po;
+							}
 
-						      if (line_cp >= (int)po->height)
-						         //In (or below) status line
-						         po->statusLineNeedsRedraw = true;
-						      else {
-						         //compute position in the book line from the position in the portal
-						         (void)mouse_comp_pos(po, &line_cp, &col_cp, &lnum, plines_cache);
-						         drawPortLineLater(po, lnum);
-						      }
-						   }
+							if (line_cp >= (int)po->height)
+								//In (or below) status line
+								po->statusLineNeedsRedraw = true;
+							else {
+								//compute position in the book line from the position in the portal
+								(void)mouse_comp_pos(po, &line_cp, &col_cp, &lnum, plines_cache);
+								drawPortLineLater(po, lnum);
+							}
 
-						   //This line is going to be redrawn, no need to check until the right
-						   //side of the portal
-						   col_done = po->windowCol + po->width - 1;
+							//This line is going to be redrawn, no need to check until the right
+							//side of the portal
+							col_done = po->windowCol + po->width - 1;
 						}
 					}
 				}

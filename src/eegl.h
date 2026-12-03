@@ -3222,6 +3222,8 @@ struct Timer {
 //}}}
 //{{{Programming language support
 
+STRUCT(ProgrammingLanguage);
+
 //}}}
 //{{{Book
 
@@ -3279,10 +3281,9 @@ typedef struct {
 #define BOOK_NOWRITE  2
 #define BOOK_LOCATION 3 //location list book
 #define BOOK_HELP     4    //help book - used for help files, won't use a swap file.
-#define BOOK_TERMINAL 5
-#define BOOK_ACWRITE  6
-#define BOOK_PROMPT   7
-#define BOOK_POPUP    8
+#define BOOK_ACWRITE  5
+#define BOOK_PROMPT   6
+#define BOOK_POPUP    7
 
 //Must be in sync with p_buftype_values
 #define p_buftypeValuesLen 10
@@ -3505,7 +3506,6 @@ struct Book { //:Book
    int mappedCtrlC; //modes where CTRL-C is mapped
    S syntaxName;
 
-   Terminal* term;   //When not NULL this book is for a terminal portal.
    int diffFailed;   //internal diff failed for this book
 };
 
@@ -4723,8 +4723,6 @@ EXTERN int no_check_timestamps INIT(= 0);   //Don't check timestamps
 EXTERN Arr(Decoration) decorationsG; //The text decorations table used for drawing. See hilite.c
 EXTERN int countDecosG; //length of decorationsG
 
-//When true skip calling terminal_loop() once.  Used when typing ':' at the more prompt
-EXTERN Boole skip_term_loop INIT(= false);
 EXTERN VTermColor defaultFgColorG INIT(= 7);
 EXTERN VTermColor defaultBgColorG INIT(= 0);
 EXTERN Boole currentlyBoldG INIT(= false);
