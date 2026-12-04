@@ -36,25 +36,11 @@ typedef struct {
 } ConvertStruct;
 
 typedef struct {
-	Long first;
-	Long last;
+	Unt first;
+	Unt last;
 } Interval;
 
 pub STRUCT(RewindableArena);
-
-pub
-typedef enum {
-	COLORABLE_NO,
-	COLORABLE_KEYWORD,
-	COLORABLE_COMMENT,
-	COLORABLE_STRING_LITERAL
-} ColorableKind;
-
-typedef struct {
-	ColorableKind kind;
-	Unt len; //length of keyword or comment or string literal, or 0 if no match was found
-} KeywordCheckResult;
-
 
 //}}}
 #define AVOID_DUPLICATION
@@ -69,23 +55,29 @@ private int utf_strnicmp(S s1, S s2, Unt n1, Unt n2);
 private Unt utf_convert(Unt a, ConvertStruct table[], int tableSize);
 private Boole intable(Arr(Interval) table, Unt size, Unt c);
 private Boole utf_allow_break_after(Unt cc);
-private Unt keywBinarySearch(Unt hash, ProgrammingLanguage* pl);
-private Boole asciiIsAlnum(Byte c);
-private KeywordCheckResult hiIsKeyword(S inp, ProgrammingLanguage* pl);
-private KeywordCheckResult hiIsColorable(S inp, ProgrammingLanguage* pl);
-private void detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl);
-private S skipSpaces(S i);
-private void buildKeywordHashes(
-		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
-);
-private void sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr);
-private ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
 private int stringComparer(void const *s1, void const*s2);
 private void initBase64Table(void);
 private void sha256_process(ContextSha256 *ctx, Byte data[64]);
 private Unt get_some_time(void);
-private Unt hashCode(Byte const* start);
-private Unt hashOfText(Text s);
+private DictStringInt128* initDict0(Arr(Byte const) text, Int size, Arena* a, OUT Arr(Unt)* temp);
+private void initDict1(Arena* a, int size, Arr(Unt) temp, OUT DictStringInt128* dict);
+//}}} //{{{directory name
+
+//Append a sub-directory name to DirName. Ensure that the underlying array end with a slash.
+pub void
+appendSubDir(S subDir, OUT DirName* dn);
+private int stringComparer(void const *s1, void const*s2);
+private void initBase64Table(void);
+private void sha256_process(ContextSha256 *ctx, Byte data[64]);
+private Unt get_some_time(void);
+private DictStringInt128* initDict0(Arr(Byte const) text, Int size, Arena* a, OUT Arr(Unt)* temp);
+private void initDict1(Arena* a, int size, Arr(Unt) temp, OUT DictStringInt128* dict);
+//}}} //{{{directory name
+
+private int stringComparer(void const *s1, void const*s2);
+private void initBase64Table(void);
+private void sha256_process(ContextSha256 *ctx, Byte data[64]);
+private Unt get_some_time(void);
 private DictStringInt128* initDict0(Arr(Byte const) text, Int size, Arena* a, OUT Arr(Unt)* temp);
 private void initDict1(Arena* a, int size, Arr(Unt) temp, OUT DictStringInt128* dict);
 //}}}
@@ -1506,7 +1498,7 @@ caseInsensitiveCompareNChars(S s1, S s2, Unt nn) {
 private Boole
 intable(Arr(Interval) table, Unt size, Unt c) {
 	//first quick check for Latin1 etc. characters
-	if ((long)c < table[0].first)
+	if (c < table[0].first)
 		return false;
 
 	//binary search in table
@@ -1514,9 +1506,9 @@ intable(Arr(Interval) table, Unt size, Unt c) {
 	int top = (int)(size / sizeof(Interval) - 1);
 	while (top >= bot) {
 		int mid = (bot + top) / 2;
-		if ((Unt)table[mid].last < c)
+		if (table[mid].last < c)
 			bot = mid + 1;
-		ei ((Unt)table[mid].first > c)
+		ei (table[mid].first > c)
 			top = mid - 1;
 		else
 			return true;
@@ -2719,195 +2711,6 @@ utf_printable(Unt c) {
 	};
 
 	return !intable(nonprint, sizeof(nonprint), c);
-}
-
-
-//}}}
-//{{{syntax lexing
-
-struct ProgrammingLanguage {
-	Byte initChars[64]; //2 bits per possible byte
-	Boole isInline; //are the filters inline in this obj or in separate allocations
-	Short maxKeywordLen;
-	Short keywordCount;
-	Short containerLen;
-	union {
-		Unt c[64];
-		Arr(Unt) external;
-	} hashes; //4-byte hashes of every keyword, sorted ascending
-   union {
-  		Short c[64];
-		Arr(Short) external;
-	} indsIntoContainer; //2-byte indices into 'container'
-	union {
-		Byte c[256];
-	   S external;
-	} container; //actual full keywords sorted by hash. Separated by ZEROes
-};
-
-private Unt
-keywBinarySearch(Unt hash, ProgrammingLanguage* pl) {
-	if (pl->isInline) {
-		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.c);
-	} else {
-		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.external);
-	}
-}
-
-private Boole
-asciiIsAlnum(Byte c) {
-	return (c >= 65 && c < 91) || (c >= 97 && c < 129) || (c >= '0' && c <= '9');
-}
-
-//Judging by the first char, it might be a keyword. Check the rest of the word.
-private KeywordCheckResult
-hiIsKeyword(S inp, ProgrammingLanguage* pl) {
-	S p = inp + 1;
-   for (; p[0] != ZERO && (asciiIsAlnum(p[0]) || p[0] == '_'); p++) {
-	}
-	Unt wordLen = p - inp;
-
-	if (wordLen > pl->maxKeywordLen) {
-		return (KeywordCheckResult){COLORABLE_NO, wordLen};
-	}
-	Unt hash = hashOfText((Text){inp, wordLen});
-	Unt ind = keywBinarySearch(hash, pl);
-	printf("\ninp ||%s|| wordLen %d got hash %d, found it at %u\n", inp, wordLen, hash, ind);
-	return (KeywordCheckResult){(ind == UNT) ? COLORABLE_NO : COLORABLE_KEYWORD, wordLen};
-}
-
-//Check whether it's a keyword, and return its length
-private KeywordCheckResult
-hiIsColorable(S inp, ProgrammingLanguage* pl) {
-	Byte firstChar = inp[0];
-	Byte foo;
-	Byte val = pl->initChars[firstChar / 4];
-	switch(firstChar % 4) {
-	case 0: foo = val & 3; break;
-	case 1: foo = (val & 12) >> 2; break;
-	case 2: foo = (val & 48) >> 4; break;
-	case 3: foo = (val & 192) >> 6; break;
-	}
-	if ((foo == COLORABLE_KEYWORD)) {
-		return hiIsKeyword(inp, pl);
-	} else {
-		return (KeywordCheckResult){.len = 0};
-	}
-}
-
-private void
-detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl) {
-	Unt o = 0;
-	S p = inp;
-	for (; p[0] != ZERO; p++) {
-		if (ASCII_ISALNUM(p[0])) {
-			KeywordCheckResult keywCheck = hiIsColorable(p, pl);
-			if (keywCheck.kind == COLORABLE_KEYWORD) {
-				keywords[o] = p - inp;
-				keywords[o + 1] = keywCheck.len;
-				o += 2;
-			}
-			p += keywCheck.len;
-		}
-	}
-	keywords[o] = UNT;
-}
-
-private S
-skipSpaces(S i) {
-	S p = i;
-	for (; p[0] == ' ' || p[0] == '\t' || p[0] == '\n'; p++) {
-	}
-	return p;
-}
-
-private void
-buildKeywordHashes(
-		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
-) {
-	S p = keywords.c;
-	S sentinel = keywords.c + keywords.len;
-	Unt i = 0;
-	for (; p < sentinel; p++, i++) {
-		indsIntoContainer[i] = p - keywords.c;
-		S wordEnd = p;
-		for (; wordEnd[0] != ZERO; wordEnd++) {
-		}
-		hashes[i] = hashOfText((Text){p, wordEnd - p});
-		p = wordEnd; //no need to skip ZERO, outer loop will do it
-	}
-}
-
-private void
-sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr) {
-	if (len < 2)
-		return;
-
-	for (Unt i = 0; i < len; i++) {
-		Unt minValue = mainArr[i];
-		Unt minInd = i;
-		for (Unt j = i + 1; j < len; j++) {
-			if (mainArr[j] < minValue) {
-				minValue = mainArr[j];
-				minInd = j;
-			}
-		}
-		if (minInd == i) {
-			continue;
-		}
-
-		// swap the keys
-		Unt tmp = mainArr[i];
-		mainArr[i] = mainArr[minInd];
-		mainArr[minInd] = tmp;
-		// swap the corresponding values
-		Short auxTmp = auxArr[i];
-		auxArr[i] = auxArr[minInd];
-		auxArr[minInd] = auxTmp;
-	}
-}
-
-private ProgrammingLanguage
-buildPl(Text keywords, RewindableArena* a) {
-	ProgrammingLanguage pl = (ProgrammingLanguage){};
-
-	//fill init chars
-	S sentinel = keywords.c + keywords.len;
-	for (S p = keywords.c; p < sentinel; p++) {
-		Byte v = p[0];
-		pl.keywordCount++;
-		pl.initChars[v/4] = pl.initChars[v/4] | ((Byte)COLORABLE_KEYWORD << (2*(v % 4)));
-		S kStart = p;
-		for (; p[0] != ZERO; p++) {
-		}
-		if (p - kStart > pl.maxKeywordLen) {
-			pl.maxKeywordLen = p - kStart;
-		}
-	}
-
-	if (pl.keywordCount <= 64 && keywords.len <= 256) {
-		pl.isInline = true;
-		memcpy(OUT &pl.container.c, keywords.c, keywords.len);
-		buildKeywordHashes(
-			keywords, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
-		);
-		sortHashArraysSimultaneously(
-			pl.keywordCount, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
-		);
-	} else {
-		pl.isInline = false;
-		pl.container.external = keywords.c;
-		pl.hashes.external = allocateOnRewindableArena(pl.keywordCount*4, a);
-		pl.indsIntoContainer.external = allocateOnRewindableArena(pl.keywordCount*4, a);
-		buildKeywordHashes(
-				keywords, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
-		);
-		sortHashArraysSimultaneously(
-			pl.keywordCount, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
-		);
-	}
-
-	return pl;
 }
 
 //}}}
@@ -5261,7 +5064,7 @@ cmp_keyvalue_value_ni(const void *a, const void *b) {
 //- after construction its length doesn't change (no key insertions or removals), though the values
 //themselves may be changed
 
-private Unt
+pub Unt
 hashCode(Byte const* start) {
 	Unt result = 5381;
 	Byte const* p = start;
@@ -5271,7 +5074,7 @@ hashCode(Byte const* start) {
 	return result;
 }
 
-private Unt
+pub Unt
 hashOfText(Text s) {
 	Unt result = 5381;
 	Byte const* p = s.c;

@@ -1929,7 +1929,7 @@ qf_parse_multiline_pfx(
 		}
 		if (qfprev->errNum == -1)
 			 qfprev->errNum = fields->enr;
-		if (bookIsCharPrintable(fields->type) && !qfprev->kind)
+		if (isCharPrintable(fields->type) && !qfprev->kind)
 			 //only printable chars allowed
 			 qfprev->kind = fields->type;
 
@@ -2596,7 +2596,7 @@ addEntry(
 	else
 		lline->moduleName = copyStr(module);
 	lline->errNum = nr;
-	if (type != 1 && !bookIsCharPrintable(type)) //only printable chars allowed
+	if (type != 1 && !isCharPrintable(type)) //only printable chars allowed
 		type = 0;
 	lline->kind = type;
 	lline->isValid = valid;
@@ -9584,7 +9584,7 @@ sign_define_init_text(Sign *sp, Byte *text) {
 
 	//Count cells and check for non-printable chars
 	for (s = text; s < endp; s += utfCharLen(s)) {
-		if (!bookIsCharPrintable((*mb_ptr2char)(s)))
+		if (!isCharPrintable((*mb_ptr2char)(s)))
 			break;
 		cells += (*mb_ptr2cells)(s);
 	}

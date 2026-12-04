@@ -5536,13 +5536,12 @@ set_leftcol(ColNr leftcol) {
 
 	//If the cursor is right or left of the screen, move it to last or first
 	//visible character.
-	long siso = get_sidescrolloff_value();
-	if (curPor->virtCol > (ColNr)(lastcol - siso)) {
+	if (curPor->virtCol > (ColNr)(lastcol)) {
 		retval = true;
-		doColAdvance((ColNr)(lastcol - siso));
-	} ei (curPor->virtCol < curPor->leftCol + siso) {
+		doColAdvance((ColNr)(lastcol));
+	} ei (curPor->virtCol < curPor->leftCol) {
 		retval = true;
-		(void)doColAdvance((ColNr)(curPor->leftCol + siso));
+		(void)doColAdvance((ColNr)(curPor->leftCol));
 	}
 
 	 //If the start of the character under the cursor is not on the screen,
@@ -8679,7 +8678,7 @@ get_foldtext(
 				int   len;
 
 				if ((len = utfCharLen(p)) > 1) {
-					if (!bookIsCharPrintable((*mb_ptr2char)(p)))
+					if (!isCharPrintable((*mb_ptr2char)(p)))
 						break;
 					p += len - 1;
 				} ei (*p == TAB)

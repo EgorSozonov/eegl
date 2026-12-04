@@ -6990,7 +6990,7 @@ check_char_class(int class, int c) {
 			return OK;
 		break;
 	case CHAR_CLASS_PRINT:
-		if (bookIsCharPrintable(c))
+		if (isCharPrintable(c))
 			return OK;
 		break;
 	case CHAR_CLASS_PUNCT:
@@ -8274,12 +8274,12 @@ match(
 			break;
 
 		case PRINT:   // \p
-			result = bookIsCharPrintable(mb_ptr2char(exe.input));
+			result = isCharPrintable(mb_ptr2char(exe.input));
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 
 		case SPRINT:   // \P
-			result = !ISDIGIT(curc) && bookIsCharPrintable(mb_ptr2char(exe.input));
+			result = !ISDIGIT(curc) && isCharPrintable(mb_ptr2char(exe.input));
 			ADD_STATE_IF_MATCH(t->state);
 			break;
 

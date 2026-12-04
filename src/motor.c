@@ -998,6 +998,7 @@ init1(OUT MainParams* par) {
 	//NOTE: Translated messages with encodings other than latin1 will not work until
 	//optInit0() has been called!
 	init_locale();
+	inpInit();
 	TIME_MSG("locale set");
 
 	//Set the default values for the options.
@@ -1391,7 +1392,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 			anyEmsgG = false;
 			msg_didany = false;      //reset lines_left in msg_start()
 			may_clear_sb_text();   //clear scroll-back text on next msg
-			showruler(false);
+			drawShowRuler(false);
 
 			setcursor();
 			cursor_on();
@@ -5243,7 +5244,7 @@ channel_exe_cmd(Channel* channel, ChannelFdKind part, Var* argv) {
 	} ei (STRCMP(cmd, "redraw") == 0) {
 		ch_log(channel, "redraw");
 		redraw_cmd(*arg != ZERO);
-		showruler(false);
+		drawShowRuler(false);
 		setcursor();
 		termOutFlush();
 	} ei (STRCMP(cmd, "expr") == 0 || STRCMP(cmd, "call") == 0) {

@@ -71,7 +71,7 @@ typedef struct {
 	Decoration portalDeco;  //background for the whole portal, except margins and "~" lines.
 	Decoration cursorlineDeco; //set when @cursorline active
 	Decoration lineDeco;   //for the whole line, includes @cursorline
-	Unt flushFlags; //flags for drawFlushLine()
+	Unt flushFlags;   //flags for drawFlushLine()
 	int fromcol;      //start of inverting
 	int tocol;        //end of inverting
 
@@ -509,12 +509,10 @@ pub
 #define SLF_POPUP      1
 #define SLF_INC_VCOL   2
 
-//Flush one "cooked" screen line to the screen, but only the characters that
-//have actually changed. Handle insert/delete character.
-//"coloff" gives the first column on the screen for this line.
-//"endcol" gives the columns where valid characters are.
-//"clear_width" is the width of the portal. It's > 0 if the rest of the line
-//needs to be cleared, negative otherwise.
+//Flush one "cooked" screen line to the screen, but only the characters that have actually
+//changed. Handle insert/delete character. "coloff" gives the first column on the screen for
+//this line. "endcol" gives the columns where valid characters are. "clear_width" is the width
+//of the portal. It's > 0 if the rest of the line needs to be cleared, negative otherwise.
 //"flags" can have bits:
 //SLF_POPUP        popup portal
 //SLF_INC_VCOL:    When false, use "last_vcol" for screenColS[] of the columns to clear.
@@ -554,11 +552,10 @@ drawFlushLine(
 		charToScreen(offTo - 1, row, col + coloff - 1);
 	}
 
-	Boole redrawThis;   //does character need redraw?
 	//redrawThis for next character
 	Boole redrawNext = charNeedsRedraw(offFrom, offTo, endcol - col);
 	while (col < endcol) {
-		redrawThis = redrawNext;
+		Boole redrawThis = redrawNext; //does character need redraw?
 		redrawNext = force || charNeedsRedraw(offFrom + 1, offTo + 1, endcol - col - 1);
 
 		if (redrawThis && !skipForPopup(row, col + coloff)) {
@@ -611,28 +608,30 @@ drawFlushLine(
 		}
 	}
 
-	if ((flags & SLF_POPUP) == 0) {  //no separator for popup portal
+	//portal separator
+	if ((flags & SLF_POPUP) == 0) {
 		//For a portal that has a right neighbor, draw the separator char
-		//right of the portal contents. But not on top of a popup portal.
+		//to the right of the portal contents. But not on top of a popup portal.
 		if (coloff + col < (int)firstPor->windowCol + (int)topframeG->width) {
-			if (!skipForPopup(row, col + coloff)) {
-				Decoration deco;
-				Unt c = fillchar_vsep(OUT &deco);
-				if (screenTextP[offTo] != (Byte)c
-					|| (screenLinesUCG[offTo] != (c >= 0x80 ? c : 0))
-					|| getDecoFlags(screenDecosP[offTo].hiId) != deco.flags
-				){
-					screenTextP[offTo] = c;
-					screenDecosP[offTo].hiId = HILITE_VertSplit;
-					screenDecosP[offTo].flags = getDecoFlags(HILITE_VertSplit);
+			if (skipForPopup(row, col + coloff))
+				return;
 
-					if (c >= 0x80) {
-						 screenLinesUCG[offTo] = c;
-						 screenLinesCG[MAX_COMBINED_SYMBOLS*offTo] = 0;
-					} else
-						 screenLinesUCG[offTo] = 0;
-					charToScreen(offTo, row, col + coloff);
-				}
+			Decoration deco;
+			Unt c = fillchar_vsep(OUT &deco);
+			if (screenTextP[offTo] != (Byte)c
+				|| (screenLinesUCG[offTo] != (c >= 0x80 ? c : 0))
+				|| getDecoFlags(screenDecosP[offTo].hiId) != deco.flags
+			){
+				screenTextP[offTo] = c;
+				screenDecosP[offTo].hiId = HILITE_VertSplit;
+				screenDecosP[offTo].flags = getDecoFlags(HILITE_VertSplit);
+
+				if (c >= 0x80) {
+					 screenLinesUCG[offTo] = c;
+					 screenLinesCG[MAX_COMBINED_SYMBOLS*offTo] = 0;
+				} else
+					 screenLinesUCG[offTo] = 0;
+				charToScreen(offTo, row, col + coloff);
 			}
 		} else
 			lineWrapsP[row] = false;
@@ -1084,7 +1083,7 @@ reset_cterm_colors(void) {
 //Put character screenTextP["off"] on the screen at position "row" and "col",
 //using the decorations from screenDecosP["off"].
 private void
-charToScreen(Unt off, int row, int col) { //:charToScreen
+charToScreen(Unt off, int row, int col) {
 	//Check for illegal values, just in case (could happen just after resizing)
 	if (row >= screenLinesRowsG || col >= screenLinesColsG)
 		return;
@@ -3265,7 +3264,7 @@ drawUpdateScreen(Unt type_arg) {
 	//Display popup portals on top of the portals and command line.
 	update_popups(updatePortal);
 
-	after_updating_screen(true);
+	drawAfterUpdatingScreen(true);
 
 	//Clear or redraw the command line.  Done last, because scrolling may
 	//mess up the command line.
@@ -3293,7 +3292,7 @@ redrawPortalStatusLine(Portal* po, Boole ignore_pum) {
 	static Boole busy = false;
 
 	//It's possible to get here recursively if the @statusline expression (indirectly)
-	//invokes ":redrawstatus". Simply ignore the call then.
+	//invokes ";redrawstatus". Simply ignore the call then.
 	if (busy)
 		return;
 	busy = true;
@@ -3408,7 +3407,7 @@ statusLineCustom(Portal* po) {
 //Show current status info in ruler and various other places
 //If always is false, only show ruler if position has changed.
 pub void
-showruler(int always) {
+drawShowRuler(Boole always) {
 	if (!always && !redrawing())
 		return;
 	if (pum_visible()) {
@@ -3427,7 +3426,7 @@ showruler(int always) {
 
 //To be called when "updating_screen" was set before and now the postponed side effects may happen
 pub void
-after_updating_screen(int) {
+drawAfterUpdatingScreen(int) {
 	 updating_screen = false;
 	 term_check_channel_closed_recently();
 }
@@ -5270,7 +5269,7 @@ drawLineContent(
 	if (m->state == DRAWING_TEXT)
 		sc->vcol_prev = m->vcol;
 
-	//Store character to be displayed. Skip characters that are left of the screen for 'nowrap'.
+	//Store character to be displayed.
 	if (m->state < DRAWING_TEXT || m->cellsToSkip <= 0) {
 		//Store the character.
 		screenTextP[m->off] = currSymb;
@@ -5337,7 +5336,7 @@ drawLineContent(
 		m->charDeco = charDecoSavedForOverruling;
 	charsWithOverrulingUnder--;
 
-	//restore decorations after last @listchars or 'number' char
+	//restore decorations after last @listchars char
 	if (sc->numDecoCells > 0 && m->state == DRAWING_TEXT && --(sc->numDecoCells) == 0)
 		m->charDeco = sc->charDecoSaved;
 
@@ -5640,8 +5639,7 @@ drawTextProps(
 				}
 			}
 
-			//If the text didn't reach until the first portal column, we need to skip
-			//cells.
+			//If the text didn't reach until the first portal column, we need to skip cells.
 			if (m->cellsToSkip > 0) {
 				if (m->countExtraBytes > m->cellsToSkip) {
 					m->countExtraBytes -= m->cellsToSkip;
@@ -5765,11 +5763,10 @@ private Unt
 getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* sc,
 		PropType* textPropType, Decoration textPropDeco
 ) {
-	Unt currSymb;
 	S prev_ptr = m->ptr;
 
 	//Get a character from the line itself.
-	currSymb = *m->ptr;
+	Unt currSymb = *m->ptr;
 	if (currSymb == ZERO) {
 		//text is finished, may display a "below" virtual text
 		m->didLine = true;
@@ -5802,7 +5799,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 
 	if ((multibLength == 1 && currSymb >= 0x80)
 		 || (multibLength >= 1 && sc->multiByte == 0)
-		 || (multibLength > 1 && (!bookIsCharPrintable(sc->multiByte)))
+		 || (multibLength > 1 && (!isCharPrintable(sc->multiByte)))
 	) {
 		//Illegal UTF-8 byte: display as <xx>.
 		//Non-BMP character : display as ? or fullwidth ?.
@@ -5910,7 +5907,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 	}
 
 	//Handling of non-printable characters.
-	if (!bookIsCharPrintable(currSymb)) {
+	if (!isCharPrintable(currSymb)) {
 		//when getting a character from the file, we may have to
 		//turn it into something else on the way to putting it into "screenTextP".
 		if (currSymb == TAB && (!port->o.list || listCharsG.tab1)) {
@@ -6830,11 +6827,6 @@ drawMsgSetCharAtOffset(Unt c, int off, ScreenCell cell) {
 		}
 	}
 	screenDecosP[off] = cellToDecoration(cell.deco.flags, cell.deco.fg, cell.deco.bg);
-}
-
-pub Byte
-drawGetLineWrap(int row) {
-	return lineWrapsP[row];
 }
 
 pub ColNr

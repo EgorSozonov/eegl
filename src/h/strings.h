@@ -1,11 +1,7 @@
 #ifndef AVOID_DUPLICATION
 STRUCT(RewindableArena);
-typedef enum {
-	COLORABLE_NO,
-	COLORABLE_KEYWORD,
-	COLORABLE_COMMENT,
-	COLORABLE_STRING_LITERAL
-} ColorableKind;
+void
+appendSubDir(S subDir, OUT DirName* dn);
 STRUCT(ChunkString);
 #endif
 
@@ -230,6 +226,8 @@ int cmp_keyvalue_value(const void *a, const void *b);
 int cmp_keyvalue_value_n(const void *a, const void *b);
 int cmp_keyvalue_value_i(const void *a, const void *b);
 int cmp_keyvalue_value_ni(const void *a, const void *b);
+Unt hashCode(Byte const* start);
+Unt hashOfText(Text s);
 DictStringInt128* dictStringInt128New(Arr(Byte const) text, Arr(Int) values, Int size, Arena* a);
 DictStringInt128* dictStringInt128NewJustIndices(Arr(Byte const) text, Int size, Arena* a);
 Boole containsKey_DictStringInt128(Arr(Byte const) needle, DictStringInt128* restrict haystack);

@@ -249,6 +249,19 @@ pub
 #define PT_FLAG_COMBINE        4 //combine with syntax highlight
 #define PT_FLAG_OVERRIDE       8 //override any highlight
 
+pub
+typedef enum {
+	COLORABLE_NO,
+	COLORABLE_KEYWORD,
+	COLORABLE_COMMENT,
+	COLORABLE_STRING_LITERAL
+} ColorableKind;
+
+typedef struct {
+	ColorableKind kind;
+	Unt len; //length of keyword or comment or string literal, or 0 if no match was found
+} KeywordCheckResult;
+
 //}}}
 //{{{@@forward declarations
 private int ml_check_b0_id(Block0* b0p);
@@ -350,6 +363,17 @@ private int parseAnIsOption(S var, Book* book, Boole only_check);
 private int win_chartabsize(Portal *po, S p, ColNr col);
 private int win_nolbr_chartabsize(CharTableSize* cts);
 private int inPortalBorder(Portal *po, ColNr vcol);
+private Unt keywBinarySearch(Unt hash, ProgrammingLanguage* pl);
+private Boole asciiIsAlnum(Byte c);
+private KeywordCheckResult hiIsKeyword(S inp, ProgrammingLanguage* pl);
+private KeywordCheckResult hiIsColorable(S inp, ProgrammingLanguage* pl);
+private void detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl);
+private S skipSpaces(S i);
+private void buildKeywordHashes(
+		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
+);
+private void sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr);
+private ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
 private int calc_percentage(long part, long whole);
 private int readBook(
 	int read_stdin,       //read file from stdin, otherwise fifo
@@ -428,33 +452,36 @@ private int text_prop_order(int flags);
 private int text_prop_compare(const void *s0, const void *s1);
 private void set_text_props(LineNr lnum, S props, int len);
 private int compare_pt(void const * s0, void const* s1);
-private PropType* find_type_by_id(EeSet* ht, PropType*** array, int id);
+private PropType* find_type_by_id(EeSet* ht, PropType*** array, Unt id);
 private void prop_fill_dict(Bag* dict, TextProp* prop, Book* book);
 private int text_prop_type_valid(Book* book, TextProp *prop);
-private int prop_type_or_id_in_list(int *types_or_ids, int len, int type_or_id);
+private Boole prop_type_or_id_in_list(Arr(Unt) types_or_ids, int len, Unt type_or_id);
 private void get_props_in_line(
 	Book* book,
 	LineNr lnum,
-	int* prop_types,
+	Arr(Unt) prop_types,
 	int prop_types_len,
-	int* prop_ids,
+	Arr(Unt) prop_ids,
 	int prop_ids_len,
 	List* retlist,
 	int add_lnum
 );
-private int * get_prop_types_from_names(List *l, Book* book, OUT int *num_types);
-private int* get_prop_ids_from_list(List *l, OUT int* countIds);
+private Arr(Unt) get_prop_types_from_names(List *l, Book* book, OUT int* num_types);
+private Arr(Unt) get_prop_ids_from_list(List *l, OUT int* countIds);
 private void prop_type_set(Var *argvars, int add);
 private void list_types(EeSet *ht, List *l);
 private void clear_ht_prop_types(EeSet *ht);
 private void clearPropTypes(Book* book);
 private AdjustRes adjust(
-	TextProp  *prop,
-	ColNr       col,
-	int       added,
-	int       flags
+	TextProp* prop,
+	ColNr col,
+	int added,
+	Unt flags
 );
 #define add(a, b) _Generic((a),\
+   LDecoSpanSyntax*: add_LDecoSpanSyntax,\
+   LDecoSpanInternal*: add_LDecoSpanInternal,\
+   LDecoSpanExternal*: add_LDecoSpanExternal,\
    LBufMatch*: add_LBufMatch\
    )(a, b)
 //}}}
@@ -5628,7 +5655,6 @@ private Byte charTableP[256];
 
 //Flags for charTableP[].
 #define CT_CELL_MASK   0x07   //mask: nr of display cells (1, 2 or 4)
-#define CT_PRINT_CHAR  0x10   //flag: set for printable chars
 #define CT_ID_CHAR     0x20   //flag: set for ID chars
 #define CT_FNAME_CHAR  0x40   //flag: set for file name chars
 
@@ -5640,8 +5666,6 @@ private Byte charTableP[256];
 //The contents of charTableP[]:
 //- The lower two bits of every byte, masked by CT_CELL_MASK, give the number of display
 // cells the character occupies (1 or 2). Not valid for UTF-8 above 0x80.
-//- CT_PRINT_CHAR bit is set when the character is printable (no need to translate the character
-//before displaying it).  Note that no characters can have 2 display cells and still be printable.
 //- CT_FNAME_CHAR bit is set when the character can be in a file name.
 //- CT_ID_CHAR bit is set when the character can be in an identifier.
 //
@@ -5683,11 +5707,11 @@ bookInitGlobalCharTable() {
 	for (; c < ' '; c++)
 		charTableP[c] = 2;
 	for (; c <= '~'; c++)
-		charTableP[c] = 1 + CT_PRINT_CHAR;
+		charTableP[c] = 1;
 	for (; c < 256; c++) {
 		//UTF-8: bytes 0xa0 - 0xff are printable (latin1)
 		if (c >= 0xa0)
-			charTableP[c] = CT_PRINT_CHAR + 1;
+			charTableP[c] = 1;
 		 else //the rest is unprintable by default
 			charTableP[c] = 2;
 	}
@@ -5696,15 +5720,6 @@ bookInitGlobalCharTable() {
 	for (c = 0xa0; c < 256; c++) {
 		charTableP[c] |= CT_FNAME_CHAR;
 	}
-}
-
-//Strict version of bookIsCharPrintable(c), don't return true if "c" is the head byte of a double-byte
-//character
-pub int
-bookIsCharPrintable_strict(int c) {
-	if (c >= 0x100)
-		return utf_printable(c);
-	return (c >= 0x100 || (c > 0 && (charTableP[c] & CT_PRINT_CHAR) != 0));
 }
 
 //Parse an "is" option: @iskeyword, @isident, @isfname, @isprint. Return OK/FAIL.
@@ -5809,7 +5824,7 @@ transchar_buf(Unt c) {
 	}
 
 	if ((!chartab_initialized
-				&& ((c >= ' ' && c <= '~'))) || (c < 256 && bookIsCharPrintable_strict(c))
+				&& ((c >= ' ' && c <= '~'))) || (c < 256 && isCharPrintable(c))
 	) {
 		//printable character
 		translateScratch[i] = c;
@@ -6044,15 +6059,6 @@ eeIsFnameCharForGf(Unt c) {
 	return eeIsFnameChar(c) || c == ',' || c == ' ' || c == '@';
 }
 
-//Return true if 'c' is a printable character.
-//Assume characters above 0x100 are printable (multi-byte), except for Unicode.
-pub Boole
-bookIsCharPrintable(Unt c) {
-	if (c > 0xFF)
-		return utf_printable(c);
-	return (c > 0 && (charTableP[c] & CT_PRINT_CHAR) != 0);
-}
-
 //Prepare the structure passed to chartabsize functions.
 //"line" is the start of the line, "ptr" is the first relevant character.
 //When "lnum" is zero do not use text properties that insert text.
@@ -6080,8 +6086,8 @@ bookInitCharsForKeywordsSizeArg(
 			cts->cts_text_props = ALLOC_MULT(TextProp, count * 2);
 			MEMMOVE(cts->cts_text_props + count, propStart, count * sizeof(TextProp));
 			for (int i = 0; i < count; ++i) {
-				TextProp *tp = cts->cts_text_props + i + count;
-				if (tp->id < 0 && text_prop_type_valid(po->book, tp)) {
+				TextProp* tp = cts->cts_text_props + i + count;
+				if (tp->id == UNT && text_prop_type_valid(po->book, tp)) {
 					cts->cts_has_prop_with_text = true;
 					break;
 				}
@@ -6099,7 +6105,7 @@ bookInitCharsForKeywordsSizeArg(
 				sort_text_props(curBook, cts->cts_text_props, text_prop_idxs, count);
 				//Here we want the reverse order.
 				for (int i = 0; i < count; ++i)
-					 cts->cts_text_props[count - i - 1] = cts->cts_text_props[text_prop_idxs[i]];
+					cts->cts_text_props[count - i - 1] = cts->cts_text_props[text_prop_idxs[i]];
 				eeglFree(text_prop_idxs);
 			}
 		}
@@ -6185,7 +6191,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 
 			//Watch out for the text being deleted.  "cts_text_props" is a
 			//copy, the text prop may actually have been removed from the line.
-			if (tp->id < 0
+			if (tp->id == UNT
 					&& ((tp->col - 1 >= col && tp->col - 1 < col + charlen)
 							|| (tp->col == MAXCOL
 									&& ((tp->flags & TEXT_PROP_ALIGN_ABOVE)
@@ -6193,7 +6199,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 										: (s[0] == ZERO && cts->cts_with_trailing))
 								)
 						)
-					&& -tp->id - 1 < gap->len
+					&& -(int)tp->id - 1 < gap->len
 			) {
 				S p = ((Byte **)gap->c)[-tp->id - 1];
 
@@ -6451,7 +6457,7 @@ bookGetVirtualColInVirtualMode(
 		if (pos->col < memGetBookLen(po->book, pos->lnum)) {
 			Unt c = mb_ptr2char(ptr + pos->col);
 
-			if (c != TAB && bookIsCharPrintable(c)) {
+			if (c != TAB && isCharPrintable(c)) {
 				endadd = (ColNr)(bookChar2Cells(c) - 1);
 				if (coladd > endadd)   //past end of line
 					endadd = 0;
@@ -6506,6 +6512,228 @@ bookGetLeftRightVcols(
 //initProgrammingLanguages(RewindableArena* a) {
 //	S rawKeywords = u8"break\0const\0return";
 //	ProgrammingLanguage pl = buildPl(text(rawKeywords), a);
+
+struct ProgrammingLanguage {
+	Byte initChars[64]; //2 bits per possible byte
+	Boole isInline; //are the filters inline in this obj or in separate allocations
+	Short maxKeywordLen;
+	Short keywordCount;
+	Short containerLen;
+	union {
+		Unt c[64];
+		Arr(Unt) external;
+	} hashes; //4-byte hashes of every keyword, sorted ascending
+   union {
+  		Short c[64];
+		Arr(Short) external;
+	} indsIntoContainer; //2-byte indices into 'container'
+	union {
+		Byte c[256];
+	   S external;
+	} container; //actual full keywords sorted by hash. Separated by ZEROes
+};
+
+typedef struct {
+	Decoration c;
+	Unt start;
+	Unt end;
+} DecoSpanSyntax;
+
+GEN_TYPE_L(DecoSpanSyntax);
+GEN_create_L(rivate, DecoSpanSyntax);
+generic(2) GEN_add_L(rivate, DecoSpanSyntax);
+
+typedef struct {
+	DecoOvInternal c;
+	Unt start;
+	Unt end;
+} DecoSpanInternal;
+
+GEN_TYPE_L(DecoSpanInternal);
+GEN_create_L(rivate, DecoSpanInternal);
+generic(2) GEN_add_L(rivate, DecoSpanInternal);
+
+typedef struct {
+	DecoOvExternal c;
+	Unt start;
+	Unt end;
+} DecoSpanExternal;
+
+GEN_TYPE_L(DecoSpanExternal);
+GEN_create_L(rivate, DecoSpanExternal);
+generic(2) GEN_add_L(rivate, DecoSpanExternal);
+
+//Internal modifiers for decorations: search results
+private LDecoSpanInternal decosInternal;
+
+//External modifiers for decorations: compile errors, warnings, spelling warnings
+private LDecoSpanExternal decosExternal;
+
+private Unt
+keywBinarySearch(Unt hash, ProgrammingLanguage* pl) {
+	if (pl->isInline) {
+		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.c);
+	} else {
+		return binarySearch_Unt(hash, 0, pl->keywordCount, pl->hashes.external);
+	}
+}
+
+private Boole
+asciiIsAlnum(Byte c) {
+	return (c >= 65 && c < 91) || (c >= 97 && c < 129) || (c >= '0' && c <= '9');
+}
+
+//Judging by the first char, it might be a keyword. Check the rest of the word.
+private KeywordCheckResult
+hiIsKeyword(S inp, ProgrammingLanguage* pl) {
+	S p = inp + 1;
+   for (; p[0] != ZERO && (asciiIsAlnum(p[0]) || p[0] == '_'); p++) {
+	}
+	Unt wordLen = p - inp;
+
+	if (wordLen > pl->maxKeywordLen) {
+		return (KeywordCheckResult){COLORABLE_NO, wordLen};
+	}
+	Unt hash = hashOfText((Text){inp, wordLen});
+	Unt ind = keywBinarySearch(hash, pl);
+	printf("\ninp ||%s|| wordLen %d got hash %d, found it at %u\n", inp, wordLen, hash, ind);
+	return (KeywordCheckResult){(ind == UNT) ? COLORABLE_NO : COLORABLE_KEYWORD, wordLen};
+}
+
+//Check whether it's a keyword, and return its length
+private KeywordCheckResult
+hiIsColorable(S inp, ProgrammingLanguage* pl) {
+	Byte firstChar = inp[0];
+	Byte foo;
+	Byte val = pl->initChars[firstChar / 4];
+	switch(firstChar % 4) {
+	case 0: foo = val & 3; break;
+	case 1: foo = (val & 12) >> 2; break;
+	case 2: foo = (val & 48) >> 4; break;
+	case 3: foo = (val & 192) >> 6; break;
+	}
+	if ((foo == COLORABLE_KEYWORD)) {
+		return hiIsKeyword(inp, pl);
+	} else {
+		return (KeywordCheckResult){.len = 0};
+	}
+}
+
+private void
+detectKeywords(OUT Arr(Unt) keywords, S inp, ProgrammingLanguage* pl) {
+	Unt o = 0;
+	S p = inp;
+	for (; p[0] != ZERO; p++) {
+		if (ASCII_ISALNUM(p[0])) {
+			KeywordCheckResult keywCheck = hiIsColorable(p, pl);
+			if (keywCheck.kind == COLORABLE_KEYWORD) {
+				keywords[o] = p - inp;
+				keywords[o + 1] = keywCheck.len;
+				o += 2;
+			}
+			p += keywCheck.len;
+		}
+	}
+	keywords[o] = UNT;
+}
+
+private S
+skipSpaces(S i) {
+	S p = i;
+	for (; p[0] == ' ' || p[0] == '\t' || p[0] == '\n'; p++) {
+	}
+	return p;
+}
+
+private void
+buildKeywordHashes(
+		Text keywords, OUT Arr(Unt) hashes, OUT Arr(Short) indsIntoContainer
+) {
+	S p = keywords.c;
+	S sentinel = keywords.c + keywords.len;
+	Unt i = 0;
+	for (; p < sentinel; p++, i++) {
+		indsIntoContainer[i] = p - keywords.c;
+		S wordEnd = p;
+		for (; wordEnd[0] != ZERO; wordEnd++) {
+		}
+		hashes[i] = hashOfText((Text){p, wordEnd - p});
+		p = wordEnd; //no need to skip ZERO, outer loop will do it
+	}
+}
+
+private void
+sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr) {
+	if (len < 2)
+		return;
+
+	for (Unt i = 0; i < len; i++) {
+		Unt minValue = mainArr[i];
+		Unt minInd = i;
+		for (Unt j = i + 1; j < len; j++) {
+			if (mainArr[j] < minValue) {
+				minValue = mainArr[j];
+				minInd = j;
+			}
+		}
+		if (minInd == i) {
+			continue;
+		}
+
+		// swap the keys
+		Unt tmp = mainArr[i];
+		mainArr[i] = mainArr[minInd];
+		mainArr[minInd] = tmp;
+		// swap the corresponding values
+		Short auxTmp = auxArr[i];
+		auxArr[i] = auxArr[minInd];
+		auxArr[minInd] = auxTmp;
+	}
+}
+
+private ProgrammingLanguage
+buildPl(Text keywords, RewindableArena* a) {
+	ProgrammingLanguage pl = (ProgrammingLanguage){};
+
+	//fill init chars
+	S sentinel = keywords.c + keywords.len;
+	for (S p = keywords.c; p < sentinel; p++) {
+		Byte v = p[0];
+		pl.keywordCount++;
+		pl.initChars[v/4] = pl.initChars[v/4] | ((Byte)COLORABLE_KEYWORD << (2*(v % 4)));
+		S kStart = p;
+		for (; p[0] != ZERO; p++) {
+		}
+		if (p - kStart > pl.maxKeywordLen) {
+			pl.maxKeywordLen = p - kStart;
+		}
+	}
+
+	if (pl.keywordCount <= 64 && keywords.len <= 256) {
+		pl.isInline = true;
+		memcpy(OUT &pl.container.c, keywords.c, keywords.len);
+		buildKeywordHashes(
+			keywords, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
+		);
+		sortHashArraysSimultaneously(
+			pl.keywordCount, OUT pl.hashes.c, OUT pl.indsIntoContainer.c
+		);
+	} else {
+		pl.isInline = false;
+		pl.container.external = keywords.c;
+		pl.hashes.external = allocateOnRewindableArena(pl.keywordCount*4, a);
+		pl.indsIntoContainer.external = allocateOnRewindableArena(pl.keywordCount*4, a);
+		buildKeywordHashes(
+				keywords, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
+		);
+		sortHashArraysSimultaneously(
+			pl.keywordCount, OUT pl.hashes.external, OUT pl.indsIntoContainer.external
+		);
+	}
+
+	return pl;
+}
+
 //}
 
 //}}}
@@ -14132,7 +14360,7 @@ pub int
 get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change) {
 	//Be quick when no text property types have been defined for the book,
 	//unless we are adding one.
-	if ((!book->hasTextprop && !will_change) || book->mem.mfile == NULL)
+	if ((!book->hasTextprop && !will_change) || !book->mem.mfile)
 		return 0;
 
 	//Fetch the line to get the lineLen field updated.
@@ -14233,8 +14461,8 @@ text_prop_compare(const void *s0, const void *s1) {
 	col1 = tp1->col;
 
 	//property that inserts text has priority over one that doesn't
-	if ((tp0->id < 0) != (tp1->id < 0))
-		return tp0->id < 0 ? 1 : -1;
+	if ((tp0->id == UNT) != (tp1->id == UNT))
+		return tp0->id == UNT ? 1 : -1;
 
 	if (col0 == MAXCOL || col1 == MAXCOL) {
 	int order0 = text_prop_order(tp0->flags);
@@ -14261,7 +14489,7 @@ text_prop_compare(const void *s0, const void *s1) {
 		return col0 < col1 ? 1 : -1;
 
 	//for a property with text the id can be used as tie breaker
-	if (tp0->id < 0)
+	if (tp0->id == UNT)
 		return tp0->id > tp1->id ? 1 : -1;
 
 	return 0;
@@ -14282,14 +14510,14 @@ sort_text_props(
 }
 
 //Find text property "type_id" in the visible lines of portal "wp".
-//Match "id" when it is > 0. Return FAIL when not found.
+//Match "id" when it is < UNT. Return FAIL when not found.
 pub int
 find_visible_prop(
-	Portal       *wp,
-	int       type_id,
-	int       id,
-	TextProp  *prop,
-	LineNr    *found_lnum
+	Portal* wp,
+	Unt type_id,
+	Unt id,
+	TextProp* prop,
+	LineNr* found_lnum
 ) {
 	//return when "type_id" no longer exists
 	if (text_prop_type_by_id(wp->book, type_id) == NULL)
@@ -14302,7 +14530,7 @@ find_visible_prop(
 		int   count = get_text_props(OUT &props, wp->book, lnum, false);
 		for (int i = 0; i < count; ++i) {
 			MEMMOVE(prop, props + i * sizeof(TextProp), sizeof(TextProp));
-			if (prop->type == type_id && (id <= 0 || prop->id == id)) {
+			if (prop->type == type_id && (id == UNT || prop->id == id)) {
 				*found_lnum = lnum;
 				return OK;
 			}
@@ -14355,7 +14583,7 @@ compare_pt(void const * s0, void const* s1) {
 }
 
 private PropType*
-find_type_by_id(EeSet* ht, PropType*** array, int id) {
+find_type_by_id(EeSet* ht, PropType*** array, Unt id) {
 	if (!ht || ht->count == 0)
 		return NULL;
 
@@ -14398,7 +14626,7 @@ private void
 prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 	PropType *pt;
 	int buflocal = true;
-	int virtualtext_prop = prop->id < 0;
+	Boole virtualtext_prop = prop->id == UNT;
 
 	bagAddNumber(dict, u8"col", (prop->col == MAXCOL) ? 0 : prop->col);
 	if (!virtualtext_prop) {
@@ -14422,7 +14650,7 @@ prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 		bagAddNumber(dict, u8"type_bufnr", 0);
 	if (virtualtext_prop) {
 		//virtual text property
-		ArrayList    *gap = &book->textPropText;
+		ArrayList* gap = &book->textPropText;
 
 		//negate the property id to get the string index
 		S text = ((Byte **)gap->c)[-prop->id - 1];
@@ -14449,7 +14677,7 @@ prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 
 //Find a property type by ID in "book" or globally. Returns NULL if not found.
 pub PropType *
-text_prop_type_by_id(Book* book, int id) {
+text_prop_type_by_id(Book* book, Unt id) {
 	PropType* ty = find_type_by_id(book->propTypes, &book->propArray, id);
 	if (!ty)
 		ty = find_type_by_id(global_proptypes, &global_proparray, id);
@@ -14502,26 +14730,25 @@ f_prop_clear(Var *argvars, OUT Var*) {
 
 //prop_find({props} [, {direction}])
 pub void
-f_prop_find(Var *argvars, OUT Var* returnVar) {
-	Pos       *cursor = &curPor->cursor;
-	Book       *book = curBook;
-	int      start_pos_has_prop = 0;
-	int      seen_end = false;
-	int      id = 0;
-	int      id_found = false;
-	int      type_id = -1;
-	int      lnum = -1;
-	int      col = -1;
-	Unt      dir = FORWARD;    //FORWARD == 1, BACKWARD == -1
-	int      both;
-
+f_prop_find(Arr(Var) argvars, OUT Var* returnVar) {
 	if (check_for_nonnull_dict_arg(argvars, 0) == FAIL)
 		return;
 	Bag* b = argvars[0].bag;
+	Pos* cursor = &curPor->cursor;
+	Book* book = curBook;
+	int start_pos_has_prop = 0;
+	int seen_end = false;
+	Unt id = 0;
+	Boole idFound = false;
+	Unt type_id = UNT;
+	int lnum = -1;
+	int col = -1;
+	Unt dir = FORWARD;    //FORWARD == 1, BACKWARD == -1
+	int both;
 
 	if (getBookNrFromArg(&argvars[0], &book) == FAIL)
 		return;
-	if (book->mem.mfile == NULL)
+	if (!book->mem.mfile)
 		return;
 
 	if (argvars[1].tag != VAR_UNKNOWN) {
@@ -14558,22 +14785,22 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 
 	if (bagHasKey(b, tConst("id"))) {
 		id = bagGetNumber(b, tConst("id"));
-		id_found = true;
+		idFound = true;
 	}
 	if (bagHasKey(b, tConst("type"))) {
 		S name = bagGetString(b, tConst("type"), false);
 		PropType* type = lookup_prop_type(mbText(name), book);
 
-		if (type == NULL)
+		if (!type)
 			return;
 		type_id = type->id;
 	}
 	both = bagGetBool(b, tConst("both"), false);
-	if (!id_found && type_id == -1) {
+	if (!idFound && type_id == UNT) {
 		emsg(_(e_need_at_least_one_of_id_or_type));
 		return;
 	}
-	if (both && (!id_found || type_id == -1)) {
+	if (both && (!idFound || type_id == UNT)) {
 		emsg(_(e_need_id_and_type_or_types_with_both));
 		return;
 	}
@@ -14584,16 +14811,15 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 
 	while (1) {
 		S text = memGetLine(book, lnum, false);
-		Unt   textlen = memGetBookLen(book, lnum) + 1;
-		int   count = (int)((book->mem.lineLen - textlen) / sizeof(TextProp));
-		int       i;
+		Unt textlen = memGetBookLen(book, lnum) + 1;
+		int count = (int)((book->mem.lineLen - textlen) / sizeof(TextProp));
+		int i;
 		TextProp  prop;
-		int       prop_start;
-		int       prop_end;
+		int prop_start;
+		int prop_end;
 
 		for (i = dir == BACKWARD ? count - 1 : 0; i >= 0 && i < count; i += dir) {
-			 MEMMOVE(&prop, text + textlen + i * sizeof(TextProp),
-						         sizeof(TextProp));
+			 MEMMOVE(&prop, text + textlen + i * sizeof(TextProp), sizeof(TextProp));
 
 			//For the very first line try to find the first property before or
 			//after `col`, depending on the search direction.
@@ -14605,7 +14831,7 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 					continue;
 			}
 			if (both ? prop.id == id && prop.type == type_id
-				  : (id_found && prop.id == id) || prop.type == type_id
+				  : (idFound && prop.id == id) || prop.type == type_id
 			){
 			//Check if the starting position has text props.
 			if (lnum_start == lnum
@@ -14614,11 +14840,9 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 			)
 				 start_pos_has_prop = 1;
 
-			//The property was not continued from last line, it starts on
-			//this line.
+			//The property was not continued from last line, it starts on this line.
 			prop_start = !(prop.flags & TEXT_PROP_CONT_PREV);
-			//The property does not continue on the next line, it ends on
-			//this line.
+			//The property does not continue on the next line, it ends on this line.
 			prop_end = !(prop.flags & TEXT_PROP_CONT_NEXT);
 			if (!prop_start && prop_end && dir == FORWARD)
 				 seen_end = 1;
@@ -14643,7 +14867,7 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 			bagAddNumber(returnVar->bag, u8"lnum", lnum);
 
 			return;
-			 }
+			}
 		}
 
 		if (dir > 0) {
@@ -14659,11 +14883,11 @@ f_prop_find(Var *argvars, OUT Var* returnVar) {
 }
 
 //Return true if 'type_or_id' is in the 'types_or_ids' list.
-private int
-prop_type_or_id_in_list(int *types_or_ids, int len, int type_or_id) {
+private Boole
+prop_type_or_id_in_list(Arr(Unt) types_or_ids, int len, Unt type_or_id) {
 	for (int i = 0; i < len; i++) {
 		if (types_or_ids[i] == type_or_id)
-			 return true;
+			return true;
 	}
 	return false;
 }
@@ -14678,9 +14902,9 @@ private void
 get_props_in_line(
 	Book* book,
 	LineNr lnum,
-	int* prop_types,
+	Arr(Unt) prop_types,
 	int prop_types_len,
-	int* prop_ids,
+	Arr(Unt) prop_ids,
 	int prop_ids_len,
 	List* retlist,
 	int add_lnum
@@ -14693,9 +14917,8 @@ get_props_in_line(
 	for (int i = 0; i < count; ++i) {
 		MEMMOVE(&prop, text + textlen + i * sizeof(TextProp),
 			sizeof(TextProp));
-		if ((prop_types == NULL
-				 || prop_type_or_id_in_list(prop_types, prop_types_len, prop.type))
-			&& (prop_ids == NULL || prop_type_or_id_in_list(prop_ids, prop_ids_len, prop.id))
+		if ((!prop_types || prop_type_or_id_in_list(prop_types, prop_types_len, prop.type))
+			&& (!prop_ids || prop_type_or_id_in_list(prop_ids, prop_ids_len, prop.id))
 		){
 			Bag *b = allocBag();
 			prop_fill_dict(b, &prop, book);
@@ -14709,14 +14932,14 @@ get_props_in_line(
 //Convert a List of property type names into an array of property type
 //identifiers. Returns a pointer to the allocated array. Returns NULL on
 //error. 'num_types' is set to the number of returned property types.
-private int *
-get_prop_types_from_names(List *l, Book* book, OUT int *num_types) {
+private Arr(Unt)
+get_prop_types_from_names(List *l, Book* book, OUT int* num_types) {
 	*num_types = 0;
 
-	Arr(int) prop_types = ALLOC_MULT(int, list_len(l));
+	Arr(Unt) prop_types = ALLOC_MULT(Unt, list_len(l));
 
 	int i = 0;
-	ListItem   *li;
+	ListItem* li;
 	FOR_ALL_LIST_ITEMS(l, li) {
 		if (li->c.tag != VAR_STRING) {
 			 emsg(_(e_string_required));
@@ -14743,16 +14966,16 @@ errret:
 //Convert a List of property identifiers into an array of property
 //identifiers.  Returns a pointer to the allocated array. Returns NULL on
 //error. 'num_ids' is set to the number of returned property identifiers.
-private int*
+private Arr(Unt)
 get_prop_ids_from_list(List *l, OUT int* countIds) {
-	ListItem   *li;
-	int      i = 0;
-	int      id;
+	ListItem* li;
+	int i = 0;
+	Unt id;
 	Boole error = false;
 
 	*countIds = 0;
 
-	Arr(int) prop_ids = ALLOC_MULT(int, list_len(l));
+	Arr(Unt) prop_ids = ALLOC_MULT(Unt, list_len(l));
 
 	CHECK_LIST_MATERIALIZE(l);
 	FOR_ALL_LIST_ITEMS(l, li) {
@@ -14777,13 +15000,13 @@ pub void
 f_prop_list(Var *argvars, OUT Var* returnVar) {
 	LineNr   lnum;
 	Book* book = curBook;
-	int      add_lnum = false;
-	int      *prop_types = NULL;
-	int      prop_types_len = 0;
-	int      *prop_ids = NULL;
-	int      prop_ids_len = 0;
-	List   *l;
-	DictItem   *di;
+	int add_lnum = false;
+	Arr(Unt) prop_types = NULL;
+	int prop_types_len = 0;
+	Arr(Unt) prop_ids = NULL;
+	int prop_ids_len = 0;
+	List* l;
+	DictItem* di;
 
 	allocReturnList(returnVar);
 
@@ -14819,9 +15042,9 @@ f_prop_list(Var *argvars, OUT Var* returnVar) {
 			}
 
 			l = di->c.list;
-			if (l != NULL && list_len(l) > 0) {
+			if (l && list_len(l) > 0) {
 				prop_types = get_prop_types_from_names(l, book, &prop_types_len);
-				if (prop_types == NULL)
+				if (!prop_types)
 					 return;
 			}
 		}
@@ -14843,10 +15066,13 @@ f_prop_list(Var *argvars, OUT Var* returnVar) {
 		|| end_lnum < 1 || end_lnum < start_lnum)
 		emsg(_(e_invalid_range));
 	else {
-		for (lnum = start_lnum; lnum <= end_lnum; lnum++)
-			 get_props_in_line(book, lnum, prop_types, prop_types_len,
+		for (lnum = start_lnum; lnum <= end_lnum; lnum++) {
+			 get_props_in_line(
+				 book, lnum, prop_types, prop_types_len,
 				 prop_ids, prop_ids_len,
-				 returnVar->list, add_lnum);
+				 returnVar->list, add_lnum
+			);
+		}
 	}
 
 errret:
@@ -14856,20 +15082,20 @@ errret:
 
 //prop_remove({props} [, {lnum} [, {lnum_end}]])
 pub void
-f_prop_remove(Var *argvars, OUT Var* returnVar) {
-	LineNr   start = 1;
-	LineNr   end = 0;
-	LineNr   lnum;
-	LineNr   first_changed = 0;
-	LineNr   last_changed = 0;
-	Book   *book = curBook;
-	int      do_all;
-	int      id = -MAXCOL;
-	int      type_id = -1;       //for a single "type"
-	int      *typeIds = NULL;   //array, for a list of "types", allocated
-	int      num_typeIds = 0;   //number of elements in "typeIds"
-	int      both;
-	int      did_remove_text = false;
+f_prop_remove(Arr(Var) argvars, OUT Var* returnVar) {
+	LineNr start = 1;
+	LineNr end = 0;
+	LineNr lnum;
+	LineNr first_changed = 0;
+	LineNr last_changed = 0;
+	Book* book = curBook;
+	int do_all;
+	int id = -MAXCOL;
+	Unt type_id = UNT;       //for a single "type"
+	Arr(Unt) typeIds = NULL;   //array, for a list of "types", allocated
+	int num_typeIds = 0;   //number of elements in "typeIds"
+	int both;
+	int did_remove_text = false;
 
 	returnVar->number = 0;
 
@@ -14900,7 +15126,7 @@ f_prop_remove(Var *argvars, OUT Var* returnVar) {
 	//Otherwise check against the list of "types".
 	if (bagHasKey(dict, tConst("type"))) {
 		S name = bagGetString(dict, tConst("type"), false);
-		PropType  *type = lookup_prop_type(mbText(name), book);
+		PropType* type = lookup_prop_type(mbText(name), book);
 
 		if (!type)
 			return;
@@ -14930,15 +15156,15 @@ f_prop_remove(Var *argvars, OUT Var* returnVar) {
 	}
 	both = bagGetBool(dict, tConst("both"), false);
 
-	if (id == -MAXCOL && (type_id == -1 && num_typeIds == 0)) {
+	if (id == -MAXCOL && (type_id == UNT && num_typeIds == 0)) {
 		emsg(_(e_need_at_least_one_of_id_or_type));
 		goto cleanup_prop_remove;
 	}
-	if (both && (id == -MAXCOL || (type_id == -1 && num_typeIds == 0))) {
+	if (both && (id == -MAXCOL || (type_id == UNT && num_typeIds == 0))) {
 		emsg(_(e_need_id_and_type_or_types_with_both));
 		goto cleanup_prop_remove;
 	}
-	if (type_id != -1 && num_typeIds > 0) {
+	if (type_id != UNT && num_typeIds > 0) {
 		emsg(_(e_cannot_specify_both_type_and_types));
 		goto cleanup_prop_remove;
 	}
@@ -14952,18 +15178,18 @@ f_prop_remove(Var *argvars, OUT Var* returnVar) {
 			break;
 		len = memGetBookLen(book, lnum) + 1;
 		if ((Unt)book->mem.lineLen > len) {
-			static TextProp   textprop;  //static because of alignment
-			unsigned      idx;
+			static TextProp textprop;  //static because of alignment
+			Unt idx;
 
 			for (idx = 0; idx < (book->mem.lineLen - len) / sizeof(TextProp); ++idx) {
 				S cur_prop = book->mem.cachedLine + len + idx * sizeof(TextProp);
-				Unt   taillen;
+				Unt taillen;
 				int matches_id = 0;
 				int matchty = 0;
 
 				MEMMOVE(&textprop, cur_prop, sizeof(TextProp));
 
-				matches_id = textprop.id == id;
+				matches_id = textprop.id == (Unt)id;
 				if (num_typeIds > 0) {
 					for (int idx2 = 0; !matchty && idx2 < num_typeIds; ++idx2)
 						matchty = textprop.type == typeIds[idx2];
@@ -14988,15 +15214,15 @@ f_prop_remove(Var *argvars, OUT Var* returnVar) {
 					book->mem.lineLen -= sizeof(TextProp);
 					--idx;
 
-					if (textprop.id < 0) {
-						ArrayList    *gap = &book->textPropText;
-						int       ii = -textprop.id - 1;
+					if (textprop.id == UNT) {
+						ArrayList* gap = &book->textPropText;
+						int ii = -textprop.id - 1;
 
 						//negative ID: property with text - free the text
 						if (ii < gap->len) {
-						   Byte **p = ((Byte **)gap->c) + ii;
-						   EE_CLEAR(*p);
-						   did_remove_text = true;
+							Byte **p = ((Byte **)gap->c) + ii;
+							EE_CLEAR(*p);
+							did_remove_text = true;
 						}
 					}
 
@@ -15287,15 +15513,15 @@ clearPropTypes(Book* book) {
 //APC_INDENT:      Text is inserted before virtual text prop
 private AdjustRes
 adjust(
-	TextProp  *prop,
-	ColNr       col,
-	int       added,
-	int       flags
+	TextProp* prop,
+	ColNr col,
+	int added,
+	Unt flags
 ) {
-	PropType   *pt;
-	int      start_incl;
-	int      end_incl;
-	int      droppable;
+	PropType* pt;
+	int start_incl;
+	int end_incl;
+	int droppable;
 	AdjustRes res = {true, false};
 
 	//prop after end of the line doesn't move
@@ -15308,12 +15534,12 @@ adjust(
 	start_incl = (pt != NULL && (pt->flags & PT_FLAG_INS_START_INCL))
 				|| (flags & APC_SUBSTITUTE)
 				|| (prop->flags & TEXT_PROP_CONT_PREV);
-	if (prop->id < 0 && (flags & APC_INDENT))
+	if (prop->id != UNT && (flags & APC_INDENT) != 0)
 		//when inserting indent just before a character with virtual text
 		//shift the text property
 		start_incl = false;
-	end_incl = (pt != NULL && (pt->flags & PT_FLAG_INS_END_INCL))
-				|| (prop->flags & TEXT_PROP_CONT_NEXT);
+	end_incl = (pt && (pt->flags & PT_FLAG_INS_END_INCL) != 0)
+				|| ((prop->flags & TEXT_PROP_CONT_NEXT) != 0);
 	//do not drop zero-width props if they later can increase in size
 	droppable = !(start_incl || end_incl);
 
@@ -15336,7 +15562,7 @@ adjust(
 		else
 			 prop->col += added;
 	} ei (prop->len > 0 && prop->col + prop->len > col
-		 && prop->id >= 0  //don't change length for virtual text
+		 && prop->id < UNT  //don't change length for virtual text
 	) {
 		int after = col - added - (prop->col - 1 + prop->len);
 
@@ -15370,13 +15596,12 @@ adjustPropColumns(LineNr lnum, ColNr col, int bytes_added, Unt flags) {
 	int wi = 0; //write index
 	Boole dirty = false;
 	for (int ri = 0; ri < proplen; ++ri) {
-		TextProp   prop;
-		AdjustRes   res;
-		MEMMOVE(&prop, props + ri * sizeof(prop), sizeof(prop));
-		res = adjust(&prop, col, bytes_added, flags);
+		TextProp prop;
+		MEMMOVE(OUT &prop, props + ri * sizeof(prop), sizeof(prop));
+		AdjustRes res = adjust(&prop, col, bytes_added, flags);
 		if (res.dirty) {
 			//Save for undo if requested and not done yet.
-			if ((flags & APC_SAVE_FOR_UNDO) && !dirty && u_savesub(lnum) == FAIL)
+			if ((flags & APC_SAVE_FOR_UNDO) != 0 && !dirty && u_savesub(lnum) == FAIL)
 				return false;
 			dirty = true;
 
@@ -15409,11 +15634,11 @@ adjustPropColumns(LineNr lnum, ColNr col, int bytes_added, Unt flags) {
 //"atEol" is true if the split is after the end of the line.
 pub void
 adjustPropsForSplit(
-	LineNr    lnumProps,
-	LineNr    lnumTop,
-	int       kept,
-	int       deleted,
-	int       atEol
+	LineNr lnumProps,
+	LineNr lnumTop,
+	int kept,
+	int deleted,
+	Boole atEol
 ){
 	int skipped = kept + deleted;
 	if (!curBook->hasTextprop)
@@ -15432,7 +15657,7 @@ adjustPropsForSplit(
 	//Move the ones after the split to the second line.
 	for (int i = 0; i < count; ++i) {
 		//copy the prop to an aligned structure
-		TextProp  prop;
+		TextProp prop;
 		MEMMOVE(&prop, props + i * sizeof(TextProp), sizeof(TextProp));
 
 		PropType* proTy = text_prop_type_by_id(curBook, prop.type);
@@ -15451,7 +15676,7 @@ adjustPropsForSplit(
 			contNext = skipped <= propCol + prop.len - !endIncl;
 		}
 		//when a prop has text it is never copied
-		if (prop.id < 0 && contNext)
+		if (prop.id == UNT && contNext)
 			contPrev = false;
 
 		if (contPrev && ga_grow(&prevProp, 1) == OK) {
@@ -15494,12 +15719,12 @@ adjustPropsForSplit(
 pub void
 prepend_joined_props(
 	S new_props,
-	int       propcount,
+	int propcount,
 	OUT int* props_remaining,
 	LineNr    lnum,
-	int       last_line,
-	long       col,
-	int       removed
+	int last_line,
+	Long col,
+	int removed
 ) {
 	S props;
 	int proplen = get_text_props(OUT &props, curBook, lnum, false);
@@ -15508,7 +15733,7 @@ prepend_joined_props(
 
 		MEMMOVE(&prop, props + i * sizeof(prop), sizeof(prop));
 		if (prop.col == MAXCOL && !last_line)
-			 continue;  //drop property with text after the line
+			continue;  //drop property with text after the line
 		int end = !(prop.flags & TEXT_PROP_CONT_NEXT);
 
 		adjust(&prop, 0, -removed, 0); //Remove leading spaces

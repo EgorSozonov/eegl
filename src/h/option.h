@@ -27,7 +27,6 @@ void optInitExpandContextForSet(
 );
 int optExpandOldOption(OUT ExpandMatch* matches);
 int reset_optWasSet(S name);
-long get_sidescrolloff_value(void);
 int optSetCallback(OUT Callback* cb, S new);
 S setShowTabpanel(OptionChange* cha);
 void initPortalOptions(PortalOptions* o);

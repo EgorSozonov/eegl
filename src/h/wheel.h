@@ -152,8 +152,8 @@ void textpos2screenpos(
 	Portal* po,
 	Pos* pos,
 	int* rowp,   //screen row
-	int* scolp,   //start screen column
-	int* ccolp,   //cursor screen column
+	int* scolp,  //start screen column
+	int* ccolp,  //cursor screen column
 	int* ecolp   //end screen column
 );
 void f_screenpos(Var* argvars, Var* returnVar);

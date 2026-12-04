@@ -3183,7 +3183,7 @@ add_to_showcmd(Unt c) {
 		}
 	}
 
-	if (c <= 0x7f || !bookIsCharPrintable(c)) {
+	if (c <= 0x7f || !isCharPrintable(c)) {
 		p = transchar(c);
 		if (*p == ' ')
 			 STRCPY(p, "<20>");
@@ -3916,7 +3916,7 @@ nv_screengo(Operator* oper, Unt dir, long dist) {
 		Unt c = mb_ptr2char(ml_get_cursor());
 		if (dir == FORWARD && virtcol < curPor->cursWant
 				&& (curPor->cursWant <= (ColNr)width1)
-				&& !bookIsCharPrintable(c) && c > 255
+				&& !isCharPrintable(c) && c > 255
 		)
 			oneright();
 
@@ -7871,7 +7871,6 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	ColNr endcol;
 	ColNr prev_skipcol;
 	long so = curPor->o.scrollOff;
-	long siso = get_sidescrolloff_value();
 	int did_sub_skipcol = false;
 
 	//First make sure that topLine is valid (after moving the cursor).
@@ -7946,9 +7945,8 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		//If Cursor is left of the screen, scroll rightwards.
 		//If Cursor is right of the screen, scroll leftwards
 		//If we get closer to the edge than 'sidescrolloff', scroll a little extra
-		off_left = (int)startcol - (int)curPor->leftCol - siso;
-		off_right = (int)endcol - (int)(curPor->leftCol + curPor->width
-						         - siso) + 1;
+		off_left = (int)startcol - (int)curPor->leftCol;
+		off_right = (int)endcol - (int)(curPor->leftCol + curPor->width) + 1;
 		if (off_left < 0 || off_right > 0) {
 			if (off_left < 0)
 				diff = -off_left;
@@ -8003,14 +8001,14 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	) {
 		//Cursor past end of screen.  Happens with a single line that does
 		//not fit on screen.  Find a skipcol to show the text around the
-		//cursor.  Avoid scrolling all the time. compute value of "extra":
+		//cursor. Avoid scrolling all the time. compute value of "extra":
 		//1: Less than 'scrolloff' lines above
 		//2: Less than 'scrolloff' lines below
 		//3: both of them
 		extra = 0;
 		if (curPor->skipCol + so * width2 > curPor->virtCol)
 			extra = 1;
-		//Compute last display line of the book line that we want at the bottom of the portal.
+		//Compute last display line of the book line that we want at the bottom of the portal
 		if (pLines == 0)
 			pLines = plines_win(curPor, curPor->cursor.lnum, false);
 		--pLines;
@@ -8093,13 +8091,13 @@ textpos2screenpos(
 	Portal* po,
 	Pos* pos,
 	int* rowp,   //screen row
-	int* scolp,   //start screen column
-	int* ccolp,   //cursor screen column
+	int* scolp,  //start screen column
+	int* ccolp,  //cursor screen column
 	int* ecolp   //end screen column
 ){
-	ColNr   scol = 0, ccol = 0, ecol = 0;
-	int      row = 0;
-	ColNr   coloff = 0;
+	ColNr scol = 0, ccol = 0, ecol = 0;
+	int row = 0;
+	ColNr coloff = 0;
 
 	if (pos->lnum >= po->topLine && pos->lnum <= po->bottomLine) {
 		ColNr col;
@@ -8152,9 +8150,9 @@ textpos2screenpos(
 //"screenpos({winid}, {lnum}, {col})" function
 pub void
 f_screenpos(Var* argvars, Var* returnVar) {
-	Pos   pos;
-	int      row = 0;
-	int      scol = 0, ccol = 0, ecol = 0;
+	Pos pos;
+	int row = 0;
+	int scol = 0, ccol = 0, ecol = 0;
 
 	allocReturnDict(returnVar);
 	Bag* bag = returnVar->bag;
@@ -8203,7 +8201,8 @@ f_virtcol2col(Var* argvars, Var* returnVar) {
 
 	if (check_for_number_arg(argvars, 0) == FAIL
 			 || check_for_number_arg(argvars, 1) == FAIL
-			 || check_for_number_arg(argvars, 2) == FAIL)
+			 || check_for_number_arg(argvars, 2) == FAIL
+	)
 		return;
 
 	Portal* po = portFindByNrOrId(argvars);
@@ -8228,7 +8227,7 @@ private void cursor_correct_sms(void) {
 	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->topLine)
 		return;
 
-	long scrollOff = curPor->o.scrollOff;
+	Long scrollOff = curPor->o.scrollOff;
 	int width1 = widthLeft(curPor);
 	int so_cols = scrollOff == 0 ? 0 : (scrollOff * width1);
 	int space_cols = (curPor->height - 1) * width1;
@@ -12837,7 +12836,7 @@ redrawInInsertMode(Boole ready) {      //not busy with something
 		drawUpdateScreen(0);
 	ei (mustClearCommlineG || redrawCommlineG)
 		showmode();      //clear cmdline and show mode
-	showruler(false);
+	drawShowRuler(false);
 	setcursor();
 	emsg_on_display = false;   //may remove error message now
 }
@@ -13599,7 +13598,7 @@ oneright(void) {
 		//Adjust for multi-wide char (excluding TAB)
 		S ptr = ml_get_cursor();
 		doColAdvance(doGetCursorPos() + ((*ptr != TAB
-						&& bookIsCharPrintable((*mb_ptr2char)(ptr)))
+						&& isCharPrintable((*mb_ptr2char)(ptr)))
 				 ? bookPtr2Cells(ptr) : 1));
 		curPor->setCursWant = true;
 		//Return OK if the cursor moved, FAIL otherwise (at window edge).
@@ -13643,7 +13642,7 @@ oneleft(void) {
 		if (curPor->cursor.coladd == 1) {
 			//Adjust for multi-wide char (not a TAB)
 			S ptr = ml_get_cursor();
-			if (*ptr != TAB && bookIsCharPrintable((*mb_ptr2char)(ptr)) && bookPtr2Cells(ptr) > 1)
+			if (*ptr != TAB && isCharPrintable((*mb_ptr2char)(ptr)) && bookPtr2Cells(ptr) > 1)
 				curPor->cursor.coladd = 0;
 		}
 
@@ -15383,11 +15382,11 @@ ins_compl_accept_char(int c) {
 	case CTRL_X_OMNI:
 		//Command line and Omni completion can work with just about any
 		//printable character, but do stop at white space.
-		return bookIsCharPrintable(c) && !SPACE_OR_TAB(c);
+		return isCharPrintable(c) && !SPACE_OR_TAB(c);
 
 	case CTRL_X_WHOLE_LINE:
 		//For while line completion a space can be part of the line.
-		return bookIsCharPrintable(c);
+		return isCharPrintable(c);
 	}
 	return eeIsWordc(c);
 }
@@ -20193,7 +20192,7 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 //Return true if the given character 'c' can be used to trigger autocompletion.
 private Boole
 ins_compl_setup_autocompl(Unt c) {
-	if (bookIsCharPrintable(c)) {
+	if (isCharPrintable(c)) {
 		isAutocomplActiveP = true;
 		return true;
 	}

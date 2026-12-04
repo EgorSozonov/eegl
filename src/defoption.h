@@ -234,7 +234,6 @@ OPTION("showcmdloc", p_sloc, Byte, SHOW_COMM_LAST, P_RSTAT, &did_set_showcmdloc,
 OPTION("showfulltag", p_sft, Boole, false, 0, null, null)
 OPTION("showmode", p_smd, Boole, true, 0, null, null)
 OPTION("showtabpanel", p_stpl, Boole, true, P_RALL, &setShowTabpanel, NULL)
-OPTION("sidescroll", p_ss, long, 0, 0, &setNonNegative, null)
 OPTION("smartcase", p_scs, Boole, false, 0, null, null)
 OPTION("split.below", p_sb, Boole, false, 0, null, null)
 OPTION("split.right", p_spr, Boole, false, 0, null, null)
@@ -311,7 +310,6 @@ OPTION("statusline", statusLine, S,
       "%n\\:%f%m\\ \\|%l\\:%c\\/%L\\L\\|\\ %{strftime('%H:%M')}",
       P_RSTAT, &did_set_statusline, NULL)
 OPTION("signcolumn", signColumn, Boole, false, P_RCLR, null, null)
-OPTION("sidescrolloff", sideScrollOff, long, 0, P_RBUF, &setSideScrollOff, null)
 OPTION("scroll.off", scrollOff, long, 3, P_RALL, &setScrollOff, null)
 OPTION("termport.key", termWinKey, S, null, P_REDRAW_PORT, &did_set_termwinkey, null)
 OPTION("termport.size", termWinSize, S, null, P_REDRAW_PORT, &did_set_termwinsize, null)

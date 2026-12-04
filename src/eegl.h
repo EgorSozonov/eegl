@@ -2286,11 +2286,11 @@ typedef struct {
 //Structure defining text properties.  These stick with the text.
 //When stored in memline they are after the text, lineLen is larger than STRLEN(ml_line_ptr) + 1.
 typedef struct TextProp {
-   ColNr col;    //start column (one based, in bytes)
-   ColNr len;    //length in bytes, when tp_id is negative used for left padding plus 1
-   int id;      //identifier
-   int type;    //property type
-   int flags;   //TEXT_PROP_ values
+   ColNr col;   //start column (one based, in bytes)
+   ColNr len;   //length in bytes, when tp_id is negative used for left padding plus 1
+   Unt id;      //identifier
+   Unt type;    //property type
+   Unt flags;   //TEXT_PROP_* values
    int leftPad; //left padding between text line and virtual text
 } TextProp;
 
@@ -2304,15 +2304,16 @@ typedef struct TextProp {
 #define TEXT_PROP_WRAP        0x080   //virtual text wraps - when missing text is truncated
 #define TEXT_PROP_START_INCL  0x100   //"start_incl" copied from proptype
 
-#define PROP_TEXT_MIN_CELLS   4       //minimum number of cells to use for the text, even when truncating
+#define PROP_TEXT_MIN_CELLS   4       //minimum number of cells to use for the text,
+												  //even when truncating
 
 //Structure defining a property type.
 typedef struct PropType {
-   int id;      //value used for tp_id
-   int ty;    //number used for tp_type
-   int hilite;   //hiliting
-   int priority;//priority
-   int flags;   //PT_FLAG_ values
+   Unt id;    //value used for tp_id
+   Unt ty;    //number used for tp_type
+   Unt priority;//priority
+   Unt flags;   //PT_FLAG_ values
+   Short hilite;   //hiliting
    Byte name[1]; //property type name, actually longer
 } PropType;
 
@@ -2323,10 +2324,10 @@ typedef struct {
    int typeNr;
    void* icon;
    Arr(Byte) text;
-   enum HiliteId textHiId;
-   enum HiliteId lineHiId;
-   enum HiliteId cursorLineHiId;
-   enum HiliteId lineNumHiId;
+   HiliteId textHiId;
+   HiliteId lineHiId;
+   HiliteId cursorLineHiId;
+   HiliteId lineNumHiId;
    int priority;
 } SignHilite;
 
@@ -3653,12 +3654,12 @@ typedef struct {
 
 //Data about popup kind of portals
 typedef struct {
-   int flags;      //POPF_ values
-   int handled;    //POPUP_HANDLE[0-9] flags
+   Unt flags;      //POPF_ values
+   Unt handled;    //POPUP_HANDLE[0-9] flags
    S title;
-   PopupPosition   pos;
-   int fixed;      //do not shift popup to fit on screen
-   int propType;  //when not zero: textprop type ID
+   PopupPosition pos;
+   Boole fixed;      //do not shift popup to fit on screen
+   Unt propType;  //when not zero: textprop type ID
    Portal* propPort;  //portal to search for textprop
    int propId;    //when not zero: textprop ID
    int zIndex;
@@ -3685,12 +3686,12 @@ typedef struct {
    Long propChangedTick; //b:changedtick of book with
                  //w_popup_prop_type when position was computed
    int propTopline; //w_topline of portal with
-                  //w_popup_prop_type when position was computed
+                    //w_popup_prop_type when position was computed
    LineNr lastCurline; //last known cursor.lnum of portal with "cursorline" set
-   Callback closeCb;       //popup close callback
-   Callback filterCb;       //popup filter callback
+   Callback closeCb;    //popup close callback
+   Callback filterCb;   //popup filter callback
    int filterErrors;    //popup filter error count
-   int filterMode;       //mode when filter callback is used
+   int filterMode;      //mode when filter callback is used
 
    Portal* curPor;    //close popup if curPor differs
    LineNr lnum;       //close popup if cursor not on this line

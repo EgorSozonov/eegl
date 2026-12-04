@@ -36,6 +36,12 @@ struct MemFile {
 #define PT_FLAG_INS_END_INCL   2 //insert at end included in property
 #define PT_FLAG_COMBINE        4 //combine with syntax highlight
 #define PT_FLAG_OVERRIDE       8 //override any highlight
+typedef enum {
+	COLORABLE_NO,
+	COLORABLE_KEYWORD,
+	COLORABLE_COMMENT,
+	COLORABLE_STRING_LITERAL
+} ColorableKind;
 #endif
 
 int get_user_name(S builder, int len);
@@ -138,7 +144,6 @@ void f_setbufline(Var *argvars, OUT Var* returnVar);
 void f_setline(Var *argvars, OUT Var* returnVar);
 int bookInitCharsForKeywordsForCurbook(void);
 void bookInitGlobalCharTable();
-int bookIsCharPrintable_strict(int c);
 S transchar(Unt c);
 S transchar_buf(Unt c);
 int byte2cells(Unt b);
@@ -161,7 +166,6 @@ int eeIsWordPtr_buf(S p, Book* book);
 int eeIsWordPtr(S p);
 int eeIsFnameChar(Unt c);
 Boole eeIsFnameCharForGf(Unt c);
-Boole bookIsCharPrintable(Unt c);
 void bookInitCharsForKeywordsSizeArg(
 	OUT CharTableSize* cts,
 	Portal* po,
@@ -405,16 +409,16 @@ void sort_text_props(
 	int count
 );
 int find_visible_prop(
-	Portal       *wp,
-	int       type_id,
-	int       id,
-	TextProp  *prop,
-	LineNr    *found_lnum
+	Portal* wp,
+	Unt type_id,
+	Unt id,
+	TextProp* prop,
+	LineNr* found_lnum
 );
 void add_text_props(LineNr lnum, TextProp *text_props, int text_prop_count);
-PropType * text_prop_type_by_id(Book* book, int id);
+PropType * text_prop_type_by_id(Book* book, Unt id);
 void f_prop_clear(Var *argvars, OUT Var*);
-void f_prop_find(Var *argvars, OUT Var* returnVar);
+void f_prop_find(Arr(Var) argvars, OUT Var* returnVar);
 void f_prop_list(Var *argvars, OUT Var* returnVar);
 void f_prop_remove(Var *argvars, OUT Var* returnVar);
 void f_prop_type_add(Var *argvars, OUT Var*);
@@ -425,18 +429,18 @@ void f_prop_type_list(Var *argvars, OUT Var* returnVar);
 void clear_global_prop_types(void);
 Boole adjustPropColumns(LineNr lnum, ColNr col, int bytes_added, Unt flags);
 void adjustPropsForSplit(
-	LineNr    lnumProps,
-	LineNr    lnumTop,
-	int       kept,
-	int       deleted,
-	int       atEol
+	LineNr lnumProps,
+	LineNr lnumTop,
+	int kept,
+	int deleted,
+	Boole atEol
 );
 void prepend_joined_props(
 	S new_props,
-	int       propcount,
+	int propcount,
 	OUT int* props_remaining,
 	LineNr    lnum,
-	int       last_line,
-	long       col,
-	int       removed
+	int last_line,
+	Long col,
+	int removed
 );

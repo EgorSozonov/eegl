@@ -296,7 +296,6 @@ private S setTimeoutLen(OptionChange* cha);
 private S setHistory(OptionChange* cha);
 private S setScrollJump(OptionChange* cha);
 private S setScrollOff(OptionChange* cha);
-private S setSideScrollOff(OptionChange* cha);
 private S setStrictlyPositive(OptionChange* cha);
 private S setNonNegative(OptionChange* cha);
 private int find_key_option(S arg_arg, Boole has_lt);
@@ -623,14 +622,8 @@ setDefault(Option* o, SetScope setScope){
 			*ref.string = o->defaultValue.string;
 		}
 	} ei (o->defaultValue.tag == OPTION_NUM) {
-		long defaultValue = o->defaultValue.num;
-
-		if (ref.num == &curPor->o.scrollOff || ref.num == &curPor->o.sideScrollOff)
-			//@scrolloff and @sidescrolloff local values have a
-			//different default value than the global default.
-			*ref.num = -1;
-		else
-			*ref.num = defaultValue;
+		Long defaultValue = o->defaultValue.num;
+		*ref.num = defaultValue;
 	} ei (o->defaultValue.tag == OPTION_ENUM) {
 		Byte defaultValue = o->defaultValue.enume;
 		*ref.enume = defaultValue;
@@ -2162,15 +2155,6 @@ setScrollOff(OptionChange* cha) {
 }
 
 private S
-setSideScrollOff(OptionChange* cha) {
-	if (cha->newVal.num < 0) {
-		return e_argument_must_not_be_negative;
-	}
-	updateNumRef(cha);
-	return null;
-}
-
-private S
 setStrictlyPositive(OptionChange* cha) {
 	if (cha->newVal.num < 1) {
 		return e_argument_must_be_positive;
@@ -2487,13 +2471,6 @@ reset_optWasSet(S name) {
 
 	o->flags &= ~P_WAS_SET;
 	return OK;
-}
-
-//Return the effective 'sidescrolloff' value for the current portal, using the
-//global value when appropriate.
-pub long
-get_sidescrolloff_value(void) {
-	return curPor->o.sideScrollOff;
 }
 
 //Set the callback function value for an option that accepts a function name,

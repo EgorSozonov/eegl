@@ -3863,7 +3863,7 @@ mb_char2cells(int c) {
 			return 2;
 	}
 	//Characters below 0x100 are influenced by 'isprint' option
-	ei (c >= 0x80 && !bookIsCharPrintable(c))
+	ei (c >= 0x80 && !isCharPrintable(c))
 		return 4;      //unprintable, displays <xx>
 
 	return 1;
@@ -3891,7 +3891,7 @@ sanitizeStr(S s) {
 		if ((l = utfCharLen(p)) > 1) {
 			Unt c = mb_ptr2char(p);
 			p += l;
-			if (bookIsCharPrintable(c))
+			if (isCharPrintable(c))
 				len += l;
 			else {
 				transchar_hex(hexbuf, c);
@@ -3911,7 +3911,7 @@ sanitizeStr(S s) {
 	while (*p != ZERO) {
 		if ((l = utfCharLen(p)) > 1) {
 			Unt c = mb_ptr2char(p);
-			if (bookIsCharPrintable(c))
+			if (isCharPrintable(c))
 				STRNCAT(res, p, l);   //append printable multi-byte char
 			else
 				transchar_hex(res + STRLEN(res), c);
@@ -4039,6 +4039,52 @@ findWordStart(S ptr) {
 		ptr += utfCharLen(ptr);
 	return ptr;
 }
+
+//}}}
+//{{{printable chars
+
+
+//A printableP byte is set when the character is printable (no need to translate the character
+//before displaying it). Note that no characters can have 2 display cells and still be printable
+private Byte printableP[256];
+
+pub void
+inpInit() {
+	//From <Space> to '~' is 1 (printable), others are 2 (not printable).
+	//This also inits all 'isident' and 'isfname' flags to false.
+	Unt c = 0;
+	for (; c < ' '; c++)
+		printableP[c] = 0;
+	for (; c <= '~'; c++)
+		printableP[c] = 1;
+	for (; c < 256; c++) {
+		//UTF-8: bytes 0xa0 - 0xff are printable (latin1)
+		if (c >= 0xa0)
+			printableP[c] = 1;
+		 else //the rest is unprintable by default
+			printableP[c] = 0;
+	}
+}
+
+
+//Return true if 'c' is a printable character.
+//Assume characters above 0x100 are printable (multi-byte), except for Unicode.
+pub Boole
+isCharPrintable(Unt c) {
+	if (c > 0xFF)
+		return utf_printable(c);
+	return printableP[c];
+}
+
+//Strict version of isCharPrintable(c), don't return true if "c" is the head byte of a
+//double-byte character
+pub Boole
+isCharPrintable_strict(Unt c) {
+	if (c > 0xFF)
+		return utf_printable(c);
+	return printableP[c];
+}
+
 
 //}}}
 //{{{mouse-handling functions
@@ -4418,7 +4464,9 @@ do_mouse(
 			}
 
 			//click in a tab selects that tab
-			if (is_click && commPortTypeG == 0 && mouseColG < firstPor->windowCol + (int)topframeG->width) {
+			if (is_click && commPortTypeG == 0
+					&& mouseColG < firstPor->windowCol + (int)topframeG->width
+			) {
 				c1 = tabIndsG[mouseColG];
 				if (c1 < CLOSING_TAB) {
 					if ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK) {
@@ -5711,7 +5759,7 @@ mouseFindPortal(OUT int* rowp, OUT int* colp, MouseFindKind popup) {
 
 //Convert a virtual (screen) column to a character column. The first column is zero.
 pub int
-vcol2col(Portal* po, LineNr lnum, int vcol, ColNr *coladdp) {
+vcol2col(Portal* po, LineNr lnum, int vcol, ColNr* coladdp) {
 	CharTableSize   cts;
 
 	//try to advance to the specified column

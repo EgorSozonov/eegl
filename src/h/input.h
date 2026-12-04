@@ -104,6 +104,9 @@ int mb_ptr2cells(S p);
 int mb_ptr2cells_len(S p, int size);
 Unt mb_string2cells(S p, int len);
 S findWordStart(S ptr);
+void inpInit();
+Boole isCharPrintable(Unt c);
+Boole isCharPrintable_strict(Unt c);
 int do_mouse(
 	Operator* oper,  //operator argument, can be NULL
 	Unt c,           //K_LEFTMOUSE, etc
@@ -136,7 +139,7 @@ int mouse_comp_pos(
 	int* plines_cache
 );
 Portal* mouseFindPortal(OUT int* rowp, OUT int* colp, MouseFindKind popup);
-int vcol2col(Portal* po, LineNr lnum, int vcol, ColNr *coladdp);
+int vcol2col(Portal* po, LineNr lnum, int vcol, ColNr* coladdp);
 void f_getmousepos(Arr(Var), Var* returnVar);
 void mch_setmouse(Boole on);
 void mch_bevalterm_changed(void);

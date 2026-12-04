@@ -7760,7 +7760,7 @@ handle_resize(int rows, int cols, void *user) {
 		}
 		drawBookLater(term->book, UPD_NOT_VALID);
 	}
-	 return 1;
+	return 1;
 }
 
 //If the number of lines that are stored goes over 'termwinscroll' then delete the first 10%.
@@ -9311,7 +9311,7 @@ ui_breakcheck_force(Boole force) {
 	if (save_updating_screen)
 		updating_screen = true;
 	else
-		after_updating_screen(false);
+		drawAfterUpdatingScreen(false);
 
 	recursive = false;
 }

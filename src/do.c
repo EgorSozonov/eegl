@@ -356,7 +356,7 @@ do_ascii(Invocation*){
 	int ci = 0;
 	int len;
 
-	int c = utfc_ptr2char(ml_get_cursor(), cc);
+	Unt c = utfc_ptr2char(ml_get_cursor(), OUT cc);
 	if (c == ZERO) {
 		msg(u8"ZERO");
 		return;
@@ -368,7 +368,7 @@ do_ascii(Invocation*){
 			c = ZERO;
 		else
 			cval = c;
-		if (bookIsCharPrintable_strict(c) && (c < ' ' || c > '~')) {
+		if (isCharPrintable(c) && (c < ' ' || c > '~')) {
 			transchar_nonprint(buf3, c);
 			eeSnprintf(buf1, sizeof(buf1), "  <%s>", (char *)buf3);
 		} else
@@ -395,9 +395,10 @@ do_ascii(Invocation*){
 			ioBuffG[len++] = ' '; //draw composing char on top of a space
 		len += mb_char2bytes(c, ioBuffG + len);
 			 eeSnprintf(ioBuffG + len, IOSIZE - len,
-				 c < 0x10000 ? _("> %d, Hex %04x")
-						  : _("> %d, Hex %08x"),
-						  c, c);
+				c < 0x10000 ? _("> %d, Hex %04x")
+						: _("> %d, Hex %08x"),
+						c, c
+			);
 		if (ci == MAX_COMBINED_SYMBOLS)
 			break;
 		c = cc[ci++];
@@ -2755,7 +2756,7 @@ c_substitute(Invocation* invo) {
 			int do_again;   //do it again after joining lines
 			int skip_match = false;
 			LineNr   sub_firstlnum;   //nr of first sub line
-			int apc_flags = APC_SAVE_FOR_UNDO | APC_SUBSTITUTE;
+			Unt apc_flags = APC_SAVE_FOR_UNDO | APC_SUBSTITUTE;
 			ColNr total_added =  0;
 			int text_prop_count = 0;
 
@@ -2935,7 +2936,7 @@ c_substitute(Invocation* invo) {
 
 						curPor->o.foldEnable = save_p_fen;
 						if (msgRowG == visibleRowsG - 1)
-						   msg_didout = false;   //avoid a scroll-up
+							msg_didout = false;   //avoid a scroll-up
 						msg_starthere();
 						i = msg_scroll;
 						msg_scroll = 0;      //truncate msg when needed
@@ -2947,7 +2948,7 @@ c_substitute(Invocation* invo) {
 						);
 						msg_no_more = false;
 						msg_scroll = i;
-						showruler(true);
+						drawShowRuler(true);
 						drawMoveCursor(msgRowG, msgColG);
 						isRedrawingDisabledG = save_isRedrawingDisabledG;
 
@@ -13478,21 +13479,22 @@ may_doInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int ad
 //Called when a sequence of changes is done: invoke listeners added with listener_add().
 pub void
 doInvokeListenersOnChangedText(Book* book) {
-	Listener   *lnr;
-	Var   returnVar;
-	Var   argv[6];
-	ListItem   *li;
-	LineNr   start = MAXLNUM;
-	LineNr   end = 0;
-	LineNr   added = 0;
-	int      save_updating_screen = updating_screen;
-	static int   recursive = false;
-	Listener   *next;
-	Listener   *prev;
+	Listener* lnr;
+	Var returnVar;
+	Var argv[6];
+	ListItem* li;
+	LineNr start = MAXLNUM;
+	LineNr end = 0;
+	LineNr added = 0;
+	int save_updating_screen = updating_screen;
+	static int recursive = false;
+	Listener* next;
+	Listener* prev;
 
-	if (book->recordedChanges == NULL  //nothing changed
-			 || book->listener == NULL   //no listeners
-			 || recursive)       //already busy
+	if (!book->recordedChanges  //nothing changed
+			 || !book->listener   //no listeners
+			 || recursive         //already busy
+	)
 		return;
 	recursive = true;
 
@@ -13544,7 +13546,7 @@ doInvokeListenersOnChangedText(Book* book) {
 	if (save_updating_screen)
 		updating_screen = true;
 	else
-		after_updating_screen(true);
+		drawAfterUpdatingScreen(true);
 	recursive = false;
 }
 
@@ -14111,7 +14113,7 @@ del_bytes(Long count, Boole fixpos_arg, int use_delcombine) { //'delcombine' opt
 	if (p_delcomb && use_delcombine && utfCharLen(oldp + col) >= count) {
 		Unt cc[MAX_COMBINED_SYMBOLS];
 
-		(void)utfc_ptr2char(oldp + col, cc);
+		(void)utfc_ptr2char(oldp + col, OUT cc);
 		if (cc[0] != ZERO) {
 			//Find the last composing char, there can be several.
 			int n = col;
