@@ -12,7 +12,6 @@
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/input.h"
 #include "h/location.h"
 #include "h/message.h"

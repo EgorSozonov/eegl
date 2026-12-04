@@ -13,7 +13,6 @@
 #include "h/do.h"
 #undef AVOID_DUPLICATION
 #include "h/draw.h"
-#include "h/hilite.h"
 #include "h/eval.h"
 #include "h/fileio.h"
 #include "h/location.h"
@@ -612,7 +611,7 @@ c_sort(Invocation* invo) {
 	sort_flt = 0;
 
 	for (p = invo->arg; *p != ZERO; ++p) {
-		if (SPACE_OR_TAB(*p))
+		if (SPACE_OR_TAB(p[0]))
 			 ;
 		ei (*p == 'i')
 			 sort_ic = true;
@@ -842,8 +841,8 @@ c_uniq(Invocation* invo) {
 	sort_abort = sort_ic = sort_lc = sort_rx = sort_nr = 0;
 	sort_flt = 0;
 
-	for (p = invo->arg; *p != ZERO; ++p) {
-		if (SPACE_OR_TAB(*p))
+	for (p = invo->arg; p[0] != ZERO; ++p) {
+		if (SPACE_OR_TAB(p[0]))
 			 ;
 		ei (*p == 'i')
 			 sort_ic = true;
@@ -2518,7 +2517,7 @@ c_substitute(Invocation* invo) {
 		: RE_SUBST; //use last substitute regexp new pattern and substitution
 
 	S replacement;
-	if ((invo->comm[0] == 's' || invo->comm[0] == 'S') && *cmd != ZERO && !SPACE_OR_TAB(*cmd)
+	if ((invo->comm[0] == 's' || invo->comm[0] == 'S') && *cmd != ZERO && !SPACE_OR_TAB(cmd[0])
 		&& firstOccurrence(u8"0123456789cegriIp|\"", *cmd) == NULL
 	) {
 		//don't accept alphanumeric for separator
@@ -5180,7 +5179,7 @@ doOneCommand(
 	//count, it's a buffer name.
 	if ((invo.argFlags & COUNT) && ISDIGIT(*invo.arg)
 		 && (!(invo.argFlags & BUFNAME) || *(p = skipdigits(invo.arg + 1)) == ZERO
-						     || SPACE_OR_TAB(*p))) {
+						     || SPACE_OR_TAB(p[0]))) {
 		n = parseLong_quoted(&invo.arg);
 		invo.arg = skipwhite(invo.arg);
 		if (n <= 0 && (invo.argFlags & ZERO_LINE_OK) == 0) {
@@ -6389,10 +6388,10 @@ skip_range(
 			//a quote is only valid at the start or after a separator
 			while (p > cmd_start) {
 				--p;
-				if (!SPACE_OR_TAB(*p))
+				if (!SPACE_OR_TAB(p[0]))
 					break;
 			}
-			if (cmd > cmd_start && !SPACE_OR_TAB(*p) && *p != ',' && *p != ';')
+			if (cmd > cmd_start && !SPACE_OR_TAB(p[0]) && p[0] != ',' && p[0] != ';')
 				break;
 			if (*++cmd == ZERO && ctx != NULL)
 				*ctx = EXPAND_NOTHING;
@@ -7813,7 +7812,7 @@ getTabRelatedArg(Invocation* invo) {
 				S cmdp = invo->comm;
 
 				while (--cmdp > *invo->commline
-					&& (SPACE_OR_TAB(*cmdp) || ISDIGIT(*cmdp)))
+					&& (SPACE_OR_TAB(cmdp[0]) || ISDIGIT(cmdp[0])))
 					 ;
 				if (*cmdp == '-') {
 					--tabId;
@@ -14465,7 +14464,7 @@ openLine(Unt flags, int second_line_indent){
 			} else { //Not a comment line
 				//Find last non-blank in line
 				p = ptr + STRLEN(ptr) - 1;
-				while (p > ptr && SPACE_OR_TAB(*p))
+				while (p > ptr && SPACE_OR_TAB(p[0]))
 					 --p;
 				last_char = *p;
 
@@ -14473,7 +14472,7 @@ openLine(Unt flags, int second_line_indent){
 				if (last_char == '{' || last_char == ';') {
 					 if (p > ptr)
 						--p;
-					 while (p > ptr && SPACE_OR_TAB(*p)) {
+					 while (p > ptr && SPACE_OR_TAB(p[0])) {
 						 --p;
 					 }
 				}
@@ -14658,7 +14657,7 @@ openLine(Unt flags, int second_line_indent){
 					}
 					if (c == COM_RIGHT) {   //right adjusted leader
 						//find last non-white in the leader to line up with
-						for (p = leader + lead_len - 1; p > leader && SPACE_OR_TAB(*p); --p)
+						for (p = leader + lead_len - 1; p > leader && SPACE_OR_TAB(p[0]); --p)
 						    {}
 						++p;
 
@@ -14696,7 +14695,7 @@ openLine(Unt flags, int second_line_indent){
 						      MEMMOVE(p + 1, p + l + 1, (Unt)((leader + lead_len) - (p + l + 1)));
 						      lead_len -= l;
 						      *p = ' ';
-						   } ei (!SPACE_OR_TAB(*p))
+						   } ei (!SPACE_OR_TAB(p[0]))
 						      *p = ' ';
 						}
 					} else { //left adjusted leader
@@ -14705,10 +14704,9 @@ openLine(Unt flags, int second_line_indent){
 						//Compute the length of the replaced characters in
 						//screen characters, not bytes. Move the part that is not to be overwritten.
 						{
-						int       repl_size = eeglStrNsize(lead_repl,
-						     lead_repl_len);
-						int       i;
-						int       l;
+						int repl_size = eeglStrNsize(lead_repl, lead_repl_len);
+						int i;
+						int l;
 
 						for (i = 0; i < lead_len && p[i] != ZERO; i += l) {
 						   l = utfCharLen(p + i);
@@ -14727,7 +14725,7 @@ openLine(Unt flags, int second_line_indent){
 						//Replace any remaining non-white chars in the old leader by spaces.
 						//Keep Tabs, the indent must remain the same.
 						for (p += lead_repl_len; p < leader + lead_len; ++p) {
-						   if (!SPACE_OR_TAB(*p)) {
+						   if (!SPACE_OR_TAB(p[0])) {
 						      //Don't put a space before a TAB.
 						      if (p + 1 < leader + lead_len && p[1] == TAB) {
 						         --lead_len;

@@ -12,7 +12,6 @@
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/input.h"
 #include "h/location.h"
 #include "h/message.h"
@@ -1505,7 +1504,7 @@ again:
 	//Search for matching "</aaa>".  First isolate the "aaa".
 	inc_cursor();
 	S p = ml_get_cursor();
-	for (cp = p; *cp != ZERO && *cp != '>' && !SPACE_OR_TAB(*cp); MB_PTR_ADV(cp))
+	for (cp = p; cp[0] != ZERO && *cp != '>' && !SPACE_OR_TAB(cp[0]); MB_PTR_ADV(cp))
 		;
 	len = (int)(cp - p);
 	if (len == 0) {
@@ -9959,7 +9958,7 @@ do_map(int maptype, S arg, Unt mode, int abbrev){ //not a mapping but an abbrevi
 	//Accept backslash like CTRL-V
 	//with :unmap white space is included in the keys, no argument possible.
 	S p = keys;
-	while (*p && (maptype == MAPTYPE_UNMAP || !SPACE_OR_TAB(*p))) {
+	while (*p && (maptype == MAPTYPE_UNMAP || !SPACE_OR_TAB(p[0]))) {
 		if ((p[0] == Ctrl_V) && p[1] != ZERO) {
 			++p;      //skip CTRL-V or backslash
 		}

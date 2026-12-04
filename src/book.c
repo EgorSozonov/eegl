@@ -25,7 +25,6 @@
 #include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
-#include "h/hilite.h"
 #include "h/input.h"
 #include "h/message.h"
 #include "h/fileio.h"
@@ -11270,7 +11269,7 @@ bookNoMemfile(Book* b) {
 
 pub Boole
 bookNoFname(Book* book) {
-	return (!book || book->mem.mfile || !book->mem.mfile->fName);
+	return (!book || !book->mem.mfile || !book->mem.mfile->fName);
 }
 
 pub S

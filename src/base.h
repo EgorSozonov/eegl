@@ -256,10 +256,10 @@ typedef struct pollfd {
 
 //Like isalpha() but reject non-ASCII characters. Can't be used with a
 //special key (negative value).
-#define ASCII_ISLOWER(c) ((unsigned)(c) - 'a' < 26)
-#define ASCII_ISUPPER(c) ((unsigned)(c) - 'A' < 26)
+#define ASCII_ISLOWER(c) ((Unt)(c) - 'a' < 26)
+#define ASCII_ISUPPER(c) ((Unt)(c) - 'A' < 26)
 #define ASCII_ISALPHA(c) (ASCII_ISUPPER(c) || ASCII_ISLOWER(c))
-#define ASCII_ISALNUM(c) ((c|32) - 'a' < 26 || (c) - '0' < 10)
+#define ASCII_ISALNUM(c) (((Unt)c|32) - 'a' < 26 || ((Unt)c) - '0' < 10)
 
 //}}}
 //{{{simple macros

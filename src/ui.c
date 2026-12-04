@@ -37,7 +37,6 @@
 #include "h/eval.h"
 #include "h/do.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
@@ -8780,7 +8779,7 @@ pub void
 preserve_exit(void) {
 	prepare_to_exit();
 
-	//Setting this will prevent free() calls.  That avoids calling free()
+	//Setting this will prevent free() calls. That avoids calling free()
 	//recursively when free() was invoked with a bad pointer.
 	really_exiting = true;
 

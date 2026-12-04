@@ -18,7 +18,6 @@
 #include "h/fileio.h"
 #include "h/diff.h"
 #include "h/eval.h"
-#include "h/hilite.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"

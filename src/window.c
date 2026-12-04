@@ -8,7 +8,6 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/location.h"
-#include "h/hilite.h"
 #include "h/window.h"
 #include "h/do.h"
 #include "h/draw.h"

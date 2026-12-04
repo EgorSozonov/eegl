@@ -15,7 +15,6 @@
 #define AVOID_DUPLICATION
 #include "h/fileio.h"
 #undef AVOID_DUPLICATION
-#include "h/hilite.h"
 #include "h/message.h"
 #include "h/motor.h"
 #include "h/option.h"

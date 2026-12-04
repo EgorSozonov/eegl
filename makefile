@@ -341,7 +341,6 @@ BASIC_SRC_NO_DIR = \
    draw.c \
    eval.c \
    fileio.c \
-   hilite.c \
    input.c \
    location.c \
    message.c \
@@ -377,7 +376,6 @@ ALL_OBJ = \
  $(OBJDIR)/draw.o \
  $(OBJDIR)/eval.o \
  $(OBJDIR)/fileio.o \
- $(OBJDIR)/hilite.o \
  $(OBJDIR)/input.o \
  $(OBJDIR)/location.o \
  $(OBJDIR)/motor.o \
@@ -476,14 +474,6 @@ csclean:
 cscope.out:
 	cscope -bv ./*.[ch] src/h/*.h
 cscope: csclean cscope.out  ;
-
-# Make a hilite file for types.  Requires Exuberant ctags and awk
-types: types.vim
-types.vim: $(TAGS_FILES)
-	ctags --c-kinds=gstu -o- $(TAGS_FILES) |\
-		awk 'BEGIN{printf("syntax keyword Type\t")}\
-			{printf("%s ", $$1)}END{print ""}' > $@
-	echo "syn keyword Constant OK FAIL TRUE FALSE MAYBE" >> $@
 
 
 
@@ -996,8 +986,6 @@ $(OBJDIR)/eval.o: src/eval.c src/eegl.h \
 $(OBJDIR)/fileio.o: src/fileio.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/input.o: src/input.c src/eegl.h \
- src/commands.h
-$(OBJDIR)/hilite.o: src/hilite.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/location.o: src/location.c src/eegl.h \
  src/commands.h

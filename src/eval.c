@@ -10,7 +10,6 @@
 #include "h/do.h"
 #include "h/draw.h"
 #include "h/input.h"
-#include "h/hilite.h"
 #define AVOID_DUPLICATION
 #include "h/eval.h"
 #undef AVOID_DUPLICATION
@@ -1966,8 +1965,8 @@ getLval( OUT Lval* retVal, GetLval arg) { //flags for findNameEnd()
 	S tail = retVal->name.c + retVal->name.len;
 	if (expr.len > 0) {
 		//Don't expand the name when we already know there is an error.
-		if (arg.unlet && !SPACE_OR_TAB(*tail) && !endsComm(tail)
-				&& *tail != '[' && *tail != '.'
+		if (arg.unlet && !SPACE_OR_TAB(tail[0]) && !endsComm(tail)
+				&& tail[0] != '[' && tail[0] != '.'
 		) {
 			showErrFmtMsg(_(e_trailing_characters_str), tail);
 			return NULL;
@@ -2384,7 +2383,7 @@ set_context_for_expression(Expand   *xp, S arg, CommIndex   id) {
 			for (p = arg + STRLEN(arg); p >= arg; ) {
 				xp->input.c = p;
 				MB_PTR_BACK(arg, p);
-				if (SPACE_OR_TAB(*p))
+				if (SPACE_OR_TAB(p[0]))
 					break;
 			}
 			return;
@@ -4951,11 +4950,11 @@ handle_subscript(
 	EvalCtx* evalarg,
 	Boole verbose   //give error messages
 ){
-	int      evaluate = evalarg && (evalarg->eval_flags & EVAL_EVALUATE);
-	int      ret = OK;
-	Bag   *selfdict = NULL;
-	int      check_white = true;
-	Byte   *p;
+	int evaluate = evalarg && (evalarg->eval_flags & EVAL_EVALUATE);
+	int ret = OK;
+	Bag* selfdict = NULL;
+	int check_white = true;
+	Byte* p;
 
 	while (ret == OK) {
 		//When at the end of the line and ".name" or "->{" or "->X" follows in
@@ -4964,7 +4963,7 @@ handle_subscript(
 
 		if ((**arg == '(' && (!evaluate || returnVar->tag == VAR_FUNC
 					 || returnVar->tag == VAR_PARTIAL))
-				 && (!check_white || !SPACE_OR_TAB(*(*arg - 1)))
+				 && (!check_white || !SPACE_OR_TAB((*arg - 1)[0]))
 		){
 			ret = call_func_returnVar(arg, evalarg, returnVar, evaluate, selfdict, NULL);
 
@@ -4979,7 +4978,7 @@ handle_subscript(
 			selfdict = NULL;
 		} ei (p[0] == '-' && p[1] == '>') {
 			*arg = p + 2;
-			if (SPACE_OR_TAB(**arg)) {
+			if (SPACE_OR_TAB((*arg)[0])) {
 				emsg(_(e_no_white_space_allowed_before_parenthesis));
 				ret = FAIL;
 			} ei ((**arg == '{') || **arg == '(')
@@ -5794,7 +5793,7 @@ heredoc_get(Invocation* invo, S cmd, int script_get) {
 			//trimmed is the same as the indentation of the first line after the :let command line.
 			//To find the end marker the indent of the :let command line is trimmed.
 			p = *invo->commline;
-			while (SPACE_OR_TAB(*p)) {
+			while (SPACE_OR_TAB(p[0])) {
 				p++;
 				marker_indent_len++;
 			}
@@ -5882,7 +5881,7 @@ heredoc_get(Invocation* invo, S cmd, int script_get) {
 			//set the text indent from the first line.
 			p = theline;
 			text_indent_len = 0;
-			while (SPACE_OR_TAB(*p)) {
+			while (SPACE_OR_TAB(p[0])) {
 				p++;
 				text_indent_len++;
 			}
@@ -6282,7 +6281,7 @@ list_arg_vars(Invocation* invo, S arg, int* first) {
 	while (!endsComm(arg) && !gotInterruptG) {
 		if (error || invo->skip) {
 			arg = findNameEnd(mbText(arg), NULL, FNE_INCL_BR | FNE_CHECK_START).c;
-			if (!SPACE_OR_TAB(*arg) && !endsComm(arg)) {
+			if (!SPACE_OR_TAB(arg[0]) && !endsComm(arg)) {
 				emsg_severe = true;
 				if (!anyEmsgG) {
 					showErrFmtMsg(_(e_trailing_characters_str), arg);
@@ -6635,7 +6634,7 @@ unletOrLock(
 				if (!(invo->skip || error))
 					clear_lval(OUT &lv);
 				break;
-			} ei (!SPACE_OR_TAB(*nameEnd) && !endsComm(nameEnd)) {
+			} ei (!SPACE_OR_TAB(nameEnd[0]) && !endsComm(nameEnd)) {
 				emsg_severe = true;
 				showErrFmtMsg(_(e_trailing_characters_str), nameEnd);
 				if (!(invo->skip || error))

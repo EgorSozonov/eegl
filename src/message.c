@@ -13,7 +13,6 @@
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/input.h"
 #define AVOID_DUPLICATION
 #include "h/message.h"

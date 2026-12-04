@@ -508,7 +508,7 @@ transchar_hex(S buf, int c) {
 pub S
 skipwhite(S q) {
 	S p = q;
-	for (; SPACE_OR_TAB(*p); p++)
+	for (; SPACE_OR_TAB(p[0]); p++)
 		{}
 	return p;
 }
@@ -528,7 +528,7 @@ pub S
 skipwhite_and_nl(S q) {
 	S p = q;
 
-	while (SPACE_OR_TAB(*p) || *p == NL)
+	while (SPACE_OR_TAB(p[0]) || *p == NL)
 		++p;
 	return p;
 }

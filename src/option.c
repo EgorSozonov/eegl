@@ -15,7 +15,6 @@
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -1139,15 +1138,10 @@ end:
 //Set an option to a new value.
 private S
 parseAndSetImpl(Option* o, S arg, SetScope setScope) {
-	S errmsg = NULL;
-
-	//Copy the new string into allocated memory.
-	S newVal = stropt_copy_value(arg);
-
-	//Expand environment variables and ~.
-	newVal = expandEnvVarsInStringOption(o, newVal);
+	//Copy the new string into allocated memory and expand environment variables and ~.
+	S newVal = expandEnvVarsInStringOption(o, stropt_copy_value(arg));
 	setFromString(OUT o, arg, newVal, setScope);
-	return errmsg;
+	return null;
 }
 
 private S
@@ -1156,20 +1150,23 @@ tryFindOptionFromCommand(OUT Option** o, OUT S* arg) {
 	if (!ASCII_ISALNUM((*arg)[0]))
 		return e_invalid_argument;
 
-	Unt len = 1;
-	while (ASCII_ISALNUM((*arg)[len]) || (*arg)[len] == '.')
-		++len;
+	Unt len;
+	for (len = 1; ASCII_ISALNUM((*arg)[len]) || ((*arg)[len] == '.'); len++) {
+	}
 
 	//remember character after option name
 	Unt afterchar = (*arg)[len];   //character just after option name
 	(*arg)[len] = ZERO;
+
+	_bp(true);
+
 	*o = findOption(*arg);
 	(*arg)[len] = afterchar;
 	*arg += len;
 	return o ? null : e_option_not_supported;
 }
 
-//:set an option to a new value. Return NULL if OK, return an untranslated error message when
+//;set an option to a new value. Return NULL if OK, return an untranslated error message when
 //something is wrong. "errb[errbuflen]" can be used to create the error message.
 private S
 parseAndSet(SetScope setScope, OUT S* arg) {
@@ -1177,7 +1174,6 @@ parseAndSet(SetScope setScope, OUT S* arg) {
 	S errmsg = tryFindOptionFromCommand(OUT &o, OUT arg);
 	if (errmsg)
 		return errmsg;
-
 	*arg = skipwhite(*arg);
 
 	Unt nextchar = (*arg)[0];   //next non-white char after option name

@@ -12,7 +12,6 @@
 #include "h/do.h"
 #include "h/draw.h"
 #include "h/fileio.h"
-#include "h/hilite.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
