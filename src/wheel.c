@@ -24,7 +24,6 @@
 #include "h/script.h"
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #define AVOID_DUPLICATION
 #include "h/wheel.h"
@@ -4355,13 +4354,9 @@ nv_clear(ActionArg* aArg) {
 	if (checkclearop(aArg->oper))
 		return;
 
-	//Clear all syntax states to force resyncing.
-	synFreeBlock(curPor->ownSyntax);
-	{
 	Portal *po;
 	FOR_ALL_PORTALS(po)
 		po->ownSyntax->redrawTime = false;
-	}
 	redraw_later(UPD_CLEAR);
 }
 
@@ -12817,9 +12812,9 @@ redrawInInsertMode(Boole ready) {      //not busy with something
 	//visible, the command might delete it.
 	if (ready && popup_visible && !EQUAL_POS(last_cursormoved, curPor->cursor) && !pum_visible()) {
 		//Need to update the screen first, to make sure syntax highlighting is correct after making
-		//a change (e.g., inserting a "(".  The autocommand may also require a redraw, so it's done
+		//a change (e.g., inserting a "(". The autocommand may also require a redraw, so it's done
 		//again below, unfortunately.
-		if (syntax_present(curPor) && mustRedrawG)
+		if (mustRedrawG)
 			drawUpdateScreen(0);
 		if (popup_visible)
 			popup_check_cursor_pos();

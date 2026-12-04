@@ -22,7 +22,6 @@
 #include "h/script.h"
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 
@@ -14056,11 +14055,7 @@ match_add(
 			po->nextMatchId = id + 100;
 	}
 
-	HiliteId hiId;
-	if ((hiId = syntaxClusterByName((Text){.c = grp, .len = STRLEN(grp)})) == 0) {
-		showErrFmtMsg(_(e_no_such_highlight_group_name_str), grp);
-		return -1;
-	}
+	HiliteId hiId = HILITE_NULL;
 	if (pat && (regprog = compileRegexp(pat, RE_MAGIC)) == NULL) {
 		showErrFmtMsg(_(e_invalid_argument_str), pat);
 		return -1;
@@ -15565,30 +15560,28 @@ searchFixHelpBook(void) {
 		--curBookLock;
 	}
 
-	if (!syntax_present(curPor)) {
-		for (LineNr lnum = 1; lnum <= curBook->mem.lineCount; ++lnum) {
-			line = memGetLine(curBook, lnum, false);
-			len = memGetBookLen(curBook, lnum);
-			if (in_example && len > 0 && !SPACE_OR_TAB(line[0])) {
-				//End of example: non-white or '<' in first column.
-				if (line[0] == '<') {
-					//blank-out a '<' in the first column
-					line = memGetLine(curBook, lnum, true);
-					line[0] = ' ';
-				}
-				in_example = false;
+	for (LineNr lnum = 1; lnum <= curBook->mem.lineCount; ++lnum) {
+		line = memGetLine(curBook, lnum, false);
+		len = memGetBookLen(curBook, lnum);
+		if (in_example && len > 0 && !SPACE_OR_TAB(line[0])) {
+			//End of example: non-white or '<' in first column.
+			if (line[0] == '<') {
+				//blank-out a '<' in the first column
+				line = memGetLine(curBook, lnum, true);
+				line[0] = ' ';
 			}
-			if (!in_example && len > 0) {
-				if (line[len - 1] == '>' && (len == 1 || line[len - 2] == ' ')) {
-					//blank-out a '>' in the last column (start of example)
-					line = memGetLine(curBook, lnum, true);
-					line[len - 1] = ' ';
-					in_example = true;
-				} ei (line[len - 1] == '~') {
-					//blank-out a '~' at the end of line (header marker)
-					line = memGetLine(curBook, lnum, true);
-					line[len - 1] = ' ';
-				}
+			in_example = false;
+		}
+		if (!in_example && len > 0) {
+			if (line[len - 1] == '>' && (len == 1 || line[len - 2] == ' ')) {
+				//blank-out a '>' in the last column (start of example)
+				line = memGetLine(curBook, lnum, true);
+				line[len - 1] = ' ';
+				in_example = true;
+			} ei (line[len - 1] == '~') {
+				//blank-out a '~' at the end of line (header marker)
+				line = memGetLine(curBook, lnum, true);
+				line[len - 1] = ' ';
 			}
 		}
 	}

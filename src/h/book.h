@@ -34,8 +34,8 @@ struct MemFile {
 };
 #define PT_FLAG_INS_START_INCL 1 //insert at start included in property
 #define PT_FLAG_INS_END_INCL   2 //insert at end included in property
-#define PT_FLAG_COMBINE        4 //combine with syntax highlight
-#define PT_FLAG_OVERRIDE       8 //override any highlight
+#define PT_FLAG_COMBINE        4 //combine with syntax hilite
+#define PT_FLAG_OVERRIDE       8 //override any hilite
 typedef enum {
 	COLORABLE_NO,
 	COLORABLE_KEYWORD,
@@ -399,7 +399,7 @@ int prop_add_common(
 	Book* defaultBook,
 	Var* dictArg
 );
-int get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change);
+Unt get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change);
 int prop_count_above_below(Book* book, LineNr lnum);
 int count_props(LineNr lnum, int only_starting, int last_line);
 void sort_text_props(
@@ -420,7 +420,7 @@ PropType * text_prop_type_by_id(Book* book, Unt id);
 void f_prop_clear(Var *argvars, OUT Var*);
 void f_prop_find(Arr(Var) argvars, OUT Var* returnVar);
 void f_prop_list(Var *argvars, OUT Var* returnVar);
-void f_prop_remove(Var *argvars, OUT Var* returnVar);
+void f_prop_remove(Arr(Var) argvars, OUT Var* returnVar);
 void f_prop_type_add(Var *argvars, OUT Var*);
 void f_prop_type_change(Var *argvars, OUT Var*);
 void f_prop_type_delete(Var *argvars, OUT Var*);

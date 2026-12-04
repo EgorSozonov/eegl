@@ -24,7 +24,6 @@
 #include "h/script.h"
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 
@@ -2479,9 +2478,6 @@ closeLastPortalInTab(Portal* port, int free_buf, Tab* prev_curtab) {
 //"abort_if_last" is passed to bookClose(): abort closing if all other portals are closed.
 private void
 closePortalBook(Portal* port, int action, int abort_if_last) {
-	//Free independent synblock before the book is freed.
-	if (port->book)
-		reset_synblock(port);
 
 	//When a quickfix/location list portal is closed and the book is
 	//displayed in only one portal, then unlist the book.

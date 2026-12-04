@@ -20,7 +20,6 @@
 #include "h/portal.h"
 #include "h/script.h"
 #include "h/strings.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 

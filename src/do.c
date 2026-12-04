@@ -26,7 +26,6 @@
 #include "h/script.h"
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 #include "h/window.h"
@@ -2747,12 +2746,12 @@ c_substitute(Invocation* invo) {
 			ColNr prev_matchcol = MAXCOL;
 			S new_end;
 			S new_start = null;
-			unsigned new_start_len = 0;
+			Unt new_start_len = 0;
 			S p1;
 			int did_sub = false;
 			int lastone;
 			int len, copy_len, needed_len;
-			Long   nmatch_tl = 0;   //nr of lines matched below lnum
+			Long nmatch_tl = 0;   //nr of lines matched below lnum
 			int do_again;   //do it again after joining lines
 			int skip_match = false;
 			LineNr   sub_firstlnum;   //nr of first sub line
@@ -2847,7 +2846,7 @@ c_substitute(Invocation* invo) {
 					&& matchcol == regmatch.endpos[0].col
 				){
 					if (sub_firstline[matchcol] == ZERO)
-						//We already were at the end of the line.  Don't look
+						//We already were at the end of the line. Don't look
 						//for a match in this line again.
 						skip_match = true;
 					else {
@@ -2987,9 +2986,9 @@ c_substitute(Invocation* invo) {
 							break;
 						}
 						if (typed == Ctrl_E)
-						    scrollup_clamp();
+							scrollup_clamp();
 						ei (typed == Ctrl_Y)
-						    scrolldown_clamp();
+							scrolldown_clamp();
 					}
 					stateG = save_State;
 					setmouse();
@@ -3000,8 +2999,8 @@ c_substitute(Invocation* invo) {
 						//line. Avoids that ";%s/\nB\@=//gc" and ";%s/\n/,\r/gc" get stuck when
 						//pressing 'n'.
 						if (nmatch > 1) {
-						   matchcol = (ColNr)STRLEN(sub_firstline);
-						   skip_match = true;
+							matchcol = (ColNr)STRLEN(sub_firstline);
+							skip_match = true;
 						}
 						goto skip;
 					}
@@ -3061,28 +3060,27 @@ c_substitute(Invocation* invo) {
 				if (nmatch == 1) {
 					p1 = sub_firstline;
 					if (curBook->hasTextprop) {
-						   int bytes_added =
-						      sublen - 1 - (regmatch.endpos[0].col - regmatch.startpos[0].col);
+						int bytes_added =
+								sublen - 1 - (regmatch.endpos[0].col - regmatch.startpos[0].col);
 
 						//When text properties are changed, need to save for
 						//undo first, unless done already.
 						if (adjustPropColumns(
-						         lnum, total_added + regmatch.startpos[0].col, bytes_added, apc_flags
+									lnum, total_added + regmatch.startpos[0].col, bytes_added, apc_flags
 						   )
 						) {
-						    apc_flags &= ~APC_SAVE_FOR_UNDO;
+							 apc_flags &= ~APC_SAVE_FOR_UNDO;
 						}
 						//Offset for column byte number of the text property
 						//in the resulting buffer afterwards.
 						total_added += bytes_added;
 					}
 				} else {
-					LineNr   lastlnum = sub_firstlnum + nmatch - 1;
+					LineNr lastlnum = sub_firstlnum + nmatch - 1;
 					if (curBook->hasTextprop) {
-
 						//Props in the first line may be shortened or deleted
 						if (adjustPropColumns(
-						         lnum, total_added + regmatch.startpos[0].col, -MAXCOL, apc_flags
+						         lnum, total_added + regmatch.startpos[0].col, UNT, apc_flags
 								)
 						) {
 							apc_flags &= ~APC_SAVE_FOR_UNDO;
@@ -5277,7 +5275,6 @@ doOneCommand(
 		case C_rightbelow:
 		case C_silent:
 		case C_substitute:
-		case C_syntax:
 		case C_tab:
 		case C_tilde:
 		case C_topleft:

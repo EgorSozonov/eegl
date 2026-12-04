@@ -25,7 +25,6 @@
 #include "h/script.h"
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/window.h"
 #include "h/wheel.h"
@@ -495,8 +494,6 @@ private void f_submatch(Arr(Var) argvars, Var* returnVar);
 private void f_substitute(Arr(Var) argvars, Var* returnVar);
 private void f_swapfilelist(Arr(Var), Var* returnVar);
 private void f_swapinfo(Arr(Var) argvars, Var* returnVar);
-private void f_synID(Arr(Var) argvars, Var* returnVar);
-private void f_synstack(Arr(Var) argvars, Var* returnVar);
 private void f_tabpagebuflist(Arr(Var) argvars, Var* returnVar);
 private void f_type(Arr(Var) argvars, Var* returnVar);
 private void f_virtcol(Arr(Var) argvars, Var* returnVar);
@@ -8807,9 +8804,6 @@ private BuiltinFn globalFunctions[] = {
 	{u8"swapfilelist", 0, 0, 0,        &f_swapfilelist},
 	{u8"swapinfo",     1, 1, FEARG_1,         &f_swapinfo},
 	{u8"swapname",     1, 1, FEARG_1,         &f_swapname},
-	{u8"synID",        3, 3, 0,           &f_synID},
-	{u8"synIDtrans",   1, 1, FEARG_1,           &f_synIDtrans},
-	{u8"synstack",     2, 2, 0,              &f_synstack},
 	{u8"system",      1, 2, FEARG_1,         &f_system},
 	{u8"systemlist",   1, 2, FEARG_1,     &f_systemlist},
 	{u8"tabpagebuflist",   0, 1, FEARG_1,     &f_tabpagebuflist},
@@ -13422,50 +13416,6 @@ private void
 f_swapinfo(Arr(Var) argvars, Var* returnVar) {
 	allocReturnDict(returnVar);
 	get_b0_dict(tv_get_string(argvars), returnVar->bag);
-}
-
-//"synID(lnum, col, trans)" function
-private void
-f_synID(Arr(Var) argvars, Var* returnVar) {
-	int id = 0;
-	Boole transerr = false;
-
-	LineNr lnum = tv_get_lnum(argvars);      //-1 on type error
-	ColNr col = (LineNr)tv_get_number(&argvars[1]) - 1;   //-1 on type error
-	int trans = (int)varGetNumberChk(argvars + 2, OUT &transerr);
-
-	if (!transerr && lnum >= 1 && lnum <= curBook->mem.lineCount
-			 && col >= 0 && col < (long)ml_get_len(lnum)
-	)
-		id = syn_get_id(curPor, lnum, col, trans, false);
-
-	returnVar->number = id;
-}
-
-//"synstack(lnum, col)" function
-private void
-f_synstack(Arr(Var) argvars, Var* returnVar) {
-	int i;
-	int id;
-
-	returnVar_list_set(returnVar, NULL);
-
-	LineNr lnum = tv_get_lnum(argvars);      //-1 on type error
-	ColNr col = (ColNr)tv_get_number(&argvars[1]) - 1;   //-1 on type error
-
-	if (lnum >= 1 && lnum <= curBook->mem.lineCount
-		 && col >= 0 && col <= (long)ml_get_len(lnum)
-	) {
-		allocReturnList(returnVar);
-		(void)syn_get_id(curPor, lnum, col, false, true);
-		for (i = 0; ; ++i) {
-			id = syn_get_stack_item(i);
-			if (id < 0)
-				break;
-			if (list_append_number(returnVar->list, id) == FAIL)
-				break;
-		}
-	}
 }
 
 private void

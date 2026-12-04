@@ -24,7 +24,6 @@
 #define AVOID_DUPLICATION
 #include "h/tag.h"
 #undef AVOID_DUPLICATION
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 

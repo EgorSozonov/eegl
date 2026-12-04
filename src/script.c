@@ -25,7 +25,6 @@
 #undef AVOID_DUPLICATION
 #include "h/strings.h"
 #include "h/tag.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 #include "h/window.h"
@@ -4669,7 +4668,6 @@ private Byte *
 setContextInMatchComm(Expand *xp, Byte *arg) {
 	if (*arg == ZERO || !endsComm(arg)) {
 		//also complete "None"
-		set_context_in_echohl_cmd(xp, arg);
 		arg = skipwhite(skiptowhite(arg));
 		if (*arg != ZERO) {
 			 xp->context = EXPAND_NOTHING;
@@ -5087,9 +5085,6 @@ setContextByCommandName(
 		 xp->context = EXPAND_AUGROUP;
 		 xp->input = mbText(arg);
 		 break;
-	case C_syntax:
-		 set_context_in_syntax_cmd(xp, arg);
-		 break;
 	case C_final:
 	case C_const:
 	case C_let:
@@ -5110,9 +5105,6 @@ setContextByCommandName(
 	case C_delfunction:
 		xp->context = EXPAND_USER_FUNC;
 		xp->input = mbText(arg);
-		break;
-	case C_echohl:
-		set_context_in_echohl_cmd(xp, arg);
 		break;
 	case C_highlight:
 		setCompletionContextInHiliteCommand(OUT xp, arg);
@@ -5194,11 +5186,6 @@ setContextByCommandName(
 
 	case C_compiler:
 		xp->context = EXPAND_COMPILER;
-		xp->input = mbText(arg);
-		break;
-
-	case C_ownsyntax:
-		xp->context = EXPAND_OWNSYNTAX;
 		xp->input = mbText(arg);
 		break;
 
@@ -5711,7 +5698,6 @@ expandOther(
 		{EXPAND_USER_FUNC, get_user_func_name, false, true},
 		{EXPAND_DISASSEMBLE, get_disassemble_argument, false, true},
 		{EXPAND_EXPRESSION, get_expr_name, false, true},
-		{EXPAND_SYNTAX, get_syntax_name, true, true},
 		{EXPAND_HILITE_GROUP, getHiliteGroupNameAsCString, true, true},
 		{EXPAND_EVENTS, get_event_name, true, false},
 		{EXPAND_AUGROUP, get_augroup_name, true, false},
@@ -5995,9 +5981,6 @@ expandGenericExt(
 		matches->len = ga.len;
 	}
 
-	//Reset the variables used for special highlight names expansion, so that
-	//they don't show up when getting normal highlight names by ID.
-	reset_expand_highlight();
 	return OK;
 }
 

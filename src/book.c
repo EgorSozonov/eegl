@@ -36,7 +36,6 @@
 #include "h/regexp.h"
 #include "h/strings.h"
 #include "h/script.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 
@@ -246,8 +245,8 @@ typedef struct {
 pub
 #define PT_FLAG_INS_START_INCL 1 //insert at start included in property
 #define PT_FLAG_INS_END_INCL   2 //insert at end included in property
-#define PT_FLAG_COMBINE        4 //combine with syntax highlight
-#define PT_FLAG_OVERRIDE       8 //override any highlight
+#define PT_FLAG_COMBINE        4 //combine with syntax hilite
+#define PT_FLAG_OVERRIDE       8 //override any hilite
 
 pub
 typedef enum {
@@ -7358,9 +7357,6 @@ bookFreeAll(Book* book, Unt flags){
 	if (book == curBook && !isCurBook)
 		return;
 	diffDeleteBook(book);       //Can't use 'diff' for unloaded book.
-	//Remove any ownsyntax, unless exiting.
-	if (curPor && curPor->book == book)
-		reset_synblock(curPor);
 
 	//No folds in an empty book.
 	Portal* port;
@@ -7375,7 +7371,6 @@ bookFreeAll(Book* book, Unt flags){
 	if ((flags & BFA_KEEP_UNDO) == 0)
 		//free the memory allocated for undo and reset all undo information
 		invalidateUndoBufferAndFreeBlocks(book);
-	syntax_clear(&book->syntax);       //reset syntax info
 	clearPropTypes(book);
 	book->flags &= ~BF_READERR;    //a read error is no longer relevant
 }
@@ -8020,8 +8015,8 @@ bookSetCurBook(Book* book, int action) {
 	VIsual_reselect = false;
 
 	//closePortalsInto() or applyAutocomms() may change curBook and wipe out "book"
-	Book* prevbuf = curBook;
-	bookStoreInRef(OUT &prevbufref, prevbuf);
+	Book* prevBook = curBook;
+	bookStoreInRef(OUT &prevbufref, prevBook);
 	bookStoreInRef(OUT &newbufref, book);
 
 	//Autocommands may delete the current book and/or the book we want to
@@ -8032,22 +8027,20 @@ bookSetCurBook(Book* book, int action) {
 				&& !aborting()
 			 )
 	) {
-		if (prevbuf == curPor->book)
-			reset_synblock(curPor);
-		//autocommands may have opened a new portal with prevbuf, grr
+		//autocommands may have opened a new portal with prevBook, grr
 		if (unload)
-			closePortalsInto(prevbuf, false);
+			closePortalsInto(prevBook, false);
 		if (bookRefValid(&prevbufref) && !aborting()) {
 			Portal  *previouswin = curPor;
 
 			//Do not sync when in Insert mode and there is another portal into the book, might
 			//be a timer doing something in another portal.
-			if (prevbuf == curBook
+			if (prevBook == curBook
 					 && ((stateG & MODE_INSERT) == 0 || curBook->countPortals <= 1)
 			)
 				u_sync(false);
 			bookClose(
-				prevbuf == curPor->book ? curPor : NULL, prevbuf,
+				prevBook == curPor->book ? curPor : NULL, prevBook,
 				unload ? action : 0,
 				false, false
 			);
@@ -8063,7 +8056,7 @@ bookSetCurBook(Book* book, int action) {
 	if ((valid && book != curBook && !aborting()) || curPor->book == NULL) {
 		//autocommands changed curBook and we will move to another
 		//book soon, so decrement curBook->countPortals
-		if (curBook && prevbuf != curBook)
+		if (curBook && prevBook != curBook)
 			curBook->countPortals--;
 		//If the book is not valid but curPor->book is NULL we must
 		//enter some book.  Using the last one is hopefully OK.
@@ -9350,7 +9343,7 @@ typedef struct {
 		Empty,
 		Group,
 		Separate,
-		Highlight,
+		Hilite,
 		TabPage,
 		Trunc
 	} StatusTag;
@@ -9532,7 +9525,7 @@ bookRenderStatusLine(
 				//remove group if all items are empty and hilite group doesn't change
 				Long n;
 				for (n = stlGroupItemP[groupdepth] - 1; n >= 0; n--) {
-					if (statusItemsP[n].StatusTag == Highlight) {
+					if (statusItemsP[n].StatusTag == Hilite) {
 						groupStartUserId = groupEndHiId = statusItemsP[n].minWidth;
 						break;
 					}
@@ -9540,7 +9533,7 @@ bookRenderStatusLine(
 				for (n = stlGroupItemP[groupdepth] + 1; n < curitem; n++) {
 					if (statusItemsP[n].StatusTag == Normal)
 						break;
-					if (statusItemsP[n].StatusTag == Highlight)
+					if (statusItemsP[n].StatusTag == Hilite)
 						groupEndHiId = statusItemsP[n].minWidth;
 				}
 				if (n == curitem && groupStartUserId == groupEndHiId) {
@@ -9549,7 +9542,7 @@ bookRenderStatusLine(
 					l = 0;
 					for (n = stlGroupItemP[groupdepth] + 1; n < curitem; n++) {
 						//do not use the hiliting from the removed group
-						if (statusItemsP[n].StatusTag == Highlight)
+						if (statusItemsP[n].StatusTag == Hilite)
 						    statusItemsP[n].StatusTag = Empty;
 						//adjust the start position of TabPage to the next item position
 						if (statusItemsP[n].StatusTag == TabPage)
@@ -9622,7 +9615,7 @@ bookRenderStatusLine(
 				minwid = 0;
 		}
 		if (*s == STL_USER_HL) {
-			statusItemsP[curitem].StatusTag = Highlight;
+			statusItemsP[curitem].StatusTag = Hilite;
 			statusItemsP[curitem].start = p;
 			statusItemsP[curitem].minWidth = minwid > 9 ? 1 : minwid;
 			s++;
@@ -9927,14 +9920,13 @@ bookRenderStatusLine(
 			break;
 
 		case STL_HIGHLIGHT: {
-			S t = s;
 
 			while (*s != '#' && *s != ZERO)
 				++s;
 			if (*s == '#') {
-				statusItemsP[curitem].StatusTag = Highlight;
+				statusItemsP[curitem].StatusTag = Hilite;
 				statusItemsP[curitem].start = p;
-				statusItemsP[curitem].minWidth = -syntaxClusterByName((Text){.c = t, .len = s - t});
+				statusItemsP[curitem].minWidth = 0;
 				curitem++;
 			}
 			if (*s != ZERO)
@@ -12666,7 +12658,7 @@ nofail:
 	if (errmsg) {
 		int numlen = errnum ? (int)STRLEN(errnum) : 0;
 
-		flags = getDecoFlags(HILITE_ErrorMsg);   //set highlight for error messages
+		flags = getDecoFlags(HILITE_ErrorMsg);   //set hilite for error messages
 		msg_add_fname(book, fname);      //put file name in ioBuffG with quotes
 		if (STRLEN(ioBuffG) + STRLEN(errmsg) + numlen >= IOSIZE)
 			 ioBuffG[IOSIZE - STRLEN(errmsg) - numlen - 1] = ZERO;
@@ -14356,7 +14348,7 @@ theend:
 //Fetch the text properties for line "lnum" in book "book".
 //Return the number of text properties and, when non-zero, a pointer to the
 //first one in "props" (note that it is not aligned, therefore the Byte pointer).
-pub int
+pub Unt
 get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change) {
 	//Be quick when no text property types have been defined for the book,
 	//unless we are adding one.
@@ -15090,7 +15082,7 @@ f_prop_remove(Arr(Var) argvars, OUT Var* returnVar) {
 	LineNr last_changed = 0;
 	Book* book = curBook;
 	int do_all;
-	int id = -MAXCOL;
+	Unt id = UNT;
 	Unt type_id = UNT;       //for a single "type"
 	Arr(Unt) typeIds = NULL;   //array, for a list of "types", allocated
 	int num_typeIds = 0;   //number of elements in "typeIds"
@@ -15156,11 +15148,11 @@ f_prop_remove(Arr(Var) argvars, OUT Var* returnVar) {
 	}
 	both = bagGetBool(dict, tConst("both"), false);
 
-	if (id == -MAXCOL && (type_id == UNT && num_typeIds == 0)) {
+	if (id == UNT && (type_id == UNT && num_typeIds == 0)) {
 		emsg(_(e_need_at_least_one_of_id_or_type));
 		goto cleanup_prop_remove;
 	}
-	if (both && (id == -MAXCOL || (type_id == UNT && num_typeIds == 0))) {
+	if (both && (id == UNT || (type_id == UNT && num_typeIds == 0))) {
 		emsg(_(e_need_id_and_type_or_types_with_both));
 		goto cleanup_prop_remove;
 	}
@@ -15302,11 +15294,11 @@ prop_type_set(Var *argvars, int add) {
 	}
 
 	if (dict) {
-		di = bagFind(dict, tConst("highlight"));
+		di = bagFind(dict, tConst("hilite"));
 		if (di) {
 			Short hiId = SHORT;
 
-			S hiliteName = bagGetString(dict, tConst("highlight"), false);
+			S hiliteName = bagGetString(dict, tConst("hilite"), false);
 			if (hiliteName && *hiliteName != ZERO)
 				hiId = hiliteGroupByName(mbText(hiliteName));
 			if (hiId == SHORT) {
@@ -15424,7 +15416,7 @@ f_prop_type_get(Var *argvars, OUT Var* returnVar) {
 	Bag *d = returnVar->bag;
 
 	if (prop->hilite != SHORT)
-		bagAddString(d, u8"highlight", syn_id2name(prop->hilite));
+		bagAddString(d, u8"hilite", syn_id2name(prop->hilite));
 	bagAddNumber(d, u8"priority", prop->priority);
 	bagAddNumber(d, u8"combine", (prop->flags & PT_FLAG_COMBINE) ? 1 : 0);
 	bagAddNumber(d, u8"start_incl", (prop->flags & PT_FLAG_INS_START_INCL) ? 1 : 0);

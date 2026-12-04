@@ -23,7 +23,6 @@
 #include "h/regexp.h"
 #include "h/script.h"
 #include "h/strings.h"
-#include "h/term.h"
 #include "h/ui.h"
 #include "h/wheel.h"
 #include "h/window.h"
@@ -107,7 +106,7 @@ typedef struct {
 	SignHilite signHilites;
 	//do consider wrapping in linebreak mode only after encountering a non whitespace char
 	Boole needLinebreak;
-	int textPropNext;  //next text property to use
+	Unt textPropNext;  //next text property to use
 	Boole syntaxHilitingOn;
 	int* anyEmsgSave;
 	int cellsToSkip;   //nr of cells to skip for leftCol or skipCol
@@ -124,7 +123,7 @@ typedef struct {
 	Boole signPresent;
 	LineNr lnum;
 	Boole inCurLine;
-	int lastTextpropTextInd;
+	Unt lastTextpropTextInd;
 	Boole isLineVisible;
 	int drawingOnlyNumberCol;
 	int left_curline_col;
@@ -133,7 +132,7 @@ typedef struct {
 	Boole hasExtraHiliting;
 	Arr(TextProp) textProps;
 	Arr(int) textPropIndices;
-	int textPropCount;
+	Unt textPropCount;
 	int fromcol_prev; //start of inverting after cursor
 	Decoration visualDeco;
 	Boole noInvertCursor;
@@ -3221,13 +3220,11 @@ drawUpdateScreen(Unt type_arg) {
 		if (po->book->needsRedraw) {
 			Portal* wwp;
 
-			//Check if we already did this buffer.
+			//Check if we already did this book
 			for (wwp = firstPor; wwp != po; wwp = wwp->next) {
 				if (wwp->book == po->book)
 					 break;
 			}
-			if (wwp == po && syntax_present(po))
-				syn_stack_apply_changes(po->book);
 		}
 	}
 
@@ -3681,7 +3678,6 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 #define DID_FOLD 3   //updated a folded line
 
 	Unt didUpdate = DID_NONE;
-	LineNr syntax_last_parsed = 0;      //last parsed text line
 	int j;
 	for (;;) {
 		//stop updating when reached the end of the portal (check for _past_
@@ -3717,10 +3713,6 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 					  || (lnum >= u.modTop
 						    && (lnum < u.modBot
 						         || didUpdate == DID_FOLD
-						         || (didUpdate == DID_LINE
-						             && syntax_present(po)
-						             && (syntax_check_changed(lnum))
-						            )
 						         //match in fixed position might need redraw if lines were
 						         //inserted or deleted
 						         || (po->firstMatch && book->needsRedraw && book->lineCountDiff != 0)
@@ -3886,16 +3878,12 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 				row = po->height + 1;
 			} else {
 				prepare_search_hl(po, &screenSearchP, lnum);
-				//Let the syntax stuff know we skipped a few lines.
-				if (syntax_last_parsed != 0 && syntax_last_parsed + 1 < lnum && syntax_present(po))
-					syntax_end_parsing(po, syntax_last_parsed + 1);
 				//Display one line.
 				row = drawLineOnScreen(po, lnum, srow, po->height, 0);
 
 				po->lines[idx].isFolded = false;
 				po->lines[idx].lastBookLnum = lnum;
 				didUpdate = DID_LINE;
-				syntax_last_parsed = lnum;
 			}
 
 			po->lines[idx].bookLnum = lnum;
@@ -3952,10 +3940,6 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 
 	if (idx > po->validLines)
 		po->validLines = idx;
-
-	//Let the syntax stuff know we stop parsing here.
-	if (syntax_last_parsed != 0 && syntax_present(po))
-		syntax_end_parsing(po, syntax_last_parsed + 1);
 
 	//If we didn't hit the end of the file, and we didn't finish the last
 	//line we were working on, then the line didn't fit.
@@ -4143,11 +4127,6 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		if (modTop == 0 || modTop > book->needsRedrawTop) {
 			modTop = book->needsRedrawTop;
 			//Need to redraw lines above the change that may be included in a pattern match.
-			if (syntax_present(po)) {
-				modTop -= book->syntax.syncLinebreaks;
-				if (modTop < 1)
-					modTop = 1;
-			}
 		}
 		if (modBot == 0 || modBot < book->needsRedrawBott)
 			modBot = book->needsRedrawBott;
@@ -4215,12 +4194,8 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	//When a change starts above topLine and the end is below
 	//topLine, start redrawing at topLine. If the end of the change is above topLine: do like
 	//no change was made, but redraw the first line to find changes in syntax.
-	if (modTop != 0 && modTop < po->topLine) {
-		if (modBot > po->topLine)
-			modTop = po->topLine;
-		ei (syntax_present(po))
-			topEnd = 1;
-	}
+	if (modTop != 0 && modTop < po->topLine && modBot > po->topLine)
+		modTop = po->topLine;
 	po->redrawTop = 0;   //reset for next time
 	po->redrawBott = 0;
 	searchLastLnumG = 0;
@@ -5550,7 +5525,7 @@ drawTextProps(
 
 			//Only use a text property that can be displayed. Skip "after" properties when
 			//wrap is off and at the end of the portal.
-			if (pt && (pt->hilite > 0 || t->id < 0) && t->id != -MAXCOL){
+			if (pt && (pt->hilite > 0 || t->id == UNT) && t->id != UNT){
 				if (t->col == MAXCOL
 						&& *m->ptr == ZERO
 						&& ((port->o.list && sc->listCharEndOfLine != UNT
@@ -5567,7 +5542,7 @@ drawTextProps(
 				if (pt->hilite > 0)
 					*textPropDeco = getFullDecoration(pt->hilite);
 				retVal = pt;
-				if (used_tpi >= 0 && c->textProps[used_tpi].id < 0)
+				if (used_tpi >= 0 && c->textProps[used_tpi].id == UNT)
 					other_tpi = used_tpi;
 				sc->textPropFlags = pt->flags;
 				text_prop_id = t->id;
@@ -5583,7 +5558,7 @@ drawTextProps(
 			int bail_out = false;
 
 			//reset the ID in the copy to avoid it being used again
-			t->id = -MAXCOL;
+			t->id = UNT;
 
 			if (p) {
 				int right = (t->flags & TEXT_PROP_ALIGN_RIGHT);
@@ -5668,7 +5643,7 @@ drawTextProps(
 			}
 		}
 	} ei (m->textPropNext < c->textPropCount
-			&& ((*m->ptr != ZERO && m->ptr[utfCharLen(m->ptr)] == ZERO))
+			&& ((m->ptr[0] != ZERO && m->ptr[utfCharLen(m->ptr)] == ZERO))
 	){
 		//When at last-but-one character and a text property follows after it, we may
 		//need to flush the line after displaying that character.
@@ -5677,7 +5652,7 @@ drawTextProps(
 		//TODO: Store "after"/"right"/"below" text properties in order
 		//     in the buffer so only `textProps[textPropCount - 1]`
 		//     needs to be checked for following "below" virtual text
-		for (int i = m->textPropNext; i < c->textPropCount; ++i) {
+		for (Unt i = m->textPropNext; i < c->textPropCount; ++i) {
 			if (c->textProps[i].col == MAXCOL){
 				sc->textPropFollows = true;
 				break;
@@ -6233,7 +6208,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 						//at same column again
 						syntaxDeco = prevCharDeco;
 					else {
-						syntaxDeco = syntGetDeco((ColNr)m->bufferLen, false);
+						syntaxDeco = prevCharDeco;
 						prevSyntaxCol = m->bufferLen;
 						prevCharDeco = syntaxDeco;
 					}
@@ -6336,7 +6311,7 @@ drawLineOnScreen(
 	c.areaHiliting = false; //Visual or incsearch hiliting in this line
 	m.searchHiId = 0;   //decorations desired by 'hlsearch' or ComplMatchIns
 	m.syntaxHilitingOn = false;   //this buffer has syntax hiliting
-	c.lastTextpropTextInd = -1;
+	c.lastTextpropTextInd = UNT;
 	m.textPropNext = 0;   //next text property to use
 	c.textProps = NULL;
 	c.textPropIndices = NULL;
@@ -6369,22 +6344,6 @@ drawLineOnScreen(
 	m.tocol = MAXCOL;
 
 	if (drawingOnlyNumberCol == 0) { //normal line, with content
-		//To speed up the loop below, set hasExtraHiliting when there is linebreak,
-		//trailing white space and/or syntax processing to be done.
-		if (syntax_present(port) && !port->ownSyntax->b_syn_error){
-			//Prepare for syntax hiliting in this line. When there is an error, stop hiliting
-			*m.anyEmsgSave = anyEmsgG;
-			anyEmsgG = false;
-			syntaxStartLine(port, lnum);
-			if (anyEmsgG)
-				port->ownSyntax->b_syn_error = true;
-			else {
-				anyEmsgG = *m.anyEmsgSave;
-				m.syntaxHilitingOn = true;
-				c.hasExtraHiliting = true;
-			}
-		}
-
 		//handle Visual active in this portal
 		if (VIsual_active && port->book == curPor->book) {
 			Pos* top;
@@ -6558,20 +6517,20 @@ drawLineOnScreen(
 		c.hasExtraHiliting = true;
 
 		//Find the last text property that inserts text
-		for (int i = 0; i < c.textPropCount; ++i) {
-			if (c.textProps[i].id < 0)
+		for (Unt i = 0; i < c.textPropCount; ++i) {
+			if (c.textProps[i].id == UNT)
 				c.lastTextpropTextInd = i;
 		}
 
 		//Text props "above" move the line number down to where the text
 		//is. Only count the ones that are visible, not those that are skipped because of skipCol
 		int text_width = port->width - normalPortalColumnOffset(port);
-		for (int i = c.textPropCount - 1; i >= 0; --i) {
+		for (Unt i = c.textPropCount - 1; i < c.textPropCount; --i) {
 			if (c.textProps[i].flags & TEXT_PROP_ALIGN_ABOVE) {
 				if (lnum == port->topLine && port->skipCol - skippedVirtualLen >= text_width){
 					//This virtual text above is skipped, remove it from the array
 					skippedVirtualLen += text_width;
-					for (int j = i + 1; j < c.textPropCount; ++j)
+					for (Unt j = i + 1; j < c.textPropCount; ++j)
 						c.textProps[j - 1] = sc.textProps[j];
 					++i;
 					c.textPropCount--;

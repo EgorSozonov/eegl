@@ -131,32 +131,3 @@ Boole decoEq(Decoration a, Decoration b);
 void c_echohl(Invocation* invo);
 void f_hlID(Arr(Var) argvars, OUT Var* returnVar);
 void f_hlexists(Arr(Var) argvars, OUT Var* returnVar);
-void syntaxStartLine(Portal *wp, LineNr lnum);
-void synFreeBlock(SyntaxBlock *block);
-void syn_stack_apply_changes(Book* book);
-void syntax_end_parsing(Portal *wp, LineNr lnum);
-int syntax_check_changed(LineNr lnum);
-Decoration syntGetDeco(
-	ColNr col,
-	int keep_state   //keep state of char at "col"
-);
-void syntax_clear(SyntaxBlock *block);
-void reset_synblock(Portal* wp);
-Short syntaxClusterByName(Text line);
-void c_syntax(Invocation* invo);
-void c_ownsyntax(Invocation* invo);
-int syntax_present(Portal* po);
-void reset_expand_highlight(void);
-void set_context_in_echohl_cmd(Expand* xp, S arg);
-void set_context_in_syntax_cmd(Expand *xp, S arg);
-S get_syntax_name(Expand* xp, int idx);
-int syn_get_id(
-	Portal* wp,
-	Long lnum,
-	ColNr col,
-	int trans,      //remove transparency
-	int keep_state  //keep state of char at "col"
-);
-int syn_get_stack_item(int i);
-int syn_get_foldlevel(Portal *po, Long lnum);
-void f_synIDtrans(Arr(Var) argvars, Var* returnVar);

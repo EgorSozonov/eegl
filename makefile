@@ -352,7 +352,6 @@ BASIC_SRC_NO_DIR = \
    script.c \
    strings.c \
    tag.c \
-   term.c \
    ui.c \
    wheel.c \
    window.c
@@ -390,7 +389,6 @@ ALL_OBJ = \
  $(OBJDIR)/regexp.o \
  $(OBJDIR)/script.o \
  $(OBJDIR)/tag.o \
- $(OBJDIR)/term.o \
  $(OBJDIR)/ui.o \
  $(OBJDIR)/wheel.o \
  $(OBJDIR)/window.o
@@ -934,7 +932,7 @@ uninstall_runtime:
 	-rmdir $(DEST_VIM)
 
 LINKEDFILES = ../*.[chm] ../*.cc ../*.in ../*.sh ../*.xs ../*.xbm ../gui_gtk_res.xml ../toolcheck \
-   ../h ../libvterm ../install-sh ../Make_all.mak
+   ../h ../install-sh ../Make_all.mak
 
 
 distclean: clean scratch
@@ -1022,8 +1020,6 @@ $(OBJDIR)/strings.o: src/strings.c src/eegl.h \
 $(OBJDIR)/syntax.o: src/syntax.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/tag.o: src/tag.c src/eegl.h \
- src/commands.h
-$(OBJDIR)/term.o: src/term.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/ui.o: src/ui.c src/eegl.h \
  src/commands.h
