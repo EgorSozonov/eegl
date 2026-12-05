@@ -278,7 +278,7 @@ private void scanCommandLineArgs(MainParams *par);
 private void check_tty(MainParams* par);
 private void readStdin(void);
 private void createPortals(MainParams* par);
-private void editBuffers(MainParams* par, S cwd);
+private void startEditingBooks(MainParams* par, S cwd);
 private void executePreCommands(MainParams* par);
 private void exeCommands(MainParams* par);
 private void sourceStartupScripts(MainParams* par);
@@ -804,18 +804,18 @@ libMain(void) {
 	}
 
 	//Recovery mode without a file name
-	if (recoveryModeG && paramsP.fname == NULL) {
+	if (recoveryModeG && !paramsP.fname) {
 		mch_exit(0);
 	}
 
-	//Set a few option defaults after reading .vimrc files: @shellpipe and @shellredir.
+	//Set a few option defaults after reading .vimrc files
 	optInit1();
 	TIME_MSG("inits 1");
 
 	//"-n" argument: Disable swap file by setting 'updatecount' to 0.
 	//Note that this overrides anything from a vimrc file.
 	if (paramsP.no_swap_file)
-		{ swapEnabledG = false; }
+		swapEnabledG = false;
 
 	//Read in registers, history etc, but not marks, from the eeglinfo file.
 	//This is where v:oldfiles gets filled.
@@ -855,10 +855,10 @@ libMain(void) {
 	if ((anyEmsgG || msg_didout) && *termCodesG[KS_TI] != ZERO && paramsP.edit_type != EDIT_STDIN)
 		newlineOnExitG = true;
 
-	//When done something that is not allowed or given an error message call wait_return(). This
-	//must be done before starttermcap(), because it may switch to another screen. It must be done
-	//after termSetMode(TMODE_RAW), because we want to react on a single key stroke.
-	//Call termSetMode and starttermcap here, so the KS_KS and KS_TI may be defined by
+	//When done something that is not allowed or given an error message, call wait_return(). This
+	//must be done before uiInitTerminal(), because it may switch to another screen. It must be
+	//done after termSetMode(TMODE_RAW), because we want to react on a single key stroke.
+	//Call termSetMode and uiInitTerminal here, so the KS_KS and KS_TI may be defined by
 	//termInitTerminfo()
 	termSetMode(TMODE_RAW);
 	TIME_MSG("setting raw mode");
@@ -868,7 +868,7 @@ libMain(void) {
 		TIME_MSG("waiting for return");
 	}
 
-	starttermcap();       //start termcap if not done by wait_return()
+	uiInitTerminal();       //start termcap if not done by wait_return()
 	TIME_MSG("start termcap");
 
 	setmouse();            //may start using the mouse
@@ -897,21 +897,22 @@ libMain(void) {
 	}
 
 	//If opened more than one portal, start editing files in the other portals.
-	editBuffers(&paramsP, start_dir);
+	startEditingBooks(&paramsP, start_dir);
 	eeglFree(start_dir);
 
 	if (paramsP.diff_mode) {
 		//set options in each portal for "eegldiff".
 		Portal* port;
 		FOR_ALL_PORTALS(port)
-			diff_win_options(port, true);
+			diffPortOptions(port, true);
 	}
 
 	//Shorten any of the filenames, but only when absolute.
-	shorten_fnames(false);
+	bookShortenFnames(false);
 
-	//Need to jump to the tag before executing the '-c command'. Makes "eegl -c '/return' -t main" work
-	if (paramsP.tagname != NULL) {
+	//Need to jump to the tag before executing the '-c command'. Makes
+	//"eegl -c '/return' -t main" work
+	if (paramsP.tagname) {
 		swap_exists_did_quit = false;
 
 		eeSnprintf(ioBuffG, IOSIZE, "ta %s", paramsP.tagname);
@@ -931,7 +932,7 @@ libMain(void) {
 	starting = 0;
 
 	//Must be done before redrawing, puts a few characters on the screen.
-	check_terminal_behavior();
+	uiCheckTerminalBehavior();
 
 	isRedrawingDisabledG = 0;
 	redraw_all_later(UPD_NOT_VALID);
@@ -947,17 +948,17 @@ libMain(void) {
 
 	//When a startup script or session file setup for diffing and scrollbind, sync the scrollbind now
 	if (curPor->o.diff) {
-		update_topline();
+		whUpdateTopline();
 		check_scrollbind((LineNr)0, 0L);
 		TIME_MSG("diff scrollbinding");
 	}
 
-	//If ":startinsert" command used, stuff a dummy command to be able to
+	//If ";startinsert" command used, stuff a dummy command to be able to
 	//call normalAction(), which will then start Insert mode.
 	if (restart_edit != 0)
 		stuffcharReadbuff(K_NOP);
 
-	//Redraw at least once, also when 'lazyredraw' is set, to be sure the window title gets updated
+	//Redraw at least once, to be sure the window title gets updated
 	//do_redraw = true;
 
 	TIME_MSG("before starting main loop");
@@ -1042,10 +1043,10 @@ init1(OUT MainParams* par) {
 
 private void
 initUi(void) {
-	visibleColsG = 80;
+	visibleColsG = 96;
 	visibleRowsG = 24;
 
-	termOutFlush();
+	uiOutFlush();
 
 	//Check whether we were invoked with SIGTSTP set to be ignored. If it is
 	//that indicates the shell (or program) that launched us does not support
@@ -1142,21 +1143,21 @@ appMain(int argc, char** argv) {
 	if (paramsP.want_full_screen && !silentModeG) {
 		//set terminal name and get terminal capabilities (will set fullScreenG)
 		termInitTerminfo(paramsP.term);
-		screen_start();      //don't know where cursor is now
+		drawResetCursorPosition();      //don't know where cursor is now
 		TIME_MSG("Termcap init");
 	}
 
 	//Set the default values for the options that use visibleRowsG and visibleColsG.
-	ui_get_shellsize();      //inits Rows and Columns
+	uiGetWindowSize();      //inits Rows and Columns
 	portalInitSize();
 	//Set the @diff option now, so that it can be checked for in an init.vim
 	//file. There is no book yet, though.
 	if (paramsP.diff_mode)
-		diff_win_options(firstPor, false);
+		diffPortOptions(firstPor, false);
 
 	commlineRowG = visibleRowsG - commlineHeightG;
 	msgRowG = commlineRowG;
-	screenalloc(false);      //allocate screen buffers
+	drawAllocScreen(false);      //allocate screen buffers
 	optInit1();
 	TIME_MSG("inits 0");
 
@@ -1273,7 +1274,7 @@ work_pending(void) {
 
 //Main loop: Execute Normal mode commands until exiting Eegl.
 //Also used to handle commands in the command-line portal, until the portal is closed.
-//Also used to handle ":visual" command after ":global": execute Normal mode commands.
+//Also used to handle ";visual" command after ";global": execute Normal mode commands.
 pub void
 mainLoop(Boole inCommPort) {  //true when working in the command-line window
 	Operator oper;      //operator arguments
@@ -1283,17 +1284,17 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 	doClearOpArg(OUT &oper);
 	while (!inCommPort || commPortResultG == 0) {
 		if (stuff_empty()) {
-			did_check_timestamps = false;
-			if (need_check_timestamps)
+			didCheckTimestampsG = false;
+			if (needCheckTimestampsG)
 				check_timestamps(false);
 			if (need_wait_return)   //if wait_return() still needed ...
 				wait_return(false);   //... call it now
 		}
 
 		//Reset "gotInterruptG" now that we got back to the main loop.  Except when
-		//inside a ":g/pat/comm" command, then the "gotInterruptG" needs to abort the ":g" command.
-		//For ":g/pat/vi" we reset "gotInterruptG" when used once.  When used
-		//a second time we go back to Ex mode and abort the ":g" command.
+		//inside a ":g/pat/comm" command, then the "gotInterruptG" needs to abort the ";g" command.
+		//For ";g/pat/vi" we reset "gotInterruptG" when used once.  When used
+		//a second time we go back to Ex mode and abort the ";g" command.
 		if (gotInterruptG) {
 			if (!quitMoreG) {
 				(void)vgetc();      //flush all buffers
@@ -1323,8 +1324,8 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 
 			//Ensure curPor->topLine and curPor->leftCol are up to date before triggering a
 			//WinScrolled autocommand.
-			update_topline();
-			validate_cursor();
+			whUpdateTopline();
+			whValidateCursor();
 
 			if (!finish_op)
 				may_trigger_win_scrolled_resized();
@@ -1334,33 +1335,33 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 			may_trigger_safestate(!op_pending() && restart_edit == 0);
 
 			//Updating diffs from changed() does not always work properly,
-			//esp. updating folds.  Do an update just before redrawing if needed.
+			//esp. updating folds. Do an update just before redrawing if needed.
 			if (curtab->diff_update || curtab->diff_invalid) {
 				c_diffupdate(NULL);
 				curtab->diff_update = false;
 			}
 
 			//Scroll-binding for diff mode may have been postponed until
-			//here.  Avoids doing it for every change.
+			//here. Avoids doing it for every change.
 			if (diff_need_scrollbind) {
 				check_scrollbind((LineNr)0, 0L);
 				diff_need_scrollbind = false;
 			}
 			//Include a closed fold completely in the Visual area.
 			foldAdjustVisual();
-			//When 'foldclose' is set, apply 'foldlevel' to folds that don't contain the cursor.
-			//When 'foldopen' is "all", open the fold(s) under the cursor.
+			//When @foldclose is set, apply @foldlevel to folds that don't contain the cursor.
+			//When @foldopen is "all", open the fold(s) under the cursor.
 			//This may mark the window for redrawing.
 			if (hasAnyFolding(curPor) && !char_avail()) {
 				foldCheckClose();
-				if (p_fdo & FDO_ALL)
+				if ((p_fdo & FDO_ALL) != 0)
 					foldOpenCursor();
 			}
 
 			//Before redrawing, make sure topLine is correct, and leftCol
 			//if lines don't wrap, and skipCol if lines wrap.
-			update_topline();
-			validate_cursor();
+			whUpdateTopline();
+			whValidateCursor();
 
 			if (VIsual_active)
 				drawUpdateCurBook(UPD_INVERTED); //update inverted part
@@ -1975,7 +1976,7 @@ check_tty(MainParams* par) {
 			mch_errmsg(_("Eegl: Warning: Output is not to a terminal\n"));
 		if (!input_isatty)
 			mch_errmsg(_("Eegl: Warning: Input is not from a terminal\n"));
-		termOutFlush();
+		uiOutFlush();
 		if (par->tty_fail && (!stdout_isatty || !input_isatty))
 			exit(1);
 		if (scriptin[0] == NULL)
@@ -2109,7 +2110,7 @@ createPortals(MainParams* par) {
 //If opened more than one portal, start editing files in the other portals. portMakePortals() has
 //already opened the portals.
 private void
-editBuffers(MainParams* par, S cwd) {        //current working dir
+startEditingBooks(MainParams* par, S cwd) {        //current working dir
 	int arg_idx;      //index in argument list
 	int advance = true;
 
@@ -2147,12 +2148,12 @@ editBuffers(MainParams* par, S cwd) {        //current working dir
 		}
 		advance = true;
 
-		//Only open the file if there is no file in this window yet (that can
-		//happen when .vimrc contains ":sall").
-		if (curBook == firstPor->book || curBook->fullFileName == NULL) {
+		//Only open the file if there is no file in this portal yet (that can
+		//happen when .vimrc contains ";sall").
+		if (curBook == firstPor->book || !curBook->fullFileName) {
 			curPor->argListInd = arg_idx;
-			//Edit file from arg list, if there is one.  When "Quit" selected
-			//at the ATTENTION prompt close the window.
+			//Edit file from arg list, if there is one. When "Quit" selected
+			//at the ATTENTION prompt, close the window.
 			swap_exists_did_quit = false;
 			(void)bookStartEditingFile(0,
 				arg_idx < GARGCOUNT ? alist_name(&GARGLIST[arg_idx]) : NULL,
@@ -2591,7 +2592,7 @@ deathtrap(int sigarg) {
 	if (entered == 2) {
 		//No translation, it may call malloc().
 		OUT_STR("Eegl: Double signal, exiting\n");
-		termOutFlush();
+		uiOutFlush();
 		exitEegl(1);
 	}
 
@@ -2599,7 +2600,7 @@ deathtrap(int sigarg) {
 	sprintf((char *)ioBuffG, "Eegl: Caught deadly signal %s\r\n", signalInfos[i].name);
 
 	//Preserve files and exit. This sets the really_exiting flag to prevent calling free().
-	preserve_exit();
+	uiPreserveFilesAndExit();
 
 	//NOTREACHED
 }
@@ -2609,8 +2610,8 @@ deathtrap(int sigarg) {
 private void
 after_sigcont(void) {
 	termSetMode(TMODE_RAW);
-	need_check_timestamps = true;
-	did_check_timestamps = false;
+	needCheckTimestampsG = true;
+	didCheckTimestampsG = false;
 }
 
 //With multi-threading, suspending might not work immediately. Catch the
@@ -2633,7 +2634,7 @@ sigcont_handler(int) {
 	after_sigcont();
 	redraw_later(UPD_CLEAR);
 	cursor_on_force();
-	termOutFlush();
+	uiOutFlush();
 }
 
 //Catch CTRL-C (only works while in Cooked mode).
@@ -2822,25 +2823,25 @@ mch_exit(int r) {
 
 	//When t_ti is not empty but it doesn't cause swapping terminal pages, need to output a
 	//newline when msg_didout is set. But when t_ti does swap pages it should not go to the shell
-	//page. Do this before termStopTerminfo().
+	//page. Do this before uiCloseAlternateScreen().
 	if (termIsScreenBeingSwapped() && !newlineOnExitG)
 		exit_scroll();
 
-	//Stop termcap: May need to check for KS_CRV response, which requires RAW mode.
-	termStopTerminfo();
+	//Close alternate stcreen: may need to check for KS_CRV response, which requires RAW mode.
+	uiCloseAlternateScreen();
 
 	//A newline is only required after a message in the alternate screen.
 	//This is set to true by wait_return().
 	if (!termIsScreenBeingSwapped() || newlineOnExitG)
 		exit_scroll();
 
-	//Cursor may have been switched off without calling starttermcap()
+	//Cursor may have been switched off without calling uiInitTerminal()
 	//when doing "eegl -u vimrc" and vimrc contains ":q".
 	if (fullScreenG)
 		cursor_on();
 
-	termOutFlush();
-	ml_close_all(true);      //remove all memfiles
+	uiOutFlush();
+	bookCloseAllMemfiles(true);      //remove all memfiles
 
 #ifdef USE_GCOV_FLUSH
 	//Flush coverage info before possibly being killed by a deadly signal.
@@ -3229,7 +3230,7 @@ check_due_timer(void) {
 			if (balloonEval != NULL) {
 				general_beval_cb(balloonEval, 0);
 				setcursor();
-				termOutFlush();
+				uiOutFlush();
 			}
 		} ei (next_due == -1 || next_due > this_due)
 			next_due = this_due;
@@ -5244,7 +5245,7 @@ channel_exe_cmd(Channel* channel, ChannelFdKind part, Var* argv) {
 		redraw_cmd(*arg != ZERO);
 		drawShowRuler(false);
 		setcursor();
-		termOutFlush();
+		uiOutFlush();
 	} ei (STRCMP(cmd, "expr") == 0 || STRCMP(cmd, "call") == 0) {
 		int is_call = cmd[0] == 'c';
 		int id_idx = is_call ? 3 : 2;
@@ -7103,7 +7104,7 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 	Boole did_termSetMode = false;   //termSetMode(TMODE_RAW) called
 	PolyWithStatus retVal = {};
 
-	termOutFlush();
+	uiOutFlush();
 	if ((opt & SHELL_COOKED) != 0)
 		termSetMode(TMODE_COOK);      //set to normal mode
 	if (tmode == TMODE_RAW)
@@ -7122,7 +7123,7 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 		}
 		if (pipeError) {
 			msg_puts(_("\nCannot create pipes\n"));
-			termOutFlush();
+			uiOutFlush();
 			goto skipIfError;
 		}
 	}
@@ -7297,7 +7298,7 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 						      msgTranslatedSlice((Text){ta_buf + i, 1});
 						}
 						drawMoveCursor(msgRowG, msgColG);
-						termOutFlush();
+						uiOutFlush();
 					}
 
 					typeAheadLen += len;
@@ -7348,7 +7349,7 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 
 				drawMoveCursor(msgRowG, msgColG);
 				cursor_on();
-				termOutFlush();
+				uiOutFlush();
 				if (gotInterruptG)
 					break;
 
@@ -10398,10 +10399,10 @@ c_mkrc(Invocation* invo) {
 				*currDir = ZERO;
 			if (*currDir != ZERO) {
 				if (eeChdirfile(fname, NULL) == OK)
-					shorten_fnames(true);
+					bookShortenFnames(true);
 			} ei (*currDir != ZERO && globaldir) {
 				if (mch_chdir(globaldir) == 0)
-					shorten_fnames(true);
+					bookShortenFnames(true);
 			}
 
 			failed |= (makeopens(fd, currDir) == FAIL);
@@ -10410,7 +10411,7 @@ c_mkrc(Invocation* invo) {
 			if (*currDir != ZERO && globaldir) {
 				if (mch_chdir(currDir) != 0)
 					emsg(_(e_cannot_go_back_to_previous_directory));
-				shorten_fnames(true);
+				bookShortenFnames(true);
 			}
 		} else {
 			failed |= (put_view(fd, curPor, curtab, !using_vdir, -1) == FAIL);

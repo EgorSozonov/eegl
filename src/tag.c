@@ -853,7 +853,7 @@ do_tag(
 				} else
 					give_warning(ioBuffG, ic);
 				if (ic && !msg_scrolled && msg_silent == 0) {
-					termOutFlush();
+					uiOutFlush();
 					ui_delay(1007L, true);
 				}
 			}
@@ -1209,7 +1209,7 @@ do_tags(Invocation*) {
 			msgOuttransDeco(name, tagstack[i].fmark.fnum == curBook->fiNum ? getDecoFlags(HILITE_Directories) : 0);
 			eeglFree(name);
 		}
-		termOutFlush();          //show one line at a time
+		uiOutFlush();          //show one line at a time
 	}
 	if (tagstackidx == tagstacklen)   //idx at top of stack
 		msg_puts(u8"\n>");
@@ -2933,7 +2933,7 @@ jumpto_tag(
 					if (found == 2 || !save_p_ic) {
 						msg(_(e_couldnt_find_tag_just_guessing));
 						if (!msg_scrolled && msg_silent == 0) {
-						   termOutFlush();
+						   uiOutFlush();
 						   ui_delay(1010L, true);
 						}
 					}
@@ -2974,7 +2974,7 @@ jumpto_tag(
 
 		if (g_do_tagpreview != 0 && curPor != curPor_save && portalIsValid(curPor_save)) {
 			 //Return cursor to where we were
-			 validate_cursor();
+			 whValidateCursor();
 			 redraw_later(UPD_VALID);
 			 enterPortal(curPor_save, true);
 		}

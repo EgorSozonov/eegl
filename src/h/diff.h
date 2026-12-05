@@ -17,7 +17,7 @@ void c_diffupdate(Invocation* invo);
 void c_diffpatch(Invocation* invo);
 void c_diffsplit(Invocation* invo);
 void c_diffthis(Invocation*);
-void diff_win_options(Portal* po, int addbuf);
+void diffPortOptions(Portal* po, int addbuf);
 void c_diffoff(Invocation* invo);
 void diff_clear(Tab* t);
 int diff_check_with_linestatus(Portal *po, LineNr lnum, OUT LineDiffStatus* linestatus);

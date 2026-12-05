@@ -1275,7 +1275,7 @@ internalErrMsg(S s) {
 	emsgImpl(s);
 #if defined(ABORT_ON_INTERNAL_ERROR)
 	msg_putchar('\n');  //avoid overwriting the error message
-	termOutFlush();
+	uiOutFlush();
 	abort();
 #endif
 }
@@ -1307,7 +1307,7 @@ internalErrFmtMsg0(const char *s, ...) {
 	}
 # ifdef ABORT_ON_INTERNAL_ERROR
 	 msg_putchar('\n');  //avoid overwriting the error message
-	 termOutFlush();
+	 uiOutFlush();
 	 abort();
 # endif
 }
@@ -1557,12 +1557,12 @@ msg_end_prompt(void) {
 //If "redraw" is -1, don't redraw at all.
 pub void
 wait_return(Boole redraw) {
-	Unt      c;
-	int      oldState;
-	int      tmpState;
-	int      had_gotInterruptG;
-	int      save_reg_recording;
-	FILE   *save_scriptout;
+	Unt c;
+	int oldState;
+	int tmpState;
+	int had_gotInterruptG;
+	int save_reg_recording;
+	FILE* save_scriptout;
 
 	if (redraw)
 		drawSetMustRedraw(UPD_CLEAR);
@@ -1593,7 +1593,7 @@ wait_return(Boole redraw) {
 		gotInterruptG = false;
 	} else {
 		//Make sure the hit-return prompt is on screen when 'guioptions' was just changed.
-		screenalloc(false);
+		drawAllocScreen(false);
 
 		stateG = MODE_HITRETURN;
 		setmouse();
@@ -1601,7 +1601,7 @@ wait_return(Boole redraw) {
 
 		//Avoid the sequence that the user types ":" at the hit-return prompt
 		//to start a command, but the file-changed dialog gets in the way.
-		if (need_check_timestamps)
+		if (needCheckTimestampsG)
 			 check_timestamps(false);
 
 		if (msg_flags & MESSAGES_HIT_ENTER) {
@@ -1701,7 +1701,7 @@ wait_return(Boole redraw) {
 	msg_check();
 
 	//When switching screens, we need to output an extra newline on exit.
-	if (termIsScreenBeingSwapped() && !termcap_active)
+	if (termIsScreenBeingSwapped() && !isAlternateScreenG)
 		newlineOnExitG = true;
 
 	need_wait_return = false;
@@ -1716,10 +1716,10 @@ wait_return(Boole redraw) {
 		EE_CLEAR(msgAfterRedrawG);       //don't redisplay message, it's too long
 
 	if (tmpState == MODE_SETWSIZE) { //got resize event while in vgetc()
-		starttermcap();          //start termcap before redrawing
+		uiInitTerminal();          //start termcap before redrawing
 		shell_resized();
 	} ei (!skip_redraw && (redraw || msg_scrolled != 0)) {
-		starttermcap();          //start termcap before redrawing
+		uiInitTerminal();          //start termcap before redrawing
 		redraw_later(UPD_VALID);
 	}
 }
@@ -2514,8 +2514,8 @@ t_puts(int* t_col, S theText, S sentinel, Byte flags){
 pub int
 msg_use_printf(void){
 	return (!msg_check_screen()
-		 || !termcap_active
-		 || (termIsScreenBeingSwapped() && !termcap_active)
+		 || !isAlternateScreenG
+		 || (termIsScreenBeingSwapped() && !isAlternateScreenG)
 	);
 }
 
@@ -2637,7 +2637,7 @@ msg_end(void) {
 		wait_return(false);
 		return false;
 	}
-	termOutFlush();
+	uiOutFlush();
 	return true;
 }
 

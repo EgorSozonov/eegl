@@ -1069,7 +1069,7 @@ op_yank(Operator *opArg, int deleting, Boole mess) { //:op_yank
 			eeSnprintf(namebuf, sizeof(namebuf), _(" into \"%c"), opArg->regname);
 
 		// redisplay now, so message is not deleted
-		update_topline_redraw();
+		whUpdateTopline_redraw();
 		if (opArg->block_mode) {
 			smsg(NGETTEXT("block of %ld line yanked%s", "block of %ld lines yanked%s", yanklines),
 				yanklines, namebuf);
@@ -1906,7 +1906,7 @@ c_display(Invocation* invo) {
 				}
 				if (n > 1 && yb->y_type == MLINE)
 					msgPutsDeco(u8"^J", flags);
-				termOutFlush();          // show one line at a time
+				uiOutFlush();          // show one line at a time
 			 }
 			 ui_breakcheck();
 		}

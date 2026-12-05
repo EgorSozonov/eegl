@@ -68,7 +68,7 @@ Unt = Unsigned 4-byte integer
 
 f_.. | API functions (i.e. the things which can be called from scripts)
 c_.. | commands (i.e. the things which can be called from the commline like `:echo`)
-globOpt...  | global variables holding current values of global options (i.e. things settable by 
+globOpt...  | global variables holding current values of global options (i.e. things settable by
    the user from the commline like `:set foldmethod=...`)
 ...G | internal global variables
 ...P | internal private variables (i.e. global within a single code module)
@@ -83,7 +83,7 @@ channel.c: implements communication through a socket or any file handle, plus lo
 data.c: core data structures
 diff.c: code for diffing two, three or four buffers.
 do.c: functions for executing Commands
-draw.c: drawing text lines to the screen 
+draw.c: drawing text lines to the screen
 eval.c: evaluation of functions
 fileio.c: read from and write to a file
 fold.c: code for text folding
@@ -100,14 +100,14 @@ message.c: functions for displaying messages on the command line
 mouse.c: mouse-handling functions
 normal.c: code for actions in Normal and Visual modes. Communicates with ops.c
 ops.c: low-level operations and operators for changing text
-option.c: code controlling user options 
+option.c: code controlling user options
 popup.c: implementation of popup portals.  See ":help popup".
 portal.c: portals (views) into text for user interface
 regexp.c: Handling of regular expressions: compileRegexp(), vim_regexec(), vim_regsub()
 scriptfile.c: functions for dealing with the runtime directories/files and running scripts
 search.c: code for normal mode searching commands and hiliting matches
 session.c: session related functions. Saving and restoring IDE state to files
-strings.c: utility functions for string manipulation 
+strings.c: utility functions for string manipulation
 tag.c: Code to handle tags and the tag stack
 term.c: terminal and pseudo-teletype functions
 testing.c: Support for tests.
@@ -234,17 +234,40 @@ called `options[]`.
 
 ## The TUI ##
 
-Most of the TUI code is implemented like it was a clever terminal. Typing a character, moving a 
-scrollbar, clicking the mouse, etc. are all translated into events which are written in the 
+Most of the TUI code is implemented like it was a clever terminal. Typing a character, moving a
+scrollbar, clicking the mouse, etc. are all translated into events which are written in the
 input buffer. These are read by the main code, just like reading from a terminal.
 For example, `gui_send_mouse_event()` for a mouse click and `gui_menu_cb()` for
-a menu action.  Key hits are handled by the system-specific GUI code, which calls 
+a menu action.  Key hits are handled by the system-specific GUI code, which calls
 `add_to_input_buf()` to send the key code.
 
 Updating the GUI window is done by writing codes in the output buffer, just
 like writing to a terminal.  When the buffer gets full or is flushed,
 `gui_write()` will parse the codes and draw the appropriate items.  Finally the
 system-specific GUI code will be called to do the work.
+
+
+
+
+
+
+
+## Drawing order ##
+
+motor.c => mainLoop() => drawUpdateScreen()
+
+
+uiCloseAlternateScreen() closes alternate screen at exit and returns to ordinary terminal.
+
+
+
+
+
+
+
+
+
+
 
 
 ## Building ##

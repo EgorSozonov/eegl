@@ -674,7 +674,7 @@ parseCursorShape(S input) {
 pub void
 optInit1(void) {
 	didset_options();
-	//'scroll' defaults to half the portal height. Need to calculate and set it now
+	//@scroll defaults to half the portal height. Need to calculate and set it now
 	curPor->scroll = curPor->height/2 + 1;
 	computeColumnsForRulerAndCommand();
 }
@@ -1621,7 +1621,7 @@ printOptionGroup(
 			showoneopt(items[i], SET_GLOBAL);
 			col += INC;
 		}
-		termOutFlush();
+		uiOutFlush();
 		ui_breakcheck();
 	}
 }
@@ -4082,7 +4082,7 @@ theend:
 		info_message = true;   //use mch_msg(), not mch_errmsg()
 		msg_putchar('\n');
 		cursor_on();      //msg_start() switches it off
-		termOutFlush();
+		uiOutFlush();
 		silentModeG = true;
 		info_message = false;   //use mch_msg(), not mch_errmsg()
 	}
@@ -4134,7 +4134,7 @@ c_set(Invocation* invo) {
 		info_message = true;   //use mch_msg(), not mch_errmsg()
 		msg_putchar('\n');
 		cursor_on();      //msg_start() switches it off
-		termOutFlush();
+		uiOutFlush();
 		silentModeG = true;
 		info_message = false;   //use mch_msg(), not mch_errmsg()
 	}

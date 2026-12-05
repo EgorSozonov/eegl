@@ -1419,8 +1419,8 @@ do_filter(
 	}
 	eeglFree(cmd_buf);
 
-	did_check_timestamps = false;
-	need_check_timestamps = true;
+	didCheckTimestampsG = false;
+	needCheckTimestampsG = true;
 
 	//When interrupting the shell command, it may still have produced some
 	//useful output. Reset gotInterruptG here, so that readfile() won't cancel reading.
@@ -1517,13 +1517,13 @@ filterend:
 //Call a shell to execute a command. When "cmd" is NULL, start an interactive shell.
 pub void
 do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
-	int keep_termcap = !termcap_active;
+	int keep_termcap = !isAlternateScreenG;
 
 	//For autocommands we want to get the output on the current screen, to avoid having to type
 	//return below.
 	msg_putchar('\r');         //put cursor at start of line
 	if (!autocmd_busy && !keep_termcap)
-		termStopTerminfo();
+		uiCloseAlternateScreen();
 	msg_putchar('\n');      //may shift screen one line up
 
 	//warning message before calling the shell
@@ -1543,8 +1543,8 @@ do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
 	cursor_on();
 
 	(void)chCallShell(text(cmd), SHELL_COOKED | flags);
-	did_check_timestamps = false;
-	need_check_timestamps = true;
+	didCheckTimestampsG = false;
+	needCheckTimestampsG = true;
 
 	//put the message cursor at the end of the screen, avoids wait_return()
 	//to overwrite the text that the external command showed
@@ -1562,7 +1562,7 @@ do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
 		//to read before redrawing, so call wait_return().
 
 		if (!keep_termcap)   //if keep_termcap is true didn't stop termcap
-			starttermcap();   //start termcap if not done by wait_return()
+			uiInitTerminal();   //start termcap if not done by wait_return()
 	}
 	fflush(stderr);
 
@@ -1672,7 +1672,7 @@ print_line(LineNr lnum, int list) {
 	if (save_silent) {
 		msg_putchar('\n');
 		cursor_on();      //msg_start() switches it off
-		termOutFlush();
+		uiOutFlush();
 		silentModeG = save_silent;
 	}
 	info_message = false;
@@ -2926,8 +2926,8 @@ c_substitute(Invocation* invo) {
 							search_match_endcol = 1;
 						highlight_match = true;
 
-						update_topline();
-						validate_cursor();
+						whUpdateTopline();
+						whValidateCursor();
 						drawUpdateScreen(UPD_SOME_VALID);
 						highlight_match = false;
 						redraw_later(UPD_SOME_VALID);
@@ -3964,7 +3964,7 @@ c_listDo(Invocation* invo) {
 		}
 
 		if (invo->id == C_windo) {
-			validate_cursor();   //cursor may have moved
+			whValidateCursor();   //cursor may have moved
 
 			//scrollbinding is required when @diff has been set
 			if (curPor->o.diff)
@@ -4071,9 +4071,9 @@ c_compiler(Invocation* invo) {
 pub void
 c_checktime(Invocation* invo){
 	Book   *book;
-	int      save_no_check_timestamps = no_check_timestamps;
+	int      save_noCheckTimestampsG = noCheckTimestampsG;
 
-	no_check_timestamps = 0;
+	noCheckTimestampsG = 0;
 	if (invo->addrCount == 0)   //default is all books
 		check_timestamps(false);
 	else {
@@ -4081,7 +4081,7 @@ c_checktime(Invocation* invo){
 		if (book)   //cannot happen?
 			(void)bookCheckTimestamp(book);
 	}
-	no_check_timestamps = save_no_check_timestamps;
+	noCheckTimestampsG = save_noCheckTimestampsG;
 }
 //}}}
 //{{{writing & flushing
@@ -8035,7 +8035,7 @@ c_print(Invocation* invo) {
 			print_line(invo->line1, invo->id == C_list || (invo->flags & EXFLAG_LIST));
 			if (++invo->line1 > invo->line2)
 				break;
-			termOutFlush();       //show one line at a time
+			uiOutFlush();       //show one line at a time
 		}
 		setpcmark();
 		//put cursor at last line
@@ -8378,7 +8378,7 @@ c_tabs(Invocation*) {
 		msg_putchar('\n');
 		eeSnprintf(ioBuffG, IOSIZE, _("Tab %d"), tabcount++);
 		msgOuttransDeco(ioBuffG, getDecoFlags(HILITE_OutputOfAutocmd));
-		termOutFlush();       //output one line at a time
+		uiOutFlush();       //output one line at a time
 		ui_breakcheck();
 
 		if (t  == curtab)
@@ -8398,7 +8398,7 @@ c_tabs(Invocation*) {
 			} else
 				home_replace(po->book->currFileName, ioBuffG, IOSIZE, true);
 			msg_outtrans(ioBuffG);
-			termOutFlush();       //output one line at a time
+			uiOutFlush();       //output one line at a time
 			ui_breakcheck();
 		}
 	}
@@ -8764,7 +8764,7 @@ post_chdir(CdScopeKind scope) {
 		EE_CLEAR(globaldir);
 	}
 
-	shorten_fnames(true);
+	bookShortenFnames(true);
 }
 
 //Trigger DirChangedPre for "acmd_fname" with directory "new_dir".
@@ -8923,7 +8923,7 @@ doSleep(Long msec, Boole hide_cursor) {
 	else
 		cursor_on();
 
-	termOutFlush();
+	uiOutFlush();
 	while (!gotInterruptG && done < msec) {
 		Long wait_now = msec - done > 1000L ? 1000L : msec - done;
 		Long due_time = check_due_timer();
@@ -9327,8 +9327,8 @@ redraw_cmd(int clear) {
 	int save_isRedrawingDisabledG = isRedrawingDisabledG;
 	isRedrawingDisabledG = 0;
 
-	validate_cursor();
-	update_topline();
+	whValidateCursor();
+	whUpdateTopline();
 	drawUpdateScreen(clear ? UPD_CLEAR : VIsual_active ? UPD_INVERTED : 0);
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
 
@@ -9346,7 +9346,7 @@ redraw_cmd(int clear) {
 	if (stateG & MODE_COMMLINE)
 		redrawCommline();
 
-	termOutFlush();
+	uiOutFlush();
 }
 
 //";redrawstatus": force redraw of status line(s)
@@ -9367,7 +9367,7 @@ c_redrawstatus(Invocation* invo) {
 	else
 		drawUpdateScreen(VIsual_active ? UPD_INVERTED : 0);
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
-	termOutFlush();
+	uiOutFlush();
 }
 
 //";redrawtabpanel": force redraw of the tabpanel
@@ -9380,7 +9380,7 @@ c_redrawtabpanel(Invocation*) {
 	draw_tabpanel();
 
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
-	termOutFlush();
+	uiOutFlush();
 }
 
 private void
@@ -9449,9 +9449,9 @@ c_mark(Invocation* invo) {
 
 //Update topLine, leftCol and the cursor position.
 pub void
-update_topline_cursor(void) {
+whUpdateTopline_cursor(void) {
 	check_cursor();      //put cursor on valid line
-	update_topline();
+	whUpdateTopline();
 	update_curswant();
 }
 
@@ -9556,7 +9556,7 @@ c_normal(Invocation* invo) {
 	}
 
 	//Might not return to the main loop when in an event handler.
-	update_topline_cursor();
+	whUpdateTopline_cursor();
 
 	restore_current_state(&saveState);
 	--ex_normal_busy;
@@ -9627,7 +9627,7 @@ exec_normal(Boole was_typed, Boole use_vpeekc) {
 		|| ((was_typed || !typebuf_typed()) && typeBufG.validLen > 0)
 		|| (use_vpeekc && (c = vpeekc()) != ZERO && c != Ctrl_C)) && !gotInterruptG
 	) {
-		update_topline_cursor();
+		whUpdateTopline_cursor();
 		//execute a Normal mode comm
 		normalAction(&oper);
 	}
@@ -9781,7 +9781,7 @@ private void
 back_to_current_window(Portal *curPor_save) {
 	if (curPor != curPor_save && portalIsValid(curPor_save)) {
 		//Return cursor to where we were
-		validate_cursor();
+		whValidateCursor();
 		redraw_later(UPD_VALID);
 		enterPortal(curPor_save, true);
 	} ei (PORTAL_IS_POPUP(curPor)) {
@@ -10372,7 +10372,7 @@ ask_yesno(S str, int direct) {
 		if (r == Ctrl_C || r == ESC)
 			r = 'n';
 		msg_putchar(r);       //show what you typed
-		termOutFlush();
+		uiOutFlush();
 	}
 	--no_wait_return;
 	stateG = save_State;
@@ -13239,7 +13239,7 @@ change_warning(int col) {
 	if (msg_silent == 0 && !silentModeG
 	 && time_for_testing != 1
 	) {
-		 termOutFlush();
+		 uiOutFlush();
 		 ui_delay(1002L, true); //give the user time to think about it
 	}
 	curBook->didWarnReadonly = true;
@@ -13276,7 +13276,7 @@ changed(void) {
 			//message.  Since we could be anywhere, call wait_return() now,
 			//and don't let the emsg() set msg_scroll.
 			if (need_wait_return && emsg_silent == 0 && !in_assert_fails) {
-				termOutFlush();
+				uiOutFlush();
 				ui_delay(2002L, true);
 				wait_return(true);
 				msg_scroll = save_msg_scroll;

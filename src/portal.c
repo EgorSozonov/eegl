@@ -4436,14 +4436,14 @@ portFixCurrentDir(void) {
 		S dirname = (curPor->localDir) ? curPor->localDir : curtab->localdir;
 
 		if (mch_chdir(dirname) == 0) {
-			shorten_fnames(true);
+			bookShortenFnames(true);
 		}
 	} ei (globaldir) {
 		//Portal doesn't have a local directory and we are not in the global
 		//directory: Change to the global directory.
 		(void)mch_chdir(globaldir);
 		EE_CLEAR(globaldir);
-		shorten_fnames(true);
+		bookShortenFnames(true);
 	}
 }
 
@@ -4485,7 +4485,7 @@ enterPortalWorker(Portal* po, Unt flags) {
 
 	//Might need to scroll the old portal before switching, e.g., when the cursor was moved
 	if (curPor_invalid == 0)
-		update_topline();
+		whUpdateTopline();
 
 	if (po->book != curBook)
 		optsCopyToBook(po->book, BCO_ENTER);
@@ -5473,7 +5473,7 @@ portalNewHeight(Portal* po, int height) {
 		if (po == curPor)
 			 //cursorRow needs to be valid. When setting 'laststatus' this may
 			 //call portalNewHeight() recursively.
-			 validate_cursor();
+			 whValidateCursor();
 		if (po->height != prevHeight)
 			 return;  //Recursive call already changed the size, bail out here
 				  //  to avoid the following to mess things up.
@@ -7044,7 +7044,7 @@ f_winbufnr(Arr(Var) argvars, Var* returnVar) {
 
 pub void
 f_wincol(Arr(Var), Var* returnVar) {
-	validate_cursor();
+	whValidateCursor();
 	returnVar->number = curPor->cursorCol + 1;
 }
 
@@ -7072,7 +7072,7 @@ f_winlayout(Arr(Var) argvars, Var* returnVar) {
 
 pub void
 f_winline(Arr(Var), Var* returnVar) {
-	validate_cursor();
+	whValidateCursor();
 	returnVar->number = curPor->cursorRow + 1;
 }
 
@@ -13639,7 +13639,7 @@ pum_display(PopupItem* array, Unt size, int selected) {   //index of initially s
 
 		//Pretend the pum is already there to avoid that mustRedrawG is set when 'cuc' is on.
 		displayedItemsS = (PopupItem *)1;
-		validate_cursor_col();
+		whValidateCursor_col();
 		displayedItemsS = NULL;
 
 		//Remember the essential parts of the portal position and size, so we
@@ -13823,7 +13823,7 @@ pum_callUpdateScreen(void) {
 	//position.  The cursor line length may have changed because of the
 	//inserted completion.
 	curPor->cacheState &= ~(VALID_CROW|VALID_CHEIGHT);
-	validate_cursor();
+	whValidateCursor();
 }
 
 //Return true if we are going to redraw the popup menu and the screen position
@@ -14435,7 +14435,7 @@ pum_set_selected(int n, int repeat) {
 						    curPor->statusLineNeedsRedraw = false;
 
 						//Return cursor to where we were
-						validate_cursor();
+						whValidateCursor();
 						redraw_later(UPD_SOME_VALID);
 
 						//When the preview portal was resized we need to update the view on the book.
@@ -14444,7 +14444,7 @@ pum_set_selected(int n, int repeat) {
 						    ++no_u_sync;
 						    enterPortal(curPor_save, true);
 						    --no_u_sync;
-						    update_topline();
+						    whUpdateTopline();
 						}
 
 						//Update the screen before drawing the popup menu.

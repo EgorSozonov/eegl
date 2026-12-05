@@ -220,7 +220,7 @@ void c_redrawtabpanel(Invocation*);
 int eeMkdir_emsg(S name, int prot);
 FILE * doOpenCommandsFile(S fname, int forceit, S mode);
 void c_mark(Invocation* invo);
-void update_topline_cursor(void);
+void whUpdateTopline_cursor(void);
 void c_normal(Invocation* invo);
 void c_startinsert(Invocation* invo);
 void c_stopinsert(Invocation*);

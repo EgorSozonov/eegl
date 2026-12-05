@@ -4614,12 +4614,12 @@ var2fpos(
 
 	if (name[0] == 'w' && dollar_lnum) {
 		//the "cacheState" flags are not reset when moving the cursor, but they
-		//do matter for update_topline() and validate_botline().
+		//do matter for whUpdateTopline() and validate_botline().
 		check_cursor_moved(curPor);
 
 		pos.col = 0;
 		if (name[1] == '0') {     //"w0": first visible line
-			update_topline();
+			whUpdateTopline();
 			//In silent Ex mode topline is zero, but that's not a valid line
 			//number; use one instead.
 			pos.lnum = curPor->topLine > 0 ? curPor->topLine : 1;
@@ -5286,7 +5286,7 @@ c_execute(Invocation* invo) {
 
 		if (invo->id == C_echomsg) {
 			msgDeco(ga.c, echoDecoFlagsG);
-			termOutFlush();
+			uiOutFlush();
 		} ei (invo->id == C_echowindow) {
 			start_echowindow(invo->addrCount > 0 ? invo->line2 : 0);
 			msgDeco(ga.c, echoDecoFlagsG);
@@ -9556,7 +9556,7 @@ f_echoraw(Var* argvars, Var*) {
 	S str = convertVarToStringSingleUse(&argvars[0]);
 	if (str && *str != ZERO) {
 		out_str(str);
-		termOutFlush();
+		uiOutFlush();
 	}
 }
 

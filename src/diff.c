@@ -2101,7 +2101,7 @@ c_diffpatch(Invocation* invo) {
 			(void)mch_chdir(eeTempDirG);
 		else
 			(void)mch_chdir(u8"/tmp");
-		shorten_fnames(true);
+		bookShortenFnames(true);
 	}
 
 	if (p_pex) {
@@ -2120,7 +2120,7 @@ c_diffpatch(Invocation* invo) {
 	if (dirbuf[0] != ZERO) {
 		if (mch_chdir(dirbuf) != 0)
 			emsg(_(e_cannot_go_back_to_previous_directory));
-		shorten_fnames(true);
+		bookShortenFnames(true);
 	}
 
 	//patch probably has written over the screen
@@ -2156,8 +2156,8 @@ c_diffpatch(Invocation* invo) {
 			//check that split worked and editing tmp_new
 			if (curPor != old_curPor && portalIsValid(old_curPor)) {
 				//Set @diff' and 'wrap' off.
-				diff_win_options(curPor, true);
-				diff_win_options(old_curPor, true);
+				diffPortOptions(curPor, true);
+				diffPortOptions(old_curPor, true);
 
 				if (newname) {
 					//do a ":file filename.new" on the patched book
@@ -2192,7 +2192,7 @@ c_diffsplit(Invocation* invo) {
 	BookRef old_curbuf;
 	bookStoreInRef(OUT &old_curbuf, curBook);
 	//Need to compute fraction when no redraw happened yet.
-	validate_cursor();
+	whValidateCursor();
 	set_fraction(curPor);
 
 	//don't use a new tab, each tab has its own diffs
@@ -2210,9 +2210,9 @@ c_diffsplit(Invocation* invo) {
 		return;
 
 	//Set @diff and @wrap off.
-	diff_win_options(curPor, true);
+	diffPortOptions(curPor, true);
 	if (portalIsValid(old_curPor)) {
-		diff_win_options(old_curPor, true);
+		diffPortOptions(old_curPor, true);
 		if (bookRefValid(&old_curbuf))
 			//Move the cursor position to that of the old portal.
 			curPor->cursor.lnum = diff_get_corresponding_line( old_curbuf.c, old_curPor->cursor.lnum);
@@ -2224,8 +2224,8 @@ c_diffsplit(Invocation* invo) {
 //Set options to show diffs for the current portal.
 pub void
 c_diffthis(Invocation*) {
-	//Set @diff' on and @wrap off.
-	diff_win_options(curPor, true);
+	//Set @diff on and.
+	diffPortOptions(curPor, true);
 }
 
 private void
@@ -2245,7 +2245,7 @@ set_diff_option(Portal* po, int value) {
 
 //Set options in portal "po" for diff mode.
 pub void
-diff_win_options(Portal* po, int addbuf) {     //Add book to diff.
+diffPortOptions(Portal* po, int addbuf) {     //Add book to diff.
 	Portal* old_curPor = curPor;
 
 	//close the manually opened folds
@@ -2289,7 +2289,7 @@ c_diffoff(Invocation* invo) {
 	Portal* po;
 	FOR_ALL_PORTALS(po) {
 		if (invo->forceit ? po->o.diff : po == curPor) {
-			 //Set @diff off. If option values were saved in diff_win_options(), restore the ones
+			 //Set @diff off. If option values were saved in diffPortOptions(), restore the ones
 			 //whose settings seem to have been left over from diff mode.
 			 set_diff_option(po, false);
 

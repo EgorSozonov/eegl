@@ -1813,7 +1813,7 @@ c_scriptnames(Invocation* invo) {
 			if (!message_filtered(ioBuffG)) {
 				msg_putchar('\n');
 				msg_outtrans(ioBuffG);
-				termOutFlush();       //output one line at a time
+				uiOutFlush();       //output one line at a time
 				ui_breakcheck();
 			}
 		}
@@ -2455,7 +2455,7 @@ do_debug(Byte *comm){
 
 	//Make sure we are in raw mode and start termcap mode.  Might have side effects...
 	termSetMode(TMODE_RAW);
-	starttermcap();
+	uiInitTerminal();
 
 	++isRedrawingDisabledG;   //don't redisplay the window
 	++no_wait_return;      //don't wait for return
@@ -3404,7 +3404,7 @@ nextwild(
 	//If cmd_silent is set then don't show the dots, because redrawcmd() below won't remove them.
 	if (!cmd_silent && !from_wildtrigger_func) {
 		msg_puts(u8"...");       //show that we are busy
-		termOutFlush();
+		uiOutFlush();
 	}
 
 	if (type == WILD_NEXT || type == WILD_PREV || type == WILD_PAGEUP || type == WILD_PAGEDOWN) {
@@ -4146,7 +4146,7 @@ showmatches_oneline(
 		msg_clr_eos();
 		msg_putchar('\n');
 	}
-	termOutFlush();			 //show one line at a time
+	uiOutFlush();			 //show one line at a time
 }
 
 //Show all matches for completion on the command line. Return EXPAND_NOTHING when the character
@@ -4189,7 +4189,7 @@ showmatches(Expand *xp, int wildmenu, int noselect){
 		msg_didany = false;      //lines_left will be set
 		msg_start();			//prepare for paging
 		msg_putchar('\n');
-		termOutFlush();
+		uiOutFlush();
 		commlineRowG = msgRowG;
 		msg_didany = false;      //lines_left will be set again
 		msg_start();			//prepare for paging
@@ -7505,7 +7505,7 @@ c_history(Invocation* invo) {
 					else
 					   STRCPY(ioBuffG + len, hist[i].hisstr);
 					msg_outtrans(ioBuffG);
-					termOutFlush();
+					uiOutFlush();
 				}
 				if (i == idx)
 					break;
@@ -7830,7 +7830,7 @@ finish_incsearch_highlighting(
 	search_first_line = 0;
 	search_last_line = MAXLNUM;
 
-	validate_cursor();   //needed for TAB
+	whValidateCursor();   //needed for TAB
 	status_redraw_all();
 	redraw_all_later(UPD_SOME_VALID);
 	if (call_drawUpdateScreen)
@@ -7896,7 +7896,7 @@ may_do_incsearch_highlighting(int firstc, Long count, OUT IncSearch* is_state) {
 		Unt searchFlags = SEARCH_OPT | SEARCH_NOOF | SEARCH_PEEK;
 
 		cursor_off();   //so the user knows we're busy
-		termOutFlush();
+		uiOutFlush();
 		++emsg_off;   //so it doesn't beep if bad expr
 		if (!p_hls)
 			searchFlags |= SEARCH_KEEP;
@@ -7936,14 +7936,14 @@ may_do_incsearch_highlighting(int firstc, Long count, OUT IncSearch* is_state) {
 	//same way as the actual search command.
 	restore_viewstate(&is_state->old_viewstate);
 	changed_cline_bef_curs();
-	update_topline();
+	whUpdateTopline();
 
 	if (found != 0) {
 		Pos       save_pos = curPor->cursor;
 
 		is_state->match_start = curPor->cursor;
 		set_search_match(&curPor->cursor);
-		validate_cursor();
+		whValidateCursor();
 		end_pos = curPor->cursor;
 		is_state->match_end = end_pos;
 		curPor->cursor = save_pos;
@@ -7962,7 +7962,7 @@ may_do_incsearch_highlighting(int firstc, Long count, OUT IncSearch* is_state) {
 		commInfo.commBuf[skiplen + patlen] = next_char;
 	 }
 
-	validate_cursor();
+	whValidateCursor();
 
 	//redraw the status line to show the cursor position.
 	curPor->statusLineNeedsRedraw = true;
@@ -8033,7 +8033,7 @@ may_adjust_incsearch_highlighting(
 	}
 
 	cursor_off();
-	termOutFlush();
+	uiOutFlush();
 	if (c == Ctrl_G) {
 		t = is_state->match_end;
 		if (LT_POS(is_state->match_start, is_state->match_end))
@@ -8081,8 +8081,8 @@ may_adjust_incsearch_highlighting(
 		set_search_match(&is_state->match_end);
 		curPor->cursor = is_state->match_start;
 		changed_cline_bef_curs();
-		update_topline();
-		validate_cursor();
+		whUpdateTopline();
+		whValidateCursor();
 		highlight_match = true;
 		save_viewstate(&is_state->old_viewstate);
 		drawUpdateScreen(UPD_NOT_VALID);
@@ -8994,7 +8994,7 @@ getCommandWorker(
 				goto commlineChanged;
 			if (!cmd_silent) {
 				drawMoveCursor(msgRowG, 0);
-				termOutFlush();
+				uiOutFlush();
 			}
 			break;
 		}
@@ -11412,7 +11412,7 @@ uc_list(S name, Unt name_len) {
 			msg_outtrans_special(comm->uc_rep, false, name_len == 0 ? visibleColsG - 47 : 0);
 			if (p_verbose > 0)
 				lastSetMsg(comm->uc_scriptCtx);
-			termOutFlush();
+			uiOutFlush();
 			ui_breakcheck();
 			if (gotInterruptG)
 				break;
@@ -15323,7 +15323,7 @@ listOneFunction(Invocation* invo, S name, S p, Boole is_global) {
 		if (function_list_modified(prev_changes))
 			break;
 		msg_prt_line(FUNCLINE(fp, j), false);
-		termOutFlush();   //show a line at a time
+		uiOutFlush();   //show a line at a time
 		ui_breakcheck();
 	}
 

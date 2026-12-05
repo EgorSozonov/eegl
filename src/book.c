@@ -897,7 +897,7 @@ ml_close(Book* book, Boole del_file) {
 //When 'del_file' is true, delete the memfiles.
 //But don't delete files that were ":preserve"d when we are POSIX compatible.
 pub void
-ml_close_all(Boole del_file) {
+bookCloseAllMemfiles(Boole del_file) {
 	Book* book;
 	FOR_ALL_BOOKS(book) {
 		ml_close(book, del_file);
@@ -905,9 +905,9 @@ ml_close_all(Boole del_file) {
 	eeDelTempDir();      //delete created temp directory
 }
 
-//Close all memfiles for not modified books. Only use just before exiting!
+//Close all memfiles for unmodified books. Only use just before exiting!
 pub void
-ml_close_notmod(void) {
+bookCloseUnmodifiedMemfiles(void) {
 	Book* book;
 	FOR_ALL_BOOKS(book) {
 		if (!bookWasChanged(book))
@@ -1203,7 +1203,7 @@ ml_recover(Boole checkext) {
 				 && org_stat.st_mtime > swp_stat.st_mtime)
 			|| org_stat.st_mtime != mtime))
 		emsg(_(e_warning_original_file_may_have_been_changed));
-	termOutFlush();
+	uiOutFlush();
 
 
 	mf_put(mfp, hdr, false, false);   //release block 0
@@ -1586,8 +1586,8 @@ ml_sync_all(int check_file, int check_char) {
 				 || st.st_size != book->origSize
 			) {
 				ml_preserve(book, false);
-				did_check_timestamps = false;
-				need_check_timestamps = true;   //give message later
+				didCheckTimestampsG = false;
+				needCheckTimestampsG = true;   //give message later
 			}
 		}
 		if (book->mem.mfile->mf_dirty == MF_DIRTY_YES) {
@@ -5231,7 +5231,7 @@ updateLinesFromVars(
 		//Only update the portal view if book matches curBook, otherwise
 		//the computations will be wrong.
 		if (curPor->book == curBook)
-			update_topline();
+			whUpdateTopline();
 	}
 
 done:
@@ -6203,13 +6203,11 @@ win_lbr_chartabsize(CharTableSize* cts){
 
 				if (p) {
 					int cells;
-
+					Text extraBytes = text(p);
 					if (tp->col == MAXCOL) {
-						int n_extra = (int)STRLEN(p);
-
 						cells = text_prop_position(
-							po, tp, vcol, (vcol + size) % (po->width - col_off) + col_off, &n_extra,
-							&p, NULL, false
+							po, tp,vcol, (vcol + size) % (po->width - col_off) + col_off, &extraBytes,
+							NULL, false
 						);
 					} else
 						cells = eeglStrSize(p);
@@ -8328,7 +8326,7 @@ bookNew(
 		if (top_file_num < 0) {     //wrap around (may cause duplicates)
 			emsg(_("W14: Warning: List of file names overflow"));
 			if (emsg_silent == 0 && !in_assert_fails) {
-				termOutFlush();
+				uiOutFlush();
 				ui_delay(3001L, true);   //make sure it is noticed
 			}
 			top_file_num = 1;
@@ -9054,7 +9052,7 @@ bookListFiles(Invocation* invo) {
 			eeSnprintf(ioBuffG + len, (Unt)(IOSIZE - len),
 				 _("line %ld"), book == curBook ? curPor->cursor.lnum : (long)findLnum(book));
 		msg_outtrans(ioBuffG);
-		termOutFlush();       //output one line at a time
+		uiOutFlush();       //output one line at a time
 		ui_breakcheck();
 	}
 
@@ -11233,7 +11231,7 @@ bookStartEditingFile(
 		n = *so_ptr;
 		if (topline == 0 && !command)
 			*so_ptr = 9999;      //force cursor halfway the portal
-		update_topline();
+		whUpdateTopline();
 		curPor->scbindPos = curPor->topLine;
 		*so_ptr = n;
 		drawCurBookLater(UPD_NOT_VALID);   //redraw this buffer later
@@ -11457,7 +11455,7 @@ bookCheckTimestamp(Book* book){
 					msg_clr_eos();
 					(void)msg_end();
 					if (emsg_silent == 0 && !in_assert_fails) {
-						termOutFlush();
+						uiOutFlush();
 						//give the user some time to think about it
 						ui_delay(1004L, true);
 
@@ -11525,7 +11523,7 @@ bookShortenName(Book* book, S dirname, int force) {
 
 //Shorten filenames for all books.
 pub void
-shorten_fnames(Boole force){
+bookShortenFnames(Boole force){
 	Byte dirname[MAXPATHL];
 
 	mch_dirname(dirname, MAXPATHL);
@@ -12560,7 +12558,7 @@ endOfName:
 				//This may take a while, if we were interrupted let the user know we got the message
 				if (gotInterruptG) {
 					msg(_(e_interrupted));
-					termOutFlush();
+					uiOutFlush();
 				}
 				if ((fd = open((char *)backup, O_RDONLY | O_EXTRA, 0)) >= 0) {
 					if ((writeInfo.fd

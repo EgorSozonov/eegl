@@ -3438,7 +3438,7 @@ printMsg(
 
 	//Update the screen before showing the message, unless the screen scrolled up.
 	if (!msg_scrolled)
-		update_topline_redraw();
+		whUpdateTopline_redraw();
 	eeSnprintf(ioBuffG, IOSIZE, _("(%d of %d)%s%s: "), currentIdx,
 		 getCurrent(stack)->count,
 		 curr->isCleared ? _(" (line deleted)") : u8"",
@@ -3735,7 +3735,7 @@ displayListEntry(LocLine* lline, int ind, int cursel) {
 	formatText(gap, (fname != NULL || lline->lNum != 0) ? skipwhite(lline->text) : lline->text);
 	ga_append(gap, ZERO);
 	msg_prt_line((S)gap->c, false);
-	termOutFlush();      //show one line at a time
+	uiOutFlush();      //show one line at a time
 }
 
 //":llist": list all locations
@@ -3777,7 +3777,7 @@ c_list(Invocation* invo) {
 	}
 
 	//Shorten all the file names, so that it is easy to read
-	shorten_fnames(false);
+	bookShortenFnames(false);
 
 	//Get the attributes for the different location hilite items. Note
 	//that this depends on syntax items defined in the qf.vim syntax file
@@ -4301,7 +4301,7 @@ c_lOpen(Invocation* invo) {
 	curPor->cursor.lnum = lnum;
 	curPor->cursor.col = 0;
 	check_cursor();
-	update_topline();      //scroll to show the line
+	whUpdateTopline();      //scroll to show the line
 }
 
 //Move the cursor in the location portal to "lnum".
@@ -4314,7 +4314,7 @@ gotoLine(Portal* po, LineNr lnum) {
 	curPor->cursor.col = 0;
 	curPor->cursor.coladd = 0;
 	curPor->cursWant = 0;
-	update_topline();      //scroll to show the line
+	whUpdateTopline();      //scroll to show the line
 	redraw_later(UPD_VALID);
 	curPor->statusLineNeedsRedraw = true;   //update ruler
 
@@ -5720,7 +5720,7 @@ vgr_display_fname(Byte *fname) {
 	msg_didout = false;       //overwrite this message
 	msg_nowait = true;       //don't wait for this message
 	msgColG = 0;
-	termOutFlush();
+	uiOutFlush();
 }
 
 //Load a dummy book to search for a pattern using vimgrep.
@@ -8246,7 +8246,7 @@ show_one_mark(
 					msgOuttransDeco(name, current ? getDecoFlags(HILITE_Directories) : 0);
 				}
 			}
-			termOutFlush();          //show one line at a time
+			uiOutFlush();          //show one line at a time
 		}
 		if (mustfree)
 			eeglFree(name);
@@ -8368,7 +8368,7 @@ c_jumps(Invocation*) {
 			eeglFree(name);
 			ui_breakcheck();
 		}
-		termOutFlush();
+		uiOutFlush();
 	}
 	if (curPor->jumpListInd == curPor->jumpListLen)
 		msg_puts(u8"\n>");
@@ -8408,7 +8408,7 @@ c_changes(Invocation*) {
 			eeglFree(name);
 			ui_breakcheck();
 		}
-		termOutFlush();
+		uiOutFlush();
 	}
 	if (curPor->changeListInd == (int)curBook->changeListLen)
 		msg_puts(u8"\n>");
@@ -12089,7 +12089,7 @@ do_search(
 				 msg_check();
 
 				 gotoCommline(false);
-				 termOutFlush();
+				 uiOutFlush();
 				 msg_nowait = true;       //don't wait for this message
 			}
 
@@ -13498,7 +13498,7 @@ find_pattern_in_path(
 						   msg_puts(_("  NOT FOUND"));
 					}
 				}
-				termOutFlush();       //output each line directly
+				uiOutFlush();       //output each line directly
 			}
 
 			if (new_fname) {
@@ -13753,7 +13753,7 @@ find_pattern_in_path(
 
 				if (g_do_tagpreview != 0 && curPor != curPor_save && portalIsValid(curPor_save)) {
 					//Return cursor to where we were
-					validate_cursor();
+					whValidateCursor();
 					redraw_later(UPD_VALID);
 					enterPortal(curPor_save, true);
 				} ei (PORTAL_IS_POPUP(curPor))
@@ -13879,7 +13879,7 @@ show_pat_in_path(
 			 msg_puts(u8" ");
 		}
 		msg_prt_line(line, false);
-		termOutFlush();         //show one line at a time
+		uiOutFlush();         //show one line at a time
 
 		//Definition continues until line that doesn't end with '\'
 		if (gotInterruptG || type != FIND_DEFINE || p < line || *p != '\\')

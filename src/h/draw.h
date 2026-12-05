@@ -156,12 +156,12 @@ void fillRowsWithTwoChars(
 );
 void drawCheckShouldBeDelay(Boole check_msg_scroll);
 Boole screen_valid(Boole doclear);
-void screenalloc(Boole doclear);
+void drawAllocScreen(Boole doclear);
 void free_screenlines(void);
 int screenclear(void);
 void drawLineWasClobbered(int screen_lnum);
 int can_clear(S p);
-void screen_start(void);
+void drawResetCursorPosition(void);
 void drawMoveCursor(int row, int col);
 void setcursor(void);
 void setcursor_mayforce(int force);
@@ -238,8 +238,7 @@ int text_prop_position(
 	TextProp* t,
 	int vcol,       //current text column
 	int scr_col,       //current screen column
-	int* countExtraBytes,       //nr of bytes for virtual text
-	Byte** extraBytes,       //virtual text
+	OUT Text* extraBytes,       //virtual text
 	OUT int* numDecoCells,       //decoration cells, NULL if not used
 	int do_skip       //skip_cells is not zero
 );

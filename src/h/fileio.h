@@ -153,7 +153,7 @@ int readfile(
 	LineNr from,
 	LineNr lines_to_skip,
 	LineNr lines_to_read,
-	Invocation* invo,         //can be NULL!
+	NULLABLE Invocation* invo,
 	Unt flags
 );
 int write_blob(FILE* fd, Blob* blob);

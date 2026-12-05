@@ -299,7 +299,7 @@ get_keystroke(void) {
 	mapped_ctrl_c = false;   //mappings are not used here
 	for (;;) {
 		cursor_on();
-		termOutFlush();
+		uiOutFlush();
 
 		//Leave some room for termTryParseTermcode() to insert a key code into (max
 		//5 chars plus ZERO).  And fixInputBuffer() can triple the number of bytes.
@@ -1524,7 +1524,7 @@ openscript(S name, Boole directly) {
 
 		int oldcurscript = curscript;
 		do {
-			update_topline_cursor(); //update cursor position and topline
+			whUpdateTopline_cursor(); //update cursor position and topline
 			normalAction(&oper);     //execute one action
 			(void)vpeekc();          //check for end of file
 		} while (scriptin[oldcurscript] != NULL);
@@ -2512,7 +2512,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 			//The mapping may do anything, but we expect it to take care of
 			//redrawing.  Do put the cursor back where it was.
 			drawMoveCursor(was_screen_row, was_screen_col);
-			termOutFlush();
+			uiOutFlush();
 
 			//If an error was displayed and the expression returns an empty
 			//string, generate a <Nop> to allow for a redraw.
@@ -2991,7 +2991,7 @@ ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
 	int changeCnt = typeBufG.changeCnt;
 	if (wait_time == -1L || wait_time > 100L) { //flush output before waiting
 		 cursor_on();
-		 termOutFlush();
+		 uiOutFlush();
 	}
 
 	//Don't reset these when at the hit-return prompt, otherwise a endless
@@ -3045,7 +3045,7 @@ ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
 		//Always flush the output characters when getting input characters
 		//from the user and not just peeking.
 		if (wait_time == -1L || wait_time > 10L)
-			termOutFlush();
+			uiOutFlush();
 
 		//Fill up to a third of the buffer, because each character may be tripled below.
 		len = ui_inchar(OUT buf, maxlen / 3, wait_time, changeCnt);
@@ -3610,7 +3610,7 @@ inputInitCharLens(void) {
 	//The cell width depends on the type of multi-byte characters.
 	(void)bookInitCharsForKeywordsForCurbook();
 
-	screenalloc(false);
+	drawAllocScreen(false);
 	//GNU gettext 0.10.37 supports this feature: set the codeset used for
 	//translated messages independently from the current locale.
 	(void)bind_textdomain_codeset(EEGLPACKAGE, "utf-8");

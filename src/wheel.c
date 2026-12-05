@@ -2465,7 +2465,7 @@ waitForMsg(void) {
 	setcursor();
 	ui_cursor_shape();      //may show different cursor shape
 	cursor_on();
-	termOutFlush();
+	uiOutFlush();
 	if (msg_scroll || emsg_on_display)
 		ui_delay(1003L, true);   //wait at least one second
 	ui_delay(3003L, false);      //wait up to three seconds
@@ -2482,7 +2482,7 @@ normalAction(Operator* oper) { //true when called from main()
 	Unt c;
 	int ctrl_w = false;      //got CTRL-W command
 	int old_col = curPor->cursWant;
-	int need_flushbuf = false;   //need to call termOutFlush()
+	int need_flushbuf = false;   //need to call uiOutFlush()
 	Pos old_pos;      //cursor position before command
 	int mapped_len;
 	static int   old_mapped_len = 0;
@@ -2598,7 +2598,7 @@ normalAction(Operator* oper) { //true when called from main()
 	//the command is being executed.  Only do this when the shown command was
 	//actually displayed, otherwise this will slow down a lot when executing mappings.
 	if (need_flushbuf)
-		 termOutFlush();
+		 uiOutFlush();
 	if (action.cmdchar != K_IGNORE) {
 		 if (ex_normal_busy)
 			did_cursorhold = save_did_cursorhold;
@@ -2683,9 +2683,9 @@ normal_end:
 	mb_adjust_cursor();
 
 	if (curPor->o.diff) {
-		validate_cursor();   //may need to update leftCol
+		whValidateCursor();   //may need to update leftCol
 		normPostProcessScrollbind(true);
-		validate_cursor();   //may need to update leftCol
+		whValidateCursor();   //may need to update leftCol
 		do_check_cursorbind();
 	}
 
@@ -5812,7 +5812,7 @@ nv_gv_cmd(ActionArg*) {
 	VIsual = curPor->cursor;
 	curPor->cursor = tpos;
 	check_cursor();
-	update_topline();
+	whUpdateTopline();
 
 	setmouse();
 	drawCurBookLater(UPD_INVERTED);
@@ -7303,15 +7303,15 @@ reset_skipcol(void) {
 //Update curPor->topLine and redraw if necessary. Used to update the screen before printing a
 //message
 pub void
-update_topline_redraw(void) {
-	update_topline();
+whUpdateTopline_redraw(void) {
+	whUpdateTopline();
 	if (mustRedrawG)
 		drawUpdateScreen(0);
 }
 
 //Update curPor->topLine to move the cursor onto the screen.
 pub void
-update_topline(void) {
+whUpdateTopline(void) {
 	//Cursor is updated instead when this is true for 'splitkeep'.
 	if (skipUpdateToplineG)
 		return;
@@ -7491,7 +7491,7 @@ update_topline(void) {
 
 		//May need to set skipCol when cursor in topLine.
 		if (curPor->cursor.lnum == curPor->topLine)
-		  validate_cursor();
+		  whValidateCursor();
 	}
 
 	*scrollOff = save_so;
@@ -7701,10 +7701,10 @@ cursor_valid(void) {
 	return ((curPor->cacheState & (VALID_WROW|VALID_WCOL)) == (VALID_WROW|VALID_WCOL));
 }
 
-//Validate cursor position.  Makes sure cursorRow and cursorCol are valid.
-//topLine must be valid, you may need to call update_topline() first!
+//Validate cursor position. Make sure cursorRow and cursorCol are valid.
+//topLine must be valid, you may need to call whUpdateTopline() first!
 pub void
-validate_cursor(void) {
+whValidateCursor(void) {
 	check_cursor_lnum();
 	check_cursor_moved(curPor);
 	if ((curPor->cacheState & (VALID_WCOL|VALID_WROW)) != (VALID_WCOL|VALID_WROW))
@@ -7820,7 +7820,7 @@ validate_cheight(void) {
 
 //Validate cursorCol and virtCol only.
 pub void
-validate_cursor_col(void) {
+whValidateCursor_col(void) {
 	validate_virtcol();
 
 	if ((curPor->cacheState & VALID_WCOL) != 0)
@@ -7868,7 +7868,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	int did_sub_skipcol = false;
 
 	//First make sure that topLine is valid (after moving the cursor).
-	update_topline();
+	whUpdateTopline();
 
 	//Next make sure that cursorLineRow is valid.
 	if (!(curPor->cacheState & VALID_CROW))
@@ -7916,7 +7916,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 
 		//long line wrapping, adjust curPor->cursorRow
 		if (curPor->cursorCol >= (int)curPor->width) {
-			//this same formula is used in validate_cursor_col()
+			//this same formula is used in whValidateCursor_col()
 			n = (curPor->cursorCol - curPor->width) / width2 + 1;
 			curPor->cursorCol -= n * width2;
 			curPor->cursorRow += n;
@@ -8112,7 +8112,7 @@ textpos2screenpos(
 		} else {
 			getvcol(po, pos, &scol, &ccol, &ecol);
 
-			//similar to what is done in validate_cursor_col()
+			//similar to what is done in whValidateCursor_col()
 			col = scol;
 			col += off;
 			int width = po->width - off;
@@ -8347,7 +8347,7 @@ scrolldown(long line_count, int byfold) {  //true: count a closed fold as one li
 
 	//Make sure topLine is at the first of a sequence of folded lines.
 	(void)getFolds(curPor->topLine, &curPor->topLine, NULL);
-	validate_cursor();      //cursorRow needs to be valid
+	whValidateCursor();      //cursorRow needs to be valid
 	for (int todo = line_count; todo > 0; --todo) {
 		if (curPor->topFill < diff_check_fill(curPor, curPor->topLine)
 			&& curPor->topFill < (int)curPor->height - 1
@@ -8621,7 +8621,7 @@ scrolldown_clamp(void) {
 	if (curPor->topLine <= 1 && !can_fill)
 		return;
 
-	validate_cursor();       //cursorRow needs to be valid
+	whValidateCursor();       //cursorRow needs to be valid
 
 	//Compute the row number of the last row of the cursor line
 	//and make sure it doesn't go off the screen. Make sure the cursor
@@ -8656,7 +8656,7 @@ scrollup_clamp(void) {
 	if (curPor->topLine == curBook->mem.lineCount && curPor->topFill == 0)
 		return;
 
-	validate_cursor();       //cursorRow needs to be valid
+	whValidateCursor();       //cursorRow needs to be valid
 
 	//Compute the row number of the first row of the cursor line
 	//and make sure it doesn't go off the screen. Make sure the cursor
@@ -9499,7 +9499,7 @@ do_check_cursorbind(void) {
 
 			//Avoid a scroll here for the cursor position, scrollbinding is more important.
 			if (!curPor->o.diff)
-				validate_cursor();
+				whValidateCursor();
 
 			restart_edit = restart_edit_save;
 			//Correct cursor for multi-byte character.
@@ -9508,7 +9508,7 @@ do_check_cursorbind(void) {
 
 			//Only scroll when @diff hasn't done this.
 			if (!curPor->o.diff)
-				update_topline();
+				whUpdateTopline();
 			curPor->statusLineNeedsRedraw = true;
 		}
 	}
@@ -9687,7 +9687,7 @@ showMap(MapBlock* mp, int local) {      //true for book-local map
 	if (p_verbose > 0)
 		lastSetMsg(mp->scriptCtx);
 	msg_clr_eos();
-	termOutFlush();         //show one line at a time
+	uiOutFlush();         //show one line at a time
 
 theend:
 	--map_locked;
@@ -12135,8 +12135,8 @@ edit(Unt commChar, int startln, long count){
 		//If there is no typeahead may check for timestamps (e.g., for when a
 		//menu invoked a shell command).
 		if (stuff_empty()) {
-			did_check_timestamps = false;
-			if (need_check_timestamps)
+			didCheckTimestampsG = false;
+			if (needCheckTimestampsG)
 				check_timestamps(false);
 		}
 
@@ -12169,7 +12169,7 @@ edit(Unt commChar, int startln, long count){
 				&& count <= 1
 		){
 			mincol = curPor->cursorCol;
-			validate_cursor_col();
+			whValidateCursor_col();
 
 			if (
 				(int)curPor->cursorCol < mincol - curBook->o.shiftWidth
@@ -12187,12 +12187,12 @@ edit(Unt commChar, int startln, long count){
 
 		//May need to adjust topLine to show the cursor.
 		if (count <= 1)
-			update_topline();
+			whUpdateTopline();
 
 		did_backspace = false;
 
 		if (count <= 1)
-			validate_cursor();      //may set mustRedrawG
+			whValidateCursor();      //may set mustRedrawG
 
 		//Redraw the display when no characters are waiting.
 		//Also shows mode, ruler and positions cursor.
@@ -12459,7 +12459,7 @@ edit(Unt commChar, int startln, long count){
 				c = char_before_cursor();
 				if (ins_compl_setup_autocompl(c)) {
 					 drawUpdateScreen(UPD_VALID); //Show char deletion immediately
-					 termOutFlush();
+					 uiOutFlush();
 					 goto docomplete; //Trigger autocompletion
 				}
 			}
@@ -12772,7 +12772,7 @@ edit(Unt commChar, int startln, long count){
 			//Trigger autocompletion
 			if (p_ac && !char_avail() && ins_compl_setup_autocompl(c)) {
 				drawUpdateScreen(UPD_VALID); //Show character immediately
-				termOutFlush();
+				uiOutFlush();
 				goto docomplete;
 			}
 
@@ -12927,8 +12927,8 @@ edit_putchar(int c, Boole needDoHilite) {
 	if (!drawHasLines())
 		return;
 
-	update_topline();   //just in case topLine isn't valid
-	validate_cursor();
+	whUpdateTopline();   //just in case topLine isn't valid
+	whValidateCursor();
 	char decoFl = needDoHilite ? getDecoFlags(HILITE_MetaSpecialKeys) : 0;
 	pc_row = curPor->windowRow + curPor->cursorRow;
 	pc_col = curPor->windowCol;
@@ -13701,7 +13701,7 @@ cursor_up(long   n, Boole upd_topline){       //When true: update topline
 	doColAdvance(curPor->cursWant);
 
 	if (upd_topline)
-		update_topline();   //make sure curPor->topLine is valid
+		whUpdateTopline();   //make sure curPor->topLine is valid
 
 	return OK;
 }
@@ -13750,7 +13750,7 @@ cursor_down(long n, int upd_topline) {      //When true: update topline
 	doColAdvance(curPor->cursWant);
 
 	if (upd_topline)
-		update_topline();   //make sure curPor->topLine is valid
+		whUpdateTopline();   //make sure curPor->topLine is valid
 
 	return OK;
 }
@@ -15280,7 +15280,7 @@ has_compl_option(int dict_opt) {
 				  : _("'thesaurus' option is empty"), getDecoFlags(HILITE_ErrorMsg));
 		if (emsg_silent == 0 && !in_assert_fails)    {
 			setcursor();
-			termOutFlush();
+			uiOutFlush();
 			ui_delay(2004L, false);
 		}
 		return false;
@@ -16724,7 +16724,7 @@ ins_compl_new_leader(void) {
 
 	if (p_acl > 0) {
 		drawUpdateScreen(UPD_VALID); //Show char (deletion) immediately
-		termOutFlush();
+		uiOutFlush();
 	}
 
 	if (compl_started) {
@@ -17404,7 +17404,7 @@ expand_by_function(int type, S base, Callback* cb) {
 
 	curPor->cursor = pos;   //restore the cursor position
 	check_cursor();  //make sure cursor position is valid, just in case
-	validate_cursor();
+	whValidateCursor();
 	if (!EQUAL_POS(curPor->cursor, pos)) {
 		emsg(_(e_complete_function_deleted_text));
 		goto theend;
@@ -17590,7 +17590,7 @@ set_completion(ColNr startcol, List *list) {
 	if (!compl_interrupted)
 		show_pum(save_cursorRow, save_leftCol);
 	may_trigger_modechanged();
-	termOutFlush();
+	uiOutFlush();
 }
 
 pub void
@@ -19813,7 +19813,7 @@ get_userdefined_compl_info(ColNr curs_col, Callback* cb, int* startcol) {
 	stateG = save_State;
 	curPor->cursor = pos;   //restore the cursor position
 	check_cursor();  //make sure cursor position is valid, just in case
-	validate_cursor();
+	whValidateCursor();
 	if (!EQUAL_POS(curPor->cursor, pos)) {
 		emsg(_(e_complete_function_deleted_text));
 		return FAIL;
@@ -20025,7 +20025,7 @@ ins_compl_start(void) {
 		editSubmodeHiG = 0;
 		showmode();
 		editSubmodeExtraMsgG = NULL;
-		termOutFlush();
+		uiOutFlush();
 	}
 
 	return OK;
@@ -20162,7 +20162,7 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 	) {
 		cursor_on();
 		setcursor();
-		termOutFlush();
+		uiOutFlush();
 		do {
 			if (char_avail()) {
 				ins_compl_restart();
@@ -20900,7 +20900,7 @@ internal_format(
 		pchar_cursor(save_char);
 
 	if (!format_only && haveto_redraw) {
-		update_topline();
+		whUpdateTopline();
 		drawCurBookLater(UPD_VALID);
 	}
 }

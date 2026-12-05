@@ -4716,9 +4716,9 @@ EXTERN LineNr search_last_line INIT(= MAXLNUM); //for :{first},{LAST}s/pat
 
 EXTERN Boole no_smartcase INIT(= false);   //don't use 'smartcase' once
 
-EXTERN Boole need_check_timestamps INIT(= false); //need to check file timestamps asap
-EXTERN Boole did_check_timestamps INIT(= false); //did check timestamps recently
-EXTERN int no_check_timestamps INIT(= 0);   //Don't check timestamps
+EXTERN Boole needCheckTimestampsG INIT(= false); //need to check file timestamps asap
+EXTERN Boole didCheckTimestampsG INIT(= false); //did check timestamps recently
+EXTERN int noCheckTimestampsG INIT(= 0);   //Don't check timestamps
 
 
 EXTERN Arr(Decoration) decorationsG; //The text decorations table used for drawing. See hilite.c
@@ -4959,7 +4959,7 @@ EXTERN Boole finish_op INIT(= false);//true while an operator is pending
 EXTERN Long opcount INIT(= 0);   //count for pending operator
 EXTERN int motion_force INIT(= 0); //motion force for pending operator
 
-EXTERN int ex_no_reprint INIT(= false); //no need to print after z or p
+EXTERN Boole ex_no_reprint INIT(= false); //no need to print after z or p
 
 EXTERN int reg_recording INIT(= 0);   //register for recording  or zero
 EXTERN int reg_executing INIT(= 0);   //register being executed or zero
@@ -5076,7 +5076,7 @@ EXTERN volatile SigAtomic gotInterruptG INIT(= false);
 //Volatile because it is used in signal handler catch_sigint().
 EXTERN volatile SigAtomic got_sigusr1 INIT(= false);
 
-EXTERN int termcap_active INIT(= false);   //set by starttermcap()
+EXTERN Boole isAlternateScreenG INIT(= false);   //set by uiInitTerminal()
 
 EXTERN TermInputMode   cur_tmode INIT(= TMODE_COOK);   //input terminal mode
 //Current terminal mode from mch_termSetMode(). Can differ from cur_tmode.

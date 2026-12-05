@@ -1133,6 +1133,7 @@ private int ui_wait_for_chars_or_timer(
 private Boole waitForCharOrMouse(Long msec, OUT Boole* interrupted, Boole ignore_input);
 private Boole mch_char_avail(void);
 private void trash_input_buf(void);
+private void read_error_exit(void);
 private void fillRowsWithTwoCharsWithTailingArea(
 	int tplmode,
 	int row_start,
@@ -6936,7 +6937,7 @@ update_cursor(Terminal *term, int redraw) {
 	if (redraw) {
 		if (term->book == curBook && term->tl_cursor_visible)
 			cursor_on();
-		termOutFlush();
+		uiOutFlush();
 	}
 }
 
@@ -7529,7 +7530,7 @@ term_vgetc(void) {
 private void
 term_paste_register(Unt prev_c) {
 	if (add_to_showcmd(prev_c) && add_to_showcmd('"'))
-		termOutFlush();
+		uiOutFlush();
 
 	term_vgetc();
 	clear_showcmd();
@@ -7737,7 +7738,7 @@ handle_settermprop(VTermProp prop, VTermValue* value, void* user) {
 	case VTERM_PROP_CURSORVISIBLE:
 		 term->tl_cursor_visible = value->boolean;
 		 may_toggle_cursor(term);
-		 termOutFlush();
+		 uiOutFlush();
 		 break;
 
 	case VTERM_PROP_CURSORBLINK:
@@ -7831,7 +7832,7 @@ limit_scrollback(Terminal *term, ArrayList* scrollback, int update_buffer) {
 			if (po->book == term->book) {
 				curPor = po;
 				check_cursor();
-				update_topline();
+				whUpdateTopline();
 			}
 		}
 		curPor = curPor_save;
@@ -8768,15 +8769,15 @@ prepare_to_exit(void) {
 	//Switch terminal mode back now, so messages end up on the "normal" screen (if
 	//there are two screens)
 	termSetMode(TMODE_COOK);
-	termStopTerminfo();
-	termOutFlush();
+	uiCloseAlternateScreen();
+	uiOutFlush();
 }
 
 //Preserve files and exit. When called ioBuffG must contain a message.
 //NOTE: This may be called from deathtrap() in a signal handler, so avoid unsafe
 //functions, such as allocating memory.
 pub void
-preserve_exit(void) {
+uiPreserveFilesAndExit(void) {
 	prepare_to_exit();
 
 	//Setting this will prevent free() calls. That avoids calling free()
@@ -8784,23 +8785,23 @@ preserve_exit(void) {
 	really_exiting = true;
 
 	out_str(ioBuffG);
-	screen_start();          //don't know where cursor is now
-	termOutFlush();
+	drawResetCursorPosition();          //don't know where cursor is now
+	uiOutFlush();
 
-	ml_close_notmod();          //close all not-modified buffers
+	bookCloseUnmodifiedMemfiles();      //close all not-modified books
 
 	Book* book;
 	FOR_ALL_BOOKS(book) {
 		if (!bookNoFname(book)) {
 			OUT_STR("Eegl: preserving files...\r\n");
-			screen_start();       //don't know where cursor is now
-			termOutFlush();
-			ml_sync_all(false, false);   //preserve all swap files
+			drawResetCursorPosition();    //don't know where cursor is now
+			uiOutFlush();
+			ml_sync_all(false, false);    //preserve all swap files
 			break;
 		}
 	}
 
-	ml_close_all(false);       //close all memfiles, without deleting
+	bookCloseAllMemfiles(false);       //close all memfiles, without deleting
 
 	OUT_STR("Eegl: Finished.\r\n");
 
@@ -9479,7 +9480,7 @@ typedef struct {
 private TermProp term_props[TPR_COUNT];
 
 //Initialize the term_props table.
-//When "all" is false only set those that are detected from the version response.
+//When "all" is false, only set those that are detected from the version response.
 pub void
 termInitProps(Boole all) {
 	term_props[TPR_CURSOR_STYLE].name = u8"cursor_style";
@@ -9698,13 +9699,13 @@ set_termname(S termName) {
 	//Set the mouse and window title if possible.
 	//Don't do this when starting, need to parse the .vimrc first, because it may redefine t_TI etc.
 	if (starting != NO_SCREEN) {
-		starttermcap();      //may change terminal mode
+		uiInitTerminal();      //may change terminal mode
 		setmouse();      //may start using the mouse
 	}
 
 	//display initial screen after ttest() checking. jw.
 	if (width <= 0 || height <= 0) {
-		//termcap failed to report size set defaults, in case ui_get_shellsize() also fails
+		//termcap failed to report size set defaults, in case uiGetWindowSize() also fails
 		width = 80;
 		height = 24;       //most terminals are 24 lines
 	}
@@ -9867,13 +9868,13 @@ termInitTerminfo(S name) {
 	set_termname(termName);
 }
 
-//The number of calls to ui_write is reduced by using "out_buf".
+//The number of calls to ui_write is reduced by using "outBufP".
 #define OUT_SIZE   2047
 
 //add one to allow mch_write() to append a ZERO
-private Byte out_buf[OUT_SIZE + 1];
+private Byte outBufP[OUT_SIZE + 1];
 
-private int out_pos = 0;   //number of chars in out_buf
+private int outPosP = 0;   //number of chars in outBufP
 
 //Since the maximum number of SGR parameters shown as a normal value range is
 //16, the escape sequence length can be 4 * 16 + lead + tail.
@@ -9881,17 +9882,17 @@ private int out_pos = 0;   //number of chars in out_buf
 
 //flush the output buffer and redraw the cursor.
 pub void
-termOutFlush(void) {
-	if (out_pos == 0)
+uiOutFlush(void) {
+	if (outPosP == 0)
 		return;
 
-	//set out_pos to 0 before ui_write, to avoid recursiveness
-	int len = out_pos;
-	out_pos = 0;
-	ui_write(out_buf, len, false);
+	//set outPosP to 0 before ui_write, to avoid recursiveness
+	int len = outPosP;
+	outPosP = 0;
+	ui_write(outBufP, len, false);
 	if (ch_log_output != false) {
-		out_buf[len] = ZERO;
-		lo("raw %s output: \"%s\"", "terminal", out_buf);
+		outBufP[len] = ZERO;
+		lo("raw %s output: \"%s\"", "terminal", outBufP);
 		if (ch_log_output == true)
 			ch_log_output = false;  //only log once
 	}
@@ -9906,20 +9907,20 @@ out_char(unsigned c) {
 	if (c == '\n')   //turn LF into CR-LF (CRMOD doesn't seem to do this)
 		out_char('\r');
 
-	out_buf[out_pos++] = c;
+	outBufP[outPosP++] = c;
 
 	//For testing we flush each time.
-	if (out_pos >= OUT_SIZE || p_wd)
-		termOutFlush();
+	if (outPosP >= OUT_SIZE || p_wd)
+		uiOutFlush();
 }
 
 //Output "c" like out_char(), but don't flush when p_wd is set.
 private int
 out_char_nf(int c) {
-	out_buf[out_pos++] = (unsigned)c;
+	outBufP[outPosP++] = (unsigned)c;
 
-	if (out_pos >= OUT_SIZE)
-		termOutFlush();
+	if (outPosP >= OUT_SIZE)
+		uiOutFlush();
 	return (unsigned)c;
 }
 
@@ -9932,15 +9933,15 @@ out_char_nf(int c) {
 pub void
 out_str_nf(S s) {
 	//avoid terminal strings being split up
-	if (out_pos > OUT_SIZE - MAX_ESC_SEQ_LEN)
-		termOutFlush();
+	if (outPosP > OUT_SIZE - MAX_ESC_SEQ_LEN)
+		uiOutFlush();
 
 	for (S p = s; *p != ZERO; ++p)
 		out_char_nf(*p);
 
 	//For testing we write one string at a time.
 	if (p_wd)
-		termOutFlush();
+		uiOutFlush();
 }
 
 //out_str(s): Put a character string a byte at a time into the output buffer.
@@ -9953,13 +9954,13 @@ out_str(S s) {
 		return;
 
 	//avoid terminal strings being split up
-	if (out_pos > OUT_SIZE - MAX_ESC_SEQ_LEN)
-		termOutFlush();
+	if (outPosP > OUT_SIZE - MAX_ESC_SEQ_LEN)
+		uiOutFlush();
 	tputs((char *)s, 1, TPUTSFUNCAST out_char_nf);
 
 	//For testing we write one string at a time.
 	if (p_wd)
-		termOutFlush();
+		uiOutFlush();
 }
 
 //cursor positioning using termcap parser. (jw)
@@ -10003,7 +10004,7 @@ term_set_winpos(int x, int y) {
 private int
 can_get_termresponse(void) {
 	 return cur_tmode == TMODE_RAW
-		 && termcap_active
+		 && isAlternateScreenG
 		 && (is_not_a_term() || (isatty(1) && isatty(read_cmd_fd)));
 }
 
@@ -10052,7 +10053,7 @@ uiGetPortPos(int* x, int* y, Long timeout) {
 	++did_request_winpos;
 	requestSent(&winPositionRequestS);
 	OUT_STR(termCodesG[KS_CGP]);
-	termOutFlush();
+	uiOutFlush();
 
 	//Try reading the result for "timeout" msec.
 	while (count++ <= timeout / 10 && !gotInterruptG) {
@@ -10267,7 +10268,7 @@ shell_resized_check(void) {
 	if (isExitingG)
 		return;
 
-	(void)ui_get_shellsize();
+	(void)uiGetWindowSize();
 	check_shellsize();
 	if (old_Rows != visibleRowsG || old_Columns != visibleColsG)
 		shell_resized();
@@ -10291,7 +10292,7 @@ set_shellsize_inner(int width, int height, int mustset) {
 		return;
 
 
-	if (mustset || (ui_get_shellsize() == FAIL && height != 0)) {
+	if (mustset || (uiGetWindowSize() == FAIL && height != 0)) {
 		visibleRowsG = height;
 		visibleColsG = width;
 		check_shellsize();
@@ -10300,13 +10301,13 @@ set_shellsize_inner(int width, int height, int mustset) {
 		check_shellsize();
 
 	//The portal layout used to be adjusted here, but it now happens in
-	//screenalloc() (also invoked from screenclear()). That is because the
-	//"busy" check above may skip this, but not screenalloc().
+	//drawAllocScreen() (also invoked from screenclear()). That is because the
+	//"busy" check above may skip this, but not drawAllocScreen().
 
 	if (stateG != MODE_ASKMORE && stateG != MODE_EXTERNCMD && stateG != MODE_CONFIRM)
 		screenclear();
 	else
-		screen_start();       //don't know where cursor is now
+		drawResetCursorPosition();       //don't know where cursor is now
 
 	if (starting != NO_SCREEN) {
 
@@ -10318,10 +10319,10 @@ set_shellsize_inner(int width, int height, int mustset) {
 		// redraw, but position the cursor.
 		//- While editing the command line, only redraw that.
 		//- Otherwise, redraw right now, and position the cursor.
-		//Always need to call drawUpdateScreen() or screenalloc(), to make
+		//Always need to call drawUpdateScreen() or drawAllocScreen(), to make
 		//sure visibleRowsG/visibleColsG and the size of ScreenLines[] is correct!
 		if (stateG == MODE_ASKMORE || stateG == MODE_EXTERNCMD || stateG == MODE_CONFIRM) {
-			screenalloc(false);
+			drawAllocScreen(false);
 			repeat_message();
 		} else {
 			if (curPor->o.diff)
@@ -10330,7 +10331,7 @@ set_shellsize_inner(int width, int height, int mustset) {
 				drawUpdateScreen(UPD_NOT_VALID);
 				redrawCommline();
 			} else {
-				update_topline();
+				whUpdateTopline();
 				if (pum_visible()) {
 					 redraw_later(UPD_NOT_VALID);
 					 ins_compl_show_pum();
@@ -10342,7 +10343,7 @@ set_shellsize_inner(int width, int height, int mustset) {
 		}
 		cursor_on();       //redrawing may have switched it off
 	}
-	termOutFlush();
+	uiOutFlush();
 }
 
 pub void
@@ -10426,7 +10427,7 @@ may_send_t_RK(void) {
 	if (send_t_RK && !work_pending() && !ex_normal_busy && !in_feedkeys && !isExitingG) {
 		send_t_RK = false;
 		out_str(termCodesG[KS_CRK]);
-		termOutFlush();
+		uiOutFlush();
 	}
 }
 
@@ -10451,7 +10452,7 @@ termSetMode(TermInputMode tmode) {
 
 		//Disable bracketed paste and modifyOtherKeys in cooked mode.
 		//Avoid doing this too often, on some terminals the codes are not handled properly.
-		if (termcap_active && tmode != TMODE_SLEEP && cur_tmode != TMODE_SLEEP) {
+		if (isAlternateScreenG && tmode != TMODE_SLEEP && cur_tmode != TMODE_SLEEP) {
 			MAY_WANT_TO_LOG_THIS;
 
 			if (tmode != TMODE_RAW) {
@@ -10462,23 +10463,23 @@ termSetMode(TermInputMode tmode) {
 				out_str_t_TI();   //possibly enables modifyOtherKeys
 			}
 		}
-		termOutFlush();
+		uiOutFlush();
 		mch_termSetMode(tmode);   //machine specific function
 		cur_tmode = tmode;
 		if (tmode == TMODE_RAW)
 			 setmouse();      //may switch mouse on
-		termOutFlush();
+		uiOutFlush();
 	}
 }
 
 pub void
-starttermcap(void) {
-	if (!fullScreenG || termcap_active)
+uiInitTerminal(void) {
+	if (!fullScreenG || isAlternateScreenG)
 		return;
 
 	MAY_WANT_TO_LOG_THIS;
 
-	out_str(termCodesG[KS_TI]);  //start termcap mode
+	out_str(termCodesG[KS_TI]);  //start displayin' alternate screen
 	out_str_t_TI();              //start "raw" mode
 	out_str(termCodesG[KS_KS]);  //start "keypad transmit" mode
 	out_str_t_BE();              //enable bracketed paste mode
@@ -10487,17 +10488,17 @@ starttermcap(void) {
 	if (termCodesG[KS_FE])
 		out_str(termCodesG[KS_FE]);
 
-	termOutFlush();
-	termcap_active = true;
-	screen_start();         //don't know where cursor is now
+	uiOutFlush();
+	isAlternateScreenG = true;
+	drawResetCursorPosition();         //don't know where cursor is now
 }
 
 pub void
-termStopTerminfo(void) {
+uiCloseAlternateScreen(void) {
 	drawStopHilite();
 	reset_cterm_colors();
 	out_str(TC_CURSOR_DEFAULT_SHAPE);
-	if (!termcap_active)
+	if (!isAlternateScreenG)
 		return;
 
 	//May need to discard termCodesG[KS_CRV], termCodesG[KS_U7] or termCodesG[KS_RBG] response.
@@ -10518,8 +10519,8 @@ termStopTerminfo(void) {
 
 	out_str(termCodesG[KS_CBD]);
 	out_str(termCodesG[KS_KE]);         //stop "keypad transmit" mode
-	termOutFlush();
-	termcap_active = false;
+	uiOutFlush();
+	isAlternateScreenG = false;
 
 	//Output t_te before t_TE, t_te may switch between main and alternate
 	//screen and following codes may work on the active screen only.
@@ -10533,15 +10534,15 @@ termStopTerminfo(void) {
 	out_str(termCodesG[KS_TE]);  //stop termcap mode
 	cursor_on();    //just in case it is still off
 	out_str_t_TE(); //stop "raw" mode, modifyOtherKeys and Kitty keyboard protocol
-	screen_start(); //don't know where cursor is now
-	termOutFlush();
+	drawResetCursorPosition(); //don't know where cursor is now
+	uiOutFlush();
 }
 
 //Send sequences to the terminal and check with t_u7 how the cursor moves, to find out properties
 //of the terminal. Note that this goes out before termCodesG[KS_CRV], so that the result
 //can be used when the termresponse arrives.
 pub void
-check_terminal_behavior(void) {
+uiCheckTerminalBehavior(void) {
 	Boole did_send = false;
 
 	if (!can_get_termresponse() || starting != 0 || !termCodesG[KS_U7])
@@ -10565,7 +10566,7 @@ check_terminal_behavior(void) {
 		out_str(buffer);
 		out_str(termCodesG[KS_U7]);
 		requestSent(&u7_status);
-		termOutFlush();
+		uiOutFlush();
 		did_send = true;
 
 		//This overwrites a few characters on the screen, a redraw is needed
@@ -10592,7 +10593,7 @@ check_terminal_behavior(void) {
 		out_str(u8"\033[0%m");
 		out_str(termCodesG[KS_U7]);
 		requestSent(&xcc_status);
-		termOutFlush();
+		uiOutFlush();
 		did_send = true;
 
 		//If the terminal handles test sequence incorrectly, garbage text is
@@ -10607,10 +10608,10 @@ check_terminal_behavior(void) {
 		termMoveCursor(0, 0);
 
 		//Need to reset the known cursor position.
-		screen_start();
+		drawResetCursorPosition();
 
 		//check for the characters now, otherwise they might be eaten by get_keystroke()
-		termOutFlush();
+		uiOutFlush();
 		(void)vpeekc_nomap();
 	}
 }
@@ -10632,7 +10633,7 @@ scroll_start(void) {
 	MAY_WANT_TO_LOG_THIS;
 	out_str(termCodesG[KS_VS]);
 	out_str(termCodesG[KS_CVS]);
-	screen_start();      //don't know where cursor is now
+	drawResetCursorPosition();      //don't know where cursor is now
 }
 
 //True if cursor is not visible
@@ -10711,7 +10712,7 @@ term_cursor_color(S color) {
 	out_str(termCodesG[KS_CSC]);      //set cursor color start
 	out_str_nf(color);
 	out_str(termCodesG[KS_CEC]);      //set cursor color end
-	termOutFlush();
+	uiOutFlush();
 }
 
 pub int
@@ -10726,7 +10727,7 @@ pub void
 termSetCursorShape(int shape, int blink) {
 	if (termCodesG[KS_CSH]) {
 		OUT_STR(TGOTO(termCodesG[KS_CSH], 0, shape * 2 - blink));
-		termOutFlush();
+		uiOutFlush();
 	} else {
 		int do_blink = blink;
 
@@ -10738,10 +10739,10 @@ termSetCursorShape(int shape, int blink) {
 
 		if (do_blink && termCodesG[KS_VS]) {
 			out_str(termCodesG[KS_VS]);
-			termOutFlush();
+			uiOutFlush();
 		} ei (!do_blink && termCodesG[KS_CVS]) {
 			out_str(termCodesG[KS_CVS]);
-			termOutFlush();
+			uiOutFlush();
 		}
 	}
 }
@@ -10754,7 +10755,7 @@ scroll_region_set(Portal* wp, int off) {
 	OUT_STR(TGOTO( termCodesG[KS_CS], wp->windowRow + wp->height - 1, wp->windowRow + off));
 	if (termCodesG[KS_CSV] && wp->width != visibleColsG)
 		OUT_STR(TGOTO(termCodesG[KS_CSV], wp->windowCol + wp->width - 1, wp->windowCol));
-	screen_start();          //don't know where cursor is now
+	drawResetCursorPosition();          //don't know where cursor is now
 }
 
 //Reset scrolling region to the whole screen.
@@ -10763,7 +10764,7 @@ scroll_region_reset(void) {
 	OUT_STR(TGOTO(termCodesG[KS_CS], (int)visibleRowsG - 1, 0));
 	if (termCodesG[KS_CSV])
 		OUT_STR(TGOTO(termCodesG[KS_CSV], (int)visibleColsG - 1, 0));
-	screen_start();          //don't know where cursor is now
+	drawResetCursorPosition();          //don't know where cursor is now
 }
 
 
@@ -12537,7 +12538,7 @@ show_termcodes(Unt flags) {
 				else
 					col += INC3;
 			}
-			termOutFlush();
+			uiOutFlush();
 			ui_breakcheck();
 		}
 	}
@@ -12773,7 +12774,7 @@ req_more_codes_from_term(void) {
 
 	//Send the codes out right away.
 	if (xt_index_out != old_idx)
-		termOutFlush();
+		uiOutFlush();
 }
 
 //Decode key code response from xterm:
@@ -13788,7 +13789,7 @@ ui_delay(Long msec_arg, Boole ignoreinput) {
 //Use the new sizes as defaults for @columns and @lines. Return OK when size could be
 //determined, FAIL otherwise.
 pub int
-ui_get_shellsize(void) {
+uiGetWindowSize(void) {
 	int retval = mch_get_shellsize();
 	check_shellsize();
 	return retval;
@@ -14051,12 +14052,12 @@ fill_input_buf(Boole exit_on_error) {
 }
 
 //Exit because of an input read error.
-pub void
+private void
 read_error_exit(void) {
 	if (silentModeG)   //Normal way to exit for "ex -s"
-	exitEegl(0);
-	 STRCPY(ioBuffG, _("Eegl: Error reading input, exiting...\n"));
-	 preserve_exit();
+		exitEegl(0);
+	STRCPY(ioBuffG, _("Eegl: Error reading input, exiting...\n"));
+	uiPreserveFilesAndExit();
 }
 
 pub void
@@ -14201,8 +14202,8 @@ mch_set_shellsize(void) {
 		//NOTE: if you get an error here that term_set_winsize() is undefined, check the output of
 		//configure.  It could probably not find a ncurses, termcap or termlib library.
 		term_set_winsize((int)visibleRowsG, (int)visibleColsG);
-		termOutFlush();
-		screen_start();         //don't know where cursor is now
+		uiOutFlush();
+		drawResetCursorPosition();         //don't know where cursor is now
 	}
 }
 

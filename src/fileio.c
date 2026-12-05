@@ -3005,7 +3005,7 @@ eeChdir(S new_dir) {
 	return r;
 }
 
-//Change to a file's directory. Caller must call shorten_fnames()! Return OK or FAIL.
+//Change to a file's directory. Caller must call bookShortenFnames()! Return OK or FAIL.
 pub int
 eeChdirfile(S fname, char *trigger_autocmd) {
 	Byte old_dir[MAXPATHL];
@@ -5106,7 +5106,7 @@ filemess(Book* book, S name, S s, int attr){
 	//may truncate the message to avoid a hit-return prompt
 	msgOuttransDeco(msg_may_trunc(ioBuffG), attr);
 	msg_clr_eos();
-	termOutFlush();
+	uiOutFlush();
 	msg_scrolled_ign = false;
 }
 
@@ -5141,8 +5141,7 @@ errorExit(int ret, S msg) {
 //READ_NEW   starting to edit a new book
 //READ_FILTER   reading filter output
 //READ_STDIN   read from stdin instead of a file
-//READ_BOOK   read from curBook instead of a file (converting after reading
-//    stdin)
+//READ_BOOK   read from curBook instead of a file (converting after reading stdin)
 //READ_NOFILE   do not read a file, only trigger BufReadCmd
 //READ_DUMMY   read into a dummy book (to check if file contents changed)
 //READ_KEEP_UNDO  don't clear undo info or read it from a file
@@ -5156,7 +5155,7 @@ readfile(
 	LineNr from,
 	LineNr lines_to_skip,
 	LineNr lines_to_read,
-	Invocation* invo,         //can be NULL!
+	NULLABLE Invocation* invo,
 	Unt flags
 ){
 	int retval = FAIL;   //jump to "theend" instead of returning
@@ -5184,7 +5183,6 @@ readfile(
 	int read_undo_file = false;
 	int split = 0;      //number of split lines
 #define UNKNOWN    0x0fffffff      //file size is unknown
-	LineNr   linecnt;
 	int error = false;      //errors encountered
 	Long linerest = 0;      //remaining chars in line
 	int perm = 0;
@@ -5197,7 +5195,6 @@ readfile(
 	LineNr illegal_byte = 0;   //line nr with illegal byte
 	int bad_char_behavior = BAD_REPLACE; //BAD_KEEP, BAD_DROP or character to replace with
 	Pos  orig_start;
-	Book* old_curbuf;
 	static S msg_is_a_directory = u8"is a directory";
 	Unt fnamelen = 0;
 
@@ -5207,12 +5204,13 @@ readfile(
 	//Remember the initial values of curBook, curBook->fullFileName and curBook->currFileName to
 	//detect whether they are altered as a result of executing nasty autocommands. Also check if
 	//"fname" and "sfname" point to one of these values.
-	old_curbuf = curBook;
+	Book* old_curbuf = curBook;
 	S old_fullFileName = curBook->fullFileName;
 	S old_currFileName = curBook->currFileName;
 	int using_fullFileName = (fname == curBook->fullFileName)
-						   || (sfname == curBook->fullFileName);
-	int using_currFileName = (fname == curBook->currFileName) || (sfname == curBook->currFileName);
+			|| (sfname == curBook->fullFileName);
+	int using_currFileName = (fname == curBook->currFileName)
+			|| (sfname == curBook->currFileName);
 
 	//After reading a file the cursor line changes but we don't want to display the line.
 	ex_no_reprint = true;
@@ -5532,7 +5530,7 @@ readfile(
 	msg_scroll = false;         //overwrite the file message
 
 	//Set linecnt now, after the autocommands, which may change them.
-	linecnt = curBook->mem.lineCount;
+	LineNr linecnt = curBook->mem.lineCount;
 
 	//"++bad=" argument.
 	if (invo && invo->bad_char != 0) {
@@ -5749,7 +5747,7 @@ readfile(
 	//messed up. Switch on raw mode now and clear the screen.
 	if (read_stdin) {
 		termSetMode(TMODE_RAW);   //set to raw mode
-		starttermcap();
+		uiInitTerminal();
 		screenclear();
 	}
 
@@ -6391,23 +6389,23 @@ check_timestamps(int focus) {     //called for GUI focus event
 
 	//Don't check timestamps while system() or another low-level function may
 	//cause us to lose and gain focus.
-	if (no_check_timestamps > 0)
+	if (noCheckTimestampsG > 0)
 		return false;
 
 	//Avoid doing a check twice.  The OK/Reload dialog can cause a focus
 	//event and we would keep on checking if the file is steadily growing.
 	//Do check again after typing something.
-	if (focus && did_check_timestamps) {
-		need_check_timestamps = true;
+	if (focus && didCheckTimestampsG) {
+		needCheckTimestampsG = true;
 		return false;
 	}
 
 	if (!stuff_empty() || global_busy || !typebuf_typed()
 			|| autocmd_busy || curBookLock > 0 || allBookLock > 0)
-		need_check_timestamps = true;      //check later
+		needCheckTimestampsG = true;      //check later
 	else {
 		++no_wait_return;
-		did_check_timestamps = true;
+		didCheckTimestampsG = true;
 		FOR_ALL_BOOKS(book) {
 			//Only check books in a portal.
 			if (book->countPortals > 0) {
@@ -6425,11 +6423,11 @@ check_timestamps(int focus) {     //called for GUI focus event
 			}
 		}
 		--no_wait_return;
-		need_check_timestamps = false;
+		needCheckTimestampsG = false;
 		if (need_wait_return && didit == 2) {
 			//make sure msg isn't overwritten
 			msg_puts(u8"\n");
-			termOutFlush();
+			uiOutFlush();
 		}
 	}
 	return didit;
@@ -6586,7 +6584,7 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 			curPor->topLine = old_topline;
 		curPor->cursor = old_cursor;
 		check_cursor();
-		update_topline();
+		whUpdateTopline();
 		curBook->keepFiletype = false;
 		{
 			Portal   *wp;
@@ -7121,9 +7119,9 @@ fiGetShellOutput(
 		goto done;
 
 	//Call the shell to execute the command (errors are ignored). Don't check timestamps here.
-	++no_check_timestamps;
+	++noCheckTimestampsG;
 	chCallShell(text(command), SHELL_DOOUT | SHELL_EXPAND | flags);
-	--no_check_timestamps;
+	--noCheckTimestampsG;
 
 	eeglFree(command);
 
