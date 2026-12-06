@@ -3301,7 +3301,7 @@ finishedParsing:
 
 	//recompute the scroll binding with the new option value, may
 	//remove or add filler lines
-	check_scrollbind((LineNr)0, 0L);
+	check_scrollbind((LineNr)0);
 	p_dip = newVal;
 	return OK;
 }

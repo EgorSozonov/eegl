@@ -97,7 +97,6 @@ private Bag * makePortInfoDict(
 	int height,
 	int topline,
 	int topfill,
-	int leftcol,
 	int skipcol
 );
 private void checkWhichPortalsResized(
@@ -118,7 +117,7 @@ private Frame* getAltFrame(Portal* port, Tab* t);
 private Tab * altTab(void);
 private Portal* frameToPort(Frame *fr);
 private int frameHasPortal(Frame* fr, Portal* po);
-private void frame_new_height(
+private void frameNewHeight(
 	Frame* topFr,
 	int height,
 	Boole topfirst,   //resize topmost contained frame first
@@ -169,8 +168,8 @@ private void clearSnapshot_rec(Frame *fr);
 private Portal * get_snapshot_curPor_rec(Frame *ft);
 private Portal * get_snapshot_curPor(int idx);
 private int check_snapshot_rec(Frame *sn, Frame *fr);
-private Portal * restore_snapshot_rec(Frame *sn, Frame *fr);
-private int frame_check_height(Frame *topFr, int height);
+private Portal * restore_snapshot_rec(Frame* sn, Frame* fr);
+private Boole frame_check_height(Frame* topFr, int height);
 private int frame_check_width(Frame* topFr, int width);
 private int getPortalId(Var* argvars);
 private void portIdToTabPort(Var* argvars, List* list);
@@ -1549,7 +1548,7 @@ splitPortal_ins(
 			new_height -= STATUS_HEIGHT;
 			if (flags & WSP_BOT)
 				frame_add_statusline(curfrp);
-			frame_new_height(curfrp, new_height, (flags & WSP_TOP) != 0, false, false);
+			frameNewHeight(curfrp, new_height, (flags & WSP_TOP) != 0, false, false);
 		} else
 			portalNewHeight(oldPortal, oldPortal_height - (new_size + STATUS_HEIGHT));
 		if (before) {   //new portal above current one
@@ -1613,7 +1612,6 @@ theend:
 private void
 init(Portal* newp, Portal* oldp, Unt) {
 	newp->book = oldp->book;
-	newp->ownSyntax = &(oldp->book->syntax);
 	oldp->book->countPortals++;
 	newp->cursor = oldp->cursor;
 	newp->cacheState = 0;
@@ -1621,7 +1619,6 @@ init(Portal* newp, Portal* oldp, Unt) {
 	newp->setCursWant = oldp->setCursWant;
 	newp->topLine = oldp->topLine;
 	newp->topFill = oldp->topFill;
-	newp->leftCol = oldp->leftCol;
 	newp->prevContextMark = oldp->prevContextMark;
 	newp->prevPrevContextMark = oldp->prevPrevContextMark;
 	newp->altFnum = oldp->altFnum;
@@ -2079,7 +2076,7 @@ equalizeHeightRec(
 			|| topfr->width != (Unt)width || topfr->port->windowCol != col
 		) {
 			 topfr->port->windowRow = row;
-			 frame_new_height(topfr, height, false, false, false);
+			 frameNewHeight(topfr, height, false, false, false);
 			 topfr->port->windowCol = col;
 			 frameNewWidth(topfr, width, false, false);
 			 redraw_all_later(UPD_NOT_VALID);
@@ -2361,7 +2358,6 @@ initEmptyPortal(OUT Portal* po) {
 	po->topFill = 0;
 	po->bottomLine = 2;
 	po->cacheState = 0;
-	po->ownSyntax = &po->book->syntax;
 }
 
 //Init the current portal "curPor". Called when a new file is being edited.
@@ -2464,7 +2460,7 @@ closeLastPortalInTab(Portal* port, int free_buf, Tab* prev_curtab) {
 	//Since gotoTab above did not trigger *Enter autocommands, do that now.
 	applyAutocomms(EVENT_TABCLOSED, NULL, NULL, false, curBook);
 	if (p_stpl)
-		shell_new_columns();
+		portNewColumns();
 	applyAutocomms(EVENT_PORTENTER, NULL, NULL, false, curBook);
 	applyAutocomms(EVENT_TABENTER, NULL, NULL, false, curBook);
 	if (oldCurBook != curBook)
@@ -2772,7 +2768,6 @@ portSnapshotScrollSizes(void) {
 	FOR_ALL_PORTALS(po) {
 		po->lastTopline = po->topLine;
 		po->lastTopFill = po->topFill;
-		po->lastLeftCol = po->leftCol;
 		po->lastSkipCol = po->skipCol;
 		po->lastWidth = po->width;
 		po->lastHeight = po->height;
@@ -2797,7 +2792,6 @@ makePortInfoDict(
 	int height,
 	int topline,
 	int topfill,
-	int leftcol,
 	int skipcol
 ) {
 	Bag* d = allocBag();
@@ -2820,9 +2814,6 @@ makePortInfoDict(
 			break;
 		tv.number = topfill;
 		if (bagAddVar(d, u8"topfill", &tv) == FAIL)
-			break;
-		tv.number = leftcol;
-		if (bagAddVar(d, u8"leftcol", &tv) == FAIL)
 			break;
 		tv.number = skipcol;
 		if (bagAddVar(d, u8"skipcol", &tv) == FAIL)
@@ -2861,7 +2852,6 @@ checkWhichPortalsResized(
 	int tot_height = 0;
 	int tot_topline = 0;
 	int tot_topfill = 0;
-	int tot_leftcol = 0;
 	int tot_skipcol = 0;
 
 	Portal* po;
@@ -2891,7 +2881,6 @@ checkWhichPortalsResized(
 		int scroll_changed = !ignore_scroll
 					&& (po->lastTopline != po->topLine
 					|| po->lastTopFill != po->topFill
-					|| po->lastLeftCol != po->leftCol
 					|| po->lastSkipCol != po->skipCol);
 		if (scroll_changed
 			 && firstScrollPort != NULL && *firstScrollPort == NULL)
@@ -2903,9 +2892,8 @@ checkWhichPortalsResized(
 			int height = po->height - po->lastHeight;
 			int topline = po->topLine - po->lastTopline;
 			int topfill = po->topFill - po->lastTopFill;
-			int leftcol = po->leftCol - po->lastLeftCol;
 			int skipcol = po->skipCol - po->lastSkipCol;
-			Bag *d = makePortInfoDict(width, height, topline, topfill, leftcol, skipcol);
+			Bag *d = makePortInfoDict(width, height, topline, topfill, skipcol);
 			if (!d)
 				break;
 			Byte portId[NUMBUFLEN];
@@ -2920,14 +2908,13 @@ checkWhichPortalsResized(
 			tot_height += abs(height);
 			tot_topline += abs(topline);
 			tot_topfill += abs(topfill);
-			tot_leftcol += abs(leftcol);
 			tot_skipcol += abs(skipcol);
 		}
 	}
 
 	if (v_event) {
 		Bag *alldict = makePortInfoDict(
-			tot_width, tot_height, tot_topline, tot_topfill, tot_leftcol, tot_skipcol
+			tot_width, tot_height, tot_topline, tot_topfill, tot_skipcol
 		);
 		if (alldict) {
 			if (bagAddBag(v_event, u8"all", alldict) == FAIL)
@@ -3051,9 +3038,9 @@ closePortal_othertab(Portal* port, int free_buf, Tab *t) {
 			ptp->next = t->next;
 		}
 		free_tp = true;
-		shell_new_columns();
+		portNewColumns();
 		if (h != 0)
-			shell_new_rows();
+			portNewRows();
 	}
 
 	//Free the memory used for the portal.
@@ -3169,7 +3156,7 @@ portRemoveFrame(
 			}
 			}
 		}
-		frame_new_height(fr2, fr2->height + frp_close->height, fr2 == frp_close->next, false, false);
+		frameNewHeight(fr2, fr2->height + frp_close->height, fr2 == frp_close->next, false, false);
 		*dirp = EAD_VERTICAL;
 	} else {
 		//When 'portfixwidth' is set, try to find another frame in the column
@@ -3282,7 +3269,7 @@ restoreFrame(Portal* po, Byte dir, Frame* unflat_altfr) {
 	//Restore the lost room that was redistributed to the altframe.  Also
 	//adjusts portal sizes to fit restored statuslines/separators, if needed.
 	if (dir == EAD_VERTICAL) {
-		frame_new_height(
+		frameNewHeight(
 			unflat_altfr, unflat_altfr->height - fr->height, unflat_altfr == fr->next, false, false
 		);
 	} ei (dir == EAD_HORIZONTAL) {
@@ -3404,7 +3391,7 @@ private int min_set_ch = 1;
 //Set a new height for a frame.  Recursively sets the height for contained
 //frames and portals.  Caller must take care of positions.
 private void
-frame_new_height(
+frameNewHeight(
 	Frame* topFr,
 	int height,
 	Boole topfirst,   //resize topmost contained frame first
@@ -3429,7 +3416,7 @@ frame_new_height(
 		do {
 			//All frames in this row get the same new height.
 			FOR_ALL_FRAMES(fr, topFr->child) {
-				frame_new_height(fr, height, topfirst, wfh, set_ch);
+				frameNewHeight(fr, height, topfirst, wfh, set_ch);
 				if ((int)fr->height > height) {
 					//Could not fit the portals, make the whole row higher.
 					height = fr->height;
@@ -3466,9 +3453,9 @@ frame_new_height(
 				int h = frame_minheight(fr, NULL);
 				if ((int)fr->height + extra_lines < h) {
 					extra_lines += fr->height - h;
-					frame_new_height(fr, h, topfirst, wfh, set_ch);
+					frameNewHeight(fr, h, topfirst, wfh, set_ch);
 				} else {
-					frame_new_height(fr, fr->height + extra_lines, topfirst, wfh, set_ch);
+					frameNewHeight(fr, fr->height + extra_lines, topfirst, wfh, set_ch);
 					break;
 				}
 				if (topfirst) {
@@ -3486,7 +3473,7 @@ frame_new_height(
 			}
 		} ei (extra_lines > 0) {
 			 //increase height of bottom or top frame
-			 frame_new_height(fr, fr->height + extra_lines, topfirst, wfh, set_ch);
+			 frameNewHeight(fr, fr->height + extra_lines, topfirst, wfh, set_ch);
 		}
 	}
 	topFr->height = height;
@@ -3877,7 +3864,6 @@ allocateFirstPortal(Portal* oldPortal) {
 		if (!curPor || !curBook)
 			 return FAIL;
 		curPor->book = curBook;
-		curPor->ownSyntax = &(curBook->syntax);
 		curBook->countPortals = 1;   //there is one portal
 		curPor->argList = &argListG;
 		curPor_init();      //init current portal
@@ -4020,7 +4006,7 @@ portNewTab(int after) {
 
 		enteringPortal(curPor);
 		if (prev_columns != COLUMNS_WITHOUT_TPL())
-			 shell_new_columns();
+			 portNewColumns();
 		redraw_all_later(UPD_NOT_VALID);
 		applyAutocomms(EVENT_PORTNEW, NULL, NULL, false, curBook);
 		applyAutocomms(EVENT_PORTENTER, NULL, NULL, false, curBook);
@@ -4222,12 +4208,12 @@ enterTab(Tab* t, Book* oldCurBuf, Boole trigger_enter_autocmds, Boole trigger_le
 	//The tabpage line may have appeared or disappeared, may need to resize
 	//the frames for that. When the Eegl portal was resized need to update frame sizes too.
 	if (curtab->old_Rows != visibleRowsG || (old_off != firstPor->windowRow))
-		shell_new_rows();
+		portNewRows();
 	if (curtab->old_Columns != COLUMNS_WITHOUT_TPL()
 			|| curtab->old_coloff != tabpanel_leftcol()
 	) {
 		if (starting == 0) {
-			shell_new_columns();   //update portal widths
+			portNewColumns();   //update portal widths
 			curtab->old_Columns = topframeG->width;
 			curtab->old_coloff = firstPor->windowCol;
 		} else
@@ -4821,10 +4807,10 @@ freePortalLsizes(Portal* po) {
 
 //Called from win_new_shellsize() after visibleRowsG changed.
 //This only does the current tab, others must be done when made active.
-//Note: When called together with shell_new_columns(), call shell_new_columns()
+//Note: When called together with portNewColumns(), call portNewColumns()
 //first to avoid this function updating firstPor->windowCol first.
 pub void
-shell_new_rows(void) {
+portNewRows(void) {
 	int h = (int)ROWS_AVAIL;
 
 	if (!firstPor)   //not initialized yet
@@ -4834,25 +4820,20 @@ shell_new_rows(void) {
 
 	//First try setting the heights of portals with 'portfixheight'. If that
 	//doesn't result in the right height, forget about that option.
-	frame_new_height(topframeG, h, false, true, false);
+	frameNewHeight(topframeG, h, false, true, false);
 	if (!frame_check_height(topframeG, h))
-		frame_new_height(topframeG, h, false, false, false);
+		frameNewHeight(topframeG, h, false, false, false);
 
 	computePosPortal();      //recompute windowRow and windowCol
 	compute_cmdrow();
 	curtab->ch_used = commlineHeightG;
 
 	needRedrawTabpanelG = true;
-#if 0
-	//Disabled: don't want making the screen smaller make a portal larger.
-	if (p_ea)
-	portEqualizeHeight(curPor, false, EAD_VERTICAL);
-#endif
 }
 
 //Called from win_new_shellsize() after visibleColsG changed.
 pub void
-shell_new_columns(void) {
+portNewColumns(void) {
 	if (!firstPor)   //not initialized yet
 		return;
 
@@ -4869,15 +4850,11 @@ shell_new_columns(void) {
 	computePosPortal();      //recompute windowRow and windowCol
 
 	if (p_ea && firstPor->windowCol + topframeG->width == savePortalCol + save_width
-			&& (firstPor->windowCol != savePortalCol || topframeG->width != save_width))
+			&& (firstPor->windowCol != savePortalCol || topframeG->width != save_width)
+	)
 		portEqualizeHeight(curPor, false, 0);
 
 	needRedrawTabpanelG = true;
-#if 0
-	 //Disabled: don't want making the screen smaller make a portal larger.
-	if (p_ea)
-	portEqualizeHeight(curPor, false, EAD_HORIZONTAL);
-#endif
 }
 
 //Save the size of all portals into "gap".
@@ -5022,7 +4999,7 @@ frame_setheight(Frame *curfrp, int height) {
 	if (!curfrp->parent) {
 		//topframe: can only change the command line height
 		if (height > 0)
-			frame_new_height(curfrp, height, false, false, true);
+			frameNewHeight(curfrp, height, false, false, true);
 	} ei (curfrp->parent->layout == FR_ROW) {
 		//Row of frames: Also need to resize frames left and right of this
 		//one.  First check for the minimal height of these.
@@ -5089,7 +5066,7 @@ frame_setheight(Frame *curfrp, int height) {
 		}
 
 		//set the current frame to the new height
-		frame_new_height(curfrp, height, false, false, true);
+		frameNewHeight(curfrp, height, false, false, true);
 
 		//First take lines from the frames after the current frame.  If
 		//that is not enough, takes lines from frames above the current frame.
@@ -5107,15 +5084,15 @@ frame_setheight(Frame *curfrp, int height) {
 						if ((int)fr->height - room_reserved > take)
 						   room_reserved = fr->height - take;
 						take -= fr->height - room_reserved;
-						frame_new_height(fr, room_reserved, false, false, true);
+						frameNewHeight(fr, room_reserved, false, false, true);
 						room_reserved = 0;
 					 }
 				} else {
 					if ((int)fr->height - take < h) {
 						take -= fr->height - h;
-						frame_new_height(fr, h, false, false, true);
+						frameNewHeight(fr, h, false, false, true);
 					} else {
-						frame_new_height(fr, fr->height - take, false, false, true);
+						frameNewHeight(fr, fr->height - take, false, false, true);
 						take = 0;
 					}
 				}
@@ -5325,7 +5302,7 @@ portDragStatusLine(Portal* dragwin, int offset) {
 
 	//Grow frame fr by "offset" lines. Doesn't happen when dragging the last status line up.
 	if (fr)
-		frame_new_height(fr, fr->height + offset, up, false, true);
+		frameNewHeight(fr, fr->height + offset, up, false, true);
 
 	if (up)
 		fr = curfr;      //current frame gets smaller
@@ -5337,9 +5314,9 @@ portDragStatusLine(Portal* dragwin, int offset) {
 		n = frame_minheight(fr, NULL);
 		if ((int)fr->height - offset <= n) {
 			offset -= fr->height - n;
-			frame_new_height(fr, n, !up, false, true);
+			frameNewHeight(fr, n, !up, false, true);
 		} else {
-			frame_new_height(fr, fr->height - offset, !up, false, true);
+			frameNewHeight(fr, fr->height - offset, !up, false, true);
 			break;
 		}
 		if (up)
@@ -5513,54 +5490,6 @@ pub void
 poRefreshCursorCol(void) {
 	checkCursorColPort(curPor);
 }
-
-//Set "curPor->leftCol" to "leftcol". Adjust the cursor position if needed. Return true if the
-//cursor was moved.
-pub int
-set_leftcol(ColNr leftcol) {
-	int retval = false;
-
-	//Return quickly when there is no change.
-	if (curPor->leftCol == leftcol)
-		return false;
-	curPor->leftCol = leftcol;
-
-	changed_cline_bef_curs();
-	long lastcol = curPor->leftCol + curPor->width - normalPortalColumnOffset(curPor) - 1;
-	validate_virtcol();
-
-	//If the cursor is right or left of the screen, move it to last or first
-	//visible character.
-	if (curPor->virtCol > (ColNr)(lastcol)) {
-		retval = true;
-		doColAdvance((ColNr)(lastcol));
-	} ei (curPor->virtCol < curPor->leftCol) {
-		retval = true;
-		(void)doColAdvance((ColNr)(curPor->leftCol));
-	}
-
-	 //If the start of the character under the cursor is not on the screen,
-	 //advance the cursor one more char.  If this fails (last char of the
-	 //line) adjust the scrolling.
-	 ColNr   s, e;
-	 bookGetVirtualColInVirtualMode(curPor, &curPor->cursor, &s, NULL, &e);
-	 if (e > (ColNr)lastcol) {
-		retval = true;
-		doColAdvance(s - 1);
-	} ei (s < curPor->leftCol) {
-		retval = true;
-		if (doColAdvance(e + 1) == FAIL) { //there isn't another character
-			curPor->leftCol = s;   //adjust leftCol instead
-			changed_cline_bef_curs();
-		}
-	}
-
-	if (retval)
-		curPor->setCursWant = true;
-	redraw_later(UPD_NOT_VALID);
-	return retval;
-}
-
 
 //Make sure po->cursor.col is valid.
 private void
@@ -5933,7 +5862,7 @@ command_height(void) {
 //Also resize the frames it is contained in.
 private void
 frame_add_height(Frame *fr, int n) {
-	frame_new_height(fr, fr->height + n, false, false, false);
+	frameNewHeight(fr, fr->height + n, false, false, false);
 	for (;;) {
 		fr = fr->parent;
 		if (!fr)
@@ -6218,17 +6147,18 @@ check_snapshot_rec(Frame *sn, Frame *fr) {
 //Copy the size of snapshot frame "sn" to frame "fr".  Do the same for all following frames and
 //children. Return a pointer to the old current portal, or NULL.
 private Portal *
-restore_snapshot_rec(Frame *sn, Frame *fr) {
-	Portal   *po = NULL;
-	Portal   *po1;
+restore_snapshot_rec(Frame* sn, Frame* fr) {
+	Portal* po = NULL;
 
 	fr->height = sn->height;
 	fr->width = sn->width;
 	if (fr->layout == FR_LEAF) {
-		frame_new_height(fr, fr->height, false, false, false);
+		frameNewHeight(fr, fr->height, false, false, false);
 		frameNewWidth(fr, fr->width, false, false);
 		po = sn->port;
 	}
+
+	Portal* po1;
 	if (sn->next) {
 		po1 = restore_snapshot_rec(sn->next, fr->next);
 		if (po1)
@@ -6243,14 +6173,13 @@ restore_snapshot_rec(Frame *sn, Frame *fr) {
 }
 
 //Return true if "topFr" and its children are at the right height.
-private int
-frame_check_height(Frame *topFr, int height) {
-	Frame *fr;
-
+private Boole
+frame_check_height(Frame* topFr, int height) {
 	if (topFr->height != (Unt)height)
 		return false;
 
 	if (topFr->layout == FR_ROW) {
+		Frame *fr;
 		FOR_ALL_FRAMES(fr, topFr->child) {
 			if (fr->height != (Unt)height)
 				return false;
@@ -6636,7 +6565,6 @@ get_win_info(Portal* po, short tpnr, short winnr) {
 	bagAddNumber(bag, u8"wincol", po->windowCol + 1);
 	bagAddNumber(bag, u8"textoff", normalPortalColumnOffset(po));
 	bagAddNumber(bag, u8"bufnr", po->book->fiNum);
-	bagAddNumber(bag, u8"leftcol", po->leftCol);
 	bagAddNumber(bag, u8"quickfix", isLocationListBook(po->book));
 	bagAddNumber(bag, u8"loclist", (isLocationListBook(po->book) && po->locationStackRef));
 
@@ -7128,8 +7056,6 @@ f_winrestview(Arr(Var) argvars, Var*) {
 		set_topline(curPor, (LineNr)bagGetNumber(dict, tConst("topline")));
 	if (bagHasKey(dict, tConst("topfill")))
 		curPor->topFill = (int)bagGetNumber(dict, tConst("topfill"));
-	if (bagHasKey(dict, tConst("leftcol")))
-		curPor->leftCol = (ColNr)bagGetNumber(dict, tConst("leftcol"));
 	if (bagHasKey(dict, tConst("skipcol")))
 		curPor->skipCol = (ColNr)bagGetNumber(dict, tConst("skipcol"));
 
@@ -7158,7 +7084,6 @@ f_winsaveview(Arr(Var), Var* returnVar) {
 
 	bagAddNumber(dict, u8"topline", (long)curPor->topLine);
 	bagAddNumber(dict, u8"topfill", (long)curPor->topFill);
-	bagAddNumber(dict, u8"leftcol", (long)curPor->leftCol);
 	bagAddNumber(dict, u8"skipcol", (long)curPor->skipCol);
 }
 
@@ -7251,13 +7176,11 @@ portRestoreNoblock(
 //}}}
 //{{{fold: text folding
 
-//local declarations
 #define FD_OPEN     0   //fold is open (nested ones can be closed)
 #define FD_CLOSED   1   //fold is closed
-#define FD_LEVEL    2   //depends on 'foldlevel' (nested folds too)
+#define FD_LEVEL    2   //depends on @foldlevel (nested folds too)
 
-#define MAX_LEVEL   20   //maximum fold depth
-
+#define MAX_LEVEL  16   //maximum fold depth
 
 
 //While updating the folds lines between invalid_top and invalid_bot have an
@@ -7317,17 +7240,17 @@ getFoldsPortal(
 	Boole cache,      //when true: use cached values of portal
 	OUT FoldInfo* infop      //where to store fold info
 ){
-	Boole      had_folded = false;
-	LineNr   first = 0;
-	LineNr   last = 0;
-	LineNr   lnum_rel = lnum;
+	Boole had_folded = false;
+	LineNr first = 0;
+	LineNr last = 0;
+	LineNr lnum_rel = lnum;
 	int x;
 	Fold* fp;
 	int  level = 0;
 	Boole use_level = false;
 	Boole maybe_small = false;
 	ArrayList   *gap;
-	int      low_level = 0;
+	int low_level = 0;
 
 	checkupdate(po);
 
@@ -7502,14 +7425,12 @@ openFoldRecurse(LineNr lnum) {
 //Open folds until the cursor line is not in a closed fold.
 pub void
 foldOpenCursor(void) {
-	Unt done;
-
 	checkupdate(curPor);
 	if (hasAnyFolding(curPor)) {
 		for (;;) {
-			done = DONE_NOTHING;
+			Unt done = DONE_NOTHING;
 			(void)setManualFold(curPor->cursor.lnum, true, false, OUT &done);
-			if (!(done & DONE_ACTION))
+			if ((done & DONE_ACTION) == 0)
 				break;
 		}
 	}
@@ -7519,9 +7440,10 @@ private void
 newFoldLevelForPortal(Portal* po) {
 	checkupdate(po);
 	if (po->foldManual) {
-		//Set all flags for the first level of folds to FD_LEVEL.  Following
-		//manual open/close will then change the flags to FD_OPEN or
-		//FD_CLOSED for those folds that don't use 'foldlevel'.
+
+		//Set all flags for the first level of folds to FD_LEVEL. Following manual open/close will
+		//then change the flags to FD_OPEN or FD_CLOSED for those folds that don't use
+		//@foldlevel.
 		Fold* fp = (Fold *)po->folds.c;
 		for (int i = 0; i < po->folds.len; ++i)
 			fp[i].fd_flags = FD_LEVEL;
@@ -10832,9 +10754,7 @@ popup_height(Portal* po) {
 //Return the width of popup portal "po", including border, padding and scrollbar.
 pub int
 popup_width(Portal* po) {
-	//leftCol is how many columns of the core are left of the screen
-	//pup.rightOff is how many columns of the core are right of the screen
-	return po->width + po->leftCol + popup_extra_width(po) + po->pup.rightOff;
+	return po->width + popup_extra_width(po);
 }
 
 //Return the extra width of popup portal "po": border, padding and scrollbar.
@@ -10870,7 +10790,6 @@ adjustPosition(Portal* po) {
 	int org_wincol = po->windowCol;
 	int org_width = po->width;
 	int org_height = po->height;
-	int org_leftcol = po->leftCol;
 	int org_leftoff = po->pup.leftOff;
 	int minwidth, minheight;
 	int maxheight = visibleRowsG;
@@ -10881,9 +10800,7 @@ adjustPosition(Portal* po) {
 
 	po->windowRow = 0;
 	po->windowCol = 0;
-	po->leftCol = 0;
 	po->pup.leftOff = 0;
-	po->pup.rightOff = 0;
 
 	//May need to update the "cursorline" highlighting, which may also change "topline"
 	if (po->pup.lastCurline != po->cursor.lnum)
@@ -11125,11 +11042,6 @@ adjustPosition(Portal* po) {
 		if (leftOff >= 0)
 			 po->windowCol = leftOff;
 		ei (po->pup.fixed) {
-			//"col" specifies the right edge, but popup doesn't fit, skip some
-			//columns when displaying the portal, minus left border and padding.
-			if (-leftOff > left_extra)
-				po->leftCol = -leftOff - left_extra;
-			po->width -= po->leftCol;
 			po->pup.leftOff = -leftOff;
 			if (po->width == UNT)
 				po->width = 0;
@@ -11232,7 +11144,6 @@ adjustPosition(Portal* po) {
 	//And redraw portals and statuslines that were behind the popup.
 	if (org_winrow != po->windowRow
 		 || org_wincol != po->windowCol
-		 || org_leftcol != po->leftCol
 		 || org_leftoff != po->pup.leftOff
 		 || org_width != (int)po->width
 		 || org_height != (int)po->height
@@ -12387,7 +12298,7 @@ f_popup_getoptions(Arr(Var) argvars, OUT Var* returnVar) {
 	bagAddNumber(b, u8"zindex", po->pup.zIndex);
 	bagAddNumber(b, u8"fixed", po->pup.fixed);
 	if (po->pup.propType && doesPortalExistInAnyTab(po->pup.propPort)) {
-		PropType* pt = text_prop_type_by_id(po->pup.propPort->book, po->pup.propType);
+		PropType* pt = bookGetTextPropType(po->pup.propPort->book, po->pup.propType);
 
 		if (pt != NULL)
 			bagAddString(b, u8"textprop", pt->name);
@@ -13049,7 +12960,7 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 			po->flags |= WFLAG_WROW_OFF_ADDED;
 		}
 
-		int total_width = popup_width(po) - po->pup.rightOff;
+		int total_width = popup_width(po);
 		int total_height = popup_height(po);
 		Decoration popupDeco = getFullDecoration(HILITE_None);
 
@@ -13232,7 +13143,7 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 				drawText(
 					get_spaces( po->pup.padding[1]),
 					row,
-					wincol + po->pup.border[3] + po->pup.padding[3] + po->width + po->leftCol,
+					wincol + po->pup.border[3] + po->pup.padding[3] + po->width,
 					popupDeco.flags
 				);
 			}

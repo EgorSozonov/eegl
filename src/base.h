@@ -45,35 +45,35 @@ typedef _Atomic int32_t AtomicInt;
 
 // Strings with length
 typedef struct Text {
-   S c; //non-ZERO bytes followed by a ZERO (possibly outside of slice but in
-              //allocated memory). @c is non-null if len > 0.
-   Unt  len;  //length of the slice
+	S c; //non-ZERO bytes followed by a ZERO (possibly outside of slice but in
+	           //allocated memory). @c is non-null if len > 0.
+	Unt  len;  //length of the slice
 } Text;
 
 // String builder containing multiple ZERO-terminated strings with free space at the tail
 typedef struct {
-   S c;    //ZERO-terminated bytes, perhaps with ZEROes inside of it, too.
-            //If len > 0, then c is non-null and points to (cap + 1) bytes, and .c[cap] = ZERO
-   Unt len; //Length of the already filled part. Includes the final ZERO!
-   Unt cap; //Total capacity. Can all be filled with any bytes
+	S c;    //ZERO-terminated bytes, perhaps with ZEROes inside of it, too.
+	         //If len > 0, then c is non-null and points to (cap + 1) bytes, and .c[cap] = ZERO
+	Unt len; //Length of the already filled part. Includes the final ZERO!
+	Unt cap; //Total capacity. Can all be filled with any bytes
 } Polystring;
 
 typedef struct {
-   Arr(S) c;       //array of args
-   Unt len;        //num of args in .c
-   Unt cap;        //capacity of .c
-   Polystring buf; //container where .c points into
+	Arr(S) c;       //array of args
+	Unt len;        //num of args in .c
+	Unt cap;        //capacity of .c
+	Polystring buf; //container where .c points into
 } Multistring;
 
 // Structure used for growing arrays.
 // This is used to store information that only grows, is deleted all at
 // once, and needs to be accessed by index.  See ga_clear() and ga_grow().
 typedef struct ArrayList {
-   int len;          // current number of items used
-   int cap;          // maximum number of items possible
-   int ga_itemsize;  // sizeof(item)
-   int ga_growsize;  // number of items to grow each time
-   void* c;          // pointer to the first item
+	int len;          // current number of items used
+	int cap;          // maximum number of items possible
+	int ga_itemsize;  // sizeof(item)
+	int ga_growsize;  // number of items to grow each time
+	void* c;          // pointer to the first item
 } ArrayList;
 
 typedef struct Arena Arena;
@@ -81,37 +81,37 @@ typedef struct Arena Arena;
 // Mutable directory name. Always ends in a slash (unless empty). Can be appended or shortened
 // (corresponds to descending into a sub-directory or coming back up). see string.c
 typedef struct {
-   S c;
-   Int len;
-   Int cap;
-   Arena* a;
+	S c;
+	Int len;
+	Int cap;
+	Arena* a;
 } DirName;
 
 STRUCT(ChunkyString); // see string.c
 
 typedef struct {
-   Unt key; // index into text
-   Int value;
+	Unt key; // index into text
+	Int value;
 } DictStringIntItem;
 
 typedef struct {
-   Unt dict[129]; // Indices into @hashes and @c. 0th element is 0, last element is size
-   Arr(Unt) hashes; // len == dict[128]
-   Arr(DictStringIntItem) c; // len == dict[128]
-   Arr(Byte const) text;
-   Unt textLen;
+	Unt dict[129]; // Indices into @hashes and @c. 0th element is 0, last element is size
+	Arr(Unt) hashes; // len == dict[128]
+	Arr(DictStringIntItem) c; // len == dict[128]
+	Arr(Byte const) text;
+	Unt textLen;
 } DictStringInt128;
 
 typedef struct {
-   Unt total[2];
-   Unt state[8];
-   Byte buffer[64];
+	Unt total[2];
+	Unt state[8];
+	Byte buffer[64];
 } ContextSha256;
 
 typedef struct pollfd {
-   int fd;
-   short events;
-   short revents;
+	int fd;
+	short events;
+	short revents;
 } PollFd;
 
 
@@ -374,131 +374,131 @@ typedef struct pollfd {
 //
 //K_SPECIAL KS_EXTRA KE_xxx
 enum key_extra{
-   KE_S_UP = 4,      // shift-up
-   KE_S_DOWN = 5,      // shift-down
+	KE_S_UP = 4,      // shift-up
+	KE_S_DOWN = 5,      // shift-down
 
-   KE_S_F1 = 6,      // shifted function keys
-   KE_S_F2 = 7,
-   KE_S_F3 = 8,
-   KE_S_F4 = 9,
-   KE_S_F5 = 10,
-   KE_S_F6 = 11,
-   KE_S_F7 = 12,
-   KE_S_F8 = 13,
-   KE_S_F9 = 14,
-   KE_S_F10 = 15,
+	KE_S_F1 = 6,      // shifted function keys
+	KE_S_F2 = 7,
+	KE_S_F3 = 8,
+	KE_S_F4 = 9,
+	KE_S_F5 = 10,
+	KE_S_F6 = 11,
+	KE_S_F7 = 12,
+	KE_S_F8 = 13,
+	KE_S_F9 = 14,
+	KE_S_F10 = 15,
 
-   KE_S_F11 = 16,
-   KE_S_F12 = 17,
-   KE_S_F13 = 18,
-   KE_S_F14 = 19,
-   KE_S_F15 = 20,
-   KE_S_F16 = 21,
-   KE_S_F17 = 22,
-   KE_S_F18 = 23,
-   KE_S_F19 = 24,
-   KE_S_F20 = 25,
+	KE_S_F11 = 16,
+	KE_S_F12 = 17,
+	KE_S_F13 = 18,
+	KE_S_F14 = 19,
+	KE_S_F15 = 20,
+	KE_S_F16 = 21,
+	KE_S_F17 = 22,
+	KE_S_F18 = 23,
+	KE_S_F19 = 24,
+	KE_S_F20 = 25,
 
-   KE_S_F21 = 26,
-   KE_S_F22 = 27,
-   KE_S_F23 = 28,
-   KE_S_F24 = 29,
-   KE_S_F25 = 30,
-   KE_S_F26 = 31,
-   KE_S_F27 = 32,
-   KE_S_F28 = 33,
-   KE_S_F29 = 34,
-   KE_S_F30 = 35,
+	KE_S_F21 = 26,
+	KE_S_F22 = 27,
+	KE_S_F23 = 28,
+	KE_S_F24 = 29,
+	KE_S_F25 = 30,
+	KE_S_F26 = 31,
+	KE_S_F27 = 32,
+	KE_S_F28 = 33,
+	KE_S_F29 = 34,
+	KE_S_F30 = 35,
 
-   KE_S_F31 = 36,
-   KE_S_F32 = 37,
-   KE_S_F33 = 38,
-   KE_S_F34 = 39,
-   KE_S_F35 = 40,
-   KE_S_F36 = 41,
-   KE_S_F37 = 42,
+	KE_S_F31 = 36,
+	KE_S_F32 = 37,
+	KE_S_F33 = 38,
+	KE_S_F34 = 39,
+	KE_S_F35 = 40,
+	KE_S_F36 = 41,
+	KE_S_F37 = 42,
 
-   KE_MOUSE = 43,      // mouse event start
+	KE_MOUSE = 43,      // mouse event start
 
 // Symbols for pseudo keys which are translated from the real key symbols above.
-   KE_LEFTMOUSE = 44,      // Left mouse button click
-   KE_LEFTDRAG = 45,      // Drag with left mouse button down
-   KE_LEFTRELEASE = 46,   // Left mouse button release
-   KE_MIDDLEMOUSE = 47,   // Middle mouse button click
-   KE_MIDDLEDRAG = 48,   // Drag with middle mouse button down
-   KE_MIDDLERELEASE = 49, // Middle mouse button release
-   KE_RIGHTMOUSE = 50,   // Right mouse button click
-   KE_RIGHTDRAG = 51,      // Drag with right mouse button down
-   KE_RIGHTRELEASE = 52,   // Right mouse button release
+	KE_LEFTMOUSE = 44,      // Left mouse button click
+	KE_LEFTDRAG = 45,      // Drag with left mouse button down
+	KE_LEFTRELEASE = 46,   // Left mouse button release
+	KE_MIDDLEMOUSE = 47,   // Middle mouse button click
+	KE_MIDDLEDRAG = 48,   // Drag with middle mouse button down
+	KE_MIDDLERELEASE = 49, // Middle mouse button release
+	KE_RIGHTMOUSE = 50,   // Right mouse button click
+	KE_RIGHTDRAG = 51,      // Drag with right mouse button down
+	KE_RIGHTRELEASE = 52,   // Right mouse button release
 
-   KE_IGNORE = 53,     // Ignored mouse drag/release
+	KE_IGNORE = 53,     // Ignored mouse drag/release
 
-   KE_TAB = 54,      // unshifted TAB key
-   KE_S_TAB_OLD = 55,      // shifted TAB key (no longer used)
+	KE_TAB = 54,      // unshifted TAB key
+	KE_S_TAB_OLD = 55,      // shifted TAB key (no longer used)
 
-   KE_SNIFF_UNUSED = 56,   // obsolete
-   KE_XF1 = 57,      // extra vt100 function keys for xterm
-   KE_XF2 = 58,
-   KE_XF3 = 59,
-   KE_XF4 = 60,
-   KE_XEND = 61,      // extra (vt100) end key for xterm
-   KE_ZEND = 62,     // extra (vt100) end key for xterm
-   KE_XHOME = 63,     // extra (vt100) home key for xterm
-   KE_ZHOME = 64,      // extra (vt100) home key for xterm
-   KE_XUP = 65,      // extra vt100 cursor keys for xterm
-   KE_XDOWN = 66,
-   KE_XLEFT = 67,
-   KE_XRIGHT = 68,
+	KE_SNIFF_UNUSED = 56,   // obsolete
+	KE_XF1 = 57,      // extra vt100 function keys for xterm
+	KE_XF2 = 58,
+	KE_XF3 = 59,
+	KE_XF4 = 60,
+	KE_XEND = 61,      // extra (vt100) end key for xterm
+	KE_ZEND = 62,     // extra (vt100) end key for xterm
+	KE_XHOME = 63,     // extra (vt100) home key for xterm
+	KE_ZHOME = 64,      // extra (vt100) home key for xterm
+	KE_XUP = 65,      // extra vt100 cursor keys for xterm
+	KE_XDOWN = 66,
+	KE_XLEFT = 67,
+	KE_XRIGHT = 68,
 
-   KE_LEFTMOUSE_NM = 69,   // non-mappable Left mouse button click
-   KE_LEFTRELEASE_NM = 70,   // non-mappable left mouse button release
+	KE_LEFTMOUSE_NM = 69,   // non-mappable Left mouse button click
+	KE_LEFTRELEASE_NM = 70,   // non-mappable left mouse button release
 
-   KE_S_XF1 = 71,     // vt100 shifted function keys for xterm
-   KE_S_XF2 = 72,
-   KE_S_XF3 = 73,
-   KE_S_XF4 = 74,
+	KE_S_XF1 = 71,     // vt100 shifted function keys for xterm
+	KE_S_XF2 = 72,
+	KE_S_XF3 = 73,
+	KE_S_XF4 = 74,
 
-   // NOTE: The scroll wheel events are inverted: i.e. UP is the same as moving the actual scroll
-   // wheel down, LEFT is the same as moving the scroll wheel right.
-   KE_MOUSEDOWN = 75,      // scroll wheel pseudo-button Down
-   KE_MOUSEUP = 76,      // scroll wheel pseudo-button Up
-   KE_MOUSELEFT = 77,      // scroll wheel pseudo-button Left
-   KE_MOUSERIGHT = 78,   // scroll wheel pseudo-button Right
+	// NOTE: The scroll wheel events are inverted: i.e. UP is the same as moving the actual scroll
+	// wheel down, LEFT is the same as moving the scroll wheel right.
+	KE_MOUSEDOWN = 75,      // scroll wheel pseudo-button Down
+	KE_MOUSEUP = 76,      // scroll wheel pseudo-button Up
+	KE_MOUSELEFT = 77,      // scroll wheel pseudo-button Left
+	KE_MOUSERIGHT = 78,   // scroll wheel pseudo-button Right
 
-   KE_KINS = 79,      // keypad Insert key
-   KE_KDEL = 80,      // keypad Delete key
+	KE_KINS = 79,      // keypad Insert key
+	KE_KDEL = 80,      // keypad Delete key
 
-   KE_CSI = 81,      // CSI typed directly
-   KE_SNR = 82,      // <SNR>
-   KE_PLUG = 83,      // <Plug>
-   KE_COMMPORT = 84,      // open command-line window from Command-line Mode
+	KE_CSI = 81,      // CSI typed directly
+	KE_SNR = 82,      // <SNR>
+	KE_PLUG = 83,      // <Plug>
+	KE_COMMPORT = 84,      // open command-line window from Command-line Mode
 
-   KE_C_LEFT = 85,      // control-left
-   KE_C_RIGHT = 86,      // control-right
-   KE_C_HOME = 87,      // control-home
-   KE_C_END = 88,      // control-end
+	KE_C_LEFT = 85,      // control-left
+	KE_C_RIGHT = 86,      // control-right
+	KE_C_HOME = 87,      // control-home
+	KE_C_END = 88,      // control-end
 
-   KE_X1MOUSE = 89,      // X1/X2 mouse-buttons
-   KE_X1DRAG = 90,
-   KE_X1RELEASE = 91,
-   KE_X2MOUSE = 92,
-   KE_X2DRAG = 93,
-   KE_X2RELEASE = 94,
+	KE_X1MOUSE = 89,      // X1/X2 mouse-buttons
+	KE_X1DRAG = 90,
+	KE_X1RELEASE = 91,
+	KE_X2MOUSE = 92,
+	KE_X2DRAG = 93,
+	KE_X2RELEASE = 94,
 
-   KE_DROP = 95,      // DnD data is available
-   KE_CURSORHOLD = 96,   // CursorHold event
-   KE_NOP = 97,      // doesn't do something
-   KE_FOCUSGAINED = 98,   // focus gained
-   KE_FOCUSLOST = 99,     // focus lost
-   KE_MOUSEMOVE = 100,   // mouse moved with no button down
-   KE_MOUSEMOVE_XY = 101,   // KE_MOUSEMOVE with coordinates
-   KE_CANCEL = 102,      // return from vgetc()
-   KE_COMMAND = 103,      // <Cmd> special key
-   KE_SCRIPT_COMMAND = 104,   // <ScriptCmd> special key
-   KE_S_BS = 105,      // shift + <BS>
-   KE_SID = 106,      // <SID> special key, followed by {nr};
-   KE_ESC = 107,      // used for K_ESC
-   KE_WILD = 108      // triggers wildmode completion
+	KE_DROP = 95,      // DnD data is available
+	KE_CURSORHOLD = 96,   // CursorHold event
+	KE_NOP = 97,      // doesn't do something
+	KE_FOCUSGAINED = 98,   // focus gained
+	KE_FOCUSLOST = 99,     // focus lost
+	KE_MOUSEMOVE = 100,   // mouse moved with no button down
+	KE_MOUSEMOVE_XY = 101,   // KE_MOUSEMOVE with coordinates
+	KE_CANCEL = 102,      // return from vgetc()
+	KE_COMMAND = 103,      // <Cmd> special key
+	KE_SCRIPT_COMMAND = 104,   // <ScriptCmd> special key
+	KE_S_BS = 105,      // shift + <BS>
+	KE_SID = 106,      // <SID> special key, followed by {nr};
+	KE_ESC = 107,      // used for K_ESC
+	KE_WILD = 108      // triggers wildmode completion
 };
 
 // The three-byte codes are replaced with a negative number when using vgetc().
@@ -763,8 +763,8 @@ void* allocateOnArena(Unt, Arena*);
 
 // Store a key/value (string) pair
 typedef struct {
-   int key;
-   Text value;
+	int key;
+	Text value;
 } Kv;
 
 //Max chars in a path name including ZERO, see linux/limits.h

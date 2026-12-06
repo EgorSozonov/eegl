@@ -100,7 +100,7 @@ void add_to_showcmd_c(Unt c);
 void push_showcmd(void);
 void pop_showcmd(void);
 void normPostProcessScrollbind(int check);
-void check_scrollbind(LineNr topline_diff, long leftcol_diff);
+void check_scrollbind(LineNr topline_diff);
 int find_decl(
 	S ptr,
 	int len,

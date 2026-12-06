@@ -8590,7 +8590,7 @@ markAdjust(LineNr line1, LineNr line2, Long amount, Long amount_after, Boole adj
 //"spaces_removed" is the number of spaces that were removed, matters when the cursor is inside
 //them
 pub void
-mark_col_adjust(
+locAdjustMarkCol(
 	LineNr lnum,
 	ColNr mincol,
 	Long lnum_amount,

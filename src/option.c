@@ -412,7 +412,6 @@ private void changeStringOptionDirectImpl(Option* o, S val, SetScope scope, Scri
 private S optionCompletionExpand_cb(Expand *xp, int idx);
 private int optionCompletionExpand(OUT ExpandMatch* matches, OptExpand* args, S ((*func)(Expand *, int)));
 private S get_eventignore_name(Expand *xp, int idx);
-private void do_spelllang_source(void);
 private S get_locale_val(int what);
 private int is_valid_mess_lang(Byte *lang);
 private Arr(S) getLocalesFromEnv(OUT Unt* countOfLocales);
@@ -833,9 +832,6 @@ setStringImpl(
 		return errmsg;
 	}
 
-	if (ref.string == &(curPor->ownSyntax->spellLang))
-		do_spelllang_source();
-
 	if (curPor->cursWant != MAXCOL
 			&& (o->flags & (P_CURSWANT | P_RALL)) != 0
 			&& (o->flags & P_HLONLY) == 0
@@ -1157,8 +1153,6 @@ tryFindOptionFromCommand(OUT Option** o, OUT S* arg) {
 	//remember character after option name
 	Unt afterchar = (*arg)[len];   //character just after option name
 	(*arg)[len] = ZERO;
-
-	_bp(true);
 
 	*o = findOption(*arg);
 	(*arg)[len] = afterchar;
@@ -1804,7 +1798,7 @@ resizeOrPlanResizingWindow() {
 
 private S
 setVisibleLines(OptionChange* cha) {
-	if (updating_screen) {
+	if (updatingScreenG) {
 		//Changing the window size is not allowed while updating the screen.
 		return null;
 	}
@@ -1823,7 +1817,7 @@ setVisibleLines(OptionChange* cha) {
 
 private S
 setVisibleCols(OptionChange* cha) {
-	if (updating_screen) {
+	if (updatingScreenG) {
 		//Changing the window size is not allowed while updating the screen.
 		return null;
 	}
@@ -2228,13 +2222,6 @@ printSingleOption(
 	}
 }
 
-//After copying portal options: update variables depending on options.
-pub void
-afterCopyPortOpt(Portal* po) {
-	//Set leftCol or skipCol to zero.
-	po->leftCol = 0;
-}
-
 private S
 copyOptionVal(OUT Polystring* buf, S val) {
 	if (!val)
@@ -2511,7 +2498,7 @@ optSetCallback(OUT Callback* cb, S new) {
 pub S
 setShowTabpanel(OptionChange* cha) {
 	updateBoolRef(cha);
-	shell_new_columns();
+	portNewColumns();
 	return NULL;
 }
 
@@ -3716,7 +3703,6 @@ private void
 didset_options(void) {
 	//initialize the table for @iskeyword et.al.
 	(void)bookInitCharsForKeywordsForCurbook();
-	afterCopyPortOpt(curPor);
 }
 
 private void
@@ -4275,14 +4261,12 @@ pub void
 optCopyBetweenPortals(OUT Portal* to, Portal* from) {
 	copyGlobalToPortalImpl(&to->o);
 	copyPortOpt(&to->o, &from->o);
-	afterCopyPortOpt(to);
 }
 
 //Copy options from one portal to another
 pub void
 optCopyGlobalToPortal(OUT Portal* to) {
 	copyGlobalToPortalImpl(&to->o);
-	afterCopyPortOpt(to);
 }
 
 //Free the memory for the callback options of a book.
@@ -4510,29 +4494,6 @@ get_eventignore_name(Expand *xp, int idx) {
 
 	SPRINTF(ioBuffG, "%s%s", subtract ? "-" : "", name);
 	return ioBuffG;
-}
-
-//When the @spelllang option is set, source the spell/LANG.vim file in @runtimepath
-private void
-do_spelllang_source(void) {
-	Byte fname[200];
-	S p;
-	S q = curPor->ownSyntax->spellLang;
-
-	//Skip the first name if it is "cjk".
-	if (STRNCMP(q, "cjk,", 4) == 0)
-		q += 4;
-
-	//They could set 'spellcapcheck' depending on the language.  Use the first
-	//name in 'spelllang' up to '_region' or '.encoding'.
-	for (p = q; *p != ZERO; ++p) {
-		if (!ASCII_ISALNUM(*p) && *p != '-')
-			break;
-	}
-	if (p > q) {
-		eeSnprintf(fname, 200, "spell/%.*s.vim", (int)(p - q), q);
-		source_runtime(fname, DIP_ALL);
-	}
 }
 
 //}}}

@@ -2064,7 +2064,7 @@ parse_queued_messages(void) {
 	//Do not handle messages while redrawing, because it may cause buffers to
 	//change or be wiped while they are being redrawn.
 	//Also bail out when parsing messages was explicitly disabled.
-	if (updating_screen || dont_parse_messages)
+	if (updatingScreenG || dont_parse_messages)
 		return;
 
 	//If memory allocation fails during startup we'll exit but curBook or curPor could be NULL.
@@ -3526,13 +3526,13 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 					break;
 				if (next_leader_len > 0) {
 					(void)del_bytes((long)next_leader_len, false, false);
-					mark_col_adjust(curPor->cursor.lnum, (ColNr)0, 0L, (long)-next_leader_len, 0);
+					locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (long)-next_leader_len, 0);
 				} ei (second_indent > 0) { //the "leader" for FO_Q_SECOND
 					int indent = getwhitecols_curline();
 
 					if (indent > 0) {
 						(void)del_bytes(indent, false, false);
-						 mark_col_adjust(curPor->cursor.lnum, (ColNr)0, 0L, (long)-indent, 0);
+						 locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (long)-indent, 0);
 					}
 				}
 				curPor->cursor.lnum--;
@@ -4846,8 +4846,8 @@ do_mousescroll(ActionArg* cap) {
 			popup_set_firstline(curPor);
 	} else {
 		//Horizontal scrolling
-		long step = (mouse_hor_step < 0 || shift_or_ctrl) ? curPor->width : mouse_hor_step;
-		long leftcol = curPor->leftCol + (cap->arg == MSCR_RIGHT ? -step : step);
+		Long step = (mouse_hor_step < 0 || shift_or_ctrl) ? curPor->width : mouse_hor_step;
+		Long leftcol = (cap->arg == MSCR_RIGHT ? -step : step);
 		if (leftcol < 0)
 			 leftcol = 0;
 	}
@@ -4901,14 +4901,13 @@ ins_mousescroll(int dir) {
 			return;
 	}
 
-	LineNr   orig_topline = curPor->topLine;
-	ColNr   orig_leftcol = curPor->leftCol;
-	Pos   orig_cursor = curPor->cursor;
+	LineNr orig_topline = curPor->topLine;
+	Pos orig_cursor = curPor->cursor;
 
 	//Call the common mouse scroll function shared with other modes.
 	do_mousescroll(&cap);
 
-	int did_scroll = (orig_topline != curPor->topLine || orig_leftcol != curPor->leftCol);
+	Boole didScroll = (orig_topline != curPor->topLine);
 
 	curPor->statusLineNeedsRedraw = true;
 	curPor = old_curPor;
@@ -4916,7 +4915,7 @@ ins_mousescroll(int dir) {
 
 	//If the portal actually scrolled and the popup menu may overlay the
 	//portal, need to redraw it.
-	if (did_scroll && pum_visible()) {
+	if (didScroll && pum_visible()) {
 		//TODO: Would be more efficient to only redraw the portals that are
 		//overlapped by the popup menu.
 		redraw_all_later(UPD_NOT_VALID);

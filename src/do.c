@@ -13482,7 +13482,7 @@ doInvokeListenersOnChangedText(Book* book) {
 	LineNr start = MAXLNUM;
 	LineNr end = 0;
 	LineNr added = 0;
-	int save_updating_screen = updating_screen;
+	int save_updatingScreenG = updatingScreenG;
 	static int recursive = false;
 	Listener* next;
 	Listener* prev;
@@ -13495,7 +13495,7 @@ doInvokeListenersOnChangedText(Book* book) {
 	recursive = true;
 
 	//Block messages on channels from being handled, so that they don't make text changes here.
-	++updating_screen;
+	++updatingScreenG;
 
 	argv[0].tag = VAR_NUMBER;
 	argv[0].number = book->fiNum; //a:bufnr
@@ -13539,8 +13539,8 @@ doInvokeListenersOnChangedText(Book* book) {
 	list_unref(book->recordedChanges);
 	book->recordedChanges = NULL;
 
-	if (save_updating_screen)
-		updating_screen = true;
+	if (save_updatingScreenG)
+		updatingScreenG = true;
 	else
 		drawAfterUpdatingScreen(true);
 	recursive = false;
@@ -14902,7 +14902,7 @@ openLine(Unt flags, int second_line_indent){
 
 			 //Move marks after the line break to the new line.
 			 if ((flags & OPENLINE_MARKFIX) != 0) {
-				 mark_col_adjust(curPor->cursor.lnum, curPor->cursor.col + fewerColsOff,
+				 locAdjustMarkCol(curPor->cursor.lnum, curPor->cursor.col + fewerColsOff,
 					 1L, (Long)-fewerCols, 0
 				 );
 			 }
@@ -16716,12 +16716,11 @@ doJoinLinesUnderCursor(
 	cend = newp + sumsize;
 	*cend = 0;
 
-	//Move affected lines to the new Long one.
-	//This loops backwards over the joined lines, including the original line.
+	//Move affected lines to the new Long one. This loops backwards over the joined lines,
+	//including the original line.
 	//
-	//Move marks from each deleted line to the joined line, adjusting the
-	//column.  This is not Vi compatible, but Vi deletes the marks, thus that
-	//should not really be a problem.
+	//Move marks from each deleted line to the joined line, adjusting the column. This is not Vi
+	//compatible, but Vi deletes the marks, thus that should not really be a problem.
 	props_remaining = propcount;
 	for (t = count - 1; ; --t) {
 		cend -= currsize;
@@ -16736,9 +16735,9 @@ doJoinLinesUnderCursor(
 		//what is added if it is inside these spaces.
 		int spaces_removed = (curr - curr_start) - spaces[t];
 
-		mark_col_adjust(curPor->cursor.lnum + t, (ColNr)0, -t,
+		locAdjustMarkCol(curPor->cursor.lnum + t, (ColNr)0, -t,
 				 (Long)(cend - newp - spaces_removed), spaces_removed);
-		prepend_joined_props(
+		bookPrependJoinedProps(
 			newp + sumsize + 1, propcount, &props_remaining,
 			curPor->cursor.lnum + t, t == count - 1,
 			(Long)(cend - newp), spaces_removed

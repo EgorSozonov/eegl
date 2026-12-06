@@ -1,5 +1,8 @@
 #ifndef AVOID_DUPLICATION
 #define COL_PROLOGUE_WIDTH 3
+#define TPLMODE_GET_CURTAB_ROW 0 //set pcurtab_row. don't redraw tabpanel.
+#define TPLMODE_GET_TAB_NR     1 //set ptabNr. don't redraw tabpanel.
+#define TPLMODE_REDRAW         2 //redraw tabpanel.
 #define HI_HAS_FG     1
 #define HI_HAS_BG     2
 #define HI_HAS_DECO   4
@@ -236,12 +239,10 @@ void redrawPortRangeLater(Portal* po, LineNr first, LineNr last);
 int text_prop_position(
 	Portal* po,
 	TextProp* t,
-	int vcol,       //current text column
-	int scr_col,       //current screen column
-	OUT Text* extraBytes,       //virtual text
-	OUT int* numDecoCells,       //decoration cells, NULL if not used
-	int do_skip       //skip_cells is not zero
+	OUT Text* extraBytes, //virtual text
+	OUT int* numDecoCells //decoration cells, NULL if not used
 );
+void draw_tabpanel(Boole isRight);
 void f_screenattr(Arr(Var) argvars, Var* returnVar);
 void f_screenchar(Arr(Var) argvars, Var* returnVar);
 void f_screenchars(Arr(Var) argvars, Var* returnVar);

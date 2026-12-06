@@ -17,7 +17,6 @@ void optChangeAndReportError(
 	OptionValue newValue,
 	SetScope setScope
 );
-void afterCopyPortOpt(Portal* po);
 void copyPortOpt(PortalOptions* t, PortalOptions* s);
 void optClearPortOptions(PortalOptions* t);
 void optInitExpandContextForSet(

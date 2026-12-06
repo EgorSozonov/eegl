@@ -339,18 +339,6 @@ typedef struct {
   int last;
 } Interval;
 
-typedef struct {
-	Portal* po;
-	Portal* currPort;
-	S user_defined;
-	Unt maxrow;
-	Unt offsetrow;
-	Unt* prow;
-	Unt* pcol;
-	Unt col_start;
-	Unt col_end;
-} Tabpanel;
-
 
 typedef Boole (*WaitFn)(Long wtime, OUT Boole* interrupted, Boole ignore_input);
 
@@ -1031,6 +1019,7 @@ private void requestSent(TermRequest* status);
 private int termrequest_any_pending(void);
 private void ttest(int pairs);
 private void set_shellsize_inner(int width, int height, int mustset);
+private void stopRawMode(void);
 private void adjust_modlen(int idx);
 private void accept_modifiers_for_function_keys(void);
 private int endsInStar(Text code);
@@ -1134,31 +1123,6 @@ private Boole waitForCharOrMouse(Long msec, OUT Boole* interrupted, Boole ignore
 private Boole mch_char_avail(void);
 private void trash_input_buf(void);
 private void read_error_exit(void);
-private void fillRowsWithTwoCharsWithTailingArea(
-	int tplmode,
-	int row_start,
-	int row_end,
-	int col_start,
-	int col_end,
-	Decoration deco
-);
-private void drawTextLen_for_tabpanel(
-	Unt tplmode,
-	S p,
-	Unt len,
-	Decoration deco,
-	Tabpanel* tapa
-);
-private void draw_tabpanel_default(int tplmode, Tabpanel* tapa);
-private void drawTabpanelUserdefined(int tplmode, Tabpanel* tapa);
-private S startsWithPercentAndBang(Tabpanel* tapa);
-private void do_by_tplmode(
-	Unt tplmode,
-	Unt col_start,
-	Unt col_end,
-	OUT Unt* pcurtab_row,
-	OUT Unt* tabNr
-);
 //}}}
 //{{{encoding
 #define UNICODE_INVALID 0xFFFD
@@ -7976,7 +7940,7 @@ private VTermScreenCallbacks screen_callbacks = {
 	NULL         //sb_clear
 };
 
-//Do the work after the channel of a terminal was closed. Must be called only when updating_screen
+//Do the work after the channel of a terminal was closed. Must be called only when updatingScreenG
 //is false. Returns true when a buffer was closed (list of terminals may have changed).
 private int
 term_after_channel_closed(Terminal* term) {
@@ -8065,7 +8029,7 @@ term_channel_closed(Channel* ch) {
 			EE_CLEAR(term->title);
 			EE_CLEAR(term->tl_status_text);
 
-			if (updating_screen) {
+			if (updatingScreenG) {
 				//Cannot open or close portals now.  Can happen when 'lazyredraw' is set.
 				term->isChannelRecentlyClosed = true;
 				continue;
@@ -8085,7 +8049,7 @@ term_channel_closed(Channel* ch) {
 	}
 }
 
-//To be called after resetting updating_screen: handle any terminal where the channel was closed.
+//To be called after resetting updatingScreenG: handle any terminal where the channel was closed.
 pub void
 term_check_channel_closed_recently(void) {
 	Terminal* next_term;
@@ -10243,12 +10207,11 @@ win_new_shellsize(void) {
 	if (old_Columns != COLUMNS_WITHOUT_TPL() || old_coloff != tabpanel_leftcol()) {
 		old_Columns = COLUMNS_WITHOUT_TPL();
 		old_coloff = tabpanel_leftcol();
-
-		shell_new_columns();
+		portNewColumns();
 	}
 	if (old_Rows != visibleRowsG) {
 		old_Rows = visibleRowsG;
-		shell_new_rows();   //update window sizes
+		portNewRows();   //update window sizes
 	}
 }
 
@@ -10281,7 +10244,7 @@ shell_resized_check(void) {
 //it fails use 'width' and 'height'.
 private void
 set_shellsize_inner(int width, int height, int mustset) {
-	if (updating_screen)
+	if (updatingScreenG)
 		//resizing while in drawUpdateScreen() may cause a crash
 		return;
 
@@ -10377,8 +10340,8 @@ set_shellsize(int width, int height, int mustset) {
 
 //Output termCodesG[KS_CTE], the t_TE termcap entry, and handle expected effects.
 //The code possibly disables modifyOtherKeys and the Kitty keyboard protocol.
-pub void
-out_str_t_TE(void) {
+private void
+stopRawMode(void) {
 	out_str(termCodesG[KS_CTE]);
 
 	//The seenModifyOtherKeys flag is not reset here.  We do expect t_TE to
@@ -10413,8 +10376,8 @@ out_str_t_BE(void) {
 	S p;
 
 	if (!termCodesG[KS_CBE]
-		 || (p = find_termcode(u8"Pu8")) == NULL || *p == ZERO
-		 || (p = find_termcode(u8"PE")) == NULL || *p == ZERO
+		 || (p = find_termcode(u8"Pu8")) == NULL || p[0] == ZERO
+		 || (p = find_termcode(u8"PE")) == NULL || p[0] == ZERO
 	)
 		return;
 	out_str(termCodesG[KS_CBE]);
@@ -10456,8 +10419,8 @@ termSetMode(TermInputMode tmode) {
 			MAY_WANT_TO_LOG_THIS;
 
 			if (tmode != TMODE_RAW) {
-				out_str(termCodesG[KS_CBD]);
-				out_str_t_TE();   //possibly disables modifyOtherKeys
+				out_str(termCodesG[KS_CBD]); //stop bracketed mode
+				stopRawMode();   //possibly disables modifyOtherKeys
 			} else {
 				out_str_t_BE();   //enable bracketed paste mode (should be before mch_termSetMode().
 				out_str_t_TI();   //possibly enables modifyOtherKeys
@@ -10529,11 +10492,11 @@ uiCloseAlternateScreen(void) {
 	//If we are (or were) using the Kitty keyboard protocol and t_te is not empty (possibly
 	//switching screens) then output t_TE both before and after outputting t_te.
 	if (termCodesG[KS_TE])
-		out_str_t_TE();      //probably disables the kitty keyboard protocol
+		stopRawMode();      //probably disables the kitty keyboard protocol
 
-	out_str(termCodesG[KS_TE]);  //stop termcap mode
+	out_str(termCodesG[KS_TE]);  //close alternate screen
 	cursor_on();    //just in case it is still off
-	out_str_t_TE(); //stop "raw" mode, modifyOtherKeys and Kitty keyboard protocol
+	stopRawMode(); //stop "raw" mode, modifyOtherKeys and Kitty keyboard protocol
 	drawResetCursorPosition(); //don't know where cursor is now
 	uiOutFlush();
 }
@@ -13813,7 +13776,7 @@ ui_breakcheck(void) {
 pub void
 ui_breakcheck_force(Boole force) {
 	static Boole recursive = false;
-	int save_updating_screen = updating_screen;
+	int save_updatingScreenG = updatingScreenG;
 
 	//We could be called recursively if stderr is redirected, calling
 	//fill_input_buf() calls termSetMode() when stdin isn't a tty.  termSetMode()
@@ -13823,12 +13786,12 @@ ui_breakcheck_force(Boole force) {
 	recursive = true;
 
 	//We do not want gui_resize_shell() to redraw the screen here.
-	++updating_screen;
+	++updatingScreenG;
 
 	motBreakCheck(force);
 
-	if (save_updating_screen)
-		updating_screen = true;
+	if (save_updatingScreenG)
+		updatingScreenG = true;
 	else
 		drawAfterUpdatingScreen(false);
 
@@ -14315,28 +14278,13 @@ mch_get_shellsize(void) {
 
 //The panel with the list of tabs on the left
 
+private int tpl_columns = 20;
+private int tabPanelAlignS = ALIGN_LEFT;
+
 private void do_by_tplmode(Unt tplmode, Unt col_start, Unt col_end,
 	OUT Unt* pcurtab_row, OUT Unt* tabNr);
 
-//set pcurtab_row. don't redraw tabpanel.
-#define TPLMODE_GET_CURTAB_ROW 0
-//set ptabNr. don't redraw tabpanel.
-#define TPLMODE_GET_TAB_NR     1
-//redraw tabpanel.
-#define TPLMODE_REDRAW         2
-
-#define TPL_FILLCHAR      ' '
-
-#define VERT_LEN    1
-
-//tabPanelAlignS's values
-#define ALIGN_LEFT  0
-#define ALIGN_RIGHT 1
-
 private int opt_scope = OPT_LOCAL;
-private int tabPanelAlignS = ALIGN_LEFT;
-private int tpl_columns = 20;
-private int tpl_is_vert = false;
 
 pub int
 uiValidateTabpanelopt(S new) {
@@ -14344,12 +14292,12 @@ uiValidateTabpanelopt(S new) {
 		return OK;
 	}
 
-	int      new_align = ALIGN_LEFT;
-	int      new_columns = 20;
-	int      new_is_vert = false;
+	Unt new_align = ALIGN_LEFT;
+	int new_columns = 20;
+	int new_is_vert = false;
 
 	S p = new;
-	while (*p != ZERO) {
+	while (p[0] != ZERO) {
 		if (STRNCMP(p, "align:", 6) == 0) {
 			p += 6;
 			if (STRNCMP(p, "left", 4) == 0) {
@@ -14368,16 +14316,16 @@ uiValidateTabpanelopt(S new) {
 			new_is_vert = true;
 		}
 
-		if (*p != ',' && *p != ZERO)
+		if (p[0] != ',' && p[0] != ZERO)
 			return FAIL;
-		if (*p == ',')
+		if (p[0] == ',')
 			++p;
 	}
 	tabPanelAlignS = new_align;
 	tpl_columns = new_columns;
 	tpl_is_vert = new_is_vert;
 
-	shell_new_columns();
+	portNewColumns();
 	return OK;
 }
 
@@ -14402,53 +14350,6 @@ tabpanel_leftcol(void) {
 	return tabPanelAlignS == ALIGN_RIGHT ? 0 : tabpanel_width();
 }
 
-//draw the tabpanel.
-pub void
-draw_tabpanel(void) {
-	int saved_keyWasTypedG = keyWasTypedG;
-	int saved_gotInterruptG = gotInterruptG;
-	Unt maxwidth = tabpanel_width();
-	char vsDecoFlags = getDecoFlags(HILITE_VertSplit);
-	Unt curtab_row = 0;
-	Boole is_right = tabPanelAlignS == ALIGN_RIGHT;
-
-	if (maxwidth == 0)
-		return;
-
-	//Reset gotInterruptG to avoid bookRenderStatusLine() isn't evaluted.
-	gotInterruptG = false;
-
-	if (tpl_is_vert) {
-		if (is_right) {
-			//draw main contents in tabpanel
-			do_by_tplmode(
-				TPLMODE_GET_CURTAB_ROW, VERT_LEN, maxwidth - VERT_LEN, OUT &curtab_row, NULL
-			);
-			do_by_tplmode(TPLMODE_REDRAW, VERT_LEN, maxwidth, OUT &curtab_row, NULL);
-			//draw vert separator in tabpanel
-			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-				screen_putchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
-		} else {
-			//draw main contents in tabpanel
-			do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
-			do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
-			//draw vert separator in tabpanel
-			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-				screen_putchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
-		}
-	} else {
-		do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth, OUT &curtab_row, NULL);
-		do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth, OUT &curtab_row, NULL);
-	}
-
-	gotInterruptG |= saved_gotInterruptG;
-
-	//A user function may reset keyWasTypedG, restore it.
-	keyWasTypedG = saved_keyWasTypedG;
-
-	needRedrawTabpanelG = false;
-}
-
 //Return tabNr when clicking and dragging in tabpanel. UNT if not found.
 pub Unt
 get_tabNr_on_tabpanel(void) {
@@ -14465,332 +14366,9 @@ get_tabNr_on_tabpanel(void) {
 	return tabNr;
 }
 
-//Fill tailing area between {start_row} and {end_row - 1}.
-private void
-fillRowsWithTwoCharsWithTailingArea(
-	int tplmode,
-	int row_start,
-	int row_end,
-	int col_start,
-	int col_end,
-	Decoration deco
-) {
-	int is_right = tabPanelAlignS == ALIGN_RIGHT;
-	if (tplmode == TPLMODE_REDRAW)
-		fillRowsWithTwoChars(
-			row_start, row_end,
-			(is_right ? topframeG->width : 0) + col_start,
-			(is_right ? topframeG->width : 0) + col_end,
-			TPL_FILLCHAR, TPL_FILLCHAR, deco
-		);
-}
-
-private void
-drawTextLen_for_tabpanel(
-	Unt tplmode,
-	S p,
-	Unt len,
-	Decoration deco,
-	Tabpanel* tapa
-){
-	Unt chcells;
-	Byte buf[IOSIZE];
-	S temp;
-
-	for (Unt j = 0; j < len;) {
-		if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa->maxrow + tapa->offsetrow <= *tapa->prow)
-			break;
-
-		if (p[j] == '\n' || p[j] == '\r') {
-			//fill the tailing area of current row.
-			if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
-				fillRowsWithTwoCharsWithTailingArea(tplmode,
-					*tapa->prow - tapa->offsetrow,
-					*tapa->prow - tapa->offsetrow + 1,
-					*tapa->pcol, tapa->col_end, deco
-				);
-			}
-			(*tapa->prow)++;
-			*tapa->pcol = tapa->col_start;
-			j++;
-		} else {
-			Unt charLen = utfCharLen(p + j);
-
-			for (Unt k = 0; k < charLen; k++)
-				buf[k] = p[j + k];
-			buf[charLen] = ZERO;
-			j += charLen;
-
-			//Make all characters printable.
-			temp = sanitizeStr(buf);
-			if (temp != NULL) {
-				copySubstrToAllocation(buf, (Text){temp, sizeof(buf) - 1});
-				eeglFree(temp);
-			}
-
-			chcells = mb_ptr2cells(buf);
-
-			if (tapa->col_end < (*tapa->pcol) + chcells) {
-				//fill the tailing area of current row.
-				if (*tapa->prow >= tapa->offsetrow && *tapa->prow - tapa->offsetrow < tapa->maxrow)
-					fillRowsWithTwoCharsWithTailingArea(
-						tplmode,
-						*tapa->prow - tapa->offsetrow,
-						*tapa->prow - tapa->offsetrow + 1,
-						*tapa->pcol, tapa->col_end, deco
-					);
-				*tapa->pcol = tapa->col_end;
-
-				if (tapa->col_end < chcells)
-					break;
-			}
-
-			if (*tapa->pcol + chcells <= tapa->col_end) {
-				int off = (tabPanelAlignS == ALIGN_RIGHT) ? topframeG->width : 0;
-				if (TPLMODE_REDRAW == tplmode
-						&& (  *tapa->prow >= tapa->offsetrow
-						   && *tapa->prow < tapa->offsetrow + tapa->maxrow)
-				)
-					drawText(buf, *tapa->prow - tapa->offsetrow, *tapa->pcol + off, deco.flags);
-				*tapa->pcol += chcells;
-			}
-		}
-	}
-}
-
-//default tabpanel drawing behavior if 'tabpanel' option is empty.
-private void
-draw_tabpanel_default(int tplmode, Tabpanel* tapa) {
-	int modified;
-	Unt countPortals;
-	Unt len = 0;
-	Byte buf[2] = { ZERO, ZERO };
-
-	modified = false;
-	for (countPortals = 0; tapa->po; tapa->po = tapa->po->next, ++countPortals) {
-		if (bookWasChanged(tapa->po->book)) {
-			modified = true;
-			break;
-		}
-	}
-	Decoration defaultDeco = getFullDecoration(0);
-
-	if (modified || countPortals > 1) {
-		if (countPortals > 1) {
-			eeSnprintf(nameBuffG, MAXPATHL, "%d", countPortals);
-			len = (Unt)STRLEN(nameBuffG);
-			drawTextLen_for_tabpanel(tplmode, nameBuffG, len, getFullDecoration(HILITE_OutputOfAutocmd), tapa);
-		}
-		if (modified) {
-			buf[0] = '+';
-			drawTextLen_for_tabpanel(tplmode, buf, 1, defaultDeco, tapa);
-		}
-
-		buf[0] = TPL_FILLCHAR;
-		drawTextLen_for_tabpanel(tplmode, buf, 1, defaultDeco, tapa);
-	}
-
-	drawGetTranslatedBookName(tapa->currPort->book);
-	shorten_dir(nameBuffG);
-	len = (int)STRLEN(nameBuffG);
-	drawTextLen_for_tabpanel(tplmode, nameBuffG, len, getFullDecoration(0), tapa);
-
-	//fill the tailing area of current row.
-	if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
-		fillRowsWithTwoCharsWithTailingArea(
-			tplmode, *tapa->prow - tapa->offsetrow, *tapa->prow - tapa->offsetrow + 1,
-			*tapa->pcol, tapa->col_end, defaultDeco
-		);
-	}
-	*tapa->pcol = tapa->col_end;
-}
-
-//default tabpanel drawing behavior if @tabpanel option is NOT empty.
-private void
-drawTabpanelUserdefined(int tplmode, Tabpanel* tapa) {
-	Byte buf[IOSIZE];
-
-	//Temporarily reset @diff, we don't want a side effect from moving the cursor away & back
-	Boole diffSaved = tapa->currPort->o.diff;
-	tapa->currPort->o.diff = false;
-
-	//Make a copy, because the statusline may include a function call that
-	//might change the option value and free the memory.
-	S p = copyStr(tapa->user_defined);
-
-	bookRenderStatusLine(tapa->currPort, buf, sizeof(buf),
-		p, STATLINE_TABPANEL, opt_scope,
-		TPL_FILLCHAR, tapa->col_end - tapa->col_start
-	);
-
-	eeglFree(p);
-	tapa->currPort->o.diff = diffSaved;
-
-	Decoration currDeco = getFullDecoration(0);
-	p = buf;
-	drawTextLen_for_tabpanel(tplmode, p, (int)STRLEN(p), currDeco, tapa);
-
-	//fill the tailing area of current row.
-	if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
-		fillRowsWithTwoCharsWithTailingArea(
-			tplmode, *tapa->prow - tapa->offsetrow, *tapa->prow + 1 - tapa->offsetrow,
-			*tapa->pcol, tapa->col_end, currDeco
-		);
-	}
-	*tapa->pcol = tapa->col_end;
-}
-
-private S
-startsWithPercentAndBang(Tabpanel* tapa) {
-	if (!p_tpl)
-		return NULL;
-
-	S usefmt = p_tpl;
-	int anyEmsgG_before = anyEmsgG;
-
-	//When the format starts with "%!" then evaluate it as an expression and
-	//use the result as the actual format string.
-	if (usefmt[0] == '%' && usefmt[1] == '!') {
-		Var tv = {};
-		tv.tag = VAR_NUMBER;
-		tv.number = tapa->currPort->id;
-		set_var(tConst("g:tabpanel_winid"), &tv, false);
-
-		S p = eval_to_string_safe(usefmt + 2, false);
-		if (p)
-			usefmt = p;
-
-		unletImpl(u8"g:tabpanel_winid", true);
-
-		if (anyEmsgG > anyEmsgG_before) {
-			usefmt = NULL;
-			optChangeStringOptionDirect(u8"tab.panel", u8"", opt_scope, SID_ERROR);
-		}
-	}
-
-	return usefmt;
-}
-
-//do something by tplmode for drawing tabpanel.
-private void
-do_by_tplmode(
-	Unt tplmode,
-	Unt col_start,
-	Unt col_end,
-	OUT Unt* pcurtab_row,
-	OUT Unt* tabNr
-){
-	Decoration fillerDeco = getFullDecoration(HILITE_TabpanelFill);
-	Unt col = col_start;
-	Unt row = 0;
-	Var v;
-	Tabpanel tapa;
-	tapa.maxrow = commlineRowG;
-	tapa.offsetrow = 0;
-	tapa.col_start = col_start;
-	tapa.col_end = col_end;
-
-	if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa.maxrow > 0) {
-		while (tapa.offsetrow + tapa.maxrow <= *pcurtab_row)
-			tapa.offsetrow += tapa.maxrow;
-	}
-
-	Tab* t = firstTabG;
-
-	for (row = 0; t; row++) {
-		if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa.maxrow <= row - tapa.offsetrow)
-			break;
-
-		col = col_start;
-
-		v.tag = VAR_NUMBER;
-		v.number = indexOfTab(t);
-		set_var(tConst("g:actual_curtabpage"), &v, true);
-
-		if (t->topframe == topframeG) {
-			if (tplmode == TPLMODE_GET_CURTAB_ROW) {
-				*pcurtab_row = row;
-				break;
-			}
-		}
-
-		if (t == curtab) {
-			tapa.currPort = curPor;
-			tapa.po = firstPor;
-		} else {
-			tapa.currPort = t->curPor;
-			tapa.po = t->firstPor;
-		}
-
-		S usefmt = startsWithPercentAndBang(&tapa);
-		if (usefmt) {
-			Byte buf[IOSIZE];
-			S p = usefmt;
-			Unt i = 0;
-
-			while (p[i] != ZERO) {
-				while (p[i] == '\n' || p[i] == '\r') {
-					//fill the tailing area of current row.
-					if (row >= tapa.offsetrow && row < tapa.offsetrow + tapa.maxrow) {
-						fillRowsWithTwoCharsWithTailingArea(
-						   tplmode,
-						   row - tapa.offsetrow,
-						   row - tapa.offsetrow + 1,
-						   col, tapa.col_end, getFullDecoration(0)
-						);
-					}
-
-					row++;
-					col = col_start;
-					p++;
-				}
-
-				while (p[i] != '\n' && p[i] != '\r' && p[i] != ZERO) {
-					if (i + 1 >= sizeof(buf))
-						break;
-					buf[i] = p[i];
-					i++;
-				}
-				buf[i] = ZERO;
-
-				tapa.user_defined = buf;
-				tapa.prow = &row;
-				tapa.pcol = &col;
-				drawTabpanelUserdefined(tplmode, &tapa);
-				//p_tpl could have been freed in bookRenderStatusLine()
-				if (!p_tpl) {
-					usefmt = NULL;
-					break;
-				}
-
-				p += i;
-				i = 0;
-			}
-			if (usefmt != p_tpl)
-				EE_CLEAR(usefmt);
-		} else {
-			tapa.user_defined = NULL;
-			tapa.prow = &row;
-			tapa.pcol = &col;
-			draw_tabpanel_default(tplmode, &tapa);
-		}
-
-		unletImpl(u8"g:actual_curtabpage", true);
-
-		t = t->next;
-
-		if ((tplmode == TPLMODE_GET_TAB_NR)
-				&& row >= tapa.offsetrow && (mouseRowG <= ((int)row - (int)tapa.offsetrow))
-		) {
-			*tabNr = v.number;
-			break;
-		}
-	}
-
-	//fill the area of TabPanelFill.
-	fillRowsWithTwoCharsWithTailingArea(
-		tplmode, row - tapa.offsetrow, tapa.maxrow, tapa.col_start, tapa.col_end, fillerDeco
-	);
+pub Boole
+uiGetIsTabpanelRight() {
+	return tabPanelAlignS == ALIGN_RIGHT;
 }
 
 //}}}

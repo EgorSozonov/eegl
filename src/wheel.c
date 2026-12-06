@@ -527,7 +527,7 @@ private Unt ins_compl_start(void);
 private void ins_compl_show_statusmsg(void);
 private Unt insertModeCompletion(Unt c, Boole enable_pum);
 private Boole ins_compl_setup_autocompl(Unt c);
-private void show_pum(int prev_cursorRow, int prev_leftCol);
+private void show_pum(int prev_cursorRow);
 private unsigned quote_meta(S dest, S src, int len);
 private void cpt_sources_clear(void);
 private Unt setup_cpt_sources(void);
@@ -3267,7 +3267,6 @@ normPostProcessScrollbind(int check) {
 	static LineNr old_topline = 0;
 	static int old_topfill = 0;
 	static Book* old_buf = NULL;
-	static ColNr old_leftcol = 0;
 
 	if (check && curPor->o.diff) {
 		//If the ";syncbind" command was just used, don't scroll, only reset the values.
@@ -3277,11 +3276,9 @@ normPostProcessScrollbind(int check) {
 			//Synchronize other portals, as necessary according to
 			//@diff. Don't do this after an ";edit" command, except when @diff is set.
 			if ((curPor->book == old_buf || curPor->o.diff)
-			  && (curPor->topLine != old_topline
-				  || curPor->topFill != old_topfill
-				  || curPor->leftCol != old_leftcol)
+			  && (curPor->topLine != old_topline || curPor->topFill != old_topfill)
 			) {
-				check_scrollbind(curPor->topLine - old_topline, (long)(curPor->leftCol - old_leftcol));
+				check_scrollbind(curPor->topLine - old_topline);
 			}
 		} ei ((p_sbo & SCR_JUMP) != 0) {//jump flag set in @scrollopt
 			 //When switching between portals, make sure that the relative vertical offset is valid
@@ -3290,7 +3287,7 @@ normPostProcessScrollbind(int check) {
 			 //beginning or end of its buffer. When the resync is performed, some of the other
 			 //scrollbound portals may need to jump so that the current portal's relative position is
 			 //visible on-screen.
-			 check_scrollbind(curPor->topLine - curPor->scbindPos, 0L);
+			 check_scrollbind(curPor->topLine - curPor->scbindPos);
 		}
 		curPor->scbindPos = curPor->topLine;
 	}
@@ -3299,25 +3296,21 @@ normPostProcessScrollbind(int check) {
 	old_topline = curPor->topLine;
 	old_topfill = curPor->topFill;
 	old_buf = curPor->book;
-	old_leftcol = curPor->leftCol;
 }
 
 //Synchronize any portals that have diff set, based on the
 //number of rows by which the current portal has changed
 //(1998-11-02 16:21:01  R. Edward Ralston <eralston@computer.org>)
 pub void
-check_scrollbind(LineNr topline_diff, long leftcol_diff) {
-	Portal   *old_curPor = curPor;
-	Book   *oldCurBook = curBook;
-	int      old_VIsual_active = VIsual_active;
-	ColNr   tgt_leftcol = curPor->leftCol;
-	long   topline;
-	long   y;
+check_scrollbind(LineNr topline_diff) {
+	Portal* old_curPor = curPor;
+	Book* oldCurBook = curBook;
+	int old_VIsual_active = VIsual_active;
+	Long topline;
+	Long y;
 
 	//check @scrollopt string for vertical and horizontal scroll options
-	Boole want_ver = ((p_sbo & SCR_VER) != 0 && topline_diff != 0);
-	want_ver |= old_curPor->o.diff;
-	Boole want_hor = ((p_sbo & SCR_HOR) != 0 && (leftcol_diff || topline_diff != 0));
+	Boole want_ver = ((p_sbo & SCR_VER) != 0 && topline_diff != 0) | (old_curPor->o.diff);
 
 	//loop through the scrollbound portals and scroll accordingly
 	VIsual_active = 0;
@@ -3350,10 +3343,6 @@ check_scrollbind(LineNr topline_diff, long leftcol_diff) {
 			cursor_correct();
 			curPor->statusLineNeedsRedraw = true;
 		}
-
-		//do the horizontal scroll
-		if (want_hor)
-			(void)set_leftcol(tgt_leftcol);
 	}
 
 	//reset current portal
@@ -4353,9 +4342,6 @@ nv_clear(ActionArg* aArg) {
 	if (checkclearop(aArg->oper))
 		return;
 
-	Portal *po;
-	FOR_ALL_PORTALS(po)
-		po->ownSyntax->redrawTime = false;
 	redraw_later(UPD_CLEAR);
 }
 
@@ -5832,23 +5818,22 @@ nv_g_home_m_cmd(ActionArg* aArg) {
 	aArg->oper->inclusive = false;
 	if (curPor->width != 0) {
 		int width1 = widthLeft(curPor);
-		int virtcol;
 
 		validate_virtcol();
-		virtcol = curPor->virtCol - curPor->virtColFirstChar;
+		int virtcol = curPor->virtCol - curPor->virtColFirstChar;
 		i = 0;
 		if (virtcol >= (ColNr)width1 && width1 > 0)
-			 i = (virtcol - width1) / width1 * width1 + width1;
+			i = (virtcol - width1) / width1 * width1 + width1;
 
 		//When ending up below 'smoothscroll' marker, move just beyond it so
 		//that skipcol is not adjusted later.
 		if (curPor->skipCol > 0 && curPor->cursor.lnum == curPor->topLine) {
-			 int overlap = sms_marker_overlap(curPor, curPor->width - width1);
-			 if (overlap > 0 && i == curPor->skipCol)
-			i += overlap;
+			int overlap = sms_marker_overlap(curPor, curPor->width - width1);
+			if (overlap > 0 && i == curPor->skipCol)
+				i += overlap;
 		}
 	} else
-		i = curPor->leftCol;
+		i = 0;
 	//Go to the middle of the screen line. When lines are wrapping, the middle can be more
 	//to the left.
 	if (aArg->nchar == 'm')
@@ -5934,7 +5919,7 @@ nvGDollarAction(ActionArg* aArg) {
 			 //if it fails, let the cursor still move to the last char
 			 (void)cursor_down(aArg->count1 - 1, false);
 
-		i = curPor->leftCol + curPor->width - col_off - 1;
+		i = curPor->width - col_off - 1;
 		doColAdvance((ColNr)i);
 
 		//if the character doesn't fit move one back
@@ -5942,7 +5927,7 @@ nvGDollarAction(ActionArg* aArg) {
 			ColNr vcol;
 
 			bookGetVirtualColInVirtualMode(curPor, &curPor->cursor, NULL, NULL, &vcol);
-			if (vcol >= curPor->leftCol + (int)curPor->width - col_off)
+			if (vcol >= (int)curPor->width - col_off)
 				--curPor->cursor.col;
 		}
 
@@ -7558,22 +7543,18 @@ check_cursor_moved(Portal *po) {
 					|VALID_BOTLINE|VALID_BOTLINE_AP
 		);
 		po->lastKnownCursor = po->cursor;
-		po->lastKnownLeftCol = po->leftCol;
 		po->lastKnownSkipCol = po->skipCol;
 	} ei (po->skipCol != po->lastKnownSkipCol) {
 		po->cacheState &= ~(
 			VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CHEIGHT|VALID_CROW|VALID_BOTLINE|VALID_BOTLINE_AP
 		);
 		po->lastKnownCursor = po->cursor;
-		po->lastKnownLeftCol = po->leftCol;
 		po->lastKnownSkipCol = po->skipCol;
 	} ei (po->cursor.col != po->lastKnownCursor.col
-		  || po->leftCol != po->lastKnownLeftCol
 		  || po->cursor.coladd != po->lastKnownCursor.coladd
 	) {
 		po->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL);
 		po->lastKnownCursor.col = po->cursor.col;
-		po->lastKnownLeftCol = po->leftCol;
 		po->lastKnownCursor.coladd = po->cursor.coladd;
 	}
 }
@@ -7835,9 +7816,7 @@ whValidateCursor_col(void) {
 	if (col >= (ColNr)curPor->width && width > 0)
 		//use same formula as what is used in curs_columns()
 		col -= ((col - curPor->width) / width + 1) * width;
-	if (col > (int)curPor->leftCol)
-		col -= curPor->leftCol;
-	else
+	if (col < 0)
 		col = 0;
 	curPor->cursorCol = col;
 
@@ -7878,10 +7857,12 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	curPor->virtColFirstChar = 0;
 
 	//Compute the number of virtual columns.
-	if (curPor->isCursorLineFolded)
+	if (curPor->isCursorLineFolded) {
 		//In a folded line the cursor is always in the first column
-		startcol = curPor->virtCol = endcol = curPor->leftCol;
-	else
+		endcol = 0;
+		curPor->virtCol = 0;
+		startcol = 0;
+	} else
 		bookGetVirtualColInVirtualMode(curPor, &curPor->cursor, &startcol, &(curPor->virtCol), &endcol);
 
 	int extra = normalPortalColumnOffset(curPor);  //offset for first screen line
@@ -7939,8 +7920,8 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		//If Cursor is left of the screen, scroll rightwards.
 		//If Cursor is right of the screen, scroll leftwards
 		//If we get closer to the edge than 'sidescrolloff', scroll a little extra
-		off_left = (int)startcol - (int)curPor->leftCol;
-		off_right = (int)endcol - (int)(curPor->leftCol + curPor->width) + 1;
+		off_left = (int)startcol;
+		off_right = (int)endcol - (int)(curPor->width) + 1;
 		if (off_left < 0 || off_right > 0) {
 			if (off_left < 0)
 				diff = -off_left;
@@ -7955,20 +7936,12 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 			else {
 				if (diff < p_ss)
 					diff = p_ss;
-				neleftCol = (off_left < 0) ? curPor->leftCol - diff : curPor->leftCol + diff;
+				neleftCol = (off_left < 0) ?  -diff : diff;
 			}
 			if (neleftCol < 0)
 				neleftCol = 0;
-			if (neleftCol != (int)curPor->leftCol) {
-				curPor->leftCol = neleftCol;
-				//screen has to be redrawn with new curPor->leftCol
-				redraw_later(UPD_NOT_VALID);
-			}
 		}
-		curPor->cursorCol -= curPor->leftCol;
-	} ei (curPor->cursorCol > (int)curPor->leftCol)
-		curPor->cursorCol -= curPor->leftCol;
-	else
+	} ei (curPor->cursorCol < 0)
 		curPor->cursorCol = 0;
 
 	//Skip over filler lines.  At the top use topFill, there
@@ -8072,7 +8045,6 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 
 	//now leftCol and skipCol are valid, avoid check_cursor_moved()
 	//thinking otherwise
-	curPor->lastKnownLeftCol = curPor->leftCol;
 	curPor->lastKnownSkipCol = curPor->skipCol;
 
 	curPor->cacheState |= VALID_WCOL|VALID_WROW|VALID_VIRTCOL;
@@ -8124,7 +8096,6 @@ textpos2screenpos(
 				col -= rowoff * width;
 				row += rowoff;
 			}
-			col -= po->leftCol;
 			if (col >= (int)po->width)
 				col = -1;
 			if (col >= 0 && row >= 0 && row < (int)po->height) {
@@ -16715,7 +16686,6 @@ private void
 ins_compl_new_leader(void) {
 	Unt cur_cot_flags = curBook->o.completeOpt;
 	int save_cursorRow = curPor->cursorRow;
-	int save_leftCol = curPor->leftCol;
 
 	ins_compl_del_pum();
 	ins_compl_delete();
@@ -16737,7 +16707,6 @@ ins_compl_new_leader(void) {
 		//"compl_restarting" to avoid that the first match is inserted.
 		pum_callUpdateScreen();
 		save_cursorRow = curPor->cursorRow;
-		save_leftCol = curPor->leftCol;
 		compl_restarting = true;
 		if (p_ac)
 			isAutocomplActiveP = true;
@@ -16764,7 +16733,7 @@ ins_compl_new_leader(void) {
 
 	//Show the popup menu with a different set of matches.
 	if (!compl_interrupted)
-		show_pum(save_cursorRow, save_leftCol);
+		show_pum(save_cursorRow);
 
 	//Don't let Enter select the original text when there is no popup menu.
 	if (!displayedCompletionsS)
@@ -17531,8 +17500,7 @@ ins_compl_add_dict(Bag* dict) {
 private void
 set_completion(ColNr startcol, List *list) {
 	int save_cursorRow = curPor->cursorRow;
-	int save_leftCol = curPor->leftCol;
-	int flags = CP_ORIGINAL_TEXT;
+	Unt flags = CP_ORIGINAL_TEXT;
 	Unt cur_cot_flags = curBook->o.completeOpt;
 	int compl_longest = (cur_cot_flags & COT_LONGEST) != 0;
 	int compl_no_insert = (cur_cot_flags & COT_NOINSERT) != 0;
@@ -17561,9 +17529,10 @@ set_completion(ColNr startcol, List *list) {
 		return;
 	}
 	compl_orig_text.len = (Unt)compl_length;
-	if (addMatchToList(compl_orig_text.c,
-			(int)compl_orig_text.len, NULL, NULL, NULL, 0,
-			flags | CP_FAST, false, NULL, FUZZY_SCORE_NONE) != OK
+	if (addMatchToList(
+			compl_orig_text.c, (int)compl_orig_text.len, NULL, NULL, NULL, 0,
+			flags | CP_FAST, false, NULL, FUZZY_SCORE_NONE
+		) != OK
 	)
 		return;
 
@@ -17588,7 +17557,7 @@ set_completion(ColNr startcol, List *list) {
 
 	//Lazily show the popup menu, unless we got interrupted.
 	if (!compl_interrupted)
-		show_pum(save_cursorRow, save_leftCol);
+		show_pum(save_cursorRow);
 	may_trigger_modechanged();
 	uiOutFlush();
 }
@@ -20116,7 +20085,6 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 
 	//Find next match (and following matches).
 	int save_cursorRow = curPor->cursorRow;
-	int save_leftCol = curPor->leftCol;
 	int n = ins_compl_next(true, ins_compl_key2count(c), doInsertMatch);
 
 	//may undisplay the popup menu
@@ -20175,7 +20143,7 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 
 	//Show the popup menu, unless we got interrupted.
 	if (enable_pum && !compl_interrupted)
-		show_pum(save_cursorRow, save_leftCol);
+		show_pum(save_cursorRow);
 
 	compl_was_interrupted = compl_interrupted;
 	compl_interrupted = false;
@@ -20195,14 +20163,14 @@ ins_compl_setup_autocompl(Unt c) {
 
 //Remove (if needed) and show the popup menu
 private void
-show_pum(int prev_cursorRow, int prev_leftCol) {
+show_pum(int prev_cursorRow) {
 	//isRedrawingDisabledG may be set when invoked through complete().
 	int save_isRedrawingDisabledG = isRedrawingDisabledG;
 	isRedrawingDisabledG = 0;
 
 	//If the cursor moved or the display scrolled we need to remove the pum first.
 	setcursor();
-	if (prev_cursorRow != curPor->cursorRow || prev_leftCol != curPor->leftCol)
+	if (prev_cursorRow != curPor->cursorRow)
 		ins_compl_del_pum();
 
 	ins_compl_show_pum();

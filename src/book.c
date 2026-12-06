@@ -384,7 +384,7 @@ private Boole canUnloadBook(Book* book);
 private void freeBook(Book* book);
 private void init_changedtick(Book* book);
 private void clearPortInfo(Book* book);
-private void freeAttachedData(Book* book, int free_options);
+private void freeAttachedData(Book* book, Boole free_options);
 private int emptyCurBook(int portCloseOthers, Boole forceit, Unt action);
 private void enterBook(Book* book);
 private void no_write_message_buf(Book* book);
@@ -446,7 +446,6 @@ private PropType * lookup_prop_type(Text name, Book* book);
 private Unt getBookNrFromArg(Var *arg, Book** book);
 private int addProp(OUT Book* book, Prop prop);
 private int get_textprop_id(Book* book);
-private int text_prop_order(int flags);
 private int text_prop_compare(const void *s0, const void *s1);
 private void set_text_props(LineNr lnum, S props, int len);
 private int compare_pt(void const * s0, void const* s1);
@@ -6185,17 +6184,12 @@ win_lbr_chartabsize(CharTableSize* cts){
 
 		for (i = 0; i < cts->cts_text_prop_count; ++i) {
 			TextProp* tp = cts->cts_text_props + i;
-			int col_off = normalPortalColumnOffset(po);
 
 			//Watch out for the text being deleted.  "cts_text_props" is a
 			//copy, the text prop may actually have been removed from the line.
 			if (tp->id == UNT
 					&& ((tp->col - 1 >= col && tp->col - 1 < col + charlen)
-							|| (tp->col == MAXCOL
-									&& ((tp->flags & TEXT_PROP_ALIGN_ABOVE)
-										? col == 0
-										: (s[0] == ZERO && cts->cts_with_trailing))
-								)
+							|| (tp->col == MAXCOL && col == 0)
 						)
 					&& -(int)tp->id - 1 < gap->len
 			) {
@@ -6205,17 +6199,11 @@ win_lbr_chartabsize(CharTableSize* cts){
 					int cells;
 					Text extraBytes = text(p);
 					if (tp->col == MAXCOL) {
-						cells = text_prop_position(
-							po, tp,vcol, (vcol + size) % (po->width - col_off) + col_off, &extraBytes,
-							NULL, false
-						);
+						cells = text_prop_position( po, tp, &extraBytes, NULL);
 					} else
 						cells = eeglStrSize(p);
 					cts->cts_cur_text_width += cells;
-					if (tp->flags & TEXT_PROP_ALIGN_ABOVE)
-						cts->cts_first_char += cells;
-					else
-						size += cells;
+					cts->cts_first_char += cells;
 					cts->cts_start_incl = tp->flags & TEXT_PROP_START_INCL;
 					if (*s == TAB) {
 						//tab size changes because of the inserted text
@@ -6223,9 +6211,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 						tab_size = win_chartabsize(po, s, vcol + size);
 						size += tab_size;
 					}
-					if (tp->col == MAXCOL
-							&& (tp->flags & (TEXT_PROP_ALIGN_ABOVE | TEXT_PROP_ALIGN_BELOW))
-					)  //count extra line for property above/below
+					if (tp->col == MAXCOL)  //count extra line for property above
 						++cts->cts_prop_lines;
 				}
 			}
@@ -7052,7 +7038,7 @@ private Boole
 canUnloadBook(Book* book) {
 	Boole canUnload = !book->locked;
 
-	if (canUnload && updating_screen) {
+	if (canUnload && updatingScreenG) {
 		Portal* po;
 		FOR_ALL_PORTALS(po)
 			if (po->book == book) {
@@ -7430,11 +7416,10 @@ clearPortInfo(Book* book){
 
 //Free stuff in the book for ";bdel" or when wiping out the book.
 private void
-freeAttachedData(Book* book, int free_options) {     //free options as well
+freeAttachedData(Book* book, Boole free_options) {     //free options as well
 	if (free_options) {
 		clearPortInfo(book);      //including portal-local options
 		optFreeBookCallbacks(book);
-		ga_clear(&book->syntax.b_langp);
 	}
 	{
 		Long tick = CHANGEDTICK(book);
@@ -8094,8 +8079,6 @@ enterBook(Book* book){
 	if (curPor->o.diff)
 		diffAddBook(curBook);
 
-	curPor->ownSyntax = &(curBook->syntax);
-
 	//Cursor on first line by default.
 	curPor->cursor.lnum = 1;
 	curPor->cursor.col = 0;
@@ -8340,9 +8323,6 @@ bookNew(
 
 	book->portInfos->wi_fpos.lnum = lnum;
 	book->portInfos->portal = curPor;
-
-	hash_init(&book->syntax.keywords);
-	hash_init(&book->syntax.keywordsIgnoreCase);
 
 	book->currFileName = book->shortFileName;
 	if (st.st_dev == (Device) - 1)
@@ -8954,7 +8934,6 @@ get_winopts(Book* book) {
 	//Set 'foldlevel' to 'foldlevelstart' if it's not negative.
 	if (foldLevelStart >= 0)
 		curPor->o.foldLevel = foldLevelStart;
-	afterCopyPortOpt(curPor);
 }
 
 //Find the position (lnum and col) for the book 'book' for the current portal.
@@ -9395,7 +9374,7 @@ bookRenderStatusLine(
 
 	//When inside drawUpdateScreen() we do not want redrawing a statusline,
 	//ruler, title, etc. to trigger another redraw, it may cause an endless loop.
-	if (updating_screen)
+	if (updatingScreenG)
 		redraw_not_allowed = true;
 
 	if (!statusItemsP) {
@@ -10982,9 +10961,6 @@ bookStartEditingFile(
 						oldPort->book = was_curbuf;
 					auto_buf = true;
 				} else {
-					//<VN> We could instead free the synblock and re-attach to buffer, perhaps.
-					if (!curPor->book || curPor->ownSyntax == &(curPor->book->syntax))
-						curPor->ownSyntax = &(book->syntax);
 					curPor->book = book;
 					curBook = book;
 					++curBook->countPortals;
@@ -11033,9 +11009,8 @@ bookStartEditingFile(
 	if (aborting())       //autocmds may abort script processing
 		goto theend;
 
-	//Since we are starting to edit a file, consider the filetype to be
-	//unset. Helps for when an autocommand changes files and expects syntax
-	//hiliting to work in the other file.
+	//Since we are starting to edit a file, consider the filetype to be unset. Helps for when an
+	//autocommand changes files and expects syntax hiliting to work in the other file.
 	curBook->didFiletype = false;
 
 	//sameFile   oldbuf
@@ -14035,8 +14010,6 @@ addProp(OUT Book* book, Prop prop) {
 			length = 1;      //text is placed on one character
 			if (col == 0) {
 				col = MAXCOL;   //before or after the line
-				if ((prop.textFlags & TEXT_PROP_ALIGN_ABOVE) == 0)
-					sort_col = MAXCOL;
 				length += prop.textPaddingLeft;
 			}
 		}
@@ -14053,7 +14026,7 @@ addProp(OUT Book* book, Prop prop) {
 			MEMMOVE(&tmpProp, props + i * sizeof(TextProp), sizeof(TextProp));
 			//col is MAXCOL when the text goes above or after the line, when
 			//above we should use column zero for sorting
-			ColNr propCol = (tmpProp.flags & TEXT_PROP_ALIGN_ABOVE) ? 0 : tmpProp.col;
+			ColNr propCol = 0;
 			if (propCol >= sort_col)
 				break;
 		}
@@ -14265,16 +14238,6 @@ prop_add_common(
 				emsg(_(e_can_only_use_text_align_when_column_is_zero));
 				goto theend;
 			}
-			if (STRCMP(p, "right") == 0)
-				prop.textFlags |= TEXT_PROP_ALIGN_RIGHT;
-			ei (STRCMP(p, "above") == 0)
-				prop.textFlags |= TEXT_PROP_ALIGN_ABOVE;
-			ei (STRCMP(p, "below") == 0)
-				prop.textFlags |= TEXT_PROP_ALIGN_BELOW;
-			ei (STRCMP(p, "after") != 0) {
-				showErrFmtMsg(_(e_invalid_value_for_argument_str_str), "text_align", p);
-				goto theend;
-			}
 		}
 
 		if (bagHasKey(dict, tConst("text_padding_left"))) {
@@ -14366,29 +14329,22 @@ get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change) {
 	return (int)(proplen / sizeof(TextProp));
 }
 
-//Return the number of text properties with "above" or "below" alignment in
-//line "lnum".  A "right" aligned property also goes below after a "below" or
-//other "right" aligned property.
+//Return the number of text properties with "above" or "below" alignment in line "lnum". A
+//"right" aligned property also goes below after a "below" or other "right" aligned property.
 pub int
 prop_count_above_below(Book* book, LineNr lnum) {
 	S props;
 	int count = get_text_props(OUT &props, book, lnum, false);
 	int result = 0;
-	TextProp   prop;
-	int      i;
-	int      next_right_goes_below = false;
+	TextProp prop;
+	int i;
 
 	if (count == 0)
 		return 0;
 	for (i = 0; i < count; ++i) {
 		MEMMOVE(&prop, props + i * sizeof(prop), sizeof(prop));
 		if (prop.col == MAXCOL && text_prop_type_valid(book, &prop)) {
-			if ((prop.flags & (TEXT_PROP_ALIGN_ABOVE | TEXT_PROP_ALIGN_BELOW))
-				 || (next_right_goes_below && (prop.flags & TEXT_PROP_ALIGN_RIGHT))
-			){
-				++result;
-			} ei (prop.flags & TEXT_PROP_ALIGN_RIGHT)
-				next_right_goes_below = true;
+			++result;
 		}
 	}
 	return result;
@@ -14400,77 +14356,52 @@ prop_count_above_below(Book* book, LineNr lnum) {
 pub int
 count_props(LineNr lnum, int only_starting, int last_line) {
 	S props;
-	int      proplen = get_text_props(OUT &props, curBook, lnum, false);
-	int      result = proplen;
-	int      i;
-	TextProp   prop;
+	int proplen = get_text_props(OUT &props, curBook, lnum, false);
+	int result = proplen;
+	TextProp prop;
 
-	for (i = 0; i < proplen; ++i) {
+	for (int i = 0; i < proplen; ++i) {
 		MEMMOVE(&prop, props + i * sizeof(prop), sizeof(prop));
 		//A prop is dropped when in the first line and it continues from the
 		//previous line, or when not in the last line and it is virtual text after the line.
-		if ((only_starting && (prop.flags & TEXT_PROP_CONT_PREV))
-			|| (!last_line && prop.col == MAXCOL))
+		if ((only_starting && (prop.flags & TEXT_PROP_CONT_PREV) != 0)
+			|| (!last_line && prop.col == MAXCOL)
+		)
 			 --result;
 	}
 	return result;
 }
 
-private TextProp   *text_prop_compare_props;
-private Book      *text_prop_compare_buf;
-
-//Score for sorting on position of the text property: 0: above,
-//1: after (default), 2: right, 3: below (comes last)
-private int
-text_prop_order(int flags) {
-	if (flags & TEXT_PROP_ALIGN_ABOVE)
-		return 0;
-	if (flags & TEXT_PROP_ALIGN_RIGHT)
-		return 2;
-	if (flags & TEXT_PROP_ALIGN_BELOW)
-		return 3;
-	return 1;
-}
+private TextProp* text_prop_compare_props;
+private Book* textPropCompareBookP;
 
 //Function passed to qsort() to sort text properties.
 //Return 1 if "s1" has priority over "s2", -1 if the other way around, zero if
 //both have the same priority.
 private int
 text_prop_compare(const void *s0, const void *s1) {
-	int  idx0, idx1;
-	TextProp   *tp0, *tp1;
-	PropType  *pt0, *pt1;
-	ColNr col0, col1;
-
-	idx0 = *(int *)s0;
-	idx1 = *(int *)s1;
-	tp0 = &text_prop_compare_props[idx0];
-	tp1 = &text_prop_compare_props[idx1];
-	col0 = tp0->col;
-	col1 = tp1->col;
+	int idx0 = *(int *)s0;
+	int idx1 = *(int *)s1;
+	TextProp* tp0 = &text_prop_compare_props[idx0];
+	TextProp* tp1 = &text_prop_compare_props[idx1];
+	ColNr col0 = tp0->col;
+	ColNr col1 = tp1->col;
 
 	//property that inserts text has priority over one that doesn't
 	if ((tp0->id == UNT) != (tp1->id == UNT))
 		return tp0->id == UNT ? 1 : -1;
 
-	if (col0 == MAXCOL || col1 == MAXCOL) {
-	int order0 = text_prop_order(tp0->flags);
-	int order1 = text_prop_order(tp1->flags);
-
-	if (order0 != order1)
-		 return order0 < order1 ? 1 : -1;
-	}
 
 	//check highest priority, defined by the type
-	pt0 = text_prop_type_by_id(text_prop_compare_buf, tp1->type);
-	pt1 = text_prop_type_by_id(text_prop_compare_buf, tp1->type);
+	PropType* pt0 = bookGetTextPropType(textPropCompareBookP, tp1->type);
+	PropType* pt1 = bookGetTextPropType(textPropCompareBookP, tp1->type);
 	if (pt0 != pt1) {
-		if (pt0 == NULL)
-			 return -1;
-		if (pt1 == NULL)
-			 return 1;
+		if (!pt0)
+			return -1;
+		if (!pt1)
+			return 1;
 		if (pt0->priority != pt1->priority)
-			 return pt0->priority > pt1->priority ? 1 : -1;
+			return pt0->priority > pt1->priority ? 1 : -1;
 	 }
 
 	//same priority, one that starts first wins
@@ -14487,13 +14418,8 @@ text_prop_compare(const void *s0, const void *s1) {
 //Sort "count" text properties using an array if indexes "idxs" into the list
 //of text props "props" for book "book".
 pub void
-sort_text_props(
-	Book* book,
-	TextProp* props,
-	int* idxs,
-	int count
-) {
-	text_prop_compare_buf = book;
+sort_text_props(Book* book, TextProp* props, int* idxs, int count) {
+	textPropCompareBookP = book;
 	text_prop_compare_props = props;
 	qsort((void *)idxs, (Unt)count, sizeof(int), text_prop_compare);
 }
@@ -14509,7 +14435,7 @@ find_visible_prop(
 	LineNr* found_lnum
 ) {
 	//return when "type_id" no longer exists
-	if (text_prop_type_by_id(wp->book, type_id) == NULL)
+	if (bookGetTextPropType(wp->book, type_id) == NULL)
 		return FAIL;
 
 	//bottomLine may not have been updated yet.
@@ -14549,7 +14475,7 @@ set_text_props(LineNr lnum, S props, int len) {
 //Add "text_props" with "text_prop_count" text properties to line "lnum".
 pub void
 add_text_props(LineNr lnum, TextProp *text_props, int text_prop_count) {
-	int       proplen = text_prop_count * (int)sizeof(TextProp);
+	int proplen = text_prop_count * (int)sizeof(TextProp);
 
 	S text = ml_get(lnum);
 	S newtext = alloc(curBook->mem.lineLen + proplen);
@@ -14581,11 +14507,11 @@ find_type_by_id(EeSet* ht, PropType*** array, Unt id) {
 	//Make the lookup faster by creating an array with pointers to
 	//hashtable entries, sorted on id.
 	if (*array == NULL) {
-		EeSetItem  *hi;
-		int       i = 0;
+		int i = 0;
 
 		*array = ALLOC_MULT(PropType *, ht->count);
 		long todo = (long)ht->count;
+		EeSetItem* hi;
 		FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) {
 			if (!HASHITEM_EMPTY(hi)) {
 				(*array)[i++] = HI2PT(hi);
@@ -14613,8 +14539,7 @@ find_type_by_id(EeSet* ht, PropType*** array, Unt id) {
 //Fill 'dict' with text properties in 'prop'.
 private void
 prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
-	PropType *pt;
-	int buflocal = true;
+	Boole bookLocal = true;
 	Boole virtualtext_prop = prop->id == UNT;
 
 	bagAddNumber(dict, u8"col", (prop->col == MAXCOL) ? 0 : prop->col);
@@ -14625,15 +14550,15 @@ prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 	bagAddNumber(dict, u8"start", !(prop->flags & TEXT_PROP_CONT_PREV));
 	bagAddNumber(dict, u8"end", !(prop->flags & TEXT_PROP_CONT_NEXT));
 
-	pt = find_type_by_id(book->propTypes, &book->propArray, prop->type);
+	PropType* pt = find_type_by_id(book->propTypes, &book->propArray, prop->type);
 	if (!pt) {
 		pt = find_type_by_id(global_proptypes, &global_proparray, prop->type);
-		buflocal = false;
+		bookLocal = false;
 	}
 	if (pt)
 		bagAddString(dict, u8"type", pt->name);
 
-	if (buflocal)
+	if (bookLocal)
 		bagAddNumber(dict, u8"type_bufnr", book->fiNum);
 	else
 		bagAddNumber(dict, u8"type_bufnr", 0);
@@ -14647,17 +14572,11 @@ prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 
 		//text_align
 		S text_align = NULL;
-		if (prop->flags & TEXT_PROP_ALIGN_RIGHT)
-			 text_align = u8"right";
-		ei (prop->flags & TEXT_PROP_ALIGN_ABOVE)
-			 text_align = u8"above";
-		ei (prop->flags & TEXT_PROP_ALIGN_BELOW)
-			 text_align = u8"below";
-		if (text_align != NULL)
-			 bagAddString(dict, u8"text_align", text_align);
+		text_align = u8"right";
+		bagAddString(dict, u8"text_align", text_align);
 
 		//text_wrap
-		if (prop->flags & TEXT_PROP_WRAP)
+		if ((prop->flags & TEXT_PROP_WRAP) != 0)
 			 bagAddString(dict, u8"text_wrap", u8"wrap");
 		if (prop->leftPad != 0)
 			 bagAddNumber(dict, u8"text_padding_left", prop->leftPad);
@@ -14666,7 +14585,7 @@ prop_fill_dict(Bag* dict, TextProp* prop, Book* book) {
 
 //Find a property type by ID in "book" or globally. Returns NULL if not found.
 pub PropType *
-text_prop_type_by_id(Book* book, Unt id) {
+bookGetTextPropType(Book* book, Unt id) {
 	PropType* ty = find_type_by_id(book->propTypes, &book->propArray, id);
 	if (!ty)
 		ty = find_type_by_id(global_proptypes, &global_proparray, id);
@@ -14676,14 +14595,14 @@ text_prop_type_by_id(Book* book, Unt id) {
 //Return true if "prop" is a valid text property type.
 private int
 text_prop_type_valid(Book* book, TextProp *prop) {
-	return text_prop_type_by_id(book, prop->type) != NULL;
+	return bookGetTextPropType(book, prop->type) != NULL;
 }
 
 //prop_clear({lnum} [, {lnum_end} [, {bufnr}]])
 pub void
 f_prop_clear(Var *argvars, OUT Var*) {
 	Book* book = curBook;
-	int did_clear = false;
+	Boole did_clear = false;
 
 	LineNr start = tv_get_number(&argvars[0]);
 	LineNr end = start;
@@ -14706,7 +14625,6 @@ f_prop_clear(Var *argvars, OUT Var*) {
 			did_clear = true;
 			if (!(book->mem.flags & ML_LINE_DIRTY)) {
 				S newtext = copyStr(text);
-
 				book->mem.cachedLine = newtext;
 				book->mem.flags |= ML_LINE_DIRTY;
 			}
@@ -14733,7 +14651,6 @@ f_prop_find(Arr(Var) argvars, OUT Var* returnVar) {
 	int lnum = -1;
 	int col = -1;
 	Unt dir = FORWARD;    //FORWARD == 1, BACKWARD == -1
-	int both;
 
 	if (getBookNrFromArg(&argvars[0], &book) == FAIL)
 		return;
@@ -14779,12 +14696,12 @@ f_prop_find(Arr(Var) argvars, OUT Var* returnVar) {
 	if (bagHasKey(b, tConst("type"))) {
 		S name = bagGetString(b, tConst("type"), false);
 		PropType* type = lookup_prop_type(mbText(name), book);
-
 		if (!type)
 			return;
+
 		type_id = type->id;
 	}
-	both = bagGetBool(b, tConst("both"), false);
+	int both = bagGetBool(b, tConst("both"), false);
 	if (!idFound && type_id == UNT) {
 		emsg(_(e_need_at_least_one_of_id_or_type));
 		return;
@@ -15519,7 +15436,7 @@ adjust(
 		return res;
 	}
 
-	pt = text_prop_type_by_id(curBook, prop->type);
+	pt = bookGetTextPropType(curBook, prop->type);
 	start_incl = (pt != NULL && (pt->flags & PT_FLAG_INS_START_INCL))
 				|| (flags & APC_SUBSTITUTE)
 				|| (prop->flags & TEXT_PROP_CONT_PREV);
@@ -15649,12 +15566,12 @@ adjustPropsForSplit(
 		TextProp prop;
 		MEMMOVE(&prop, props + i * sizeof(TextProp), sizeof(TextProp));
 
-		PropType* proTy = text_prop_type_by_id(curBook, prop.type);
+		PropType* proTy = bookGetTextPropType(curBook, prop.type);
 		Boole startIncl = (proTy && (proTy->flags & PT_FLAG_INS_START_INCL));
 		Boole endIncl = (proTy && (proTy->flags & PT_FLAG_INS_END_INCL));
 
-		//a text prop "above" behaves like it is on the first text column
-		int propCol = (prop.flags & TEXT_PROP_ALIGN_ABOVE) ? 1 : prop.col;
+		//a text prop behaves like it is on the first text column
+		int propCol = 1;
 
 		Boole contPrev, contNext;
 		if (propCol == MAXCOL) {
@@ -15706,11 +15623,11 @@ adjustPropsForSplit(
 
 //Prepend properties of joined line "lnum" to "new_props".
 pub void
-prepend_joined_props(
+bookPrependJoinedProps(
 	S new_props,
 	int propcount,
 	OUT int* props_remaining,
-	LineNr    lnum,
+	LineNr lnum,
 	int last_line,
 	Long col,
 	int removed

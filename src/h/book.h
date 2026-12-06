@@ -402,12 +402,7 @@ int prop_add_common(
 Unt get_text_props(OUT S* props, Book* book, LineNr lnum, Boole will_change);
 int prop_count_above_below(Book* book, LineNr lnum);
 int count_props(LineNr lnum, int only_starting, int last_line);
-void sort_text_props(
-	Book* book,
-	TextProp* props,
-	int* idxs,
-	int count
-);
+void sort_text_props(Book* book, TextProp* props, int* idxs, int count);
 int find_visible_prop(
 	Portal* wp,
 	Unt type_id,
@@ -416,7 +411,7 @@ int find_visible_prop(
 	LineNr* found_lnum
 );
 void add_text_props(LineNr lnum, TextProp *text_props, int text_prop_count);
-PropType * text_prop_type_by_id(Book* book, Unt id);
+PropType * bookGetTextPropType(Book* book, Unt id);
 void f_prop_clear(Var *argvars, OUT Var*);
 void f_prop_find(Arr(Var) argvars, OUT Var* returnVar);
 void f_prop_list(Var *argvars, OUT Var* returnVar);
@@ -435,11 +430,11 @@ void adjustPropsForSplit(
 	int deleted,
 	Boole atEol
 );
-void prepend_joined_props(
+void bookPrependJoinedProps(
 	S new_props,
 	int propcount,
 	OUT int* props_remaining,
-	LineNr    lnum,
+	LineNr lnum,
 	int last_line,
 	Long col,
 	int removed

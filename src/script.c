@@ -7604,7 +7604,6 @@ empty_pattern_magic(Byte *p, Unt len, Magic magic_val) {
 private void
 save_viewstate(ViewState *vs) {
 	vs->vs_curswant = curPor->cursWant;
-	vs->vs_leftcol = curPor->leftCol;
 	vs->vs_skipcol = curPor->skipCol;
 	vs->vs_topline = curPor->topLine;
 	vs->vs_topfill = curPor->topFill;
@@ -7615,7 +7614,6 @@ save_viewstate(ViewState *vs) {
 private void
 restore_viewstate(ViewState *vs) {
 	curPor->cursWant = vs->vs_curswant;
-	curPor->leftCol = vs->vs_leftcol;
 	curPor->skipCol = vs->vs_skipcol;
 	curPor->topLine = vs->vs_topline;
 	curPor->topFill = vs->vs_topfill;
@@ -10071,7 +10069,7 @@ redrawcmd(void) {
 pub void
 compute_cmdrow(void) {
 	//ignore "msg_scrolled" in drawUpdateScreen(), it will be reset soon.
-	if (msg_scrolled != 0 && !updating_screen)
+	if (msg_scrolled != 0 && !updatingScreenG)
 		commlineRowG = visibleRowsG - 1;
 	else
 		commlineRowG = lastPor->windowRow + lastPor->height + STATUS_HEIGHT;
@@ -17912,8 +17910,6 @@ auCommRestoreBook(AutocommSave* aco)  {    //structure holding saved values
 				 && bookRefValid(&aco->newCurBook)
 				 && aco->newCurBook.c->mem.mfile != NULL
 			) {
-				if (curPor->ownSyntax == &curBook->syntax)
-					curPor->ownSyntax = &aco->newCurBook.c->syntax;
 				--curBook->countPortals;
 				curBook = aco->newCurBook.c;
 				curPor->book = curBook;

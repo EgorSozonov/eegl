@@ -95,7 +95,7 @@ void c_jumps(Invocation*);
 void c_clearjumps(Invocation*);
 void c_changes(Invocation*);
 void markAdjust(LineNr line1, LineNr line2, Long amount, Long amount_after, Boole adjustFolds);
-void mark_col_adjust(
+void locAdjustMarkCol(
 	LineNr lnum,
 	ColNr mincol,
 	Long lnum_amount,

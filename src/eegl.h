@@ -172,15 +172,15 @@ typedef struct tm Tm;
 
 //Position comparisons
 #define LT_POS(a, b) (((a).lnum != (b).lnum) \
-         ? (a).lnum < (b).lnum \
-         : (a).col != (b).col \
-             ? (a).col < (b).col \
-             : (a).coladd < (b).coladd)
+			? (a).lnum < (b).lnum \
+			: (a).col != (b).col \
+			    ? (a).col < (b).col \
+			    : (a).coladd < (b).coladd)
 #define LT_POSP(a, b) (((a)->lnum != (b)->lnum) \
-         ? (a)->lnum < (b)->lnum \
-         : (a)->col != (b)->col \
-             ? (a)->col < (b)->col \
-             : (a)->coladd < (b)->coladd)
+			? (a)->lnum < (b)->lnum \
+			: (a)->col != (b)->col \
+			    ? (a)->col < (b)->col \
+			    : (a)->coladd < (b)->coladd)
 #define EQUAL_POS(a, b) (((a).lnum == (b).lnum) && ((a).col == (b).col) && ((a).coladd == (b).coladd))
 #define CLEAR_POS(a) do {(a)->lnum = 0; (a)->col = 0; (a)->coladd = 0;} while (0)
 #define EMPTY_POS(a) ((a).lnum == 0 && (a).col == 0 && (a).coladd == 0)
@@ -197,9 +197,9 @@ typedef struct tm Tm;
 
 //This counts the number of args
 #define NARGS_SEQ(_0,_1,_2,_3,_4,_5,_6,_7,_8,_9,_10,_11,_12,_13,_14,_15,_16,_17,_18,_19,_20,_21,\
-      _22,_23,_24,_25,_26,_27,_28,_29,_30,_31,_32,_34,_35,_36,_37,_38,N,...) N
+		_22,_23,_24,_25,_26,_27,_28,_29,_30,_31,_32,_34,_35,_36,_37,_38,N,...) N
 #define NARGS(...) NARGS_SEQ(__VA_ARGS__, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25,\
-      24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1)
+		24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1)
 
 //Map an operator to every argument at compile time
 #define SMAP(op, ...) GLUE(SMAP_, NARGS(__VA_ARGS__))(op, __VA_ARGS__)
@@ -212,39 +212,39 @@ typedef struct tm Tm;
 #define SMAP_7(m, x1, x2, x3, x4, x5, x6, x7) SMAP_4(m, x1, x2, x3, x4), SMAP_3(m, x5, x6, x7)
 #define SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7) SMAP_4(m, x0, x1, x2, x3), SMAP_4(m, x4, x5, x6, x7)
 #define SMAP_9(m, x0, x1, x2, x3, x4, x5, x6, x7, x8) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), m(x8)
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), m(x8)
 #define SMAP_10(m, x0, x1, x2, x3, x4, x5, x6, x7, x8, x9) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_2(m, x8, x9)
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_2(m, x8, x9)
 #define SMAP_11(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_3(m, x8, x9, x10)
+			           x8, x9, x10) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_3(m, x8, x9, x10)
 #define SMAP_12(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_4(m, x8, x9, x10, x11)
+			           x8, x9, x10, x11) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_4(m, x8, x9, x10, x11)
 #define SMAP_13(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_5(m, x8, x9, x10, x11, x12)
+			           x8, x9, x10, x11, x12) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_5(m, x8, x9, x10, x11, x12)
 #define SMAP_14(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_6(m, x8, x9, x10, x11, x12, x13)
+			           x8, x9, x10, x11, x12, x13) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_6(m, x8, x9, x10, x11, x12, x13)
 #define SMAP_15(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13, x14) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_7(m, x8, x9, x10, x11, x12, x13, x14)
+			           x8, x9, x10, x11, x12, x13, x14) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_7(m, x8, x9, x10, x11, x12, x13, x14)
 #define SMAP_16(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13, x14, x15 ) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15)
+			           x8, x9, x10, x11, x12, x13, x14, x15 ) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15)
 #define SMAP_17(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13, x14, x15, x16 ) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
-   m(x16)
+			           x8, x9, x10, x11, x12, x13, x14, x15, x16 ) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
+	m(x16)
 #define SMAP_18(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13, x14, x15, x16, x17 ) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
-   SMAP_2(m, x16, x17)
+			           x8, x9, x10, x11, x12, x13, x14, x15, x16, x17 ) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
+	SMAP_2(m, x16, x17)
 #define SMAP_19(m, x0, x1, x2, x3, x4, x5, x6, x7, \
-                    x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18 ) \
-   SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
-   SMAP_3(m, x16, x17, x18)
+			           x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18 ) \
+	SMAP_8(m, x0, x1, x2, x3, x4, x5, x6, x7), SMAP_8(m, x8, x9, x10, x11, x12, x13, x14, x15),\
+	SMAP_3(m, x16, x17, x18)
 
 
 //Map an operator to first element of every pair, and assemble them into pairs
@@ -254,59 +254,59 @@ typedef struct tm Tm;
 #define SMAP1_4(m, x0, y0, x1, y1) {m(x0), y0}, {m(x1), y1}
 #define SMAP1_6(m, x0, y0, x1, y1, x2, y2) { m(x0), y0 }, { m(x1), y1}, {m(x2), y2}
 #define SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3) \
-      {m(x0), y0}, {m(x1), y1}, {m(x2), y2}, {m(x3), y3}
+		{m(x0), y0}, {m(x1), y1}, {m(x2), y2}, {m(x3), y3}
 #define SMAP1_10(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), {m(x4), y4}
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), {m(x4), y4}
 #define SMAP1_12(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_4(m, x4, y4, x5, y5)
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_4(m, x4, y4, x5, y5)
 #define SMAP1_14(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, x7) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_6(m, x4, y4, x5, y5, x6, y6)
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_6(m, x4, y4, x5, y5, x6, y6)
 #define SMAP1_16(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7)
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7)
 #define SMAP1_18(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_2(m, x8, y8)
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_2(m, x8, y8)
 #define SMAP1_20(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_4(m, x8, y8, x9, y9)
+			        x9, y9) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_4(m, x8, y8, x9, y9)
 #define SMAP1_22(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_6(m, x8, y8, x9, y9, x10, y10)
+			        x9, y9, x10, y10) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_6(m, x8, y8, x9, y9, x10, y10)
 #define SMAP1_24(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11)
+			        x9, y9, x10, y10, x11, y11) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11)
 #define SMAP1_26(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_2(m, x12, y12)
+			        x9, y9, x10, y10, x11, y11, x12, y12) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_2(m, x12, y12)
 #define SMAP1_28(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12, x13, y13) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_4(m, x12, y12, x13, y13)
+			        x9, y9, x10, y10, x11, y11, x12, y12, x13, y13) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_4(m, x12, y12, x13, y13)
 #define SMAP1_30(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_6(m, x12, y12, x13, y13, x14, y14)
+			        x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), SMAP1_6(m, x12, y12, x13, y13, x14, y14)
 #define SMAP1_32(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
-      SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15)
+			        x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
+		SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15)
 #define SMAP1_34(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15,\
-                 x16, y16) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
-      SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15), SMAP1_2(m, x16, y16)
+			        x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15,\
+			        x16, y16) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
+		SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15), SMAP1_2(m, x16, y16)
 #define SMAP1_36(m, x0, y0, x1, y1, x2, y2, x3, y3, x4, y4, x5, y5, x6, y6, x7, y7, x8, y8, \
-                 x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15,\
-                 x16, y16, x17, y17) \
-      SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
-      SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
-      SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15), SMAP1_4(m, x16, y16, x17, y17)
+			        x9, y9, x10, y10, x11, y11, x12, y12, x13, y13, x14, y14, x15, y15,\
+			        x16, y16, x17, y17) \
+		SMAP1_8(m, x0, y0, x1, y1, x2, y2, x3, y3), SMAP1_8(m, x4, y4, x5, y5, x6, y6, x7, y7),\
+		SMAP1_8(m, x8, y8, x9, y9, x10, y10, x11, y11), \
+		SMAP1_8(m, x12, y12, x13, y13, x14, y14, x15, y15), SMAP1_4(m, x16, y16, x17, y17)
 
 
 //}}}
@@ -355,19 +355,19 @@ typedef struct tm Tm;
 //a mapping and the langnoremap option was set.
 //The do-while is just to ignore a ';' after the macro.
 # define LANGMAP_ADJUST(c, condition) \
-   do { \
-   if (p_langmap \
-      && (condition) \
-      && (p_lrm || (!p_lrm && keyWasTypedG)) \
-      && !keyWasStuffedG \
-      && (c) < UNT) \
-   { \
-    if ((c) < 256) \
-       c = langmap_mapchar[c]; \
-    else \
-       c = langmap_adjust_mb(c); \
-   } \
-   } while (0)
+	do { \
+	if (p_langmap \
+		&& (condition) \
+		&& (p_lrm || (!p_lrm && keyWasTypedG)) \
+		&& !keyWasStuffedG \
+		&& (c) < UNT) \
+	{ \
+	 if ((c) < 256) \
+		 c = langmap_mapchar[c]; \
+	 else \
+		 c = langmap_adjust_mb(c); \
+	} \
+	} while (0)
 
 
 #define mch_access(n, p)   access((char*)(n), (p))
@@ -393,17 +393,17 @@ typedef struct tm Tm;
 
 //Like eeglFree(), and also set the pointer to NULL.
 #define EE_CLEAR(p) \
-    do { \
-   eeglFree(p); \
-   (p) = NULL; \
-    } while (0)
+	 do { \
+	eeglFree(p); \
+	(p) = NULL; \
+	 } while (0)
 
 //Free a string and set it's pointer to NULL and length to 0
 #define EE_CLEAR_STRING(s) \
-    do { \
-   EE_CLEAR(s.c); \
-   s.len = 0; \
-    } while (0)
+	 do { \
+	EE_CLEAR(s.c); \
+	s.len = 0; \
+	 } while (0)
 
 //Whether a command index indicates a user command.
 #define IS_USER_COMMAND(idx) ((int)(idx) < 0)
@@ -416,15 +416,15 @@ typedef struct tm Tm;
 #define ESTACK_CHECK_DECLARATION int estack_len_before
 #define ESTACK_CHECK_SETUP do { estack_len_before = exestack.len; } while (0)
 #define ESTACK_CHECK_NOW \
-    do { \
-   if (estack_len_before != exestack.len) \
-       internalErrFmtMsg("Exestack length expected: %d, actual: %d", estack_len_before, exestack.len); \
-    } while (0)
+	 do { \
+	if (estack_len_before != exestack.len) \
+		 internalErrFmtMsg("Exestack length expected: %d, actual: %d", estack_len_before, exestack.len); \
+	 } while (0)
 # define CHECK_CURBOOK \
-    do { \
-   if (curPor && curPor->book != curBook) \
-       internalErrMsg("curBook != curPor->book"); \
-    } while (0)
+	 do { \
+	if (curPor && curPor->book != curBook) \
+		 internalErrMsg("curBook != curPor->book"); \
+	 } while (0)
 #else
 # define ESTACK_CHECK_DECLARATION do { /**/ } while (0)
 # define ESTACK_CHECK_SETUP do { /**/ } while (0)
@@ -434,10 +434,10 @@ typedef struct tm Tm;
 
 //Inline the condition for performance.
 #define CHECK_LIST_MATERIALIZE(l) \
-    do { \
-   if ((l)->first == &range_list_item) \
-       range_list_materialize(l); \
-    } while (0)
+	 do { \
+	if ((l)->first == &range_list_item) \
+		 range_list_materialize(l); \
+	 } while (0)
 
 //Inlined version of ga_grow() with optimized condition that it fails.
 #define GA_GROW_FAILS(gap, n) unlikely((((gap)->cap - (gap)->len < (n)) ? ga_grow_inner((gap), (n)) : OK) == FAIL)
@@ -446,44 +446,44 @@ typedef struct tm Tm;
 
 
 #define FOR_ALL_PORTALS(wp) \
-    for ((wp) = firstPor; (wp) != NULL; (wp) = (wp)->next)
+	 for ((wp) = firstPor; (wp) != NULL; (wp) = (wp)->next)
 #define FOR_ALL_FRAMES(frp, first_frame) \
-    for ((frp) = first_frame; (frp) != NULL; (frp) = (frp)->next)
+	 for ((frp) = first_frame; (frp) != NULL; (frp) = (frp)->next)
 #define FOR_ALL_TABS(tp) \
-    for ((tp) = firstTabG; (tp) != NULL; (tp) = (tp)->next)
+	 for ((tp) = firstTabG; (tp) != NULL; (tp) = (tp)->next)
 #define FOR_ALL_PORTALS_IN_TAB(tp, wp) \
-    for ((wp) = ((tp) == NULL || (tp) == curtab) \
-       ? firstPor : (tp)->firstPor; (wp); (wp) = (wp)->next)
+	 for ((wp) = ((tp) == NULL || (tp) == curtab) \
+		 ? firstPor : (tp)->firstPor; (wp); (wp) = (wp)->next)
 /*
  * When using this macro "break" only breaks out of the inner loop. Use "goto"
  * to break out of the tabpage loop.
  */
 #define FOR_ALL_TAB_PORTALS(tp, wp) \
-   for ((tp) = firstTabG; (tp) != NULL; (tp) = (tp)->next) \
-   for ((wp) = ((tp) == curtab) \
-      ? firstPor : (tp)->firstPor; (wp); (wp) = (wp)->next)
+	for ((tp) = firstTabG; (tp) != NULL; (tp) = (tp)->next) \
+	for ((wp) = ((tp) == curtab) \
+		? firstPor : (tp)->firstPor; (wp); (wp) = (wp)->next)
 
 #define FOR_ALL_POPUPPORTS(wp) \
-    for ((wp) = firstPopupPortG; (wp) != NULL; (wp) = (wp)->next)
+	 for ((wp) = firstPopupPortG; (wp) != NULL; (wp) = (wp)->next)
 #define FOR_ALL_POPUPPORTS_IN_TAB(tp, wp) \
-    for ((wp) = (tp)->firstPopupPort; (wp) != NULL; (wp) = (wp)->next)
+	 for ((wp) = (tp)->firstPopupPort; (wp) != NULL; (wp) = (wp)->next)
 
 #define FOR_ALL_BOOKS(buf) \
-    for ((buf) = firstBook; (buf) != NULL; (buf) = (buf)->next)
+	 for ((buf) = firstBook; (buf) != NULL; (buf) = (buf)->next)
 
 #define FOR_ALL_BOOK_PORTINFOS(book, wip) \
-    for ((wip) = (book)->portInfos; (wip) != NULL; (wip) = (wip)->next)
+	 for ((wip) = (book)->portInfos; (wip) != NULL; (wip) = (wip)->next)
 
 #define FOR_ALL_SPELL_LANGS(slang) \
-    for ((slang) = first_lang; (slang) != NULL; (slang) = (slang)->sl_next)
+	 for ((slang) = first_lang; (slang) != NULL; (slang) = (slang)->sl_next)
 
 //Iterate over all the items in a List
 #define FOR_ALL_LIST_ITEMS(l, li) \
-    for ((li) = (l) == NULL ? NULL : (l)->first; (li) != NULL; (li) = (li)->next)
+	 for ((li) = (l) == NULL ? NULL : (l)->first; (li) != NULL; (li) = (li)->next)
 
 //Iterate over all the items in a hash table
 #define FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) \
-    for ((hi) = (ht)->array; (todo) > 0; ++(hi))
+	 for ((hi) = (ht)->array; (todo) > 0; ++(hi))
 
 #define KEYVALUE_ENTRY(k, v) {(k), {((Byte *)v), STRLEN_LITERAL(v)}}
 
@@ -582,14 +582,17 @@ typedef struct tm Tm;
 #define FORWARD   1
 #define BACKWARD 20
 
+#define ALIGN_LEFT  0
+#define ALIGN_RIGHT 1
+
 //flags for books
 #define BF_RECOVERED   0x01 //book has been recovered
 #define BF_CHECK_RO    0x02 //need to check readonly when loading file into book (set by ";e",
-                            //may be reset by ";book")
+			                   //may be reset by ";book")
 #define BF_NEVERLOADED 0x04 //file has never been loaded into book,
-                            //many variables still need to be set
+			                   //many variables still need to be set
 #define BF_NOTEDITED   0x08 //Set when file name is changed after starting to edit, reset when
-                            //file is written out.
+			                   //file is written out.
 #define BF_NEW         0x10 //file didn't exist when editing started
 #define BF_NEW_W       0x20 //Warned for BF_NEW and file created
 #define BF_READERR     0x40 //got errors while reading the file
@@ -757,7 +760,7 @@ typedef struct tm Tm;
 #define FNAME_HYP    4 //check for hypertext link
 #define FNAME_INCL   8 //apply 'includeexpr'
 #define FNAME_REL   16 //".." and "./" are relative to the (current)
-                       //file instead of the current directory
+			              //file instead of the current directory
 #define FNAME_UNESC 32 //remove backslashes used for escaping
 
 //Values for buflist_getfile()
@@ -980,108 +983,108 @@ typedef struct tm Tm;
 
 //Events for autocommands. Must be kept in sync with "script.c:autoEvents".
 enum AutoEvent {
-   EVENT_BUFADD = 0,      //after adding a book to the book list
-   EVENT_BUFCREATE,       //NOT USED: BufCreate == BufAdd
-   EVENT_BUFDELETE,       //deleting a book from the book list
-   EVENT_BUFENTER,        //after entering a book
-   EVENT_BUFFILEPOST,     //after renaming a book
-   EVENT_BUFFILEPRE,      //before renaming a book
-   EVENT_BUFHIDDEN,       //just after book becomes hidden
-   EVENT_BUFLEAVE,        //before leaving a book
-   EVENT_BUFNEW,          //after creating any book
-   EVENT_BUFNEWFILE,      //when creating a book for a new file
-   EVENT_BUFREAD,         //NOT USED: BufRead == BufReadPost
-   EVENT_BUFREADCMD,      //read book using command
-   EVENT_BUFREADPOST,     //after reading a book
-   EVENT_BUFREADPRE,      //before reading a book
-   EVENT_BUFUNLOAD,       //just before unloading a book
-   EVENT_BUFWINENTER,     //after showing a book in a portal
-   EVENT_BUFWINLEAVE,     //just after book removed from portal
-   EVENT_BUFWIPEOUT,      //just before really deleting a book
-   EVENT_BUFWRITE,        //NOT USED: BufWrite == BufWritePost
-   EVENT_BUFWRITECMD,     //write book using command
-   EVENT_BUFWRITEPOST,    //after writing a book
-   EVENT_BUFWRITEPRE,     //before writing a book
-   EVENT_CMDUNDEFINED,    //command undefined
-   EVENT_COMMPORTENTER,   //after entering the command portal
-   EVENT_COMMPORTLEAVE,   //before leaving the command portal
-   EVENT_COMPLETECHANGED, //after completion popup menu changed
-   EVENT_COMPLETEDONE,    //after finishing insert complete
-   EVENT_COMPLETEDONEPRE, //idem, before clearing info
-   EVENT_CURSORHOLD,      //cursor in same position for a while
-   EVENT_CURSORHOLDI,     //idem, in Insert mode
-   EVENT_DIFFUPDATED,     //after diffs were updated
-   EVENT_DIRCHANGED,      //after user changed directory
-   EVENT_DIRCHANGEDPRE,   //before directory changes
-   EVENT_EXITPRE,         //before exiting
-   EVENT_FILEAPPENDCMD,   //append to a file using command
-   EVENT_FILEAPPENDPOST,  //after appending to a file
-   EVENT_FILEAPPENDPRE,   //before appending to a file
-   EVENT_FILECHANGEDRO,   //before first change to read-only file
-   EVENT_FILECHANGEDSHELL,//after shell command that changed file
-   EVENT_FILECHANGEDSHELLPOST,   //after (not) reloading changed file
-   EVENT_FILEREADCMD,     //read from a file using command
-   EVENT_FILEREADPOST,    //after reading a file
-   EVENT_FILEREADPRE,     //before reading a file
-   EVENT_FILETYPE,        //new file type detected (user defined)
-   EVENT_FILEWRITECMD,    //write to a file using command
-   EVENT_FILEWRITEPOST,   //after writing a file
-   EVENT_FILEWRITEPRE,    //before writing a file
-   EVENT_FILTERREADPOST,  //after reading from a filter
-   EVENT_FILTERREADPRE,   //before reading from a filter
-   EVENT_FILTERWRITEPOST, //after writing to a filter
-   EVENT_FILTERWRITEPRE,  //before writing to a filter
-   EVENT_FOCUSGAINED,     //got the focus
-   EVENT_FOCUSLOST,       //lost the focus to another app
-   EVENT_FUNCUNDEFINED,   //if calling a function which doesn't exist
-   EVENT_INSERTENTER,     //when entering Insert mode
-   EVENT_INSERTLEAVE,     //just after leaving Insert mode
-   EVENT_INSERTLEAVEPRE,  //just before leaving Insert mode
-   EVENT_MENUPOPUP,       //just before popup menu is displayed
-   EVENT_MODECHANGED,     //after changing the mode
-   EVENT_OPTIONSET,       //option was set
-   EVENT_QUICKFIXCMDPOST, //after :make, :grep etc.
-   EVENT_QUICKFIXCMDPRE,  //before :make, :grep etc.
-   EVENT_QUITPRE,         //before :quit
-   EVENT_REMOTEREPLY,     //upon string reception from a remote Eegl
-   EVENT_SAFESTATE,       //going to wait for a character
-   EVENT_SAFESTATEAGAIN,  //still waiting for a character
-   EVENT_SESSIONLOADPOST, //after loading a session file
-   EVENT_SESSIONWRITEPOST,//after writing a session file
-   EVENT_SHELLCMDPOST,    //after ":!cmd"
-   EVENT_SHELLFILTERPOST, //after ":1,2!cmd", ":w !cmd", ":r !cmd".
-   EVENT_SIGUSR1,         //after the SIGUSR1 signal
-   EVENT_SOURCECMD,       //sourcing a Vim script using command
-   EVENT_SOURCEPOST,      //after sourcing a Vim script
-   EVENT_SOURCEPRE,       //before sourcing a Vim script
-   EVENT_SPELLFILEMISSING,//spell file missing
-   EVENT_SWAPEXISTS,      //found existing swap file
-   EVENT_SYNTAX,          //syntax selected
-   EVENT_TABCLOSED,       //after closing a tab
-   EVENT_TABCLOSEDPRE,    //before closing a tab
-   EVENT_TABENTER,        //after entering a tab
-   EVENT_TABLEAVE,        //before leaving a tab
-   EVENT_TABNEW,          //when entering a new tab
-   EVENT_TERMCHANGED,     //after changing 'term'
-   EVENT_TERMINALOPEN,    //after a terminal book was created
-   EVENT_TERMINALWINOPEN, //after a terminal book was created and entering its window
-   EVENT_TERMRESPONSE,    //after setting "v:termresponse"
-   EVENT_TERMRESPONSEALL, //after setting terminal response vars
-   EVENT_TEXTYANKPOST,    //after some text was yanked
-   EVENT_USER,            //user defined autocommand
-   EVENT_EEGLENTER,       //after starting Eegl
-   EVENT_EEGLLEAVE,       //before exiting Eegl
-   EVENT_EEGLLEAVEPRE,    //before exiting Eegl and writing .eeglinfo
-   EVENT_EEGLRESIZED,     //after Eegl window was resized
-   EVENT_WINCLOSED,       //after closing a portal
-   EVENT_PORTENTER,       //after entering a portal
-   EVENT_PORTLEAVE,       //before leaving a portal
-   EVENT_PORTNEW,         //after creating a new portal
-   EVENT_PORTNEWPRE,      //before creating a new portal
-   EVENT_WINRESIZED,      //after a portal was resized
-   EVENT_PORTSCROLLED,    //after a portal was scrolled or resized
+	EVENT_BUFADD = 0,      //after adding a book to the book list
+	EVENT_BUFCREATE,       //NOT USED: BufCreate == BufAdd
+	EVENT_BUFDELETE,       //deleting a book from the book list
+	EVENT_BUFENTER,        //after entering a book
+	EVENT_BUFFILEPOST,     //after renaming a book
+	EVENT_BUFFILEPRE,      //before renaming a book
+	EVENT_BUFHIDDEN,       //just after book becomes hidden
+	EVENT_BUFLEAVE,        //before leaving a book
+	EVENT_BUFNEW,          //after creating any book
+	EVENT_BUFNEWFILE,      //when creating a book for a new file
+	EVENT_BUFREAD,         //NOT USED: BufRead == BufReadPost
+	EVENT_BUFREADCMD,      //read book using command
+	EVENT_BUFREADPOST,     //after reading a book
+	EVENT_BUFREADPRE,      //before reading a book
+	EVENT_BUFUNLOAD,       //just before unloading a book
+	EVENT_BUFWINENTER,     //after showing a book in a portal
+	EVENT_BUFWINLEAVE,     //just after book removed from portal
+	EVENT_BUFWIPEOUT,      //just before really deleting a book
+	EVENT_BUFWRITE,        //NOT USED: BufWrite == BufWritePost
+	EVENT_BUFWRITECMD,     //write book using command
+	EVENT_BUFWRITEPOST,    //after writing a book
+	EVENT_BUFWRITEPRE,     //before writing a book
+	EVENT_CMDUNDEFINED,    //command undefined
+	EVENT_COMMPORTENTER,   //after entering the command portal
+	EVENT_COMMPORTLEAVE,   //before leaving the command portal
+	EVENT_COMPLETECHANGED, //after completion popup menu changed
+	EVENT_COMPLETEDONE,    //after finishing insert complete
+	EVENT_COMPLETEDONEPRE, //idem, before clearing info
+	EVENT_CURSORHOLD,      //cursor in same position for a while
+	EVENT_CURSORHOLDI,     //idem, in Insert mode
+	EVENT_DIFFUPDATED,     //after diffs were updated
+	EVENT_DIRCHANGED,      //after user changed directory
+	EVENT_DIRCHANGEDPRE,   //before directory changes
+	EVENT_EXITPRE,         //before exiting
+	EVENT_FILEAPPENDCMD,   //append to a file using command
+	EVENT_FILEAPPENDPOST,  //after appending to a file
+	EVENT_FILEAPPENDPRE,   //before appending to a file
+	EVENT_FILECHANGEDRO,   //before first change to read-only file
+	EVENT_FILECHANGEDSHELL,//after shell command that changed file
+	EVENT_FILECHANGEDSHELLPOST,   //after (not) reloading changed file
+	EVENT_FILEREADCMD,     //read from a file using command
+	EVENT_FILEREADPOST,    //after reading a file
+	EVENT_FILEREADPRE,     //before reading a file
+	EVENT_FILETYPE,        //new file type detected (user defined)
+	EVENT_FILEWRITECMD,    //write to a file using command
+	EVENT_FILEWRITEPOST,   //after writing a file
+	EVENT_FILEWRITEPRE,    //before writing a file
+	EVENT_FILTERREADPOST,  //after reading from a filter
+	EVENT_FILTERREADPRE,   //before reading from a filter
+	EVENT_FILTERWRITEPOST, //after writing to a filter
+	EVENT_FILTERWRITEPRE,  //before writing to a filter
+	EVENT_FOCUSGAINED,     //got the focus
+	EVENT_FOCUSLOST,       //lost the focus to another app
+	EVENT_FUNCUNDEFINED,   //if calling a function which doesn't exist
+	EVENT_INSERTENTER,     //when entering Insert mode
+	EVENT_INSERTLEAVE,     //just after leaving Insert mode
+	EVENT_INSERTLEAVEPRE,  //just before leaving Insert mode
+	EVENT_MENUPOPUP,       //just before popup menu is displayed
+	EVENT_MODECHANGED,     //after changing the mode
+	EVENT_OPTIONSET,       //option was set
+	EVENT_QUICKFIXCMDPOST, //after :make, :grep etc.
+	EVENT_QUICKFIXCMDPRE,  //before :make, :grep etc.
+	EVENT_QUITPRE,         //before :quit
+	EVENT_REMOTEREPLY,     //upon string reception from a remote Eegl
+	EVENT_SAFESTATE,       //going to wait for a character
+	EVENT_SAFESTATEAGAIN,  //still waiting for a character
+	EVENT_SESSIONLOADPOST, //after loading a session file
+	EVENT_SESSIONWRITEPOST,//after writing a session file
+	EVENT_SHELLCMDPOST,    //after ":!cmd"
+	EVENT_SHELLFILTERPOST, //after ":1,2!cmd", ":w !cmd", ":r !cmd".
+	EVENT_SIGUSR1,         //after the SIGUSR1 signal
+	EVENT_SOURCECMD,       //sourcing a Vim script using command
+	EVENT_SOURCEPOST,      //after sourcing a Vim script
+	EVENT_SOURCEPRE,       //before sourcing a Vim script
+	EVENT_SPELLFILEMISSING,//spell file missing
+	EVENT_SWAPEXISTS,      //found existing swap file
+	EVENT_SYNTAX,          //syntax selected
+	EVENT_TABCLOSED,       //after closing a tab
+	EVENT_TABCLOSEDPRE,    //before closing a tab
+	EVENT_TABENTER,        //after entering a tab
+	EVENT_TABLEAVE,        //before leaving a tab
+	EVENT_TABNEW,          //when entering a new tab
+	EVENT_TERMCHANGED,     //after changing 'term'
+	EVENT_TERMINALOPEN,    //after a terminal book was created
+	EVENT_TERMINALWINOPEN, //after a terminal book was created and entering its window
+	EVENT_TERMRESPONSE,    //after setting "v:termresponse"
+	EVENT_TERMRESPONSEALL, //after setting terminal response vars
+	EVENT_TEXTYANKPOST,    //after some text was yanked
+	EVENT_USER,            //user defined autocommand
+	EVENT_EEGLENTER,       //after starting Eegl
+	EVENT_EEGLLEAVE,       //before exiting Eegl
+	EVENT_EEGLLEAVEPRE,    //before exiting Eegl and writing .eeglinfo
+	EVENT_EEGLRESIZED,     //after Eegl window was resized
+	EVENT_WINCLOSED,       //after closing a portal
+	EVENT_PORTENTER,       //after entering a portal
+	EVENT_PORTLEAVE,       //before leaving a portal
+	EVENT_PORTNEW,         //after creating a new portal
+	EVENT_PORTNEWPRE,      //before creating a new portal
+	EVENT_WINRESIZED,      //after a portal was resized
+	EVENT_PORTSCROLLED,    //after a portal was scrolled or resized
 
-   NUM_EVENTS,            //MUST be the last one
+	NUM_EVENTS,            //MUST be the last one
 };
 
 typedef enum AutoEvent AutoEvent;
@@ -1091,19 +1094,19 @@ typedef enum AutoEvent AutoEvent;
 #define AUGROUP_ALL      (4000000002) //all autocomm groups
 
 typedef enum {
-   OVERLAY_DECO_NONE,
-   OVERLAY_DECO_INVERT,
-   OVERLAY_DECO_ALTERED_BG,
-   OVERLAY_DECO_UNDER,
-   OVERLAY_DECO_UNDERCURL,
-   OVERLAY_DECO_UNDERDASH
+	OVERLAY_DECO_NONE,
+	OVERLAY_DECO_INVERT,
+	OVERLAY_DECO_ALTERED_BG,
+	OVERLAY_DECO_UNDER,
+	OVERLAY_DECO_UNDERCURL,
+	OVERLAY_DECO_UNDERDASH
 } DecoOvInternal;
 
 //External decoration overlays (errors, warnings, spelling errors etc). They're all underlines
 typedef enum {
-   DECO_OVERLAY_UNDER,
-   DECO_OVERLAY_UNDERCURL,
-   DECO_OVERLAY_UNDERDASH
+	DECO_OVERLAY_UNDER,
+	DECO_OVERLAY_UNDERCURL,
+	DECO_OVERLAY_UNDERDASH
 } DecoOvExternal;
 
 //Boolean constants
@@ -1197,7 +1200,7 @@ typedef enum {
 #define CLEAR_POINTER(ptr)  memset((ptr), 0, sizeof(*(ptr)))
 
 # define caseInsensitiveCompareMaxCol(d, s)    \
-   caseInsensitiveCompareNChars((Byte *)(d), (Byte *)(s), (int)MAXCOL)
+	caseInsensitiveCompareNChars((Byte *)(d), (Byte *)(s), (int)MAXCOL)
 
 #define IMMUTABLE !curBook->o.modifiable || !p_modifiable
 
@@ -1456,27 +1459,27 @@ EXTERN S p_langmap;//@langmap
 
 //Characters from the @listchars option
 typedef struct {
-   Unt eol;
-   Unt nbsp;
-   Unt tab1;
-   Unt tab2;
-   Unt tab3;
-   Unt trail;
+	Unt eol;
+	Unt nbsp;
+	Unt tab1;
+	Unt tab2;
+	Unt tab3;
+	Unt trail;
 } ListChars;
 
 //Characters from the @fillchars option
 typedef struct {
-   Unt stl;
-   Unt stlnc;
-   Unt vert;
-   Unt fold;
-   Unt foldopen;
-   Unt foldclosed;
-   Unt foldsep;
-   Unt diff;
-   Unt lastline;
-   Unt tpl_vert;
-   Unt trunc;
+	Unt stl;
+	Unt stlnc;
+	Unt vert;
+	Unt fold;
+	Unt foldopen;
+	Unt foldclosed;
+	Unt foldsep;
+	Unt diff;
+	Unt lastline;
+	Unt tpl_vert;
+	Unt trunc;
 } FillChars;
 
 EXTERN S p_lcs;    //@listchars
@@ -1595,10 +1598,10 @@ EXTERN Long p_wd;    //@writedelay
 //{{{ Slice
 
 #define DEFINE_SLICE_HEADER(T) \
-   typedef struct {\
-      T* c;\
-      Int len;\
-   } Sli##T;\
+	typedef struct {\
+		T* c;\
+		Int len;\
+	} Sli##T;\
 
 #define sliceOf(list) ({.c = list->c, .len = list->len})
 
@@ -1614,15 +1617,15 @@ EXTERN Polystring globalStringOptionsG;      //Storage for all the global string
 
 //Position in file or book.
 typedef struct {
-   LineNr lnum;  //line number
-   ColNr col;    //column number
-   ColNr coladd; //extra virtual column
+	LineNr lnum;  //line number
+	ColNr col;    //column number
+	ColNr coladd; //extra virtual column
 } Pos;
 
 //Same, but without coladd.
 typedef struct {
-   LineNr lnum;   //line number
-   ColNr col;   //column number
+	LineNr lnum;   //line number
+	ColNr col;   //column number
 } PosNoVirt;
 #define GA_EMPTY    {0, 0, 0, 0, NULL}
 
@@ -1654,38 +1657,38 @@ STRUCT(Callback);
 
 //TODO
 #define get(needle, d) _Generic((needle),\
-   S: _Generic((d),\
-               DictStringInt128*: get_DictStringInt128\
-            ),\
-   Text:  _Generic((d),\
-               DictStringInt128*: get_Text_DictStringInt128\
-            )\
+	S: _Generic((d),\
+			      DictStringInt128*: get_DictStringInt128\
+			   ),\
+	Text:  _Generic((d),\
+			      DictStringInt128*: get_Text_DictStringInt128\
+			   )\
 )((needle), (d))
 
 #define getOrDefault(needle, defa, d) _Generic((needle),\
-   S: _Generic((d),\
-               DictStringInt128*: getOrDefault_DictStringInt128\
-            ),\
-   Text:  _Generic((d),\
-               DictStringInt128*: getOrDefault_Text_DictStringInt128\
-            )\
+	S: _Generic((d),\
+			      DictStringInt128*: getOrDefault_DictStringInt128\
+			   ),\
+	Text:  _Generic((d),\
+			      DictStringInt128*: getOrDefault_Text_DictStringInt128\
+			   )\
 )((needle), (defa), (d))
 
 
 #define getKv(outKey, needle, d) _Generic((needle),\
-   Text:  _Generic((d),\
-               DictStringInt128*: getKv_Text_DictStringInt128\
-            )\
+	Text:  _Generic((d),\
+			      DictStringInt128*: getKv_Text_DictStringInt128\
+			   )\
 )((outKey), (needle), (d))
 
 typedef struct {
-   S c;
-   int len;
+	S c;
+	int len;
 } ErrBuilder;
 
 typedef struct {
-   Polystring c;
-   int status;
+	Polystring c;
+	int status;
 } PolyWithStatus;
 
 
@@ -1693,32 +1696,32 @@ typedef struct {
 //{{{options
 
 typedef enum {
-   OPTION_STRING,
-   OPTION_NUM,
-   OPTION_BOOLE,
-   OPTION_ENUM,  //represented as a Byte
-   OPTION_FLAGS, //represented as an Unt
-   OPTION_CALLBACK     //pointer to callback function
+	OPTION_STRING,
+	OPTION_NUM,
+	OPTION_BOOLE,
+	OPTION_ENUM,  //represented as a Byte
+	OPTION_FLAGS, //represented as an Unt
+	OPTION_CALLBACK     //pointer to callback function
 } OptionValueTag;
 
 typedef struct {
-   OptionValueTag tag;
-   union {
-      S string;
-      Long num;
-      Boole boole;
-      Unt flags;
-      Byte enume;
-      Callback* callback;
-   };
+	OptionValueTag tag;
+	union {
+		S string;
+		Long num;
+		Boole boole;
+		Unt flags;
+		Byte enume;
+		Callback* callback;
+	};
 } OptionValue;
 
 #define getDefault(optField, optDef) _Generic((optField),\
-   S: optDef->defaultValue.string,\
-   Long: optDef->defaultValue.num,\
-   Boole: optDef->defaultValue.boole,\
-   Unt: optDef->defaultValue.flags,\
-   Byte: optDef->defaultValue.enum\
+	S: optDef->defaultValue.string,\
+	Long: optDef->defaultValue.num,\
+	Boole: optDef->defaultValue.boole,\
+	Unt: optDef->defaultValue.flags,\
+	Byte: optDef->defaultValue.enum\
 )
 
 #define optStr(x) (OptionValue){.tag = OPTION_STRING, .string = (S)(x)}
@@ -1730,15 +1733,15 @@ typedef struct {
 
 //For modifying
 typedef struct {
-   OptionValueTag tag;
-   union {
-      S* string;
-      Long* num;
-      Boole* boole;
-      Byte* enume;
-      Unt* flags;
-      Callback** callback;
-   };
+	OptionValueTag tag;
+	union {
+		S* string;
+		Long* num;
+		Boole* boole;
+		Byte* enume;
+		Unt* flags;
+		Callback** callback;
+	};
 } OptionRef;
 
 //}}}
@@ -1751,9 +1754,9 @@ typedef struct {
 //function.  When stored with a function, mapping, option, etc. "sc_lnum" is
 //the line number in the script "sc_sid".
 typedef struct {
-   ScriptId sid;      //script ID
-   int      seq;      //sourcing sequence number
-   LineNr   lineNr;   //line number in script
+	ScriptId sid;      //script ID
+	int      seq;      //sourcing sequence number
+	LineNr   lineNr;   //line number in script
 } ScriptPos;
 
 //}}}
@@ -1762,42 +1765,42 @@ typedef struct {
 //Reference to a book that stores the value of buf_free_count.
 //bookRefValid() only needs to check "buf" when the count differs.
 typedef struct {
-   Book* c;
-   int fnum;
-   int freeCount;
+	Book* c;
+	int fnum;
+	int freeCount;
 } BookRef;
 
 typedef Byte VTermColor; //Beautiful 256-color palette for the win!
 
 typedef struct {
-   VTermColor fg;
-   VTermColor bg;
+	VTermColor fg;
+	VTermColor bg;
 } TermCellColor;
 
 typedef Byte VTermDeco;
 
 //This is ScreenCell without the characters, thus much smaller.
 typedef struct {
-   VTermDeco flags;
-   VTermColor fg;
-   VTermColor bg;
+	VTermDeco flags;
+	VTermColor fg;
+	VTermColor bg;
 } CellDeco;
 
 typedef struct {
-   Unt chars[MAX_COMBINED_SYMBOLS];
-   CellDeco deco;
+	Unt chars[MAX_COMBINED_SYMBOLS];
+	CellDeco deco;
 } ScreenCell;
 
 enum HiliteId : unsigned char;
 typedef enum HiliteId HiliteId;
 
 typedef struct {
-   VTermColor fg; //foreground, always from original hiId group
-   VTermColor bg; //background, always from original hiId group
-   VTermColor under; //underline color, possibly from merging hilites
-   VTermDeco flags; //HL_BOLD, underline etc. Result from possibly merging hilites
-   Byte fieldPresence; //HI_HAS_* and HI_IS_LINK constants
-   HiliteId hiId; //original hilite group id
+	VTermColor fg; //foreground, always from original hiId group
+	VTermColor bg; //background, always from original hiId group
+	VTermColor under; //underline color, possibly from merging hilites
+	VTermDeco flags; //HL_BOLD, underline etc. Result from possibly merging hilites
+	Byte fieldPresence; //HI_HAS_* and HI_IS_LINK constants
+	HiliteId hiId; //original hilite group id
 } Decoration;
 
 //marks: positions in a file (a normal mark is a lnum/col pair, the same as a file position)
@@ -1814,30 +1817,30 @@ typedef struct {
 //Info used to pass info about a fold from the fold-detection code to the
 //code that displays the folds.
 typedef struct foldinfo {
-   int fi_level;     //level of the fold; when this is zero the other fields are invalid
-   int fi_lnum;      //line number where fold starts
-   int fi_low_level; //lowest fold level that starts in the same line
+	int fi_level;     //level of the fold; when this is zero the other fields are invalid
+	int fi_lnum;      //line number where fold starts
+	int fi_low_level; //lowest fold level that starts in the same line
 } FoldInfo;
 
 typedef struct filemark {
-   Pos mark;    //cursor position
-   int fnum;    //file number
+	Pos mark;    //cursor position
+	int fnum;    //file number
 } FileMark;
 
 //Xtended file mark: also has a file name
 typedef struct xfilemark {
-   FileMark   fmark;
-   Byte   *fname;      //file name, used when fnum == 0
-   Tyme   time_set;
+	FileMark   fmark;
+	Byte   *fname;      //file name, used when fnum == 0
+	Tyme   time_set;
 } FileMarkExt;
 
 //The taggy struct is used to store the information about a :tag command.
 typedef struct taggy {
-   S tagname;   //tag name
-   FileMark fmark;    //cursor position BEFORE ":tag"
-   Unt cur_match;  //match number
-   int cur_fnum;   //book number used for cur_match
-   Arr(Byte) user_data;   //used with tagfunc
+	S tagname;   //tag name
+	FileMark fmark;    //cursor position BEFORE ":tag"
+	Unt cur_match;  //match number
+	int cur_fnum;   //book number used for cur_match
+	Arr(Byte) user_data;   //used with tagfunc
 } Taggy;
 
 #include "indices/optionCounts.h"
@@ -1864,13 +1867,13 @@ typedef struct {
 #undef OPTIONS_LIST_PORTAL
 #undef OPTIONS_FIELDS
 
-   Boole foldEnableSave;  //@foldenable saved for diff mode
-   int foldLevelSaved;
-   Byte foldMethodSaved;  //@foldmethod saved for diff mode
-   int diffSaved; //options were saved for starting diff mode
-   int wrapSaved;   //@wrap state saved for diff mode
-   ScriptPos scriptLocs[OPTION_PORTAL_COUNT];   //script locations for portal-local options
-   Polystring stringOptions;      //Storage for all the string options
+	Boole foldEnableSave;  //@foldenable saved for diff mode
+	int foldLevelSaved;
+	Byte foldMethodSaved;  //@foldmethod saved for diff mode
+	int diffSaved; //options were saved for starting diff mode
+	int wrapSaved;   //@wrap state saved for diff mode
+	ScriptPos scriptLocs[OPTION_PORTAL_COUNT];   //script locations for portal-local options
+	Polystring stringOptions;      //Storage for all the string options
 } PortalOptions;
 
 
@@ -1881,24 +1884,24 @@ typedef struct {
 //2. The portal-local options for a book work in a similar way.
 //The portal-info is kept in a list at portInfos. It is kept in most-recently-used order.
 struct PortInfo {
-   PortInfo* next;   //next entry or NULL for last entry
-   PortInfo* prev;   //previous entry or NULL for first entry
-   Portal* portal;   //pointer to portal that did set wi_fpos
-   Pos wi_fpos;   //last cursor position in the file
-   PortalOptions opt;      //portal-local options
-   Boole isOptChanged;   //true when wi_opt has useful values
-   Boole foldManual;   //copy of Portal.foldManual
-   ArrayList folds;   //clone of Portal.folds
-   Unt wi_changelistidx; //copy of w_changelistidx
+	PortInfo* next;   //next entry or NULL for last entry
+	PortInfo* prev;   //previous entry or NULL for first entry
+	Portal* portal;   //pointer to portal that did set wi_fpos
+	Pos wi_fpos;   //last cursor position in the file
+	PortalOptions opt;      //portal-local options
+	Boole isOptChanged;   //true when wi_opt has useful values
+	Boole foldManual;   //copy of Portal.foldManual
+	ArrayList folds;   //clone of Portal.folds
+	Unt wi_changelistidx; //copy of w_changelistidx
 };
 
 //Structure to store info about the Visual area.
 typedef struct {
-   Pos   vi_start;   //start pos of last VIsual
-   Pos   vi_end;      //end position of last VIsual
-   int      vi_mode;   //VIsual_mode of last VIsual
-   ColNr   vi_curswant;   //MAXCOL from w_curswant
-   int kind; //linewise, block or vertical visual mode?
+	Pos   vi_start;   //start pos of last VIsual
+	Pos   vi_end;      //end position of last VIsual
+	int      vi_mode;   //VIsual_mode of last VIsual
+	ColNr   vi_curswant;   //MAXCOL from w_curswant
+	int kind; //linewise, block or vertical visual mode?
 } VisualInfo;
 
 //structures used for undo
@@ -1906,22 +1909,22 @@ typedef struct {
 //One line saved for undo.  After the ZERO terminated text there might be text
 //properties, thus ul_len can be larger than STRLEN(ul_line) + 1.
 typedef struct {
-   S ul_line;   //text of the line
-   Long ul_len;      //length of the line including ZERO, plus text properties
-   ColNr ul_textlen;   //length of the line excluding ZERO and any text properties
+	S ul_line;   //text of the line
+	Long ul_len;      //length of the line including ZERO, plus text properties
+	ColNr ul_textlen;   //length of the line excluding ZERO and any text properties
 } UndoLine;
 
 STRUCT(UndoEntry);
 STRUCT(UndoHeader);
 struct UndoEntry {
-   UndoEntry* ue_next;   //pointer to next entry in list
-   LineNr ue_top;      //number of line above undo block
-   LineNr ue_bot;      //number of line below undo block
-   LineNr ue_lcount;   //linecount when u_save called
-   UndoLine* ue_array;   //array of lines in undo block
-   Long ue_size;   //number of lines in ue_array
+	UndoEntry* ue_next;   //pointer to next entry in list
+	LineNr ue_top;      //number of line above undo block
+	LineNr ue_bot;      //number of line below undo block
+	LineNr ue_lcount;   //linecount when u_save called
+	UndoLine* ue_array;   //array of lines in undo block
+	Long ue_size;   //number of lines in ue_array
 #ifdef U_DEBUG
-   int ue_magic;   //magic number to check allocation
+	int ue_magic;   //magic number to check allocation
 #endif
 };
 
@@ -1949,29 +1952,29 @@ STRUCT(TextHeader);
 
 //structure used to store one block of the stuff/redo/recording buffers
 struct TextChunk {
-   TextChunk* next;   //pointer to next text chunk
-   Unt b_strlen;   //length of b_str, excluding the ZERO
-   Byte b_str[1];   //contents (actually longer)
+	TextChunk* next;   //pointer to next text chunk
+	Unt b_strlen;   //length of b_str, excluding the ZERO
+	Byte b_str[1];   //contents (actually longer)
 };
 
 //header used for the stuff buffer and the redo buffer
 struct TextHeader {
-   TextChunk first;   //first (dummy) block of list
-   TextChunk* bh_curr;   //text chunk for appending
-   int bh_index;   //index for reading
-   int bh_space;   //space in bh_curr for appending
-   int bh_create_newblock;   //create a new block?
+	TextChunk first;   //first (dummy) block of list
+	TextChunk* bh_curr;   //text chunk for appending
+	int bh_index;   //index for reading
+	int bh_space;   //space in bh_curr for appending
+	int bh_create_newblock;   //create a new block?
 };
 
 typedef struct {
-   TextHeader sr_redobuff;
-   TextHeader sr_old_redobuff;
+	TextHeader sr_redobuff;
+	TextHeader sr_old_redobuff;
 } SaveRedo;
 
 typedef enum {
-   XP_PREFIX_NONE,   //prefix not used
-   XP_PREFIX_NO,   //"no" prefix for bool option
-   XP_PREFIX_INV,   //"inv" prefix for bool option
+	XP_PREFIX_NONE,   //prefix not used
+	XP_PREFIX_NO,   //"no" prefix for bool option
+	XP_PREFIX_INV,   //"inv" prefix for bool option
 } ExpandPrefixKind;
 
 //}}}
@@ -1988,11 +1991,11 @@ STRUCT(RegProg);
 //Structure to be used for single-line matching. Sub-match "no" starts at "startp[no]" and ends
 //just before "endp[no]". When there is no match, the pointer is NULL.
 typedef struct {
-   RegProg* regprog;
-   S startp[NSUBEXP];
-   S endp[NSUBEXP];
-   ColNr rm_matchcol;   //match start without "\zs"
-   int rm_ic;
+	RegProg* regprog;
+	S startp[NSUBEXP];
+	S endp[NSUBEXP];
+	ColNr rm_matchcol;   //match start without "\zs"
+	int rm_ic;
 } RegMatch;
 
 
@@ -2000,8 +2003,8 @@ typedef struct {
 //Use a reference count to avoid the need to copy this around.  When it goes
 //from 1 to zero the matches need to be freed.
 typedef struct {
-   short   refcnt;
-   Byte* matches[NSUBEXP];
+	short   refcnt;
+	Byte* matches[NSUBEXP];
 } RegExternalMatch;
 
 //Structure to be used for multi-line matching.
@@ -2010,12 +2013,12 @@ typedef struct {
 //The line numbers are relative to the first line, thus startpos[0].lnum is always 0.
 //When there is no match, the line number is -1.
 typedef struct {
-   RegProg* regprog;
-   PosNoVirt startpos[NSUBEXP];
-   PosNoVirt endpos[NSUBEXP];
-   ColNr rmm_matchcol;   //match start without "\zs"
-   Boole rmm_ic;
-   ColNr rmm_maxcol;   //when not zero: maximum column
+	RegProg* regprog;
+	PosNoVirt startpos[NSUBEXP];
+	PosNoVirt endpos[NSUBEXP];
+	ColNr rmm_matchcol;   //match start without "\zs"
+	Boole rmm_ic;
+	ColNr rmm_maxcol;   //when not zero: maximum column
 } RegMultilineMatch;
 
 //Flags used by eeRegsub() and eeRegsub_both()
@@ -2027,46 +2030,46 @@ typedef struct {
 //match functions. For @hlsearch there is one pattern for all portals.  For ";match" and the
 //match functions, there is a different pattern for each portal.
 typedef struct {
-   RegMultilineMatch rm; //points to the regexp program; contains last
-            //found match (may continue in next line)
-   Book* book;       //the book to search for a match
-   LineNr lnum;       //the line to search for a match
-   DecoOvInternal extra; //decoration to be used for a match
-   enum HiliteId currHiId;   //decorations currently active in drawLineOnScreen()
-   LineNr first_lnum; //first lnum to search for multi-line pat
-   ColNr startcol;   //in win_line() points to char where HL starts
-   ColNr endcol;       //in win_line() points to char where HL ends
-   Boole is_addpos;  //position specified directly by matchaddpos(). true/false
-   Boole has_cursor; //true if the cursor is inside the match, used for CurSearch
+	RegMultilineMatch rm; //points to the regexp program; contains last
+			   //found match (may continue in next line)
+	Book* book;       //the book to search for a match
+	LineNr lnum;       //the line to search for a match
+	DecoOvInternal extra; //decoration to be used for a match
+	enum HiliteId currHiId;   //decorations currently active in drawLineOnScreen()
+	LineNr first_lnum; //first lnum to search for multi-line pat
+	ColNr startcol;   //in win_line() points to char where HL starts
+	ColNr endcol;       //in win_line() points to char where HL ends
+	Boole is_addpos;  //position specified directly by matchaddpos(). true/false
+	Boole has_cursor; //true if the cursor is inside the match, used for CurSearch
 } Match;
 
 //Same as PosNoVirt, but with additional field len.
 typedef struct {
-   LineNr lnum;   //line number
-   ColNr col;   //column number
-   int len;   //length: 0 - to the end of line
+	LineNr lnum;   //line number
+	ColNr col;   //column number
+	int len;   //length: 0 - to the end of line
 } PosNoVirtLen;
 
 //provides a linked list for storing match items for ":match", matchadd() and matchaddpos()
 STRUCT(MatchItem);
 struct MatchItem {
-   MatchItem* next;
-   int id;      //match ID
-   int priority;   //match priority
+	MatchItem* next;
+	int id;      //match ID
+	int priority;   //match priority
 
-   //Either a pattern is defined (mit_pattern is not ZERO) or a list of
-   //positions is given (mit_pos is not NULL and mit_pos_count > 0).
-   Byte* pattern;   //pattern to hilite
-   RegMultilineMatch match;   //regexp program for pattern
+	//Either a pattern is defined (mit_pattern is not ZERO) or a list of
+	//positions is given (mit_pos is not NULL and mit_pos_count > 0).
+	Byte* pattern;   //pattern to hilite
+	RegMultilineMatch match;   //regexp program for pattern
 
-   Arr(PosNoVirtLen) pos; //positions
-   int      posLen;   //nr of entries in mit_pos
-   int      currPos;   //internal position counter
-   LineNr   topLnum;   //top book line
-   LineNr   bottLnum;   //bottom book line
+	Arr(PosNoVirtLen) pos; //positions
+	int      posLen;   //nr of entries in mit_pos
+	int      currPos;   //internal position counter
+	LineNr   topLnum;   //top book line
+	LineNr   bottLnum;   //bottom book line
 
-   Match mit_hl;      //struct for doing the actual highlighting
-   enum HiliteId hiId;   //highlight group ID
+	Match mit_hl;      //struct for doing the actual highlighting
+	enum HiliteId hiId;   //highlight group ID
 };
 
 //}}}
@@ -2086,84 +2089,84 @@ STRUCT(ForInfo);
 
 //type of getline() last argument
 typedef enum {
-   GETLINE_NONE,       //do not concatenate any lines
-   GETLINE_CONCAT_CONT,    //concatenate continuation lines with backslash
-   GETLINE_CONCAT_CONTBAR, //concatenate continuation lines with \ and |
-   GETLINE_CONCAT_ALL      //concatenate continuation and Vim9 # comment lines
+	GETLINE_NONE,       //do not concatenate any lines
+	GETLINE_CONCAT_CONT,    //concatenate continuation lines with backslash
+	GETLINE_CONCAT_CONTBAR, //concatenate continuation lines with \ and |
+	GETLINE_CONCAT_ALL      //concatenate continuation and Vim9 # comment lines
 } GetlineAlgo;
 
 typedef S (*LineGetter)(Unt, void *, int, GetlineAlgo);
 
 //An invocation of a Command
 struct Invocation {
-   S comm;         //the name of the command (except for :make)
-   CommIndex id;    //the index for the command
-   S arg;          //argument of the command
-   S*  commline;     //pointer to pointer of allocated cmdline
-   S commlineToFree; //free later
-   Long argFlags;   //flags for the command
-   Unt addrCount;  //the number of addresses given
-   LineNr line1;    //the first line number
-   LineNr line2;    //the second line number or count
-   CommandAddress addressKind; //kind of the count/range
-   Unt flags;       //extra flags after count: EXFLAG_
-   S higherOrderComm; //+command arg to be used in edited file
-   LineNr higherOrderLnum; //the line number in an edited file
-   Boole skip;      //don't execute the command, only parse it
-   Boole forceit;   //true if ! present
-   Boole append;      //true with ":w >>file" command
-   Boole usefilter;   //true with ":w !command" and ":r!command"
-   Unt amount;      //number of '>' or '<' for shift command
-   int regname;     //register name (NUL if none)
-   Unt force_bin;   //0, FORCE_BIN or FORCE_NOBIN
-   Boole read_edit; //++edit argument
-   Unt bad_char;    //BAD_KEEP, BAD_DROP or replacement byte
-   Unt useridx;     //user command index
-   S errmsg;       //returned error message
-   LineGetter ea_getline;
-   void* cookie;    //argument for getline()
+	S comm;         //the name of the command (except for :make)
+	CommIndex id;    //the index for the command
+	S arg;          //argument of the command
+	S*  commline;     //pointer to pointer of allocated cmdline
+	S commlineToFree; //free later
+	Long argFlags;   //flags for the command
+	Unt addrCount;  //the number of addresses given
+	LineNr line1;    //the first line number
+	LineNr line2;    //the second line number or count
+	CommandAddress addressKind; //kind of the count/range
+	Unt flags;       //extra flags after count: EXFLAG_
+	S higherOrderComm; //+command arg to be used in edited file
+	LineNr higherOrderLnum; //the line number in an edited file
+	Boole skip;      //don't execute the command, only parse it
+	Boole forceit;   //true if ! present
+	Boole append;      //true with ":w >>file" command
+	Boole usefilter;   //true with ":w !command" and ":r!command"
+	Unt amount;      //number of '>' or '<' for shift command
+	int regname;     //register name (NUL if none)
+	Unt force_bin;   //0, FORCE_BIN or FORCE_NOBIN
+	Boole read_edit; //++edit argument
+	Unt bad_char;    //BAD_KEEP, BAD_DROP or replacement byte
+	Unt useridx;     //user command index
+	S errmsg;       //returned error message
+	LineGetter ea_getline;
+	void* cookie;    //argument for getline()
 };
 
 typedef struct {
-   Arr(S) c;
-   Unt len;
-   Unt cap;
-   Arena* a;
+	Arr(S) c;
+	Unt len;
+	Unt cap;
+	Arena* a;
 } ExpandMatch;
 
 //Fuzzy matched string list item. Used for fuzzy match completion. Items are
 //usually sorted by 'score'. The 'idx' member is used for stable-sort.
 typedef struct {
-   int idx;
-   S str;
-   int score;
+	int idx;
+	S str;
+	int score;
 } FuzzyMatch;
 
 typedef struct {
-   Arr(FuzzyMatch) c;
-   Unt len;
-   Unt cap;
-   Arena* a;
+	Arr(FuzzyMatch) c;
+	Unt len;
+	Unt cap;
+	Arena* a;
 } Fuzzy;
 
 //used for completion on the command line
 typedef struct expand {
-   Text input;   //start of item to expand, guaranteed to be part of fullInput
-   S fullInput; //text being completed
-   Unt context;       //type of expansion, EXPAND_* constants
-   ExpandPrefixKind xp_prefix;
-   S completionFn;
-   ScriptPos scriptCtx;//SCTX for completion function
-   int backslash;      //one of the XP_BS_ values
-   int isShell;  //true for a shell command, more characters need to be escaped
-   int xp_col; //cursor position in line
-   Unt xp_selected; //selected index in completion
-   S orig; //originally expanded string
-   ExpandMatch files; //list of files
+	Text input;   //start of item to expand, guaranteed to be part of fullInput
+	S fullInput; //text being completed
+	Unt context;       //type of expansion, EXPAND_* constants
+	ExpandPrefixKind xp_prefix;
+	S completionFn;
+	ScriptPos scriptCtx;//SCTX for completion function
+	int backslash;      //one of the XP_BS_ values
+	int isShell;  //true for a shell command, more characters need to be escaped
+	int xp_col; //cursor position in line
+	Unt xp_selected; //selected index in completion
+	S orig; //originally expanded string
+	ExpandMatch files; //list of files
 #define EXPAND_BUF_LEN 256
-   Byte matchBuilder[EXPAND_BUF_LEN]; //buffer for returned match
-   Byte searchDirection; //Direction of search
-   Pos xp_pre_incsearch_pos; //Cursor position before incsearch
+	Byte matchBuilder[EXPAND_BUF_LEN]; //buffer for returned match
+	Byte searchDirection; //Direction of search
+	Pos xp_pre_incsearch_pos; //Cursor position before incsearch
 } Expand;
 
 //values for backslash
@@ -2175,26 +2178,26 @@ typedef struct expand {
 //Variables shared between getcommline(), redrawcommline() and others.
 //These need to be saved when using CTRL-R |, that's why they are in a structure.
 typedef struct {
-   S commBuf;   //pointer to command line buffer
-   int cmdbufflen;   //length of commbuff
-   int cmdlen;      //number of chars in command line
-   int cmdpos;      //current cursor position
-   int cmdspos;   //cursor column on screen
-   int cmdfirstc;   //':', '/', '?', '=', '>' or ZERO
-   int cmdindent;   //number of spaces before commline
-   S cmdprompt;   //message in front of commline
-   int cmdattr;   //attributes for prompt
-   int overstrike; //Typing mode on the command line. Shared by getcommline() and put_on_cmdline()
-   Expand* xpc;      //struct being used for expansion, xp_pattern. may point into cmdbuff
-   Unt context;   //type of expansion
-   Arr(Byte) completionFn;   //user-defined expansion arg
-   int input_fn;   //when true Invoked for input() function
+	S commBuf;   //pointer to command line buffer
+	int cmdbufflen;   //length of commbuff
+	int cmdlen;      //number of chars in command line
+	int cmdpos;      //current cursor position
+	int cmdspos;   //cursor column on screen
+	int cmdfirstc;   //':', '/', '?', '=', '>' or ZERO
+	int cmdindent;   //number of spaces before commline
+	S cmdprompt;   //message in front of commline
+	int cmdattr;   //attributes for prompt
+	int overstrike; //Typing mode on the command line. Shared by getcommline() and put_on_cmdline()
+	Expand* xpc;      //struct being used for expansion, xp_pattern. may point into cmdbuff
+	Unt context;   //type of expansion
+	Arr(Byte) completionFn;   //user-defined expansion arg
+	int input_fn;   //when true Invoked for input() function
 } CommlineInfo;
 
 //Command modifiers ":vertical", ":browse", ":confirm" and ":hide" set a flag.
 //This needs to be saved for recursive commands, put them in a structure for easy manipulation.
 typedef struct {
-   Unt cmod_flags;      //CMOD_ flags
+	Unt cmod_flags;      //CMOD_ flags
 #define CMOD_SILENT       0x0002   //":silent"
 #define CMOD_ERRSILENT    0x0004   //":silent!"
 #define CMOD_UNSILENT     0x0008   //":unsilent"
@@ -2209,19 +2212,19 @@ typedef struct {
 #define CMOD_KEEPPATTERNS 0x1000   //":keeppatterns"
 #define CMOD_NOSWAPFILE   0x2000   //":noswapfile"
 
-   int cmod_split;      //flags for win_split()
-   int cmod_tab;      //> 0 when ":tab" was used
-   RegMatch   cmod_filter_regmatch;   //set by :filter /pat/
-   int cmod_filter_force;   //set for :filter!
+	int cmod_split;      //flags for win_split()
+	int cmod_tab;      //> 0 when ":tab" was used
+	RegMatch   cmod_filter_regmatch;   //set by :filter /pat/
+	int cmod_filter_force;   //set for :filter!
 
-   int cmod_verbose;      //0 if not set, > 0 to set 'verbose' to cmod_verbose - 1
+	int cmod_verbose;      //0 if not set, > 0 to set 'verbose' to cmod_verbose - 1
 
-   //values for undo_cmdmod()
-   S cmod_save_ei;      //saved value of 'eventignore'
-   Long cmod_verbose_save;   //if 'verbose' was set: value of p_verbose plus one
-   int cmod_save_msg_silent;   //if non-zero: saved value of msg_silent + 1
-   int cmod_save_msg_scroll;   //for restoring msg_scroll
-   int cmod_did_esilent;   //incremented when emsg_silent is
+	//values for undo_cmdmod()
+	S cmod_save_ei;      //saved value of 'eventignore'
+	Long cmod_verbose_save;   //if 'verbose' was set: value of p_verbose plus one
+	int cmod_save_msg_silent;   //if non-zero: saved value of msg_silent + 1
+	int cmod_save_msg_scroll;   //for restoring msg_scroll
+	int cmod_did_esilent;   //incremented when emsg_silent is
 } CommandModifier;
 
 //}}}
@@ -2236,30 +2239,30 @@ STRUCT(MemChunkSize);
 
 //the memline structure holds all the information about a memline
 typedef struct memline {
-   LineNr   lineCount;   //number of lines in the book
-   MemFile* mfile;   //pointer to associated memfile
-   Arr(InfoPtr) ml_stack;   //stack of pointer blocks (array of IPTRs)
-   int      ml_stack_top;   //current top of ml_stack
-   int      ml_stack_size;   //total number of entries in ml_stack
+	LineNr   lineCount;   //number of lines in the book
+	MemFile* mfile;   //pointer to associated memfile
+	Arr(InfoPtr) ml_stack;   //stack of pointer blocks (array of IPTRs)
+	int      ml_stack_top;   //current top of ml_stack
+	int      ml_stack_size;   //total number of entries in ml_stack
 
 #define ML_EMPTY        0x01   //empty book
 #define ML_LINE_DIRTY   0x02   //cached line was changed and allocated
 #define ML_LOCKED_DIRTY 0x04   //ml_locked was changed
 #define ML_LOCKED_POS   0x08   //ml_locked needs positive block number
-   Unt flags;
+	Unt flags;
 
-   ColNr   lineLen;   //length of the cached line + ZERO + text properties
-   ColNr   lineTextLen;//length of the cached line + ZERO, 0 if not known yet
-   LineNr   ml_line_lnum;   //line number of cached line, 0 if not valid
-   S cachedLine;
+	ColNr   lineLen;   //length of the cached line + ZERO + text properties
+	ColNr   lineTextLen;//length of the cached line + ZERO, 0 if not known yet
+	LineNr   ml_line_lnum;   //line number of cached line, 0 if not valid
+	S cachedLine;
 
-   BlockHeader* locked;   //block used by last ml_get
-   LineNr   lockedLow;   //first line in locked
-   LineNr   lockedHigh;   //last line in locked
-   int      lockedInsertedLines;  //number of lines inserted in ml_locked
-   MemChunkSize* ml_chunksize;
-   int      ml_numchunks;
-   int      ml_usedchunks;
+	BlockHeader* locked;   //block used by last ml_get
+	LineNr   lockedLow;   //first line in locked
+	LineNr   lockedHigh;   //last line in locked
+	int      lockedInsertedLines;  //number of lines inserted in ml_locked
+	MemChunkSize* ml_chunksize;
+	int      ml_numchunks;
+	int      ml_usedchunks;
 } MemBuf;
 
 //Values for the flags argument of ml_delete_flags().
@@ -2275,9 +2278,9 @@ typedef struct memline {
 
 //Filter to find a list of files. Useful for making lists of project files for grepping
 typedef struct {
-   Arr(Byte) subdir; //like "src", where to search for files
-   Arr(Byte) includedExtensions; //like "c,h,cpp"
-   Arr(Byte) excludedSubdirs; //like ".git,.vscode,node_modules"
+	Arr(Byte) subdir; //like "src", where to search for files
+	Arr(Byte) includedExtensions; //like "c,h,cpp"
+	Arr(Byte) excludedSubdirs; //like ".git,.vscode,node_modules"
 } FileFilter;
 
 //}}}
@@ -2286,21 +2289,18 @@ typedef struct {
 //Structure defining text properties.  These stick with the text.
 //When stored in memline they are after the text, lineLen is larger than STRLEN(ml_line_ptr) + 1.
 typedef struct TextProp {
-   ColNr col;   //start column (one based, in bytes)
-   ColNr len;   //length in bytes, when tp_id is negative used for left padding plus 1
-   Unt id;      //identifier
-   Unt type;    //property type
-   Unt flags;   //TEXT_PROP_* values
-   int leftPad; //left padding between text line and virtual text
+	ColNr col;   //start column (one based, in bytes)
+	ColNr len;   //length in bytes, when tp_id is negative used for left padding plus 1
+	Unt id;      //identifier
+	Unt type;    //property type
+	Unt flags;   //TEXT_PROP_* values
+	int leftPad; //left padding between text line and virtual text
 } TextProp;
 
 #define TEXT_PROP_CONT_NEXT 0x1   //property continues in next line
 #define TEXT_PROP_CONT_PREV 0x2   //property was continued from prev line
 
 //without these text is placed after the end of the line
-#define TEXT_PROP_ALIGN_RIGHT 0x010   //virtual text is right-aligned
-#define TEXT_PROP_ALIGN_ABOVE 0x020   //virtual text above the line
-#define TEXT_PROP_ALIGN_BELOW 0x040   //virtual text on next screen line
 #define TEXT_PROP_WRAP        0x080   //virtual text wraps - when missing text is truncated
 #define TEXT_PROP_START_INCL  0x100   //"start_incl" copied from proptype
 
@@ -2309,26 +2309,26 @@ typedef struct TextProp {
 
 //Structure defining a property type.
 typedef struct PropType {
-   Unt id;    //value used for tp_id
-   Unt ty;    //number used for tp_type
-   Unt priority;//priority
-   Unt flags;   //PT_FLAG_ values
-   Short hilite;   //hiliting
-   Byte name[1]; //property type name, actually longer
+	Unt id;    //value used for tp_id
+	Unt ty;    //number used for tp_type
+	Unt priority;//priority
+	Unt flags;   //PT_FLAG_ values
+	Short hilite;   //hiliting
+	Byte name[1]; //property type name, actually longer
 } PropType;
 
 STRUCT(SignEntry);
 
 //Sign hiliting. Used by the screen refresh routines.
 typedef struct {
-   int typeNr;
-   void* icon;
-   Arr(Byte) text;
-   HiliteId textHiId;
-   HiliteId lineHiId;
-   HiliteId cursorLineHiId;
-   HiliteId lineNumHiId;
-   int priority;
+	int typeNr;
+	void* icon;
+	Arr(Byte) text;
+	HiliteId textHiId;
+	HiliteId lineHiId;
+	HiliteId cursorLineHiId;
+	HiliteId lineNumHiId;
+	int priority;
 } SignHilite;
 
 //}}}
@@ -2337,16 +2337,16 @@ typedef struct {
 //Argument list: Array of file names.
 //Used for the global argument list and the argument lists local to a window.
 typedef struct {
-   ArrayList al_ga;      //growarray with the array of file names
-   int al_refcount;   //number of windows using this arglist
-   int id;      //id of this arglist
+	ArrayList al_ga;      //growarray with the array of file names
+	int al_refcount;   //number of windows using this arglist
+	int id;      //id of this arglist
 } EeArgList;
 
 //For each argument remember the file name as it was given, and the book number that contains
 //the expanded file name (required for when ":cd" is used).
 typedef struct ArgFileEntry {
-   S fname;   //file name as specified
-   int fnum;   //book number with expanded file name
+	S fname;   //file name as specified
+	int fnum;   //book number with expanded file name
 } ArgFileEntry;
 
 #define GARGLIST   ((ArgFileEntry *)argListG.al_ga.c)
@@ -2399,52 +2399,50 @@ STRUCT(MsgList);
 //enter_cleanup() and leave_cleanup().  Must be allocated as an automatic
 //variable by the (common) caller of these functions.
 typedef struct {
-   int pending;      //error/interrupt/exception state
+	int pending;      //error/interrupt/exception state
 } Cleanup;
-
-STRUCT(SyntaxState);
 
 //Used for the typeahead buffer: typebuf.
 typedef struct {
-   S c;   //The contents. Vbuffer for typed characters
-   S noremap;   //mapping flags for characters in c[]
-   int len;   //length of c[]
-   int currPos;      //current position in c[]
-   int validLen;   //number of valid bytes in tb_buf[]
-   int mappedLen;   //nr of mapped bytes in tb_buf[]
-   int silentCnt;   //nr of silently mapped bytes in tb_buf[]
-   int noAbbrCnt; //nr of bytes without abbrev. in tb_buf[]
-   int changeCnt;   //nr of time tb_buf was changed; never zero
+	S c;   //The contents. Vbuffer for typed characters
+	S noremap;   //mapping flags for characters in c[]
+	int len;   //length of c[]
+	int currPos;      //current position in c[]
+	int validLen;   //number of valid bytes in tb_buf[]
+	int mappedLen;   //nr of mapped bytes in tb_buf[]
+	int silentCnt;   //nr of silently mapped bytes in tb_buf[]
+	int noAbbrCnt; //nr of bytes without abbrev. in tb_buf[]
+	int changeCnt;   //nr of time tb_buf was changed; never zero
 } Typeahead;
 
 //Struct to hold the saved typeahead for save_typeahead().
 typedef struct {
-   Typeahead      save_typebuf;
-   int         typebuf_valid;       //true when save_typebuf valid
-   Unt         old_char;
-   int         oldModMask;
-   TextHeader   save_readbuf1;
-   TextHeader   save_readbuf2;
-   Byte      *save_inputbuf;
+	Typeahead      save_typebuf;
+	int         typebuf_valid;       //true when save_typebuf valid
+	Unt         old_char;
+	int         oldModMask;
+	TextHeader   save_readbuf1;
+	TextHeader   save_readbuf2;
+	Byte      *save_inputbuf;
 } TypeaheadSave;
 
 //Structure used for mappings and abbreviations.
 typedef struct mapblock MapBlock;
 struct mapblock {
-   MapBlock* next;  //next mapblock in list
-   MapBlock* alt;   //pointer to mapblock of the same mapping
-                    //with an alternative form of m_keys, or NULL iff there is no such mapblock
-   S lhs;   //mapped from, lhs
-   S rhs;      //mapped to, rhs
-   S origRhs;   //rhs as entered by the user
-   int keylen;   //strlen(m_keys)
-   int mode;      //valid mode
-   int simplified;   //lhs was simplified: don't use this mapping
-   Unt noremap;   //if non-zero no re-mapping for m_str
-   char silent;   //<silent> used, don't echo commands
-   char nowait;   //<nowait> used
-   char expr;      //<expr> used, m_str is an expression
-   ScriptPos scriptCtx;   //SCTX where map was defined
+	MapBlock* next;  //next mapblock in list
+	MapBlock* alt;   //pointer to mapblock of the same mapping
+			           //with an alternative form of m_keys, or NULL iff there is no such mapblock
+	S lhs;   //mapped from, lhs
+	S rhs;      //mapped to, rhs
+	S origRhs;   //rhs as entered by the user
+	int keylen;   //strlen(m_keys)
+	int mode;      //valid mode
+	int simplified;   //lhs was simplified: don't use this mapping
+	Unt noremap;   //if non-zero no re-mapping for m_str
+	char silent;   //<silent> used, don't echo commands
+	char nowait;   //<nowait> used
+	char expr;      //<expr> used, m_str is an expression
+	ScriptPos scriptCtx;   //SCTX where map was defined
 };
 
 //}}}
@@ -2459,9 +2457,9 @@ struct mapblock {
 //           inside the item, subtract an offset to locate the item.
 //           This reduces the size of hashitem by 1/3.
 typedef struct {
-   Ulong hi_hash;   //cached hash number of hi_key
-   Byte* hi_key;
-   Unt len;
+	Ulong hi_hash;   //cached hash number of hi_key
+	Byte* hi_key;
+	Unt len;
 } EeSetItem;
 
 //The address of "hash_removed" is used as a magic number for hi_key to indicate a removed item.
@@ -2477,14 +2475,14 @@ typedef struct {
 
 //Hash set for arbitrary on-heap data
 typedef struct EeSet {
-   Ulong mask;   //mask used for hash value (nr of items in array is "ht_mask" + 1)
-   Ulong count;   //number of items present
-   Ulong occupied;   //number of items used + removed
-   int changes;   //incremented when adding or removing an item
-   int ht_locked;   //counter for hash_lock()
-   Unt flags;   //HTFLAGS_ values
-   EeSetItem* array;   //points to the array, allocated when it's not "ht_smallarray"
-   EeSetItem smallArray[HT_INIT_SIZE];   //initial array
+	Ulong mask;   //mask used for hash value (nr of items in array is "ht_mask" + 1)
+	Ulong count;   //number of items present
+	Ulong occupied;   //number of items used + removed
+	int changes;   //incremented when adding or removing an item
+	int ht_locked;   //counter for hash_lock()
+	Unt flags;   //HTFLAGS_ values
+	EeSetItem* array;   //points to the array, allocated when it's not "ht_smallarray"
+	EeSetItem smallArray[HT_INIT_SIZE];   //initial array
 } EeSet;
 
 typedef Ulong Hash;      //Type for hi_hash
@@ -2494,9 +2492,9 @@ typedef Ulong Hash;      //Type for hi_hash
 //argument. When used temporarily, "name" is not allocated. The refcounts to either the
 //function or the partial are incremented and need to be decremented later with free_callback().
 struct Callback {
-   S name;
-   PartiallyApplied* cb_partial;
-   Boole needsFreeing;
+	S name;
+	PartiallyApplied* cb_partial;
+	Boole needsFreeing;
 };
 typedef Callback* CallbackPtr;
 
@@ -2510,30 +2508,30 @@ STRUCT(JsonQ);
 STRUCT(CbNode);
 STRUCT(Channel);
 typedef enum {
-   VAR_UNKNOWN = 0,   //not set, any type or "void" allowed
-   VAR_ANY,      //used for "any" type
-   VAR_VOID,      //no value (function not returning anything)
-   VAR_BOOL,      //"v_number" is used: VVAL_TRUE or VVAL_FALSE
-   VAR_NUMBER,      //"v_number" is used
-   VAR_FLOAT,      //"v_float" is used
-   VAR_STRING,      //"v_string" is used
-   VAR_BLOB,      //"v_blob" is used
-   VAR_FUNC,      //"v_string" is function name
-   VAR_PARTIAL,   //"v_partial" is used
-   VAR_LIST,      //"v_list" is used
-   VAR_BAG,      //"v_dict" is used
-   VAR_JOB,      //"v_job" is used
-   VAR_CHANNEL   //"v_channel" is used
+	VAR_UNKNOWN = 0,   //not set, any type or "void" allowed
+	VAR_ANY,      //used for "any" type
+	VAR_VOID,      //no value (function not returning anything)
+	VAR_BOOL,      //"v_number" is used: VVAL_TRUE or VVAL_FALSE
+	VAR_NUMBER,      //"v_number" is used
+	VAR_FLOAT,      //"v_float" is used
+	VAR_STRING,      //"v_string" is used
+	VAR_BLOB,      //"v_blob" is used
+	VAR_FUNC,      //"v_string" is function name
+	VAR_PARTIAL,   //"v_partial" is used
+	VAR_LIST,      //"v_list" is used
+	VAR_BAG,      //"v_dict" is used
+	VAR_JOB,      //"v_job" is used
+	VAR_CHANNEL   //"v_channel" is used
 } VarTag;
 
 //A type specification.
 struct TypeSpec {
-   VarTag tag;
-   SignedByte argCount;    //for func, incl. vararg, -1 for unknown
-   SignedByte minArgCount; //number of non-optional arguments
-   Byte flags;             //TTFLAG_ values
-   TypeSpec* member;       //for list, dict, func return type
-   TypeSpec** args;        //func argument types, allocated
+	VarTag tag;
+	SignedByte argCount;    //for func, incl. vararg, -1 for unknown
+	SignedByte minArgCount; //number of non-optional arguments
+	Byte flags;             //TTFLAG_ values
+	TypeSpec* member;       //for list, dict, func return type
+	TypeSpec** args;        //func argument types, allocated
 };
 
 #define TTFLAG_VARARGS    0x01 //func args ends with "..."
@@ -2549,34 +2547,34 @@ struct TypeSpec {
 
 //Structure to hold an internal variable without a name.
 struct Var {
-   VarTag tag;
-   char lock;       //see below: VAR_LOCKED, VAR_FIXED
-   union {
-      Long number;   //number value
-      double floatt;   //floating point number value
-      Arr(Byte) string;   //string value (can be NULL)
-      List* list;   //list value (nullable)
-      Bag* bag;   //dict value (can be NULL)
-      PartiallyApplied* partial;   //closure: function with args
-      Job* job;      //job value (can be NULL)
-      Channel* channel;   //channel value (can be NULL)
-      Blob* blob;   //blob value (can be NULL)
-   };
+	VarTag tag;
+	char lock;       //see below: VAR_LOCKED, VAR_FIXED
+	union {
+		Long number;   //number value
+		double floatt;   //floating point number value
+		Arr(Byte) string;   //string value (can be NULL)
+		List* list;   //list value (nullable)
+		Bag* bag;   //dict value (can be NULL)
+		PartiallyApplied* partial;   //closure: function with args
+		Job* job;      //job value (can be NULL)
+		Channel* channel;   //channel value (can be NULL)
+		Blob* blob;   //blob value (can be NULL)
+	};
 };
 
 typedef enum {
-   VAR_GLOBAL,
-   VAR_BOOK,
-   VAR_PORTAL,
-   VAR_TAB,
-   VAR_SCRIPT, //To delete
-   VAR_LOCAL
+	VAR_GLOBAL,
+	VAR_BOOK,
+	VAR_PORTAL,
+	VAR_TAB,
+	VAR_SCRIPT, //To delete
+	VAR_LOCAL
 } VarLevel;
 
 //Values for "dv_scope".
 #define VAR_SCOPE     1 //a:, e:, s:, etc. scope dictionaries
 #define VAR_DEF_SCOPE 2 //l:, g: scope dictionaries: here funcrefs are not
-                        //allowed to mask existing functions
+			               //allowed to mask existing functions
 
 //Values for "v_lock".
 #define VAR_LOCKED       1   //locked with lock(), can use unlock()
@@ -2585,12 +2583,12 @@ typedef enum {
 
 //Argument for {getLval()}
 typedef struct {
-   Text name; //variable name
-   NULLABLE Var* returnVar;
-   Boole unlet;
-   Boole skip;
-   Unt flags;       //GLV_ values
-   int fneFlag;
+	Text name; //variable name
+	NULLABLE Var* returnVar;
+	Boole unlet;
+	Boole skip;
+	Unt flags;       //GLV_ values
+	int fneFlag;
 } GetLval;
 
 //}}}
@@ -2598,9 +2596,9 @@ typedef struct {
 
 //Structure to hold an item of a list: an internal variable without a name.
 struct ListItem {
-   ListItem* next;   //next item in list
-   ListItem* prev;   //previous item in list
-   Var c;      //the content of the list node
+	ListItem* next;   //next item in list
+	ListItem* prev;   //previous item in list
+	Var c;      //the content of the list node
 };
 
 
@@ -2608,35 +2606,35 @@ struct ListItem {
 //When created by range() it will at first have special value: first == &range_list_item;
 //and use lv_start, lv_end, lv_stride.
 struct List {
-   ListItem* first; //first item, NULL if none, &range_list_item for a non-materialized list
-   ListWatch* watcher;   //first watcher, NULL if none
-   union {
-      struct {   //used for non-materialized range list: "first" is &range_list_item
-          Long start;
-          Long end;
-          int      stride;
-      } nonmat;
-      struct {   //used for materialized list
-          ListItem* last;   //last item, NULL if none
-          ListItem* cachedItem;   //when not NULL item at index "lv_idx"
-          int      cachedInd;      //cached index of an item
-      } mat;
-   } lv_u;
-   TypeSpec* ty;   //current type, allocated by alloc_type()
-   List* copyList;   //copied list used by deepcopy()
-   List* usedNext;   //next list in used lists list
-   List* usedPrev;   //previous list in used lists list
-   Unt refCount;   //reference count
-   int len;      //number of items
-   int withItems;   //number of items following this struct that should not be freed
-   Unt copyId;   //ID used by deepcopy()
-   char lock;   //zero, VAR_LOCKED, VAR_FIXED
+	ListItem* first; //first item, NULL if none, &range_list_item for a non-materialized list
+	ListWatch* watcher;   //first watcher, NULL if none
+	union {
+		struct {   //used for non-materialized range list: "first" is &range_list_item
+			 Long start;
+			 Long end;
+			 int      stride;
+		} nonmat;
+		struct {   //used for materialized list
+			 ListItem* last;   //last item, NULL if none
+			 ListItem* cachedItem;   //when not NULL item at index "lv_idx"
+			 int      cachedInd;      //cached index of an item
+		} mat;
+	} lv_u;
+	TypeSpec* ty;   //current type, allocated by alloc_type()
+	List* copyList;   //copied list used by deepcopy()
+	List* usedNext;   //next list in used lists list
+	List* usedPrev;   //previous list in used lists list
+	Unt refCount;   //reference count
+	int len;      //number of items
+	int withItems;   //number of items following this struct that should not be freed
+	Unt copyId;   //ID used by deepcopy()
+	char lock;   //zero, VAR_LOCKED, VAR_FIXED
 };
 
 //Static list with 10 items.  Use init_static_list() to initialize.
 typedef struct {
-   List list;   //must be first
-   ListItem items[10];
+	List list;   //must be first
+	ListItem items[10];
 } StaticList10;
 
 //}}}
@@ -2645,20 +2643,20 @@ typedef struct {
 //Structure to hold an item of a Dictionary. Also used for a variable.
 //The key is copied into "key" to avoid an extra alloc/free for it.
 typedef struct {
-   Var c; //content, a tagged variable
-   Byte flags;   //DI_FLAGS_ flags (only used for variable)
-   Unt len;
-   Byte key[1];   //key (actually longer!)
+	Var c; //content, a tagged variable
+	Byte flags;   //DI_FLAGS_ flags (only used for variable)
+	Unt len;
+	Byte key[1];   //key (actually longer!)
 } DictItem;
 
 //A dictitem with a 16 character key (plus ZERO).  This is an efficient way to
 //have a fixed-size dictitem.
 #define DICTITEM16_KEY_LEN 16
 typedef struct {
-   Var c;      //type and value of the variable
-   Byte flags;   //DI_FLAGS_ flags (only used for variable)
-   Unt len;
-   Byte key[DICTITEM16_KEY_LEN + 1];   //key
+	Var c;      //type and value of the variable
+	Byte flags;   //DI_FLAGS_ flags (only used for variable)
+	Unt len;
+	Byte key[DICTITEM16_KEY_LEN + 1];   //key
 } DictItem16;
 
 //Flags for "di_flags"
@@ -2670,22 +2668,22 @@ typedef struct {
 
 //Bag (hash map for scripting Vars)
 struct Bag {
-   Byte lock;   //zero, VAR_LOCKED, VAR_FIXED
-   Byte scope;   //zero, VAR_SCOPE, VAR_DEF_SCOPE
-   Unt refCount;   //reference count
-   Unt copyId;   //ID used by deepcopy()
-   EeSet hashTable;   //hashtab that refers to the items
-   TypeSpec* ty;   //current type, allocated by alloc_type()
-   Bag* dv_copydict;   //copied bag used by deepcopy()
-   Bag* dv_used_next;   //next bag in used bags list
-   Bag* dv_used_prev;   //previous bag in used bags list
+	Byte lock;   //zero, VAR_LOCKED, VAR_FIXED
+	Byte scope;   //zero, VAR_SCOPE, VAR_DEF_SCOPE
+	Unt refCount;   //reference count
+	Unt copyId;   //ID used by deepcopy()
+	EeSet hashTable;   //hashtab that refers to the items
+	TypeSpec* ty;   //current type, allocated by alloc_type()
+	Bag* dv_copydict;   //copied bag used by deepcopy()
+	Bag* dv_used_next;   //next bag in used bags list
+	Bag* dv_used_prev;   //previous bag in used bags list
 };
 
 //Structure to hold info about a blob.
 struct Blob {
-   ArrayList c; //growarray with the data
-   Unt refCount; //reference count
-   char lock;    //zero, VAR_LOCKED, VAR_FIXED
+	ArrayList c; //growarray with the data
+	Unt refCount; //reference count
+	char lock;    //zero, VAR_LOCKED, VAR_FIXED
 };
 
 typedef int (*cfunc_T)(int argcount, Var *argvars, Var *rettv, void *state);
@@ -2697,34 +2695,34 @@ typedef struct FnCall FnCall;
 //Structure to hold info for a user function. When adding a field, check
 //copy_lambda_to_global_func()
 struct UserFunc {
-   int uf_varargs;   //variable nr of arguments (old style)
-   int uf_flags;   //FC_ flags
-   int uf_calls;   //nr of active calls
-   int uf_cleared;   //func_clear() was already called
+	int uf_varargs;   //variable nr of arguments (old style)
+	int uf_flags;   //FC_ flags
+	int uf_calls;   //nr of active calls
+	int uf_cleared;   //func_clear() was already called
 
-   ArrayList   args;   //arguments, including optional arguments
-   ArrayList   defaultArgs;   //default argument expressions
-   int uf_args_visible; //normally uf_args.len, less when compiling default argument expression.
+	ArrayList   args;   //arguments, including optional arguments
+	ArrayList   defaultArgs;   //default argument expressions
+	int uf_args_visible; //normally uf_args.len, less when compiling default argument expression.
 
-   Byte* uf_va_name;   //name from "...name" or NULL
-   TypeSpec* uf_va_type;   //type from "...name: type" or NULL
-   int uf_block_depth;   //nr of entries in uf_block_ids
-   int* uf_block_ids;   //blocks a :def function is defined inside
+	Byte* uf_va_name;   //name from "...name" or NULL
+	TypeSpec* uf_va_type;   //type from "...name: type" or NULL
+	int uf_block_depth;   //nr of entries in uf_block_ids
+	int* uf_block_ids;   //blocks a :def function is defined inside
 
-   ArrayList   lines;   //function lines
+	ArrayList   lines;   //function lines
 
-   int      uf_debug_tick;   //when last checked for a breakpoint in this function.
-   int      uf_has_breakpoint;  //true when a breakpoint has been set in this function.
-   ScriptPos scriptCtx;   //SCTX where function was defined, used for s: variables;
-   Unt      refCount;   //reference count, see func_name_refcount()
+	int      uf_debug_tick;   //when last checked for a breakpoint in this function.
+	int      uf_has_breakpoint;  //true when a breakpoint has been set in this function.
+	ScriptPos scriptCtx;   //SCTX where function was defined, used for s: variables;
+	Unt      refCount;   //reference count, see func_name_refcount()
 
-   FnCall   *uf_scoped;   //l: local variables for closure
+	FnCall   *uf_scoped;   //l: local variables for closure
 
-   Byte   *uf_name_exp;   //if "uf_name[]" starts with SNR the name with
-            //"<SNR>" as a string, otherwise NULL
-   Unt   uf_namelen;   //length of uf_name (excluding the ZERO)
-   Byte   uf_name[4];   //name of function (actual size equals name);
-            //can start with <SNR>123_ (<SNR> is K_SPECIAL KS_EXTRA KE_SNR)
+	Byte   *uf_name_exp;   //if "uf_name[]" starts with SNR the name with
+			   //"<SNR>" as a string, otherwise NULL
+	Unt   uf_namelen;   //length of uf_name (excluding the ZERO)
+	Byte   uf_name[4];   //name of function (actual size equals name);
+			   //can start with <SNR>123_ (<SNR> is K_SPECIAL KS_EXTRA KE_SNR)
 };
 
 //flags used in uf_flags
@@ -2749,39 +2747,39 @@ struct UserFunc {
 
 //Structure to hold info for a function that is currently being executed.
 struct FnCall {
-   UserFunc* fn;   //function being called
-   int lineNr;   //next line to be executed
-   int fc_returned;   //":return" used
-   struct  {       //fixed variables for arguments
-      DictItem   var;      //variable (without room for name)
-      Byte   room[VAR_SHORT_LEN];   //room for the name
-   } fc_fixvar[FIXVAR_CNT];
-   Bag localVars;   //l: local function variables
-   DictItem localVarsVar;   //variable for l: scope
+	UserFunc* fn;   //function being called
+	int lineNr;   //next line to be executed
+	int fc_returned;   //":return" used
+	struct  {       //fixed variables for arguments
+		DictItem   var;      //variable (without room for name)
+		Byte   room[VAR_SHORT_LEN];   //room for the name
+	} fc_fixvar[FIXVAR_CNT];
+	Bag localVars;   //l: local function variables
+	DictItem localVarsVar;   //variable for l: scope
 
-   Bag argVars;   //a: function argument variables
-   DictItem argVarsVar;   //variable for the a: scope
-   List arguments;   //list for a:000
-   ListItem fc_l_listitems[MAX_FUNC_ARGS];   //listitems for a:000
+	Bag argVars;   //a: function argument variables
+	DictItem argVarsVar;   //variable for the a: scope
+	List arguments;   //list for a:000
+	ListItem fc_l_listitems[MAX_FUNC_ARGS];   //listitems for a:000
 
-   Var   *fc_returnVar;   //return value
-   LineNr fc_breakpoint;   //next line with breakpoint or zero
-   int fc_dbg_tick;   //debug_tick when breakpoint was set
+	Var   *fc_returnVar;   //return value
+	LineNr fc_breakpoint;   //next line with breakpoint or zero
+	int fc_dbg_tick;   //debug_tick when breakpoint was set
 
-   ArrayList fc_defer;   //functions to be called on return
+	ArrayList fc_defer;   //functions to be called on return
 
-   FnCall* fc_caller;   //calling function or NULL; or next fncall in
-            //list pointed to by previous_funccal.
+	FnCall* fc_caller;   //calling function or NULL; or next fncall in
+			   //list pointed to by previous_funccal.
 
-   //for closure
-   Unt refCount;   //number of user functions that reference this funccal
-   ArrayList   fc_ufuncs;   //list of UserFunc* which keep a reference to "fc_func"
+	//for closure
+	Unt refCount;   //number of user functions that reference this funccal
+	ArrayList   fc_ufuncs;   //list of UserFunc* which keep a reference to "fc_func"
 };
 
 STRUCT(FnCallEntry);
 struct FnCallEntry {
-   void       *top_funccal;
-   FnCallEntry* next;
+	void       *top_funccal;
+	FnCallEntry* next;
 };
 
 //From user function to hashitem and back.
@@ -2795,24 +2793,24 @@ struct FnCallEntry {
 //Holds the hash table with variables local to each sourced script.
 //Each item holds a variable (nameless) that points to the Bag.
 typedef struct {
-   DictItem   sv_var;
-   Bag   sv_dict;
+	DictItem   sv_var;
+	Bag   sv_dict;
 } ScriptVar;
 
 //Entry for "sn_all_vars".  Contains the s: variables from sn_vars plus the block-local ones.
 typedef struct SnAllVars SnAllVars;
 struct SnAllVars {
-   SnAllVars* next;     //var with same name but different block
-   int blockId;     //block ID where declared
-   int indInVarVals; //index in sn_var_vals
+	SnAllVars* next;     //var with same name but different block
+	int blockId;     //block ID where declared
+	int indInVarVals; //index in sn_var_vals
 
-   //So Long as the variable is valid (block it was defined in is still
-   //active) "sav_di" is used.  It is set to NULL when leaving the block,
-   //then sav_tv and sav_flags are used.
-   DictItem *sav_di;      //dictitem with di_key and c
-   Var sav_tv;      //type and value of the variable
-   Byte sav_flags;   //DI_FLAGS_ flags (only used for variable)
-   Byte sav_key[1];   //key (actually longer!)
+	//So Long as the variable is valid (block it was defined in is still
+	//active) "sav_di" is used.  It is set to NULL when leaving the block,
+	//then sav_tv and sav_flags are used.
+	DictItem *sav_di;      //dictitem with di_key and c
+	Var sav_tv;      //type and value of the variable
+	Byte sav_flags;   //DI_FLAGS_ flags (only used for variable)
+	Byte sav_key[1];   //key (actually longer!)
 };
 
 //In the sn_all_vars hashtab item "hi_key" points to "sav_key" in a SnAllVars.
@@ -2830,17 +2828,17 @@ struct SnAllVars {
 
 //Entry for "sn_var_vals".  Used for script-local variables.
 typedef struct {
-   Arr(Byte) sv_name;   //points into "sn_all_vars" di_key
-   Var* sv_tv;      //points into "sn_vars" or "sn_all_vars" c
-   TypeSpec* sv_type;
-   int sv_flags;   //SVFLAG_ values above
-   int sv_const;   //0, ASSIGN_CONST or ASSIGN_FINAL
+	Arr(Byte) sv_name;   //points into "sn_all_vars" di_key
+	Var* sv_tv;      //points into "sn_vars" or "sn_all_vars" c
+	TypeSpec* sv_type;
+	int sv_flags;   //SVFLAG_ values above
+	int sv_const;   //0, ASSIGN_CONST or ASSIGN_FINAL
 } Svar;
 
 typedef struct {
-   S imp_name;       //name imported as (allocated)
-   ScriptId imp_sid;       //script ID of "from"
-   int imp_flags;       //IMP_FLAGS_ values
+	S imp_name;       //name imported as (allocated)
+	ScriptId imp_sid;       //script ID of "from"
+	int imp_flags;       //IMP_FLAGS_ values
 } Imported;
 
 #define IMP_FLAGS_RELOAD   2   //script reloaded, OK to redefine
@@ -2849,29 +2847,29 @@ typedef struct {
 //Info about an encountered script.
 //When sn_state has SN_STATE_NOT_LOADED, it has not been sourced yet.
 typedef struct {
-   S sn_name;       //full path of script file
-   int sn_script_seq;       //latest ScriptPos sc_seq value
+	S sn_name;       //full path of script file
+	int sn_script_seq;       //latest ScriptPos sc_seq value
 
-   //When non-zero, the script ID of the actually sourced script. Used if a
-   //script is used by a name which has a symlink, we list both names, but
-   //only the linked-to script is actually sourced.
-   int sn_sourced_sid;
+	//When non-zero, the script ID of the actually sourced script. Used if a
+	//script is used by a name which has a symlink, we list both names, but
+	//only the linked-to script is actually sourced.
+	int sn_sourced_sid;
 
-   //"sn_vars" stores the s: variables currently valid.  When leaving a block
-   //variables local to that block are removed.
-   ScriptVar* sn_vars;
+	//"sn_vars" stores the s: variables currently valid.  When leaving a block
+	//variables local to that block are removed.
+	ScriptVar* sn_vars;
 
-   //Stores all the existing variables as a list of Svar, so
-   //that they can be quickly found by index. Also stores the type.
-   ArrayList sn_var_vals; //Arr(Svar)
+	//Stores all the existing variables as a list of Svar, so
+	//that they can be quickly found by index. Also stores the type.
+	ArrayList sn_var_vals; //Arr(Svar)
 
-   ArrayList sn_imports;   //imported items, imported_T
-   ArrayList sn_type_list;   //keeps types used by variables
-   int sn_current_block_id; //ID for current block, 0 for outer
-   int sn_last_block_id;  //Unique ID for each script block
+	ArrayList sn_imports;   //imported items, imported_T
+	ArrayList sn_type_list;   //keeps types used by variables
+	int sn_current_block_id; //ID for current block, 0 for outer
+	int sn_last_block_id;  //Unique ID for each script block
 
-   int sn_state;   //SN_STATE_ values
-   Boole sn_syml_checked;//flag: this has been checked for sym link
+	int sn_state;   //SN_STATE_ values
+	Boole sn_syml_checked;//flag: this has been checked for sym link
 } ScriptItem;
 
 #define SN_STATE_NEW         0   //newly loaded script, nothing done
@@ -2881,28 +2879,28 @@ typedef struct {
 //Struct passed through eval() functions.
 //See EVALARG_EVALUATE for a fixed value with eval_flags set to EVAL_EVALUATE.
 typedef struct {
-   int eval_flags;       //EVAL_ flag values below
-   int eval_break_count;   //nr of line breaks consumed
+	int eval_flags;       //EVAL_ flag values below
+	int eval_break_count;   //nr of line breaks consumed
 
-   //copied from Invocation when "getline" is "getsourceline". Can be NULL.
-   LineGetter eval_getline;
-   void* eval_cookie;       //argument for eval_getline()
+	//copied from Invocation when "getline" is "getsourceline". Can be NULL.
+	LineGetter eval_getline;
+	void* eval_cookie;       //argument for eval_getline()
 
-   //Used to collect lines while parsing them, so that they can be
-   //concatenated later.  Used when "eval_ga.ga_itemsize" is not zero.
-   //"eval_ga.c" is a list of pointers to lines.
-   //"eval_freega" list pointers that need to be freed after concatenating.
-   ArrayList eval_ga;
-   ArrayList eval_freega;
+	//Used to collect lines while parsing them, so that they can be
+	//concatenated later.  Used when "eval_ga.ga_itemsize" is not zero.
+	//"eval_ga.c" is a list of pointers to lines.
+	//"eval_freega" list pointers that need to be freed after concatenating.
+	ArrayList eval_ga;
+	ArrayList eval_freega;
 
-   //pointer to the last line obtained with getsourceline()
-   S eval_tofree;
+	//pointer to the last line obtained with getsourceline()
+	S eval_tofree;
 
-   //array with lines of an inline function
-   ArrayList eval_tofree_ga;
+	//array with lines of an inline function
+	ArrayList eval_tofree_ga;
 
-   //set when "arg" points into the last entry of "eval_tofree_ga"
-   int eval_using_cmdline;
+	//set when "arg" points into the last entry of "eval_tofree_ga"
+	int eval_using_cmdline;
 
 } EvalCtx;
 
@@ -2916,63 +2914,63 @@ typedef struct {
 //  new_argcount = fe_argv_func(current_argcount, argv, partial_argcount, called_func)
 //
 typedef struct {
-   int (* fe_argv_func)(int, Var *, int);
-   LineNr fe_firstline; //first line of range
-   LineNr fe_lastline;  //last line of range
-   int* fe_doesrange;   //if not NULL: return: function handled range
-   int fe_evaluate;     //actually evaluate expressions
-   UserFunc* fe_ufunc;  //function to be called, when NULL lookup by name
-   PartiallyApplied* fe_partial; //for "dict" and extra arguments
-   Bag* fe_selfdict;  //Dictionary for "self"
-   Var* fe_basetv;    //base for base->method()
-   Boole fe_found_var;  //if the function is not found then give an
-                      //error that a variable is not callable.
+	int (* fe_argv_func)(int, Var *, int);
+	LineNr fe_firstline; //first line of range
+	LineNr fe_lastline;  //last line of range
+	int* fe_doesrange;   //if not NULL: return: function handled range
+	int fe_evaluate;     //actually evaluate expressions
+	UserFunc* fe_ufunc;  //function to be called, when NULL lookup by name
+	PartiallyApplied* fe_partial; //for "dict" and extra arguments
+	Bag* fe_selfdict;  //Dictionary for "self"
+	Var* fe_basetv;    //base for base->method()
+	Boole fe_found_var;  //if the function is not found then give an
+			             //error that a variable is not callable.
 } FnExe;
 
 struct PartiallyApplied {
-   Unt refCount; //reference count
-   Boole isAuto; //when true the partial is for using dict.member in handle_subscript()
-   S name;      //function name; when NULL use pt_func->uf_name
-   UserFunc* fn; //function pointer; when NULL lookup function with pt_name
-   Var* argv;    //arguments in allocated array
-   int argc;     //number of arguments
-   Bag* self;    //bag for "self"
+	Unt refCount; //reference count
+	Boole isAuto; //when true the partial is for using dict.member in handle_subscript()
+	S name;      //function name; when NULL use pt_func->uf_name
+	UserFunc* fn; //function pointer; when NULL lookup function with pt_name
+	Var* argv;    //arguments in allocated array
+	int argc;     //number of arguments
+	Bag* self;    //bag for "self"
 };
 
 typedef struct {
-   Unt group; //augroup id or AUGROUP_ALL
-   NULLABLE S commandBody; //the body of the new command, or null if we are not creating
-   Boole deleteExisting; //delete any existing autocommands?
-   Boole once;
-   Boole nested;
+	Unt group; //augroup id or AUGROUP_ALL
+	NULLABLE S commandBody; //the body of the new command, or null if we are not creating
+	Boole deleteExisting; //delete any existing autocommands?
+	Boole once;
+	Boole nested;
 } AutoCommCreation;
 
 typedef struct AutoPatComm AutoPatComm;
 
 //Entry in the execution stack "exestack".
 typedef enum {
-   ETYPE_TOP,      //toplevel
-   ETYPE_SCRIPT,   //sourcing script, use es_info.sctx
-   ETYPE_UFUNC,    //user function, use es_info.ufunc
-   ETYPE_AUCMD,    //autocomand, use es_info.aucmd
-   ETYPE_EXCEPT,   //exception, use es_info.exception
-   ETYPE_ARGS,     //command line argument
-   ETYPE_ENV,      //environment variable
-   ETYPE_INTERNAL, //internal operation
-   ETYPE_SPELL     //loading spell file
+	ETYPE_TOP,      //toplevel
+	ETYPE_SCRIPT,   //sourcing script, use es_info.sctx
+	ETYPE_UFUNC,    //user function, use es_info.ufunc
+	ETYPE_AUCMD,    //autocomand, use es_info.aucmd
+	ETYPE_EXCEPT,   //exception, use es_info.exception
+	ETYPE_ARGS,     //command line argument
+	ETYPE_ENV,      //environment variable
+	ETYPE_INTERNAL, //internal operation
+	ETYPE_SPELL     //loading spell file
 } CallFrame;
 
 typedef struct {
-   Long lnum;      //replaces "sourcing_lnum"
-   S name;     //replaces "sourcing_name"
-   CallFrame ty;
-   union {
-      ScriptPos* sctx;    //script info
-      UserFunc* ufunc;    //function info
-      AutoPatComm* aucmd; //autocommand info
-   } info;
+	Long lnum;      //replaces "sourcing_lnum"
+	S name;     //replaces "sourcing_name"
+	CallFrame ty;
+	union {
+		ScriptPos* sctx;    //script info
+		UserFunc* ufunc;    //function info
+		AutoPatComm* aucmd; //autocommand info
+	} info;
 
-   ScriptPos sctxSaved;   //saved current_sctx when calling function
+	ScriptPos sctxSaved;   //saved current_sctx when calling function
 } Estack;
 
 //}}}
@@ -2980,57 +2978,57 @@ typedef struct {
 
 //Information returned by get_tty_info().
 typedef struct {
-   int backspace;   //what the Backspace key produces
-   int enter;      //what the Enter key produces
-   int interrupt;   //interrupt character
-   int nl_does_cr;   //true when a NL is expanded to CR-NL on output
+	int backspace;   //what the Backspace key produces
+	int enter;      //what the Enter key produces
+	int interrupt;   //interrupt character
+	int nl_does_cr;   //true when a NL is expanded to CR-NL on output
 } TtyInfo;
 
 //Structures to hold info about a Channel.
 struct ReadChunk {
-   Arr(Byte) c;
-   Ulong   len;
-   ReadChunk* next;
-   ReadChunk* prev;
+	Arr(Byte) c;
+	Ulong   len;
+	ReadChunk* next;
+	ReadChunk* prev;
 };
 
 struct JsonQ {
-   Var* jq_value;
-   JsonQ* jq_next;
-   JsonQ* jq_prev;
-   int jq_no_callback; //true when no callback was found
+	Var* jq_value;
+	JsonQ* jq_next;
+	JsonQ* jq_prev;
+	int jq_no_callback; //true when no callback was found
 };
 
 struct CbNode {
-   Callback   cq_callback;
-   int      cq_seq_nr;
-   CbNode   *cq_next;
-   CbNode   *cq_prev;
+	Callback   cq_callback;
+	int      cq_seq_nr;
+	CbNode   *cq_next;
+	CbNode   *cq_prev;
 };
 
 //mode for a channel
 typedef enum {
-   CH_MODE_NL = 0,
-   CH_MODE_RAW,
-   CH_MODE_JSON,
-   CH_MODE_LSP      //Language Server Protocol (http + json)
+	CH_MODE_NL = 0,
+	CH_MODE_RAW,
+	CH_MODE_JSON,
+	CH_MODE_LSP      //Language Server Protocol (http + json)
 } ChannelMode;
 
 typedef enum {
-   JIO_PIPE,       //default
-   JIO_NULL,
-   JIO_FILE,
-   JIO_BUFFER,
-   JIO_OUT
+	JIO_PIPE,       //default
+	JIO_NULL,
+	JIO_FILE,
+	JIO_BUFFER,
+	JIO_OUT
 } JobIoMode;
 
 //Ordering matters, it is used in for loops: IN is last, only SOCK/OUT/ERR are polled.
 typedef enum {
-   PART_SOCK = 0,
-   PART_OUT,
-   PART_ERR,
-   PART_IN,
-   PART_COUNT,
+	PART_SOCK = 0,
+	PART_OUT,
+	PART_ERR,
+	PART_IN,
+	PART_COUNT,
 } ChannelFdKind;
 
 #define INVALID_FD   (-1)
@@ -3095,95 +3093,95 @@ typedef struct timespec TimeSpec;
 
 #define JO_MODE_ALL   (JO_MODE + JO_IN_MODE + JO_OUT_MODE + JO_ERR_MODE)
 #define JO_CB_ALL \
-    (JO_CALLBACK + JO_OUT_CALLBACK + JO_ERR_CALLBACK + JO_CLOSE_CALLBACK)
+	 (JO_CALLBACK + JO_OUT_CALLBACK + JO_ERR_CALLBACK + JO_CLOSE_CALLBACK)
 #define JO_TIMEOUT_ALL   (JO_TIMEOUT + JO_OUT_TIMEOUT + JO_ERR_TIMEOUT)
 
 //Options for job and channel commands.
 typedef struct {
-   int set;      //JO_ bits for values that were set
-   int set1;   //JO2_ bits for values that were set
+	int set;      //JO_ bits for values that were set
+	int set1;   //JO2_ bits for values that were set
 
-   ChannelMode mode;
-   ChannelMode jo_in_mode;
-   ChannelMode jo_out_mode;
-   ChannelMode jo_err_mode;
-   int      jo_noblock;
+	ChannelMode mode;
+	ChannelMode jo_in_mode;
+	ChannelMode jo_out_mode;
+	ChannelMode jo_err_mode;
+	int      jo_noblock;
 
-   JobIoMode  ioMode[4];   //PART_SOCK, PART_OUT, PART_ERR, PART_IN
-   Byte nameText[4][NUMBUFLEN];
-   Byte* name[4];   //not allocated!
-   int      ioText[4];
-   int      jo_pty;
-   int      jo_modifiable[4];
-   int      jo_message[4];
-   Channel* jo_channel;
+	JobIoMode  ioMode[4];   //PART_SOCK, PART_OUT, PART_ERR, PART_IN
+	Byte nameText[4][NUMBUFLEN];
+	Byte* name[4];   //not allocated!
+	int      ioText[4];
+	int      jo_pty;
+	int      jo_modifiable[4];
+	int      jo_message[4];
+	Channel* jo_channel;
 
-   LineNr   jo_in_top;
-   LineNr   jo_in_bot;
+	LineNr   jo_in_top;
+	LineNr   jo_in_bot;
 
-   void (*finishNativeCb)(void); //native C function to call when the job finishes
-   Callback   jo_callback;
+	void (*finishNativeCb)(void); //native C function to call when the job finishes
+	Callback   jo_callback;
 
-   void (*outNativeCb)(Arr(Byte)); //callbacks for the "stdout" file descriptor. If the native one is present,
-   Callback   jo_out_cb; //only it is called.
+	void (*outNativeCb)(Arr(Byte)); //callbacks for the "stdout" file descriptor. If the native one is present,
+	Callback   jo_out_cb; //only it is called.
 
-   void (*errNativeCb)(Arr(Byte)); //callbacks for the "error" file descriptor. If the native one is present,
-   Callback   jo_err_cb; //only it is called.
+	void (*errNativeCb)(Arr(Byte)); //callbacks for the "error" file descriptor. If the native one is present,
+	Callback   jo_err_cb; //only it is called.
 
-   Callback   closeCb;
-   Callback   exitCb;
-   int      dropNever;
-   int      jo_waittime;
-   int      jo_timeout;
-   int      jo_out_timeout;
-   int      jo_err_timeout;
-   int      jo_block_write;   //for testing only
-   int      part;
-   int      id;
-   Byte   jo_stoponexit_buf[NUMBUFLEN];
-   Byte   *jo_stoponexit;
-   Bag* env;   //environment variables
-   Byte   cwdText[NUMBUFLEN];
-   Byte* currentWorkingDir;
+	Callback   closeCb;
+	Callback   exitCb;
+	int      dropNever;
+	int      jo_waittime;
+	int      jo_timeout;
+	int      jo_out_timeout;
+	int      jo_err_timeout;
+	int      jo_block_write;   //for testing only
+	int      part;
+	int      id;
+	Byte   jo_stoponexit_buf[NUMBUFLEN];
+	Byte   *jo_stoponexit;
+	Bag* env;   //environment variables
+	Byte   cwdText[NUMBUFLEN];
+	Byte* currentWorkingDir;
 
-   //when non-zero run the job in a terminal window of this size
-   int      jo_term_rows;
-   int      jo_term_cols;
-   int      vertical;
-   int      curPor;
-   Book   *jo_bufnr_buf;
-   int      jo_hidden;
-   int      jo_term_norestore;
-   Byte   jo_term_name_buf[NUMBUFLEN];
-   Byte   *jo_term_name;
-   Byte   jo_term_opencmd_buf[NUMBUFLEN];
-   Byte   *jo_term_opencmd;
-   int      jo_term_finish;
-   Byte   jo_eof_chars_buf[NUMBUFLEN];
-   Byte   *jo_eof_chars;
-   Byte   jo_term_kill_buf[NUMBUFLEN];
-   Byte   *jo_term_kill;
-   Byte   jo_term_highlight_buf[NUMBUFLEN];
-   Byte   *jo_term_highlight;
-   int      jo_tty_type;       //first character of "tty_type"
-   Byte   jo_term_api_buf[NUMBUFLEN];
-   Byte   *jo_term_api;
+	//when non-zero run the job in a terminal window of this size
+	int      jo_term_rows;
+	int      jo_term_cols;
+	int      vertical;
+	int      curPor;
+	Book   *jo_bufnr_buf;
+	int      jo_hidden;
+	int      jo_term_norestore;
+	Byte   jo_term_name_buf[NUMBUFLEN];
+	Byte   *jo_term_name;
+	Byte   jo_term_opencmd_buf[NUMBUFLEN];
+	Byte   *jo_term_opencmd;
+	int      jo_term_finish;
+	Byte   jo_eof_chars_buf[NUMBUFLEN];
+	Byte   *jo_eof_chars;
+	Byte   jo_term_kill_buf[NUMBUFLEN];
+	Byte   *jo_term_kill;
+	Byte   jo_term_highlight_buf[NUMBUFLEN];
+	Byte   *jo_term_highlight;
+	int      jo_tty_type;       //first character of "tty_type"
+	Byte   jo_term_api_buf[NUMBUFLEN];
+	Byte   *jo_term_api;
 } JobOptions;
 
 //Structure used for listeners added with listener_add().
 typedef struct Listener Listener;
 struct Listener {
-   Listener* next;
-   int id;
-   Callback callback;
+	Listener* next;
+	int id;
+	Callback callback;
 };
 
 //Status of a job.  Order matters!
 typedef enum {
-   JOB_FAILED,
-   JOB_STARTED,
-   JOB_ENDED,       //detected job done
-   JOB_FINISHED,   //job done and cleanup done
+	JOB_FAILED,
+	JOB_STARTED,
+	JOB_ENDED,       //detected job done
+	JOB_FINISHED,   //job done and cleanup done
 } JobStatus;
 
 typedef pid_t ProId;
@@ -3199,25 +3197,25 @@ STRUCT(ListStack);
 
 //Structure used for iterating over dictionary items. Initialize with dict_iterate_start().
 typedef struct {
-   Ulong dit_todo;
-   EeSetItem* dit_hi;
+	Ulong dit_todo;
+	EeSetItem* dit_hi;
 } DictIterator;
 
 STRUCT(LocationStack);
 
 STRUCT(Timer);
 struct Timer {
-   Long   id;
-   Timer* next;
-   Timer* prev;
-   ProfTime due;          //when the callback is to be invoked
-   char tr_firing;       //when true callback is being called
-   char tr_paused;       //when true callback is not invoked
-   char tr_keep;       //when true keep timer after it fired
-   int tr_repeat;       //number of times to repeat, -1 forever
-   Long tr_interval;       //msec
-   Callback callback;
-   int tr_emsg_count;
+	Long   id;
+	Timer* next;
+	Timer* prev;
+	ProfTime due;          //when the callback is to be invoked
+	char tr_firing;       //when true callback is being called
+	char tr_paused;       //when true callback is not invoked
+	char tr_keep;       //when true keep timer after it fired
+	int tr_repeat;       //number of times to repeat, -1 forever
+	Long tr_interval;       //msec
+	Callback callback;
+	int tr_emsg_count;
 };
 
 //}}}
@@ -3227,54 +3225,6 @@ STRUCT(ProgrammingLanguage);
 
 //}}}
 //{{{Book
-
-//Syntax block data. These are items normally related to a book.  But when using ":ownsyntax",
-//a portal may have its own instance.
-typedef struct {
-   EeSet keywords;      //syntax keywords hash table
-   EeSet keywordsIgnoreCase;      //idem, ignore case
-   int b_syn_error;      //true when error occurred in HL
-   int redrawTime;      //true when 'redrawtime' reached
-   int b_syn_ic;      //ignore case for :syn cmds
-   int foldLevel;   //how to compute foldlevel on a line
-   int synSpell;      //SYNSPL_ values
-   ArrayList syntaxPatterns;      //table for syntax patterns
-   ArrayList syntaxClusters;      //table for syntax clusters
-   int spellClusterId;   //@Spell cluster ID or 0
-   int noSpellClusterId;   //@NoSpell cluster ID or 0
-   int b_syn_containedin;   //true when there is an item with a "containedin" argument
-   int syncFlags;   //flags about how to sync
-   HiliteId syncHiId;     //group to sync on
-   Long b_syn_sync_minlines; //minimal sync lines offset
-   Long b_syn_sync_maxlines; //maximal sync lines offset
-   Long syncLinebreaks;   //offset for multi-line pattern
-   Arr(Byte) lineContinuationPattern;   //line continuation pattern
-   RegProg* lineContinProg;   //line continuation program
-   int lineContinIgnoreCase;   //ignore-case flag for above
-   int b_syn_topgrp;      //for ";syntax include"
-   int b_syn_conceal;     //auto-conceal for ;syn cmds
-   int b_syn_folditems;   //number of patterns with the HL_FOLD flag set
-   SyntaxState* array; //the state stack for a number of lines, for the
-                         //start of that line (col == 0).  This avoids having to recompute
-                         //the syntax state too often. It is allocated to hold the state for all
-                         //displayed lines, and states for 1 out of about 20 other lines.
-   int len;   //number of entries in b_sst_array[]
-   SyntaxState* first; //pointer to first used entry in b_sst_array[] or NULL
-   SyntaxState* firstFree; //pointer to first free entry in b_sst_array[] or NULL
-   int freeCount; //number of free entries in array[]
-   LineNr checkAfterLnum; //entries after this lnum need to be checked for validity
-                          //(MAXLNUM means no check needed)
-   Short lastDisplayTick;
-
-   //for spell checking
-   ArrayList b_langp;     //list of pointers to slang_T, see spell.c
-   Byte midwordFlags[256];  //flags: is midword char
-   S multibyteMidwordChars;   //multi-byte midword chars
-   S spellFile;
-   S spellLang;
-   S spellOpts;       //'spelloptions'
-   Byte b_syn_chartab[32];  //syntax iskeyword option
-} SyntaxBlock;
 
 //order must be synchronized with p_buftype_values below
 #define BOOK_NORMAL   0  //ordinary book
@@ -3293,29 +3243,29 @@ EXTERN S p_buftype_values[]
 #ifdef MAIN_C
 //must be in sync with eegl.h:p_buftypeValuesLen
 = (S[]){ SMAP((S),
-   "normal", "nofile", "nowrite", "location", "help", "terminal", "acwrite", "prompt", "popup",
-   "spell"
+	"normal", "nofile", "nowrite", "location", "help", "terminal", "acwrite", "prompt", "popup",
+	"spell"
 )}
 #endif
 ;
 
 //Info used in undo.c
 typedef struct {
-   UndoHeader* oldHead; //pointer to oldest header
-   UndoHeader* newHead; //newest header; may not be valid if b_u_curhead is not NULL
-   UndoHeader* currHead;   //pointer to current header
-   int countHeaders;   //current number of headers
-   int synced;   //entry lists are synced
-   Long seqLast;   //last used undo sequence number
-   Long saveNrLast; //counter for last file write
-   Long seqCurr;   //uh_seq of header below which we are now
-   Tyme timeCurr;   //uh_time of header below which we are now
-   Long saveNrCurr; //file write nr after which we are now
+	UndoHeader* oldHead; //pointer to oldest header
+	UndoHeader* newHead; //newest header; may not be valid if b_u_curhead is not NULL
+	UndoHeader* currHead;   //pointer to current header
+	int countHeaders;   //current number of headers
+	int synced;   //entry lists are synced
+	Long seqLast;   //last used undo sequence number
+	Long saveNrLast; //counter for last file write
+	Long seqCurr;   //uh_seq of header below which we are now
+	Tyme timeCurr;   //uh_time of header below which we are now
+	Long saveNrCurr; //file write nr after which we are now
 
-   //variables for "U" command in undo.c
-   UndoLine line;   //saved line for "U" command
-   LineNr lineLnum; //line number of line in u_line
-   ColNr lineCol;   //optional column number
+	//variables for "U" command in undo.c
+	UndoLine line;   //saved line for "U" command
+	LineNr lineLnum; //line number of line in u_line
+	ColNr lineCol;   //optional column number
 } Undo;
 
 //{{{options local to a book
@@ -3341,18 +3291,18 @@ typedef struct {
 #undef OPTIONS_FIELDS
 
 
-   //flags for use of ":lmap"
-   Long b_p_iminsert;    //input mode for insert
-   Long b_p_imsearch;    //input mode for search
+	//flags for use of ":lmap"
+	Long b_p_iminsert;    //input mode for insert
+	Long b_p_imsearch;    //input mode for search
 #define B_IMODE_USE_INSERT (-1)	//	Use b_p_iminsert value for search
 #define B_IMODE_NONE 0   //Input via none
 #define B_IMODE_LMAP 1   //Input via langmap
 #define B_IMODE_IM   2   //Input via input method
 #define B_IMODE_LAST 2
 
-   Boole initialized;   //set when all options were initialized
-   ScriptPos scriptLocs[OPTION_BOOK_COUNT]; //script locations for all book-local options
-   Polystring stringOptions;      //Storage for all the string options
+	Boole initialized;   //set when all options were initialized
+	ScriptPos scriptLocs[OPTION_BOOK_COUNT]; //script locations for all book-local options
+	Polystring stringOptions;      //Storage for all the string options
 } BookOptions;
 
 //}}} end of book-local options
@@ -3364,150 +3314,147 @@ typedef struct {
 //A book is new if the associated file has never been loaded yet.
 
 struct Book { //:Book
-   MemBuf mem;      //associated memline (also contains line count)
+	MemBuf mem;      //associated memline (also contains line count)
 
-   Book* next;   //links in list of books
-   Book* prev;
+	Book* next;   //links in list of books
+	Book* prev;
 
-   int countPortals;   //nr of portals open into this book
+	int countPortals;   //nr of portals open into this book
 
-   Unt flags;   //various BF_ flags
-   int locked;   //Book is being closed or referenced, don't let autocommands wipe it out
-   int lockedSplit;  //Book is being closed, don't allow opening more portals into it
+	Unt flags;   //various BF_ flags
+	int locked;   //Book is being closed or referenced, don't let autocommands wipe it out
+	int lockedSplit;  //Book is being closed, don't allow opening more portals into it
 
-   //fullFileName has the full path of the file (NULL for no name).
-   //shortFileName is the name as the user typed it (or NULL).
-   //currFileName is the same as shortFileName, unless ":cd" has been done,
-   //    then it is the same as fullFileName (NULL for no name).
-   S fullFileName;  //full path file name, allocated
-   S shortFileName; //short file name, allocated, may be equal to full name
-   S currFileName;  //current file name, points to short or full file name
-   S swapName;      //file name of the swap (temporary copy)
+	//fullFileName has the full path of the file (NULL for no name).
+	//shortFileName is the name as the user typed it (or NULL).
+	//currFileName is the same as shortFileName, unless ":cd" has been done,
+	//    then it is the same as fullFileName (NULL for no name).
+	S fullFileName;  //full path file name, allocated
+	S shortFileName; //short file name, allocated, may be equal to full name
+	S currFileName;  //current file name, points to short or full file name
+	S swapName;      //file name of the swap (temporary copy)
 
-   int isDevNumValid; //true when b_dev has a valid number
-   dev_t devNum;      //device number
-   ino_t inode;       //inode number
-   int fiNum;         //book number for this file.
-   Byte keyContainer[SIZEOF_INT * 2 + 1]; //key used for buf_hashtab, holds fiNum as hex string
-   Text key; //points into keyContainer
+	int isDevNumValid; //true when b_dev has a valid number
+	dev_t devNum;      //device number
+	ino_t inode;       //inode number
+	int fiNum;         //book number for this file.
+	Byte keyContainer[SIZEOF_INT * 2 + 1]; //key used for buf_hashtab, holds fiNum as hex string
+	Text key; //points into keyContainer
 
-   Boole wasModified; //'modified': Set to true if something in the
-                      //file has been changed and not written out.
-   DictItem16 changedTick; //holds the b:changedtick value in
-                           //changedTick.c.number; incremented for each change, also for undo
+	Boole wasModified; //'modified': Set to true if something in the
+			             //file has been changed and not written out.
+	DictItem16 changedTick; //holds the b:changedtick value in
+			                  //changedTick.c.number; incremented for each change, also for undo
 #define CHANGEDTICK(buf) ((buf)->changedTick.c.number)
 
-   Long lastChangeTick;   //b:changedtick when TextChanged was last triggered.
-   Long lastChangeTickPum; //b:changedtick for TextChangedP
-   Long lastChangeTickInsert;   //b:changedtick for TextChangedI
+	Long lastChangeTick;   //b:changedtick when TextChanged was last triggered.
+	Long lastChangeTickPum; //b:changedtick for TextChangedP
+	Long lastChangeTickInsert;   //b:changedtick for TextChangedI
 
-   Boole isBeingSaved;   //Set to true if we are in the middle of saving the book.
+	Boole isBeingSaved;   //Set to true if we are in the middle of saving the book.
 
-   //Changes to a book require updating of the display.  To minimize the
-   //work, remember changes made and update everything at once.
-   int needsRedraw;   //true when there are changes since the last time the display was updated
-   LineNr needsRedrawTop;   //topmost lnum that was changed
-   LineNr needsRedrawBott;   //lnum below last changed line, AFTER the change
-   Long lineCountDiff;  //number of extra book lines inserted; negative when lines were deleted
+	//Changes to a book require updating of the display.  To minimize the
+	//work, remember changes made and update everything at once.
+	int needsRedraw;   //true when there are changes since the last time the display was updated
+	LineNr needsRedrawTop;   //topmost lnum that was changed
+	LineNr needsRedrawBott;   //lnum below last changed line, AFTER the change
+	Long lineCountDiff;  //number of extra book lines inserted; negative when lines were deleted
 
-   PortInfo* portInfos;   //list of last used info for each window
+	PortInfo* portInfos;   //list of last used info for each window
 
-   Long modifiedTime;   //last change time of original file
-   Long modifiedTimeNs; //nanoseconds of last change time
-   Long readTime;   //last change time when reading
-   Long readTimeNs; //nanoseconds of last read time
-   FileOffset origSize; //size of original file in bytes
-   int origMode;   //mode of original file
-   Tyme lastUsed;  //time when the book was last used; used for eeglinfo
+	Long modifiedTime;   //last change time of original file
+	Long modifiedTimeNs; //nanoseconds of last change time
+	Long readTime;   //last change time when reading
+	Long readTimeNs; //nanoseconds of last read time
+	FileOffset origSize; //size of original file in bytes
+	int origMode;   //mode of original file
+	Tyme lastUsed;  //time when the book was last used; used for eeglinfo
 
-   Pos namedMarks[NMARKS]; //current named marks (see location.c)
-   S fileType;
+	Pos namedMarks[NMARKS]; //current named marks (see location.c)
+	S fileType;
 
-   //These variables are set when VIsual_active becomes false
-   VisualInfo visual;
-   Pos lastCursor;   //cursor position when last unloading this book
-   Pos lastInsert;   //where Insert mode was left
-   Pos lastChange;   //position of last change: '. mark
+	//These variables are set when VIsual_active becomes false
+	VisualInfo visual;
+	Pos lastCursor;   //cursor position when last unloading this book
+	Pos lastInsert;   //where Insert mode was left
+	Pos lastChange;   //position of last change: '. mark
 
-   //the changelist contains old change positions
-   Pos changeList[JUMPLISTSIZE];
-   Unt changeListLen;  //number of active entries
-   Boole newChange;    //set by u_savecommon()
+	//the changelist contains old change positions
+	Pos changeList[JUMPLISTSIZE];
+	Unt changeListLen;  //number of active entries
+	Boole newChange;    //set by u_savecommon()
 
-   //Character table, only used in book.c for @iskeyword
-   //32 bytes of 8 bits: 1 bit per character 0-255.
-   Byte charsForKeywords[32];
+	//Character table, only used in book.c for @iskeyword
+	//32 bytes of 8 bits: 1 bit per character 0-255.
+	Byte charsForKeywords[32];
 
-   //Table used for mappings local to a book.
-   MapBlock* localMappings[256];
+	//Table used for mappings local to a book.
+	MapBlock* localMappings[256];
 
-   //First abbreviation local to a book.
-   MapBlock* firstAbbr;
+	//First abbreviation local to a book.
+	MapBlock* firstAbbr;
 
-   //User commands local to the book.
-   ArrayList userCommands;
-   //start and end of an operator, also used for '[ and ']
-   Pos opStart;
-   Pos opStartOrig;  //used for do.c:op_insert
-   Pos opEnd;
+	//User commands local to the book.
+	ArrayList userCommands;
+	//start and end of an operator, also used for '[ and ']
+	Pos opStart;
+	Pos opStartOrig;  //used for do.c:op_insert
+	Pos opEnd;
 
-   int haveReadEeglinfoMarks;   //Have we read eeglinfo marks yet?
+	int haveReadEeglinfoMarks;   //Have we read eeglinfo marks yet?
 
-   int modifiedWasSet; //did ";set modified"
-   int didFiletype;    //FileType event found
-   int keepFiletype;   //value for did_filetype when starting to execute autocommands
+	int modifiedWasSet; //did ";set modified"
+	int didFiletype;    //FileType event found
+	int keepFiletype;   //value for did_filetype when starting to execute autocommands
 
-   //Set by the apply_autocmds_group function if the given event is equal to
-   //EVENT_FILETYPE. Used by the readfile function in order to determine if
-   //EVENT_BUFREADPOST triggered the EVENT_FILETYPE.
-   //
-   //Relying on this value requires one to reset it prior calling apply_autocmds_group().
-   int auDidFileType;
-   Undo undo;
-   Boole scanned;    //^N/^P have scanned this book
+	//Set by the apply_autocmds_group function if the given event is equal to
+	//EVENT_FILETYPE. Used by the readfile function in order to determine if
+	//EVENT_BUFREADPOST triggered the EVENT_FILETYPE.
+	//
+	//Relying on this value requires one to reset it prior calling apply_autocmds_group().
+	int auDidFileType;
+	Undo undo;
+	Boole scanned;    //^N/^P have scanned this book
 
-   Byte kind;        //BOOK_ constants
-   BookOptions o;
+	Byte kind;        //BOOK_ constants
+	BookOptions o;
 
-   Boole hasLocationEntry;
-   LineNr noEolLnum; //non-zero lnum when last line of next binary
-                     //write should not have an end-of-line
+	Boole hasLocationEntry;
+	LineNr noEolLnum; //non-zero lnum when last line of next binary
+			            //write should not have an end-of-line
 
-   int startEof;     //last line had eof (CTRL-Z) when it was read
-   int startEol;     //last line had eol when it was read
-   int badChar;      //"++bad=" argument when edit started or 0
+	int startEof;     //last line had eof (CTRL-Z) when it was read
+	int startEol;     //last line had eol when it was read
+	int badChar;      //"++bad=" argument when edit started or 0
 
-   DictItem bookVar; //variable for "b:" Dictionary
-   Bag* bVars;       //internal variables, local to book
+	DictItem bookVar; //variable for "b:" Dictionary
+	Bag* bVars;       //internal variables, local to book
 
-   Listener* listener;
-   List* recordedChanges;
-   int hasTextprop;   //true when text props were added
-   EeSet* propTypes;  //text property types local to book
-   PropType** propArray;   //entries of b_proptypes sorted on tp_id
-   ArrayList textPropText; //stores text for props, index by (-id - 1)
+	Listener* listener;
+	List* recordedChanges;
+	int hasTextprop;   //true when text props were added
+	EeSet* propTypes;  //text property types local to book
+	PropType** propArray;   //entries of b_proptypes sorted on tp_id
+	ArrayList textPropText; //stores text for props, index by (-id - 1)
 
-   //When a book is created, it starts without a swap file.  b_may_swap is then set to indicate
-   //that a swap file may be opened later.  It is reset if a swap file could not be opened.
-   int maySwap;
-   int didWarnReadonly; //Set to 1 if user has been warned on first change of a read-only file
+	//When a book is created, it starts without a swap file.  b_may_swap is then set to indicate
+	//that a swap file may be opened later.  It is reset if a swap file could not be opened.
+	int maySwap;
+	int didWarnReadonly; //Set to 1 if user has been warned on first change of a read-only file
 
-   S promptText;      //set by prompt_setprompt()
-   Callback promptCallback;   //set by prompt_setcallback()
-   Callback promptInterrupt;   //set by prompt_setinterrupt()
-   int promptInsert;   //value for restart_edit when entering a prompt book portal.
+	S promptText;      //set by prompt_setprompt()
+	Callback promptCallback;   //set by prompt_setcallback()
+	Callback promptInterrupt;   //set by prompt_setinterrupt()
+	int promptInsert;   //value for restart_edit when entering a prompt book portal.
 
-   SyntaxBlock syntax;      //Info related to syntax highlighting.  w_s
-            //normally points to this, but some portals may use a different SyntaxBlock.
+	SignEntry* signList; //list of placed signs
 
-   SignEntry* signList; //list of placed signs
+	int writeToChannel;  //true when appended lines are written to a channel.
 
-   int writeToChannel;  //true when appended lines are written to a channel.
+	int mappedCtrlC; //modes where CTRL-C is mapped
+	S syntaxName;
 
-   int mappedCtrlC; //modes where CTRL-C is mapped
-   S syntaxName;
-
-   int diffFailed;   //internal diff failed for this book
+	int diffFailed;   //internal diff failed for this book
 };
 
 //}}}
@@ -3534,24 +3481,24 @@ STRUCT(DiffBlock);
 //are recorded as relative offsets, and columns are byte offsets, not character counts.
 //Ranges are [start,end), with the end being exclusive.
 typedef struct {
-   ColNr dc_start[DB_COUNT];   //byte offset of start of range in the line
-   ColNr dc_end[DB_COUNT];   //1 past byte offset of end of range in line
-   int dc_start_lnum_off[DB_COUNT];   //starting line offset
-   int dc_end_lnum_off[DB_COUNT];   //end line offset
+	ColNr dc_start[DB_COUNT];   //byte offset of start of range in the line
+	ColNr dc_end[DB_COUNT];   //1 past byte offset of end of range in line
+	int dc_start_lnum_off[DB_COUNT];   //starting line offset
+	int dc_end_lnum_off[DB_COUNT];   //end line offset
 } DifflineChange;
 
 //Describes a single line's list of inline changes. Use diff_change_parse() to parse this.
 typedef struct {
-   Arr(DifflineChange) changes;
-   int num_changes;
-   int bufidx;
-   int lineoff;
+	Arr(DifflineChange) changes;
+	int num_changes;
+	int bufidx;
+	int lineoff;
 } DiffLine;
 
 typedef enum {
-   LINE_STATUS_UNCHANGED,
-   LINE_STATUS_CHANGED,
-   LINE_STATUS_ADDED_OR_DELETED
+	LINE_STATUS_UNCHANGED,
+	LINE_STATUS_CHANGED,
+	LINE_STATUS_ADDED_OR_DELETED
 } LineDiffStatus;
 
 //}}}
@@ -3566,28 +3513,28 @@ typedef enum {
 //topframeG to find the current tab.
 STRUCT(Tab);
 struct Tab {        //:Tab
-   Tab* next;       //next tab or NULL
-   Frame* topframe;   //topframe for the portals
-   Portal* curPor;     //current portal in this tab
-   Portal* prevPor;    //previous portal in this tab
-   Portal* firstPor;   //first portal in this tab
-   Portal* lastPor;    //last portal in this tab
-   Portal* firstPopupPort; //first popup portal in this Tab
-   NULLABLE Portal* previewPortal; //the preview portal in this Tab
-   Long old_Rows;    //Rows when tab was left
-   Long old_Columns; //Columns when tab was left, -1 when calling shell_new_columns() postponed
-   int old_coloff;  //Column offset when tab was left
-   Long ch_used;       //value of @commheight when frame size was set
-   S localdir;   //absolute path of local directory or NULL
-   S prevdir;   //previous directory
+	Tab* next;       //next tab or NULL
+	Frame* topframe;   //topframe for the portals
+	Portal* curPor;     //current portal in this tab
+	Portal* prevPor;    //previous portal in this tab
+	Portal* firstPor;   //first portal in this tab
+	Portal* lastPor;    //last portal in this tab
+	Portal* firstPopupPort; //first popup portal in this Tab
+	NULLABLE Portal* previewPortal; //the preview portal in this Tab
+	Long old_Rows;    //Rows when tab was left
+	Long old_Columns; //Columns when tab was left, -1 when calling shell_new_columns() postponed
+	int old_coloff;  //Column offset when tab was left
+	Long ch_used;       //value of @commheight when frame size was set
+	S localdir;   //absolute path of local directory or NULL
+	S prevdir;   //previous directory
 
-   DiffBlock* first_diff;
-   Book* diffbuf[DB_COUNT];
-   int diff_invalid;   //list of diffs is outdated
-   int diff_update;   //update diffs before redrawing
-   Frame *(snapshot[SNAP_COUNT]);  //window layout snapshots
-   DictItem tabVar;       //variable for "t:" Dictionary
-   Arr(Bag) vars;       //internal variables, local to tab
+	DiffBlock* first_diff;
+	Book* diffbuf[DB_COUNT];
+	int diff_invalid;   //list of diffs is outdated
+	int diff_update;   //update diffs before redrawing
+	Frame *(snapshot[SNAP_COUNT]);  //window layout snapshots
+	DictItem tabVar;       //variable for "t:" Dictionary
+	Arr(Bag) vars;       //internal variables, local to tab
 };
 
 //Structure to cache info for displayed lines in lines[]. Each logical line has one entry.
@@ -3598,27 +3545,27 @@ struct Tab {        //:Tab
 //is actually in the book.  When wl_valid is false, the entries can only be used to count the
 //number of displayed lines used. wl_lnum and wl_lastlnum are invalid too.
 typedef struct w_line {
-   LineNr bookLnum;   //book line number for logical line
-   Short height;   //height in screen lines
-   Boole isValid;   //whether values are valid for text in book
-   Boole isFolded;   //whether this is a range of folded lines
-   LineNr lastBookLnum;   //last book line number for logical line
+	LineNr bookLnum;   //book line number for logical line
+	Short height;   //height in screen lines
+	Boole isValid;   //whether values are valid for text in book
+	Boole isFolded;   //whether this is a range of folded lines
+	LineNr lastBookLnum;   //last book line number for logical line
 } PortLine;
 
 //Portals are kept in a tree of frames. Each frame has a column (FR_COL)
 //or row (FR_ROW) layout or is a leaf, which has a portal.
 struct Frame { //:Frame
-   char layout;   //FR_LEAF, FR_COL or FR_ROW
-   Unt width;
-   Unt newWidth;   //new width used in win_equal_rec()
-   Unt height;
-   Unt newHeight;   //new height used in win_equal_rec()
-   Frame* parent;   //containing frame or NULL
-   Frame* next;   //frame right or below in same parent, NULL for last
-   Frame* prev;   //frame left or above in same parent, NULL for first
-   //child and port are mutually exclusive
-   Frame* child;   //first contained frame
-   Portal* port;   //window that fills this frame; for a snapshot set to the current portal
+	char layout;   //FR_LEAF, FR_COL or FR_ROW
+	Unt width;
+	Unt newWidth;   //new width used in win_equal_rec()
+	Unt height;
+	Unt newHeight;   //new height used in win_equal_rec()
+	Frame* parent;   //containing frame or NULL
+	Frame* next;   //frame right or below in same parent, NULL for last
+	Frame* prev;   //frame left or above in same parent, NULL for first
+	//child and port are mutually exclusive
+	Frame* child;   //first contained frame
+	Portal* port;   //window that fills this frame; for a snapshot set to the current portal
 };
 
 #define FR_LEAF  0   //frame is a leaf
@@ -3629,310 +3576,305 @@ struct Frame { //:Frame
 //{{{portal
 
 typedef enum {
-   POPPOS_BOTLEFT,
-   POPPOS_TOPLEFT,
-   POPPOS_BOTRIGHT,
-   POPPOS_TOPRIGHT,
-   POPPOS_CENTER,
-   POPPOS_BOTTOM,   //bottom of popup just above the command line
-   POPPOS_NONE
+	POPPOS_BOTLEFT,
+	POPPOS_TOPLEFT,
+	POPPOS_BOTRIGHT,
+	POPPOS_TOPRIGHT,
+	POPPOS_CENTER,
+	POPPOS_BOTTOM,   //bottom of popup just above the command line
+	POPPOS_NONE
 } PopupPosition;
 
 typedef enum {
-   POPCLOSE_NONE,
-   POPCLOSE_BUTTON,
-   POPCLOSE_CLICK
+	POPCLOSE_NONE,
+	POPCLOSE_BUTTON,
+	POPCLOSE_CLICK
 } PopupClosing;
 
 //Structure to store last cursor position and topline.  Used by check_lnums() and reset_lnums().
 typedef struct {
-   int topLineSave;   //original topline value
-   int topLineCorr;   //corrected topline value
-   Pos cursor_save;   //original cursor position
-   Pos cursor_corr;   //corrected cursor position
+	int topLineSave;   //original topline value
+	int topLineCorr;   //corrected topline value
+	Pos cursor_save;   //original cursor position
+	Pos cursor_corr;   //corrected cursor position
 } PosSave;
 
 //Data about popup kind of portals
 typedef struct {
-   Unt flags;      //POPF_ values
-   Unt handled;    //POPUP_HANDLE[0-9] flags
-   S title;
-   PopupPosition pos;
-   Boole fixed;      //do not shift popup to fit on screen
-   Unt propType;  //when not zero: textprop type ID
-   Portal* propPort;  //portal to search for textprop
-   int propId;    //when not zero: textprop ID
-   int zIndex;
-   int minHeight;     //"minheight" for popup portal
-   int minWidth;      //"minwidth" for popup portal
-   int maxHeight;     //"maxheight" for popup portal
-   int maxWidth;      //"maxwidth" for popup portal
-   int maxWidthOpt;   //maxwidth from option
-   int wantLine;      //"line" for popup portal
-   int wantCol;       //"col" for popup portal
-   int firstLine;     //"firstline" for popup portal
-   int wantScrollbar; //when zero don't use a scrollbar
-   int hasScrollbar;  //1 if scrollbar displayed, 0 otherwise
-   Unt scrollbarHilite; //"scrollbarhilite"
-   Unt thumbHilite;   //"thumbhilite"
-   int padding[4];    //padding top/right/bot/left
-   int border[4];     //border top/right/bot/left
-   Unt borderHilite[4];//border highlight
-   int borderChar[8]; //border characters
+	Unt flags;      //POPF_ values
+	Unt handled;    //POPUP_HANDLE[0-9] flags
+	S title;
+	PopupPosition pos;
+	Boole fixed;      //do not shift popup to fit on screen
+	Unt propType;  //when not zero: textprop type ID
+	Portal* propPort;  //portal to search for textprop
+	int propId;    //when not zero: textprop ID
+	int zIndex;
+	int minHeight;     //"minheight" for popup portal
+	int minWidth;      //"minwidth" for popup portal
+	int maxHeight;     //"maxheight" for popup portal
+	int maxWidth;      //"maxwidth" for popup portal
+	int maxWidthOpt;   //maxwidth from option
+	int wantLine;      //"line" for popup portal
+	int wantCol;       //"col" for popup portal
+	int firstLine;     //"firstline" for popup portal
+	int wantScrollbar; //when zero don't use a scrollbar
+	int hasScrollbar;  //1 if scrollbar displayed, 0 otherwise
+	Unt scrollbarHilite; //"scrollbarhilite"
+	Unt thumbHilite;   //"thumbhilite"
+	int padding[4];    //padding top/right/bot/left
+	int border[4];     //border top/right/bot/left
+	Unt borderHilite[4];//border highlight
+	int borderChar[8]; //border characters
 
-   int leftOff;    //columns left of the screen
-   int rightOff;   //columns right of the screen
-   Long lastChangedTick; //b:changedtick of popup book when position was computed
-   Long propChangedTick; //b:changedtick of book with
-                 //w_popup_prop_type when position was computed
-   int propTopline; //w_topline of portal with
-                    //w_popup_prop_type when position was computed
-   LineNr lastCurline; //last known cursor.lnum of portal with "cursorline" set
-   Callback closeCb;    //popup close callback
-   Callback filterCb;   //popup filter callback
-   int filterErrors;    //popup filter error count
-   int filterMode;      //mode when filter callback is used
+	int leftOff;    //columns left of the screen
+	Long lastChangedTick; //b:changedtick of popup book when position was computed
+	Long propChangedTick; //b:changedtick of book with
+			        //w_popup_prop_type when position was computed
+	int propTopline; //w_topline of portal with
+			           //w_popup_prop_type when position was computed
+	LineNr lastCurline; //last known cursor.lnum of portal with "cursorline" set
+	Callback closeCb;    //popup close callback
+	Callback filterCb;   //popup filter callback
+	int filterErrors;    //popup filter error count
+	int filterMode;      //mode when filter callback is used
 
-   Portal* curPor;    //close popup if curPor differs
-   LineNr lnum;       //close popup if cursor not on this line
-   ColNr minCol;    //close popup if cursor before this col
-   ColNr maxCol;    //close popup if cursor after this col
-   int mouseRow;  //close popup if mouse moves away
-   int mouseMinCol;  //close popup if mouse moves away
-   int mouseMaxCol;  //close popup if mouse moves away
-   PopupClosing close;     //allow closing the popup with the mouse
+	Portal* curPor;    //close popup if curPor differs
+	LineNr lnum;       //close popup if cursor not on this line
+	ColNr minCol;    //close popup if cursor before this col
+	ColNr maxCol;    //close popup if cursor after this col
+	int mouseRow;  //close popup if mouse moves away
+	int mouseMinCol;  //close popup if mouse moves away
+	int mouseMaxCol;  //close popup if mouse moves away
+	PopupClosing close;     //allow closing the popup with the mouse
 
-   List* mask;         //list of lists for "mask"
-   S maskCells; //cached mask cells
-   int maskHeight; //height of w_popup_mask_cells
-   int maskWidth;  //width of w_popup_mask_cells
-   Timer* timer;     //timer for closing popup portal
+	List* mask;         //list of lists for "mask"
+	S maskCells; //cached mask cells
+	int maskHeight; //height of w_popup_mask_cells
+	int maskWidth;  //width of w_popup_mask_cells
+	Timer* timer;     //timer for closing popup portal
 } PortalPopup;
 
 typedef struct {
-   Pos pos;       //cursor position shown in ruler (ie. status line)
-   ColNr virtCol;       //virtcol shown in ruler
-   LineNr topLine;       //topline shown in ruler
-   LineNr lineCount;    //line count used for ruler
-   int topFill;       //topfill shown in ruler
-   char isLineEmpty;       //true if ruler shows 0-1 (empty line)
+	Pos pos;       //cursor position shown in ruler (ie. status line)
+	ColNr virtCol;       //virtcol shown in ruler
+	LineNr topLine;       //topline shown in ruler
+	LineNr lineCount;    //line count used for ruler
+	int topFill;       //topfill shown in ruler
+	char isLineEmpty;       //true if ruler shows 0-1 (empty line)
 } Ruler; //row, col shown in status line
 
 //Structure which contains all information that belongs to a portal
 //All row numbers are relative to the start of the portal, except windowRow.
 struct Portal { //:Portal
-   int id;         //unique portal ID
-   Book* book;     //book we are a portal into
-   Portal* prev;   //link to previous portal
-   Portal* next;   //link to next portal
-   SyntaxBlock* ownSyntax;  //for :ownsyntax
-   int locked;     //don't let autocommands close the portal
-   Frame* frame;   //frame containing this portal
-   Pos cursor;   //cursor position in book
-   ColNr cursWant; //The column we'd like to be at. This is used to try to stay in the same
-                   //column for up/down cursor motions.
-   Boole setCursWant;    //If set, then update w_curswant the next time through cursupdate()
-                         //to the current virtual column
-   LineNr lastCursorLine;//where last time @cursorline was drawn
-                         //The next seven are used to update the Visual hiliting:
-   Byte prevVisualMode;  //last known VIsual_mode
-   LineNr prevVisualEnd; //last known end of visual part
-   ColNr oldCursorFcol;  //first column for block visual part
-   ColNr oldCursorLcol;  //last column for block visual part
-   LineNr oldVisualLnum; //last known start of visual part
-   ColNr oldVisualCol;   //last known start of visual part
-   ColNr oldCursWant;    //last known value of Curswant
-   LineNr lastCursorLnumRnu; //cursor lnum when 'rnu' was last redrawn
+	int id;         //unique portal ID
+	Book* book;     //book we are a portal into
+	Portal* prev;   //link to previous portal
+	Portal* next;   //link to next portal
+	int locked;     //don't let autocommands close the portal
+	Frame* frame;   //frame containing this portal
+	Pos cursor;     //cursor position in book
+	ColNr cursWant; //The column we'd like to be at. This is used to try to stay in the same
+						 //column for up/down cursor motions.
+	Boole setCursWant;    //If set, then update w_curswant the next time through cursupdate()
+								 //to the current virtual column
+	LineNr lastCursorLine;//where last time @cursorline was drawn
+								 //The next seven are used to update the Visual hiliting:
+	Byte prevVisualMode;  //last known VIsual_mode
+	LineNr prevVisualEnd; //last known end of visual part
+	ColNr oldCursorFcol;  //first column for block visual part
+	ColNr oldCursorLcol;  //last column for block visual part
+	LineNr oldVisualLnum; //last known start of visual part
+	ColNr oldVisualCol;   //last known start of visual part
+	ColNr oldCursWant;    //last known value of Curswant
+	LineNr lastCursorLnumRnu; //cursor lnum when 'rnu' was last redrawn
 
-   //"topLine", "leftCol" and "skipcol" specify the offsets for displaying the book.
-   LineNr topLine;      //book line number of the line at the top of the portal
-   char wasTopLineSet;  //flag set to true when topline is set, e.g. by winrestview()
-   LineNr bottomLine;   //number of the line below the bottom of the portal
-   int topFill;      //number of filler lines above topLine
-   int topFillOld;   //w_topfill at last redraw
-   int bottFill;     //true when filler lines are actually below w_topline (at end of file)
-   int bottFillOld;  //w_botfill at last redraw
-   ColNr leftCol; //screen col of the leftmost character in the portal; used if @wrap is off
-   ColNr skipCol; //starting screen column for the first line in the portal; used when @wrap is
-                  //on; does not include win_col_off()
+	//"topLine", "leftCol" and "skipcol" specify the offsets for displaying the book.
+	LineNr topLine;      //book line number of the line at the top of the portal
+	char wasTopLineSet;  //flag set to true when topline is set, e.g. by winrestview()
+	LineNr bottomLine;   //number of the line below the bottom of the portal
+	int topFill;      //number of filler lines above topLine
+	int topFillOld;   //w_topfill at last redraw
+	int bottFill;     //true when filler lines are actually below w_topline (at end of file)
+	int bottFillOld;  //w_botfill at last redraw
+	ColNr skipCol; //starting screen column for the first line in the portal;
+						//does not include win_col_off()
 
-   int emptyRowCount;   //number of ~ rows in portal
-   int fillerRowCount;  //number of filler rows at the end of the portal
+	int emptyRowCount;   //number of ~ rows in portal
+	int fillerRowCount;  //number of filler rows at the end of the portal
 
-   //six fields that are only used when there is a WinScrolled autocommand
-   LineNr lastTopline; //last known value for topLine
-   int lastTopFill; //last known value for topfill
-   ColNr lastLeftCol;  //last known value for w_leftcol
-   ColNr lastSkipCol;  //last known value for w_skipcol
-   Unt lastWidth;        //last known value for w_width
-   Unt lastHeight;       //last known value for w_height
+	//six fields that are only used when there is a WinScrolled autocommand
+	LineNr lastTopline; //last known value for topLine
+	int lastTopFill; //last known value for topfill
+	ColNr lastSkipCol;  //last known value for skipcol
+	Unt lastWidth;        //last known value for w_width
+	Unt lastHeight;       //last known value for w_height
 
-   //Layout of the portal in the window.
-   //May need to add "msg_scrolled" to "windowRow" in rare situations.
-   int windowRow;    //first row of portal in window
-   Unt height;       //number of rows in portal, excluding status/command line(s)
-   int prevPortRow;  //previous portrow used for 'splitkeep'
-   Unt prevHeight;   //previous height used for 'splitkeep'
+	//Layout of the portal in the window.
+	//May need to add "msg_scrolled" to "windowRow" in rare situations.
+	int windowRow;    //first row of portal in window
+	Unt height;       //number of rows in portal, excluding status/command line(s)
+	int prevPortRow;  //previous portrow used for 'splitkeep'
+	Unt prevHeight;   //previous height used for 'splitkeep'
 
-   int scroll; //scroll height
+	int scroll; //scroll height
 
-   int windowCol;    //Leftmost column of portal in window
-   Unt width;        //Width of portal, excluding separation.
-   int vsepWidth;    //Number of separator columns (0 or 1).
+	int windowCol;    //Leftmost column of portal in window
+	Unt width;        //Width of portal, excluding separation.
+	int vsepWidth;    //Number of separator columns (0 or 1).
 
-   PosSave cursorSaved; //backup of cursor pos and topline
-   int needFixCursor;//if true cursor may be invalid
+	PosSave cursorSaved; //backup of cursor pos and topline
+	int needFixCursor;//if true cursor may be invalid
 
-   PortalPopup pup;
-   Boole isPreview;  //is this the preview portal of the tab?
-   Unt flags;        //WFLAG_ flags
+	PortalPopup pup;
+	Boole isPreview;  //is this the preview portal of the tab?
+	Unt flags;        //WFLAG_ flags
 
 ///////////////////////////////////////////////////////////////////
 //=== start of cached values ===
 ///////////////////////////////////////////////////////////////////
-   //Recomputing is minimized by storing the result of computations. Use functions in draw.c to
-   //check if they are valid and to update. cacheState is a bitfield of flags, which indicate if
-   //specific values are valid or need to be recomputed. See draw.c for values.
-   int cacheState;
-   Pos lastKnownCursor;      //last known position of cursor, used to adjust cacheState
-   ColNr lastKnownLeftCol; //last known w_leftcol
-   ColNr lastKnownSkipCol; //last known w_skipcol
+	//Recomputing is minimized by storing the result of computations. Use functions in draw.c to
+	//check if they are valid and to update. cacheState is a bitfield of flags, which indicate if
+	//specific values are valid or need to be recomputed. See draw.c for values.
+	int cacheState;
+	Pos lastKnownCursor;    //last known position of cursor, used to adjust cacheState
+	ColNr lastKnownSkipCol; //last known skipCol
 
-   //w_cline_height is the number of physical lines taken by the book line
-   //that the cursor is on.  We use this to avoid extra calls to plines().
-   Unt cursorLineHeight; //current size of cursor line
-   int isCursorLineFolded; //cursor line is folded
-   int cursorLineRow;    //starting row of the cursor line
-   ColNr virtCol;  //column number of the cursor in the book line, as opposed to the column
-                     //number we're at on the screen. This makes a difference on lines which span
-                     //more than one screen line or when w_leftcol is non-zero
+	//w_cline_height is the number of physical lines taken by the book line
+	//that the cursor is on. We use this to avoid extra calls to plines().
+	Unt cursorLineHeight; //current size of cursor line
+	int isCursorLineFolded; //cursor line is folded
+	int cursorLineRow;    //starting row of the cursor line
+	ColNr virtCol;  //column number of the cursor in the book line, as opposed to the column
+						 //number we're at on the screen. This makes a difference on lines which span
+						 //more than one screen line or when w_leftcol is non-zero
 
-   ColNr virtColFirstChar; //offset for w_virtcol when there are virtual text properties
-                               //above the line
+	ColNr virtColFirstChar; //offset for w_virtcol when there are virtual text properties
+			                      //above the line
 #define WFLAG_WCOL_OFF_ADDED 1 //popup border and padding were added to cursorCol
 #define WFLAG_WROW_OFF_ADDED 2 //popup border and padding were added to cursorRow
-   //The cursor position in the portal. This is related to positions in
-   //the portal, not in the display or book, thus cursorRow is relative to windowRow.
-   int cursorRow, cursorCol; //cursor position in portal
+	//The cursor position in the portal. This is related to positions in
+	//the portal, not in the display or book, thus cursorRow is relative to windowRow.
+	int cursorRow, cursorCol; //cursor position in portal
 
-   //Info about the lines currently in the portal is remembered to avoid recomputing it every
-   //time.  The allocated size of lines[] is visibleRowsG. Only the validLines entries are
-   //actually valid. When the display is up-to-date lines[0].wl_lnum is equal to topLine
-   //and lines[validLines - 1].wl_lnum is equal to bottomLine.
-   //Between changing text and updating the display lines[] represents what is currently
-   //displayed.  wl_valid is reset to indicate this. This is used for efficient redrawing.
-   int validLines;     //number of valid entries
-   Arr(PortLine) lines;
+	//Info about the lines currently in the portal is remembered to avoid recomputing it every
+	//time.  The allocated size of lines[] is visibleRowsG. Only the validLines entries are
+	//actually valid. When the display is up-to-date lines[0].wl_lnum is equal to topLine
+	//and lines[validLines - 1].wl_lnum is equal to bottomLine.
+	//Between changing text and updating the display lines[] represents what is currently
+	//displayed.  wl_valid is reset to indicate this. This is used for efficient redrawing.
+	int validLines;     //number of valid entries
+	Arr(PortLine) lines;
 
-   ArrayList folds;  //array of nested folds
-   Boole foldManual; //when true: some folds are opened/closed manually
-   Boole foldNeedsRecomputation; //when true: folding needs to be recomputed
-   TermCellColor termHiliteGroupName;    //cache for term color of a portal's "hiliteGroupName"
+	ArrayList folds;  //array of nested folds
+	Boole foldManual; //when true: some folds are opened/closed manually
+	Boole foldNeedsRecomputation; //when true: folding needs to be recomputed
+	TermCellColor termHiliteGroupName;    //cache for term color of a portal's "hiliteGroupName"
 ///////////////////////////////////////////////////////////////////
 //=== end of cached values ===
 ///////////////////////////////////////////////////////////////////
 
-   Unt redrawType;   //type of redraw to be performed on portal
-   int rowsToUpdate;    //number of portal lines to update when w_redr_type is UPD_REDRAW_TOP
-   LineNr redrawTop;  //when != 0: first line needing redraw
-   LineNr redrawBott;  //when != 0: last line needing redraw
-   Boole statusLineNeedsRedraw; //if true status line must be redrawn
+	Unt redrawType;    //type of redraw to be performed on portal, draw.c:UPD_* constants
+	int rowsToUpdate;  //number of portal lines to update when redrawType is UPD_REDRAW_TOP
+	LineNr redrawTop;  //when != 0: first line needing redraw
+	LineNr redrawBott;  //when != 0: last line needing redraw
+	Boole statusLineNeedsRedraw; //if true status line must be redrawn
 
-   //remember what is shown in the ruler for this portal (if 'ruler' set)
-   Ruler ruler;
-   int altFnum;       //alternate file (for # and CTRL-^)
+	//remember what is shown in the ruler for this portal (if 'ruler' set)
+	Ruler ruler;
+	int altFnum;       //alternate file (for # and CTRL-^)
 
-   EeArgList* argList;       //pointer to arglist for this window
-   int argListInd;       //current index in argument list (can be out of range!)
-   Boole isNotValid;  //editing another file than w_arg_idx
+	EeArgList* argList;       //pointer to arglist for this window
+	int argListInd;       //current index in argument list (can be out of range!)
+	Boole isNotValid;  //editing another file than w_arg_idx
 
-   S localDir;       //absolute path of local directory or NULL
-   S prevdir;       //previous directory
+	S localDir;       //absolute path of local directory or NULL
+	S prevdir;       //previous directory
 
-   //Options local to a portal.
-   //They are local because they influence the layout of the portal or depend on the portal layout.
-   PortalOptions o;
+	//Options local to a portal.
+	//They are local because they influence the layout of the portal or depend on the portal layout.
+	PortalOptions o;
 
-   Long scbindPos;
-   DictItem wVar;          //variable for "w:" Dictionary
-   Bag* internalVars;     //internal variables, local to portal
+	Long scbindPos;
+	DictItem wVar;          //variable for "w:" Dictionary
+	Bag* internalVars;     //internal variables, local to portal
 
-   //The prev_pcmark field is used to check whether we really did jump to a new line after
-   //setting the w_pcmark. If not, then we revert to using the previous w_pcmark
-   Pos prevContextMark;      //previous context mark
-   Pos prevPrevContextMark;   //previous w_pcmark
+	//The prev_pcmark field is used to check whether we really did jump to a new line after
+	//setting the w_pcmark. If not, then we revert to using the previous w_pcmark
+	Pos prevContextMark;      //previous context mark
+	Pos prevPrevContextMark;   //previous w_pcmark
 
-   //the jumplist contains old cursor positions
-   FileMarkExt   jumpList[JUMPLISTSIZE];
-   int jumpListLen;   //number of active entries
-   int jumpListInd;   //current position
-   int changeListInd; //current position in b_changelist
-   MatchItem* firstMatch; //head of match list
-   int nextMatchId;   //next match ID
+	//the jumplist contains old cursor positions
+	FileMarkExt   jumpList[JUMPLISTSIZE];
+	int jumpListLen;   //number of active entries
+	int jumpListInd;   //current position
+	int changeListInd; //current position in b_changelist
+	MatchItem* firstMatch; //head of match list
+	int nextMatchId;   //next match ID
 
-   //the tagstack grows from 0 upwards:
-   //entry 0: older
-   //entry 1: newer
-   //entry 2: newest
-   Taggy tagStack[TAGSTACKSIZE]; //the tag stack
-   Unt tagStackInd;              //idx just below active entry
-   Unt tagStackLen;              //number of tags on stack
+	//the tagstack grows from 0 upwards:
+	//entry 0: older
+	//entry 1: newer
+	//entry 2: newest
+	Taggy tagStack[TAGSTACKSIZE]; //the tag stack
+	Unt tagStackInd;              //idx just below active entry
+	Unt tagStackLen;              //number of tags on stack
 
-   //fraction is the fractional row of the cursor within the window, from
-   //0 at the top row to FRACTION_MULT at the last row.
-   //prev_fraction_row was the actual cursor row when fraction was last calculated.
-   int fraction;
-   int prevFraction;
+	//fraction is the fractional row of the cursor within the window, from
+	//0 at the top row to FRACTION_MULT at the last row.
+	//prev_fraction_row was the actual cursor row when fraction was last calculated.
+	int fraction;
+	int prevFraction;
 
-   LineNr lineCountSaved; //line count when ml_nrwidth_width was computed.
-   Long numWidthCached;   //@numberwidth option cached
-   int charsInLineCount;  //nr of chars to print line count.
+	LineNr lineCountSaved; //line count when ml_nrwidth_width was computed.
+	Long numWidthCached;   //@numberwidth option cached
+	int charsInLineCount;  //nr of chars to print line count.
 
-   //Location list reference used in the portal into a location list.
-   //In an ordinary portal, locationStackRef is NULL.
-   LocationStack* locationStackRef;
+	//Location list reference used in the portal into a location list.
+	//In an ordinary portal, locationStackRef is NULL.
+	LocationStack* locationStackRef;
 };
 
 STRUCT(ClipBoard);
 
 //Arguments for operators.
 typedef struct Operator {
-   Unt opTy;   //current pending operator type
-   int regname;   //register to use for the operator
-   int motion_type;   //type of the current cursor motion
-   int motion_force;   //force motion type: 'v', 'V' or CTRL-V
-   int end_adjusted;   //backed up b_op_end one char (only used by do_format())
-   Pos start;      //start of the operator
-   Pos end;      //end of the operator
-   Pos cursor_start;   //cursor position before motion for "gw"
-   Long line_count;   //number of lines from op_start to op_end (inclusive)
-   int empty;      //op_start and op_end the same (only used by do_change())
-   Boole use_reg_one;   //true if delete uses reg 1 even when not linewise
-   Boole inclusive;   //true if char motion is inclusive (only valid when motion_type is MCHAR)
-   Boole is_VIsual;   //operator on Visual area
-   Boole block_mode;   //current operator is Visual block mode
-   ColNr start_vcol;   //start col for block mode operator
-   ColNr end_vcol;   //end col for block mode operator
-   Long  prev_opcount;   //ca.opcount saved for K_CURSORHOLD
-   Long  prev_count0;   //ca.count0 saved for K_CURSORHOLD
-   int excludeTrailingWhitespace;   //exclude trailing whitespace for yank of a block
+	Unt opTy;   //current pending operator type
+	int regname;   //register to use for the operator
+	int motion_type;   //type of the current cursor motion
+	int motion_force;   //force motion type: 'v', 'V' or CTRL-V
+	int end_adjusted;   //backed up b_op_end one char (only used by do_format())
+	Pos start;      //start of the operator
+	Pos end;      //end of the operator
+	Pos cursor_start;   //cursor position before motion for "gw"
+	Long line_count;   //number of lines from op_start to op_end (inclusive)
+	int empty;      //op_start and op_end the same (only used by do_change())
+	Boole use_reg_one;   //true if delete uses reg 1 even when not linewise
+	Boole inclusive;   //true if char motion is inclusive (only valid when motion_type is MCHAR)
+	Boole is_VIsual;   //operator on Visual area
+	Boole block_mode;   //current operator is Visual block mode
+	ColNr start_vcol;   //start col for block mode operator
+	ColNr end_vcol;   //end col for block mode operator
+	Long  prev_opcount;   //ca.opcount saved for K_CURSORHOLD
+	Long  prev_count0;   //ca.count0 saved for K_CURSORHOLD
+	int excludeTrailingWhitespace;   //exclude trailing whitespace for yank of a block
 } Operator;
 
 //Arguments for Normal mode commands.
 typedef struct {
-   Arr(Operator) oper; //Operators
-   Unt prechar;    //prefix character (optional, always 'g')
-   Unt cmdchar;    //command character
-   Unt nchar;      //next command character (optional)
-   Unt ncharC1;    //first composing character (optional)
-   Unt ncharC2;    //second composing character (optional)
-   Unt extra_char; //yet another character (optional)
-   Long opcount;   //count before an operator
-   Long count0;    //count before command, default 0
-   Long count1;    //count before command, default 1
-   int arg;        //extra argument from actions[]
-   int retval;     //return: CA_* values
-   S searchbuf;//return: pointer to search pattern or NULL
+	Arr(Operator) oper; //Operators
+	Unt prechar;    //prefix character (optional, always 'g')
+	Unt cmdchar;    //command character
+	Unt nchar;      //next command character (optional)
+	Unt ncharC1;    //first composing character (optional)
+	Unt ncharC2;    //second composing character (optional)
+	Unt extra_char; //yet another character (optional)
+	Long opcount;   //count before an operator
+	Long count0;    //count before command, default 0
+	Long count1;    //count before command, default 1
+	int arg;        //extra argument from actions[]
+	int retval;     //return: CA_* values
+	S searchbuf;//return: pointer to search pattern or NULL
 } ActionArg;
 
 //}}}
@@ -3951,27 +3893,27 @@ typedef struct {
 
 //Struct to save values in before executing autocommands for a book that is not current.
 typedef struct {
-   int use_autoCommPort_idx; //index in aucmd_win[] if >= 0
-   int save_curPor_id;       //ID of saved curPor
-   int new_curPor_id;        //ID of new curPor
-   int save_prevPor_id;      //ID of saved prevPor
-   BookRef newCurBook;       //new curBook
-   S localdir;              //saved value of tp_localdir
-   S globaldir;             //saved value of globaldir
-   int save_VIsual_active;   //saved VIsual_active
-   int save_State;           //saved State
-   int save_prompt_insert;   //saved b_prompt_insert
+	int use_autoCommPort_idx; //index in aucmd_win[] if >= 0
+	int save_curPor_id;       //ID of saved curPor
+	int new_curPor_id;        //ID of new curPor
+	int save_prevPor_id;      //ID of saved prevPor
+	BookRef newCurBook;       //new curBook
+	S localdir;              //saved value of tp_localdir
+	S globaldir;             //saved value of globaldir
+	int save_VIsual_active;   //saved VIsual_active
+	int save_State;           //saved State
+	int save_prompt_insert;   //saved b_prompt_insert
 } AutocommSave;
 
 //Used for popup menu items.
 typedef struct {
-   S pum_text;      //main menu text
-   S pum_kind;      //extra kind text (may be truncated)
-   S pum_extra;     //extra menu text (may be truncated)
-   S pum_info;      //extra info
-   int pum_cpt_source_idx;   //index of completion source in 'cpt'
-   Decoration abbreviationDeco; //hilite decoration for abbr
-   Decoration kindDeco;   //hilite decoration for kind
+	S pum_text;      //main menu text
+	S pum_kind;      //extra kind text (may be truncated)
+	S pum_extra;     //extra menu text (may be truncated)
+	S pum_info;      //extra info
+	int pum_cpt_source_idx;   //index of completion source in 'cpt'
+	Decoration abbreviationDeco; //hilite decoration for abbr
+	Decoration kindDeco;   //hilite decoration for kind
 } PopupItem;
 
 STRUCT(FileSearchCtx);
@@ -3979,40 +3921,40 @@ STRUCT(HistoryEntry);
 
 //types for expressions.
 typedef enum {
-   EXPR_UNKNOWN = 0,
-   EXPR_EQUAL,    //==
-   EXPR_NEQUAL,   //!=
-   EXPR_GREATER,  //>
-   EXPR_GEQUAL,   //>=
-   EXPR_SMALLER,  //<
-   EXPR_SEQUAL,   //<=
-   EXPR_MATCH,    //=~
-   EXPR_NOMATCH,  //!~
-   EXPR_IS,       //is
-   EXPR_ISNOT,    //isnot
-   //used with ISN_OPNR
-   EXPR_ADD,      //+
-   EXPR_SUB,      //-
-   EXPR_MULT,     //*
-   EXPR_DIV,      ///
-   EXPR_REM,      //%
-   EXPR_LSHIFT,   //<<
-   EXPR_RSHIFT,   //>>
-   //used with ISN_ADDLIST
-   EXPR_COPY,     //create new list
-   EXPR_APPEND    //append to first list
+	EXPR_UNKNOWN = 0,
+	EXPR_EQUAL,    //==
+	EXPR_NEQUAL,   //!=
+	EXPR_GREATER,  //>
+	EXPR_GEQUAL,   //>=
+	EXPR_SMALLER,  //<
+	EXPR_SEQUAL,   //<=
+	EXPR_MATCH,    //=~
+	EXPR_NOMATCH,  //!~
+	EXPR_IS,       //is
+	EXPR_ISNOT,    //isnot
+	//used with ISN_OPNR
+	EXPR_ADD,      //+
+	EXPR_SUB,      //-
+	EXPR_MULT,     //*
+	EXPR_DIV,      ///
+	EXPR_REM,      //%
+	EXPR_LSHIFT,   //<<
+	EXPR_RSHIFT,   //>>
+	//used with ISN_ADDLIST
+	EXPR_COPY,     //create new list
+	EXPR_APPEND    //append to first list
 } ExprType;
 
 //Structure used for reading in json_decode().
 STRUCT(JsReader);
 struct JsReader {
-   Byte* js_buf;   //text to be decoded
-   Byte* js_end;   //ZERO in js_buf
-   int js_used;    //bytes used from js_buf
-   int (*js_fill)(JsReader *);
-            //function to fill the buffer or NULL; returns true when the buffer was filled
-   void* cookie;   //can be used by js_fill
-   int cookieArg;   //can be used by js_fill
+	Byte* js_buf;   //text to be decoded
+	Byte* js_end;   //ZERO in js_buf
+	int js_used;    //bytes used from js_buf
+	int (*js_fill)(JsReader *);
+			   //function to fill the buffer or NULL; returns true when the buffer was filled
+	void* cookie;   //can be used by js_fill
+	int cookieArg;   //can be used by js_fill
 };
 
 
@@ -4046,36 +3988,36 @@ struct JsReader {
 // "tv"       points to the Dictionary Var
 // "newkey"    is the key for the new item.
 typedef struct {
-   Text name;   //start of variable name (can be NULL)
-   Text expandedName;   //NULL or expanded name in allocated memory.
-   Var* var;   //Typeval of item being used.
-               //If "newkey" isn't NULL, it's the Bag to which to add the item.
-   ListItem* ll_li;      //The list item or NULL.
-   List* ll_list;   //The list or NULL.
-   int      ll_range;   //true when a [i:j] range was used
-   int      ll_empty2;   //Second index is empty: [i:]
-   Long   ll_n1;      //First index for list
-   Long   ll_n2;      //Second index for list range
-   Bag* bag;   //The Bag or NULL
-   DictItem   *ll_di;      //The dictitem or NULL
-   Text newKey;   //New key for Bag in alloc. mem or NULL.
-   Blob   *ll_blob;   //The Blob or NULL
-   UserFunc   *ll_ufunc;   //The function or NULL
-   int      isRoot;   //true if ll_tv is the lval_root, like a plain object/class. ll_tv is variable
+	Text name;   //start of variable name (can be NULL)
+	Text expandedName;   //NULL or expanded name in allocated memory.
+	Var* var;   //Typeval of item being used.
+			      //If "newkey" isn't NULL, it's the Bag to which to add the item.
+	ListItem* ll_li;      //The list item or NULL.
+	List* ll_list;   //The list or NULL.
+	int      ll_range;   //true when a [i:j] range was used
+	int      ll_empty2;   //Second index is empty: [i:]
+	Long   ll_n1;      //First index for list
+	Long   ll_n2;      //Second index for list range
+	Bag* bag;   //The Bag or NULL
+	DictItem   *ll_di;      //The dictitem or NULL
+	Text newKey;   //New key for Bag in alloc. mem or NULL.
+	Blob   *ll_blob;   //The Blob or NULL
+	UserFunc   *ll_ufunc;   //The function or NULL
+	int      isRoot;   //true if ll_tv is the lval_root, like a plain object/class. ll_tv is variable
 } Lval;
 
 //Scope for changing directory
 typedef enum {
-   CDSCOPE_GLOBAL,   //:cd
-   CDSCOPE_TABPAGE,   //:tcd
-   CDSCOPE_WINDOW   //:lcd
+	CDSCOPE_GLOBAL,   //:cd
+	CDSCOPE_TABPAGE,   //:tcd
+	CDSCOPE_WINDOW   //:lcd
 } CdScopeKind;
 
 //argument for mouse_find_win()
 typedef enum {
-   IGNORE_POPUP,   //only check non-popup portals
-   FIND_POPUP,     //also find popup portals
-   FAIL_POPUP      //return NULL if mouse on popup portal
+	IGNORE_POPUP,   //only check non-popup portals
+	FIND_POPUP,     //also find popup portals
+	FAIL_POPUP      //return NULL if mouse on popup portal
 } MouseFindKind;
 
 //Symbolic names for some registers.
@@ -4089,53 +4031,53 @@ typedef enum {
 //Used by block_prep, op_delete and op_yank for blockwise operators.
 //Also op_change, op_shift, op_insert, op_replace - AKelly
 typedef struct BlockDef {
-   int startspaces;   //'extra' cols before first char
-   int endspaces;   //'extra' cols after last char
-   int textlen;   //chars in block
-   Byte* textstart;   //pointer to 1st char (partially) in block
-   ColNr textcol;   //index of chars (partially) in block
-   ColNr start_vcol;   //start col of 1st char wholly inside block
-   ColNr end_vcol;   //start col of 1st char wholly after block
-   int is_short;   //true if line is too short to fit in block
-   int is_MAX;      //true if curswant==MAXCOL when starting
-   int is_oneChar;   //true if block within one character
-   int pre_whitesp;   //screen cols of ws before block
-   int pre_whitesp_c;   //chars of ws before block
-   ColNr end_char_vcols;   //number of vcols of post-block char
-   ColNr start_char_vcols; //number of vcols of pre-block char
+	int startspaces;   //'extra' cols before first char
+	int endspaces;   //'extra' cols after last char
+	int textlen;   //chars in block
+	Byte* textstart;   //pointer to 1st char (partially) in block
+	ColNr textcol;   //index of chars (partially) in block
+	ColNr start_vcol;   //start col of 1st char wholly inside block
+	ColNr end_vcol;   //start col of 1st char wholly after block
+	int is_short;   //true if line is too short to fit in block
+	int is_MAX;      //true if curswant==MAXCOL when starting
+	int is_oneChar;   //true if block within one character
+	int pre_whitesp;   //screen cols of ws before block
+	int pre_whitesp_c;   //chars of ws before block
+	ColNr end_char_vcols;   //number of vcols of post-block char
+	ColNr start_char_vcols; //number of vcols of pre-block char
 } BlockDef;
 
 //Each yank register has an array of pointers to lines.
 typedef struct {
-   Arr(Text) y_array;
-   LineNr y_size;   //number of lines in y_array
-   Byte y_type;     //MLINE, MCHAR or MBLOCK
-   ColNr y_width;   //only set if y_type == MBLOCK
-   Tyme y_time_set;
+	Arr(Text) y_array;
+	LineNr y_size;   //number of lines in y_array
+	Byte y_type;     //MLINE, MCHAR or MBLOCK
+	ColNr y_width;   //only set if y_type == MBLOCK
+	Tyme y_time_set;
 } YankReg;
 
 //Optional extra arguments for searchit().
 typedef struct {
-   LineNr sa_stop_lnum;   //stop after this line number when != 0
-   Long sa_tm;      //timeout limit or zero
-   int sa_timed_out;   //set when timed out
-   int sa_wrapped;   //search wrapped around
+	LineNr sa_stop_lnum;   //stop after this line number when != 0
+	Long sa_tm;      //timeout limit or zero
+	int sa_timed_out;   //set when timed out
+	int sa_wrapped;   //search wrapped around
 } SearchitArg;
 
 //The offset for a search command. Note: only spats[0].off is really used
 typedef struct {
-   int dir;      //search direction, '/' or '?'
-   int line;      //search has line offset
-   int end;      //search set cursor at end
-   Long off;      //line or char offset
+	int dir;      //search direction, '/' or '?'
+	int line;      //search has line offset
+	int end;      //search set cursor at end
+	Long off;      //line or char offset
 } SearchOffset;
 
 //A search pattern and its attributes are stored in a spat struct
 typedef struct {
-   Text pat;//the pattern (in allocated memory) or NULL
-   Boole magic;   //magicness of the pattern
-   Boole no_scs;   //no smartcase for this pattern
-   SearchOffset off;
+	Text pat;//the pattern (in allocated memory) or NULL
+	Boole magic;   //magicness of the pattern
+	Boole no_scs;   //no smartcase for this pattern
+	SearchOffset off;
 } SearchPattern;
 
 #define WRITEBUFSIZE   8192   //size of normal write buffer
@@ -4145,89 +4087,89 @@ typedef struct {
 // magic <= MAGIC_OFF includes MAGIC_NONE
 // magic >= MAGIC_ON  includes MAGIC_ALL
 typedef enum {
-   MAGIC_NONE = 1,      //"\V" very unmagic
-   MAGIC_OFF = 2,      //"\M" or 'magic' off
-   MAGIC_ON = 3,      //"\m" or 'magic'
-   MAGIC_ALL = 4      //"\v" very magic
+	MAGIC_NONE = 1,      //"\V" very unmagic
+	MAGIC_OFF = 2,      //"\M" or 'magic' off
+	MAGIC_ON = 3,      //"\m" or 'magic'
+	MAGIC_ALL = 4      //"\v" very magic
 } Magic;
 
 #define WHERE_INIT {NULL, 0, WT_UNKNOWN}
 
 //Structure used by switch_win() to pass values to restore_win()
 typedef struct {
-   Portal* curPor;
-   Tab* currTab;
-   int samePortal;       //VIsual_active was not reset
-   int isVisualActive;
+	Portal* curPor;
+	Tab* currTab;
+	int samePortal;       //VIsual_active was not reset
+	int isVisualActive;
 } SwitchPort;
 
 //Argument for lbr_chartabsize().
 typedef struct {
-   Portal* port;
-   S cts_line;     //start of the line
-   S cts_ptr;      //current position in line
-   int cts_text_prop_count;   //number of text props; when zero cts_text_props is not used
-   TextProp* cts_text_props;    //text props (allocated)
-   char cts_has_prop_with_text; //true if a property inserts text
-   int cts_cur_text_width;    //width of current inserted text
-   int cts_prop_lines;        //nr of properties above or below
-   int cts_first_char;        //width text props above the line
-   int cts_with_trailing;     //include size of trailing props with last character
-   int cts_start_incl;        //prop has true "start_incl" arg
-   int cts_vcol;              //virtual column at current position
+	Portal* port;
+	S cts_line;     //start of the line
+	S cts_ptr;      //current position in line
+	int cts_text_prop_count;   //number of text props; when zero cts_text_props is not used
+	TextProp* cts_text_props;    //text props (allocated)
+	char cts_has_prop_with_text; //true if a property inserts text
+	int cts_cur_text_width;    //width of current inserted text
+	int cts_prop_lines;        //nr of properties above or below
+	int cts_first_char;        //width text props above the line
+	int cts_with_trailing;     //include size of trailing props with last character
+	int cts_start_incl;        //prop has true "start_incl" arg
+	int cts_vcol;              //virtual column at current position
 } CharTableSize;
 
 typedef enum {
-   SET_GLOBAL,
-   SET_LOCAL
+	SET_GLOBAL,
+	SET_LOCAL
 } SetScope;
 
 //Argument for the callback function (OptionPostProcessor) invoked after an
 //option value is modified.
 typedef struct {
-   //Reference to the option variable.
-   OptionRef ref;
-   SetScope setScope;
+	//Reference to the option variable.
+	OptionRef ref;
+	SetScope setScope;
 
-   //old value of the option (can be a string, number or a boolean)
-   OptionValue oldVal;
+	//old value of the option (can be a string, number or a boolean)
+	OptionValue oldVal;
 
-   //new value of the option (can be a string, number or a boolean)
-   OptionValue newVal;
+	//new value of the option (can be a string, number or a boolean)
+	OptionValue newVal;
 
-   //Option value was checked to be safe, no need to set P_INSECURE
-   //Used for the @keymap, @filetype and @syntax options.
-   Boole wasValueChecked;
-   //Option value changed.  Used for the @filetype and @syntax options.
-   Boole wasValueChanged;
-   Polystring* buf; //Buffer for all the string options
-   ErrBuilder errb;
+	//Option value was checked to be safe, no need to set P_INSECURE
+	//Used for the @keymap, @filetype and @syntax options.
+	Boole wasValueChecked;
+	//Option value changed.  Used for the @filetype and @syntax options.
+	Boole wasValueChanged;
+	Polystring* buf; //Buffer for all the string options
+	ErrBuilder errb;
 } OptionChange;
 
 typedef enum {
-   POPUP_NORMAL,
-   POPUP_ATCURSOR,
-   POPUP_BEVAL,
-   POPUP_NOTIFICATION,
-   POPUP_MESSAGE_WIN,   //similar to POPUP_NOTIFICATION
-   POPUP_DIALOG,
-   POPUP_MENU,
-   POPUP_PREVIEW,   //preview window
-   POPUP_INFO      //popup menu info
+	POPUP_NORMAL,
+	POPUP_ATCURSOR,
+	POPUP_BEVAL,
+	POPUP_NOTIFICATION,
+	POPUP_MESSAGE_WIN,   //similar to POPUP_NOTIFICATION
+	POPUP_DIALOG,
+	POPUP_MENU,
+	POPUP_PREVIEW,   //preview window
+	POPUP_INFO      //popup menu info
 } PopupKind;
 
 //Defined as signed, to return -1 on error
 typedef struct {
-   int cs_xpixel;
-   int cs_ypixel;
+	int cs_xpixel;
+	int cs_ypixel;
 } CellSize;
 
 //}}}
 //{{{balloons
 
 typedef struct BalloonEvalStruct {
-   int ts;      //tab size for this book
-   Byte* msg;   //allocated: current text
+	int ts;      //tab size for this book
+	Byte* msg;   //allocated: current text
 } BalloonEval;
 
 //}}}
@@ -4238,40 +4180,40 @@ typedef struct BalloonEvalStruct {
 //Used by test_alloc_fail() to test memory allocation failures.
 //Each entry must be on exactly one line, GetAllocId() depends on that.
 typedef enum {
-   aid_none = 0,
-   aid_ll_dirname_start,
-   aid_ll_dirname_now,
-   aid_ll_namebuf,
-   aid_ll_module,
-   aid_ll_errmsg,
-   aid_ll_pattern,
-   aid_ll_efm_fmtstr,
-   aid_ll_efm_fmtpart,
-   aid_ll_title,
-   aid_ll_mef_name,
-   aid_ll_line,
-   aid_ll_info,
-   aid_ll_dirstack,
-   aid_ll_multiline_pfx,
-   aid_ll_makecmd,
-   aid_ll_linebuf,
-   aid_tagstack_items,
-   aid_tagstack_from,
-   aid_tagstack_details,
-   aid_sign_getdefined,
-   aid_sign_getplaced,
-   aid_sign_define_by_name,
-   aid_sign_getlist,
-   aid_sign_getplaced_dict,
-   aid_sign_getplaced_list,
-   aid_insert_sign,
-   aid_sign_getinfo,
-   aid_newbuf_bvars,
-   aid_newwin_wvars,
-   aid_newtabpage_tvars,
-   aid_blob_alloc,
-   aid_get_func,
-   aid_last
+	aid_none = 0,
+	aid_ll_dirname_start,
+	aid_ll_dirname_now,
+	aid_ll_namebuf,
+	aid_ll_module,
+	aid_ll_errmsg,
+	aid_ll_pattern,
+	aid_ll_efm_fmtstr,
+	aid_ll_efm_fmtpart,
+	aid_ll_title,
+	aid_ll_mef_name,
+	aid_ll_line,
+	aid_ll_info,
+	aid_ll_dirstack,
+	aid_ll_multiline_pfx,
+	aid_ll_makecmd,
+	aid_ll_linebuf,
+	aid_tagstack_items,
+	aid_tagstack_from,
+	aid_tagstack_details,
+	aid_sign_getdefined,
+	aid_sign_getplaced,
+	aid_sign_define_by_name,
+	aid_sign_getlist,
+	aid_sign_getplaced_dict,
+	aid_sign_getplaced_list,
+	aid_insert_sign,
+	aid_sign_getinfo,
+	aid_newbuf_bvars,
+	aid_newwin_wvars,
+	aid_newtabpage_tvars,
+	aid_blob_alloc,
+	aid_get_func,
+	aid_last
 } AllocId;
 
 //}}}
@@ -4307,7 +4249,7 @@ typedef enum {
 
 #if (defined(__GNUC__) || defined(__clang__))
 # define ATTRIBUTE_FORMAT_PRINTF(fmt_idx, arg_idx) \
-    __attribute__((format(printf, fmt_idx, arg_idx)))
+	 __attribute__((format(printf, fmt_idx, arg_idx)))
 #else
 # define ATTRIBUTE_FORMAT_PRINTF(fmt_idx, arg_idx)
 #endif
@@ -4324,47 +4266,47 @@ typedef enum {
 
 //Mode for bracketed_paste().
 typedef enum {
-   PASTE_INSERT,    //insert mode
-   PASTE_CMDLINE,   //command line
-   PASTE_ONE_CHAR   //return first character
+	PASTE_INSERT,    //insert mode
+	PASTE_CMDLINE,   //command line
+	PASTE_ONE_CHAR   //return first character
 } PasteMode;
 
 //Argument for prepare_tagpreview()
 typedef enum {
-   USEPOPUP_NONE,
-   USEPOPUP_NORMAL,   //use info popup
-   USEPOPUP_HIDDEN   //use info popup initially hidden
+	USEPOPUP_NONE,
+	USEPOPUP_NORMAL,   //use info popup
+	USEPOPUP_HIDDEN   //use info popup initially hidden
 } UsePopup;
 
 //Argument for estack_sfile().
 typedef enum {
-   ESTACK_NONE,
-   ESTACK_SFILE,
-   ESTACK_STACK,
-   ESTACK_SCRIPT,
+	ESTACK_NONE,
+	ESTACK_SFILE,
+	ESTACK_STACK,
+	ESTACK_SCRIPT,
 } EstackArg;
 
 //errors for when calling a function
 typedef enum {
-   FCERR_NONE,      //no error
-   FCERR_UNKNOWN,   //unknown function
-   FCERR_TOOMANY,   //too many arguments
-   FCERR_TOOFEW,   //too few arguments
-   FCERR_SCRIPT,   //missing script context
-   FCERR_DICT,      //missing dict
-   FCERR_OTHER,   //another kind of error
-   FCERR_DELETED,   //function was deleted
-   FCERR_NOTMETHOD,   //function cannot be used as a method
-   FCERR_FAILED,   //error while executing the function
+	FCERR_NONE,      //no error
+	FCERR_UNKNOWN,   //unknown function
+	FCERR_TOOMANY,   //too many arguments
+	FCERR_TOOFEW,   //too few arguments
+	FCERR_SCRIPT,   //missing script context
+	FCERR_DICT,      //missing dict
+	FCERR_OTHER,   //another kind of error
+	FCERR_DELETED,   //function was deleted
+	FCERR_NOTMETHOD,   //function cannot be used as a method
+	FCERR_FAILED,   //error while executing the function
 } FnError;
 
 //Array indexes used for cp_text[].
 typedef enum {
-   CPT_ABBR,      //"abbr"
-   CPT_KIND,      //"kind"
-   CPT_MENU,      //"menu"
-   CPT_INFO,      //"info"
-   CPT_COUNT,      //Number of entries
+	CPT_ABBR,      //"abbr"
+	CPT_KIND,      //"kind"
+	CPT_MENU,      //"menu"
+	CPT_INFO,      //"info"
+	CPT_COUNT,      //Number of entries
 } CpItem;
 
 //{{{termdefs
@@ -4454,10 +4396,10 @@ typedef enum {
 
 
 typedef enum {
-   TMODE_COOK,     //terminal mode for external commands
-   TMODE_SLEEP,    //terminal mode for sleeping (cooked but no echo)
-   TMODE_RAW,      //terminal mode for Normal and Insert mode
-   TMODE_UNKNOWN   //after executing a shell
+	TMODE_COOK,     //terminal mode for external commands
+	TMODE_SLEEP,    //terminal mode for sleeping (cooked but no echo)
+	TMODE_RAW,      //terminal mode for Normal and Insert mode
+	TMODE_UNKNOWN   //after executing a shell
 } TermInputMode;
 
 //}}}
@@ -4490,7 +4432,7 @@ Unt eeSnprintfSafelen0(S, Unt, char const*, ...) ATTRIBUTE_FORMAT_PRINTF(3, 4);
 
 
 int eeVarPrintf0(S str, Unt str_m, char const* fmt, va_list ap, Var* tvs)
-   ATTRIBUTE_FORMAT_PRINTF(3, 0);
+	ATTRIBUTE_FORMAT_PRINTF(3, 0);
 #define eeVarPrintf(a, b, fmt, ...) eeVarPrintf0((char*)a, b, (char const*)fmt, ##__VA_ARGS__)
 
 //Not generated automatically so that we can add an extra attribute.
@@ -4512,7 +4454,7 @@ void ch_error(Channel *ch, const char *fmt, ...) ATTRIBUTE_FORMAT_PRINTF(2, 3);
 //after setting Rows or Columns (e.g., when starting up).
 EXTERN Long visibleRowsG         //nr of rows in the screen
 #ifdef MAIN_C
-          = 24L
+			 = 24L
 #endif
 ;
 EXTERN Long visibleColsG INIT(= 80);   //nr of columns in the screen
@@ -4596,9 +4538,9 @@ EXTERN Unt editSubmodeHiG;   //hilite method for extra info
 EXTERN int msgColG;
 EXTERN Unt msgRowG;
 EXTERN int msg_scrolled; //Number of screen lines that portals have
-                           //scrolled because of printing messages.
+			                  //scrolled because of printing messages.
 EXTERN int msg_scrolled_ign INIT(= false);
-            //when true don't set need_wait_return in msgPutsDeco() when msg_scrolled is non-zero
+			   //when true don't set need_wait_return in msgPutsDeco() when msg_scrolled is non-zero
 
 EXTERN Arr(Byte) msgAfterRedrawG INIT(= NULL); //msg to be shown after redraw
 EXTERN int decoAfterRedrawG INIT(= 0);  //hilite deco for msgAfterRedrawG
@@ -4614,7 +4556,7 @@ EXTERN int msg_hist_off INIT(= false);  //don't add messages to history
 EXTERN int need_clr_eos INIT(= false);  //need to clear text before displaying a message.
 EXTERN int emsg_skip INIT(= 0);         //don't display errors for expression that is skipped
 EXTERN int emsg_severe INIT(= false);   //use message of next of several emsg() calls for throw
-                                        //used by assert_fails()
+			                               //used by assert_fails()
 EXTERN S emsg_assert_fails_msg INIT(= NULL);
 EXTERN Long emsg_assert_fails_lnum INIT(= 0);
 EXTERN S emsg_assert_fails_context INIT(= NULL);
@@ -4755,7 +4697,7 @@ EXTERN Boole diff_need_scrollbind INIT(= false);
 
 //While redrawing the screen this flag is set.  It means the screen size
 //('lines' and 'rows') must not be changed and prevents recursive updating.
-EXTERN Boole updating_screen INIT(= false);
+EXTERN Boole updatingScreenG INIT(= false);
 
 //While computing a statusline and the like we do not want any w_redr_type or
 //must_redraw to be set.
@@ -4781,8 +4723,8 @@ EXTERN Portal* curPor;   //currently active portal
 #define AUCMD_PORTAL_COUNT 5
 
 typedef struct {
-   Portal* port; //Portal used in aucmd_prepbuf(). When not NULL, the portal has been allocated.
-   int isPortUsed; //This portal is being used.
+	Portal* port;  //Portal used in aucmd_prepbuf(). When not NULL, the portal has been allocated
+	int isPortUsed;//This portal is being used.
 } AutoCommPort;
 
 EXTERN AutoCommPort autoCommPortG[AUCMD_PORTAL_COUNT];
@@ -4832,48 +4774,48 @@ EXTERN int shownCommandColG; //column for shown command
 
 //When starting or exiting, some things are done differently (e.g. screen updating).
 EXTERN int starting INIT(= NO_SCREEN);
-            //first NO_SCREEN, then NO_BUFFERS and then set to 0 when starting up finished
+			   //first NO_SCREEN, then NO_BUFFERS and then set to 0 when starting up finished
 EXTERN Boole isExitingG INIT(= false); //true when planning to exit Eegl. Might
-                                       //still keep on running if there is a changed book.
+			                              //still keep on running if there is a changed book.
 EXTERN Boole really_exiting INIT(= false);
-            //true when we are sure to exit, e.g., after a deadly signal
+			   //true when we are sure to exit, e.g., after a deadly signal
 EXTERN int v_dying INIT(= 0); //internal value of v:dying
 EXTERN Boole stdout_isatty INIT(= true);   //is stdout a terminal?
 
 #if defined(EXITFREE)
-EXTERN Boole   entered_free_all_mem INIT(= false); //true when in or after free_all_mem()
+EXTERN Boole entered_free_all_mem INIT(= false); //true when in or after free_all_mem()
 #endif
 //volatile because it is used in signal handler deathtrap().
 EXTERN volatile SigAtomic fullScreenG INIT(= false);
-            //true when doing full-screen output otherwise only writing some messages
+			   //true when doing full-screen output otherwise only writing some messages
 
 EXTERN int textlock INIT(= 0);
-            //non-zero when changing text and jumping to
-            //another window or editing another book is not allowed
+			   //non-zero when changing text and jumping to
+			   //another window or editing another book is not allowed
 
 EXTERN int curBookLock INIT(= 0);
-            //non-zero when the current book can't be changed.  Used for FileChangedRO.
+			   //non-zero when the current book can't be changed.  Used for FileChangedRO.
 EXTERN int allBookLock INIT(= 0);
-            //non-zero when no book name can be changed, no book can be deleted and current
-            //directory can't be changed. Used for SwapExists et al.
+			   //non-zero when no book name can be changed, no book can be deleted and current
+			   //directory can't be changed. Used for SwapExists et al.
 
 EXTERN Boole silentModeG INIT(= false); //set to true when "-s" commandline argument used for ex
 
-EXTERN Pos VIsual;      //start position of active Visual selection
+EXTERN Pos VIsual; //start position of active Visual selection
 EXTERN Boole VIsual_active INIT(= false);
-            //whether Visual mode is active
+			   //whether Visual mode is active
 EXTERN Boole VIsual_select_exclu_adj INIT(= false);
-            //whether incremented cursor during exclusive selection
+			   //whether incremented cursor during exclusive selection
 EXTERN int VIsual_reselect;
-            //whether to restart the selection after a
-            //Select mode mapping or menu
+			   //whether to restart the selection after a
+			   //Select mode mapping or menu
 
 EXTERN Unt VIsual_mode INIT(= 'v'); //type of Visual mode
 
 EXTERN Boole isRedoVisualBusy INIT(= false); //true when redoing Visual
 
 //The Visual area is remembered for reselection.
-EXTERN int   resel_VIsual_mode INIT(= ZERO);   //'v', 'V', or Ctrl-V
+EXTERN int resel_VIsual_mode INIT(= ZERO);   //'v', 'V', or Ctrl-V
 EXTERN LineNr  resel_VIsual_line_count;   //number of lines
 EXTERN ColNr   resel_VIsual_vcol;      //nr of cols or end col
 
@@ -4892,14 +4834,14 @@ EXTERN ColNr autoindentColG INIT(= 0);
 
 //This is a character which will end a start-middle-end comment when typed as the first
 //character on a new line. It is taken from the last character of the "end" comment leader when
-//the COM_AUTO_END flag is given for that comment end in 'comments'. It is only valid when
+//the COM_AUTO_END flag is given for that comment end in @comments. It is only valid when
 //didAindentG is true.
 EXTERN Unt end_comment_pending INIT(= ZERO);
 
-//This flag is set after a ":syncbind" to let the check_scrollbind() function
+//This flag is set after a ";syncbind" to let the check_scrollbind() function
 //know that it should not attempt to perform scrollbinding due to the scroll
-//that was a result of the ":syncbind." (Otherwise, check_scrollbind() will
-//undo some of the work done by ":syncbind.")  -ralston
+//that was a result of the ";syncbind." (Otherwise, check_scrollbind() will
+//undo some of the work done by ";syncbind.")  -ralston
 EXTERN Boole did_syncbind INIT(= false);
 
 //This flag is set when a smart indent has been performed. When the next typed
@@ -4918,9 +4860,9 @@ EXTERN int   old_indent INIT(= 0);   //for ^^D command in insert mode
 
 EXTERN Pos   saved_cursor      //w_cursor before formatting text.
 #ifdef MAIN_C
-          = {0, 0, 0}
+			 = {0, 0, 0}
 #endif
-          ;
+			 ;
 
 //Stuff for insert mode.
 EXTERN Pos   insertStartG;      //This is where the latest insert/append mode started.
@@ -4972,18 +4914,18 @@ EXTERN int seenModifyOtherKeys INIT(= false);
 
 //The state for the modifyOtherKeys level
 typedef enum {
-   //Initially we have no clue if the protocol is on or off.
-   MOKS_INITIAL,
-   //Used when receiving the state and the level is not two.
-   MOKS_OFF,
-   //Used when receiving the state and the level is two.
-   MOKS_ENABLED,
-   //Used after outputting t_TE when the state was MOKS_ENABLED.  We do not
-   //really know if t_TE actually disabled the protocol, the following t_TI
-   //is expected to request the state, but the response may come only later.
-   MOKS_DISABLED,
-   //Used after outputting t_TE when the state was not MOKS_ENABLED.
-   MOKS_AFTER_T_TE,
+	//Initially we have no clue if the protocol is on or off.
+	MOKS_INITIAL,
+	//Used when receiving the state and the level is not two.
+	MOKS_OFF,
+	//Used when receiving the state and the level is two.
+	MOKS_ENABLED,
+	//Used after outputting t_TE when the state was MOKS_ENABLED.  We do not
+	//really know if t_TE actually disabled the protocol, the following t_TI
+	//is expected to request the state, but the response may come only later.
+	MOKS_DISABLED,
+	//Used after outputting t_TE when the state was not MOKS_ENABLED.
+	MOKS_AFTER_T_TE,
 } MokState;
 
 //Set when a response to XTQMODKEYS was received. Only works for xterm
@@ -4999,7 +4941,7 @@ EXTERN int u_sync_once INIT(= 0);   //Call u_sync() once when evaluating an expr
 
 EXTERN int restart_edit INIT(= 0);   //call edit when next cmd finished
 EXTERN int arrow_used; //Normally false, set to true after hitting cursor key in insert mode.
-               //Used by vgetorpeek() to decide when to call u_sync()
+			      //Used by vgetorpeek() to decide when to call u_sync()
 
 EXTERN Boole no_abbr INIT(= true);   //true when no abbreviations loaded
 
@@ -5012,7 +4954,7 @@ EXTERN int stickyCommandModifiersG INIT(= 0); //used by :execute
 EXTERN int msg_silent INIT(= 0);   //don't print messages
 EXTERN int emsg_silent INIT(= 0);   //don't print error messages
 EXTERN int emsg_silent_def INIT(= 0);  //value of emsg_silent when a :def
-                   //function is called
+			          //function is called
 EXTERN int   emsg_noredir INIT(= 0);   //don't redirect error messages
 EXTERN Boole   cmd_silent INIT(= false); //don't echo the command line
 
@@ -5035,9 +4977,9 @@ EXTERN Boole recoveryModeG INIT(= false); //Set to true for "-r" option
 //Typeahead buffer. Used for getting input from the keyboard
 EXTERN Typeahead typeBufG
 #ifdef MAIN_C
-          = {NULL, NULL, 0, 0, 0, 0, 0, 0, 0}
+			 = {NULL, NULL, 0, 0, 0, 0, 0, 0, 0}
 #endif
-          ;
+			 ;
 //Flag used to indicate that vgetorpeek() returned a char like Esc when the
 //:normal argument was exhausted.
 EXTERN int typebuf_was_empty INIT(= false);
@@ -5086,12 +5028,12 @@ EXTERN TermInputMode mch_cur_tmode INIT(= TMODE_COOK);
 EXTERN int bangredo INIT(= false);       //set to true with ! command
 EXTERN int searchcmdlen;          //length of previous search cmd
 EXTERN int reg_do_extmatch INIT(= 0);  //Used when compiling regexp:
-                   //REX_SET to allow \z\(...\),
-                   //REX_USE to allow \z\1 et al.
+			          //REX_SET to allow \z\(...\),
+			          //REX_USE to allow \z\1 et al.
 EXTERN RegExternalMatch* re_extmatch_in INIT(= NULL); //Used by eeRegexec():
-                   //strings for \z\1...\z\9
+			          //strings for \z\1...\z\9
 EXTERN RegExternalMatch* re_extmatch_out INIT(= NULL); //Set by eeRegexec()
-                   //to store \z\(...\) matches
+			          //to store \z\(...\) matches
 
 EXTERN int did_outofmem_msg INIT(= false); //set after out of memory msg
 EXTERN int did_swapwrite_msg INIT(= false); //set after swap write error msg
@@ -5110,16 +5052,16 @@ EXTERN S autocmd_match INIT(= u8""); //name for <amatch> on commline
 EXTERN int did_cursorhold INIT(= true);  //set when CursorHold triggered
 EXTERN Pos last_cursormoved         //for CursorMoved event
 # ifdef MAIN_C
-          = {0, 0, 0}
+			 = {0, 0, 0}
 # endif
-          ;
+			 ;
 
 EXTERN int postponed_split INIT(= 0);  //for CTRL-W CTRL-] command
 EXTERN int postponed_split_flags INIT(= 0);  //args for win_split()
 EXTERN int postponed_split_tab INIT(= 0);  //commModifierG.cmod_tab
 EXTERN int g_do_tagpreview INIT(= 0);  //for tag preview commands: height of preview portal
 EXTERN int g_tag_at_cursor INIT(= false); //whether the tag command comes
-                   //from the command line (0) or was invoked as a normal command (1)
+			          //from the command line (0) or was invoked as a normal command (1)
 
 
 EXTERN Byte* escape_chars INIT(= (Byte *)" \t\\\"|"); //need backslash in cmd line
@@ -5236,17 +5178,17 @@ EXTERN ListItem range_list_item;
 //Passed to an eval() function to enable evaluation.
 EXTERN EvalCtx EVALARG_EVALUATE
 # ifdef MAIN_C
-   = {EVAL_EVALUATE, 0, NULL, NULL, GA_EMPTY, GA_EMPTY, NULL,
-          {0, 0, (int)sizeof(Byte *), 20, NULL}, 0}
+	= {EVAL_EVALUATE, 0, NULL, NULL, GA_EMPTY, GA_EMPTY, NULL,
+			 {0, 0, (int)sizeof(Byte *), 20, NULL}, 0}
 # endif
-   ;
+	;
 
 
 EXTERN char *chanFdNames[]
 # ifdef MAIN_C
-      = {"sock", "out", "err", "in"}
+		= {"sock", "out", "err", "in"}
 # endif
-      ;
+		;
 
 //Whether a redraw is needed for appending a line to a book.
 EXTERN int channel_need_redraw INIT(= false);
@@ -5281,51 +5223,51 @@ EXTERN int did_warn_clipboard INIT(= false);
 //second one uses msgid_plural.
 #ifdef MAIN_C
 # define PLURAL_MSG(var1, msg1, var2, msg2) \
-   char var1[] = msg1; \
-   char var2[] = msg2;
+	char var1[] = msg1; \
+	char var2[] = msg2;
 #else
 # define PLURAL_MSG(var1, msg1, var2, msg2) \
-   extern char var1[]; \
-   extern char var2[];
+	extern char var1[]; \
+	extern char var2[];
 #endif
 
 //Definition of error messages, sorted on error number.
 
 EXTERN Byte e_interrupted[]
-   INIT(= "Interrupted");
+	INIT(= "Interrupted");
 
 EXTERN Byte e_backslash_should_be_followed_by[]
-   INIT(= "E10: \\ should be followed by /, ? or &");
+	INIT(= "E10: \\ should be followed by /, ? or &");
 EXTERN Byte e_invalid_in_commline_portal[]
-   INIT(= "E11: Invalid in command-line portal; :q<CR> closes the portal");
+	INIT(= "E11: Invalid in command-line portal; :q<CR> closes the portal");
 EXTERN Byte e_file_exists[] INIT(= "E13: File exists (add ! to override)");
 EXTERN Byte e_invalid_expression_str[] INIT(= "E15: Invalid expression: \"%s\"");
 EXTERN Byte e_invalid_range[] INIT(= "E16: Invalid range");
 EXTERN Byte e_str_is_directory[] INIT(= "E17: \"%s\" is a directory");
 EXTERN Byte e_unexpected_characters_in_let[] INIT(= "E18: Unexpected characters in :let");
 EXTERN Byte e_unexpected_characters_in_assignment[]
-   INIT(= "E18: Unexpected characters in assignment");
+	INIT(= "E18: Unexpected characters in assignment");
 EXTERN Byte e_mark_has_invalid_line_number[] INIT(= "E19: Mark has invalid line number");
 EXTERN Byte e_mark_not_set[] INIT(= "E20: Mark not set");
 EXTERN Byte e_cannot_make_changes_modifiable_is_off[]
-   INIT(= "E21: Cannot make changes, @modifiable is off");
+	INIT(= "E21: Cannot make changes, @modifiable is off");
 EXTERN Byte e_scripts_nested_too_deep[] INIT(= "E22: Scripts nested too deep");
 EXTERN Byte e_no_alternate_file[] INIT(= "E23: No alternate file");
 EXTERN Byte e_no_such_abbreviation[] INIT(= "E24: No such abbreviation");
 EXTERN Byte e_no_such_highlight_group_name_str[]
-   INIT(= "E28: No such highlight group name: %s");
+	INIT(= "E28: No such highlight group name: %s");
 EXTERN Byte e_no_inserted_text_yet[] INIT(= "E29: No inserted text yet");
 EXTERN Byte e_no_previous_command_line[] INIT(= "E30: No previous command line");
 EXTERN Byte e_no_such_mapping[] INIT(= "E31: No such mapping");
 EXTERN Byte e_no_file_name[] INIT(= "E32: No file name");
 EXTERN Byte e_no_previous_substitute_regular_expression[]
-   INIT(= "E33: No previous substitute regular expression");
+	INIT(= "E33: No previous substitute regular expression");
 EXTERN Byte e_no_previous_command[] INIT(= "E34: No previous command");
 EXTERN Byte e_no_previous_regular_expression[] INIT(= "E35: No previous regular expression");
 EXTERN Byte e_not_enough_room[] INIT(= "E36: Not enough room");
 EXTERN Byte e_no_write_since_last_change[] INIT(= "E37: No write since last change");
 EXTERN Byte e_no_write_since_last_change_add_bang_to_override[]
-   INIT(= "E37: No write since last change (add ! to override)");
+	INIT(= "E37: No write since last change (add ! to override)");
 EXTERN Byte e_null_argument[] INIT(= "E38: Null argument");
 EXTERN Byte e_number_expected[] INIT(= "E39: Number expected");
 EXTERN Byte e_cant_open_errorfile_str[] INIT(= "E40: Can't open errorfile %s");
@@ -5334,7 +5276,7 @@ EXTERN Byte e_no_entries_in_location_list[] INIT(= "E42: No entries in this loca
 EXTERN Byte e_damaged_match_string[] INIT(= "E43: Damaged match string");
 EXTERN Byte e_cannot_change_readonly_variable[] INIT(= "E46: Cannot change read-only variable");
 EXTERN Byte e_cannot_change_readonly_variable_str[]
-   INIT(= "E46: Cannot change read-only variable \"%s\"");
+	INIT(= "E46: Cannot change read-only variable \"%s\"");
 EXTERN Byte e_error_while_reading_errorfile[] INIT(= "E47: Error while reading errorfile");
 EXTERN Byte e_invalid_scroll_size[] INIT(= "E49: Invalid scroll size");
 EXTERN Byte e_unmatched_str_percent_open[] INIT(= "E53: Unmatched %s%%(");
@@ -5357,41 +5299,41 @@ EXTERN Byte e_unknown_mark[] INIT(= "E78: Unknown mark");
 EXTERN Byte e_cannot_expand_wildcards[] INIT(= "E79: Cannot expand wildcards");
 EXTERN Byte e_error_while_writing[] INIT(= "E80: Error while writing");
 EXTERN Byte e_using_sid_not_in_script_context[]
-   INIT(= "E81: Using <SID> not in a script context");
+	INIT(= "E81: Using <SID> not in a script context");
 EXTERN Byte e_cannot_allocate_any_buffer_exiting[]
-   INIT(= "E82: Cannot allocate any book, exiting...");
+	INIT(= "E82: Cannot allocate any book, exiting...");
 EXTERN Byte e_cannot_allocate_book_using_other_one[]
-   INIT(= "E83: Cannot allocate book, using other one...");
+	INIT(= "E83: Cannot allocate book, using other one...");
 EXTERN Byte e_no_modified_book_found[] INIT(= "E84: No modified book found");
 EXTERN Byte e_there_is_no_listed_book[] INIT(= "E85: There is no listed book");
 EXTERN Byte e_book_nr_does_not_exist[] INIT(= "E86: Book %ld does not exist");
 EXTERN Byte e_cannot_go_beyond_last_book[] INIT(= "E87: Cannot go beyond last book");
 EXTERN Byte e_cannot_go_before_first_book[] INIT(= "E88: Cannot go before first book");
 EXTERN Byte e_no_write_since_last_change_for_buffer_nr_add_bang_to_override[]
-   INIT(= "E89: No write since last change for book %d (add ! to override)");
+	INIT(= "E89: No write since last change for book %d (add ! to override)");
 EXTERN Byte e_cannot_unload_last_buffer[] INIT(= "E90: Cannot unload last book");
 EXTERN Byte e_book_nr_not_found[] INIT(= "E92: Book %d not found");
 EXTERN Byte e_more_than_one_match_for_str[] INIT(= "E93: More than one match for %s");
 EXTERN Byte e_no_matching_buffer_for_str[] INIT(= "E94: No matching book for %s");
 EXTERN Byte e_buffer_with_this_name_already_exists[]
-   INIT(= "E95: Book with this name already exists");
+	INIT(= "E95: Book with this name already exists");
 EXTERN Byte e_cannot_diff_more_than_nr_buffers[]
-   INIT(= "E96: Cannot diff more than %d books");
+	INIT(= "E96: Cannot diff more than %d books");
 EXTERN Byte e_cannot_create_diffs[] INIT(= "E97: Cannot create diffs");
 EXTERN Byte e_cannot_read_diff_output[] INIT(= "E98: Cannot read diff output");
 EXTERN Byte e_current_buffer_is_not_in_diff_mode[]
-   INIT(= "E99: Current book is not in diff mode");
+	INIT(= "E99: Current book is not in diff mode");
 EXTERN Byte e_no_other_buffer_in_diff_mode[]
-   INIT(= "E100: No other book in diff mode");
+	INIT(= "E100: No other book in diff mode");
 EXTERN Byte e_more_than_two_buffers_in_diff_mode_dont_know_which_one_to_use[]
-   INIT(= "E101: More than 2 books in diff mode, don't know which one to use");
+	INIT(= "E101: More than 2 books in diff mode, don't know which one to use");
 EXTERN Byte e_cant_find_book_str[] INIT(= "E102: Can't find book \"%s\"");
 EXTERN Byte e_buffer_str_is_not_in_diff_mode[]
-   INIT(= "E103: Book \"%s\" is not in diff mode");
+	INIT(= "E103: Book \"%s\" is not in diff mode");
 EXTERN Byte e_using_loadkeymap_not_in_sourced_file[]
-   INIT(= "E105: Using :loadkeymap not in a sourced file");
+	INIT(= "E105: Using :loadkeymap not in a sourced file");
 EXTERN Byte e_unsupported_diff_output_format_str[]
-   INIT(= "E106: Unsupported diff output format: %s");
+	INIT(= "E106: Unsupported diff output format: %s");
 EXTERN Byte e_missing_parenthesis_str[] INIT(= "E107: Missing parentheses: %s");
 EXTERN Byte e_no_such_variable_str[] INIT(= "E108: No such variable: \"%s\"");
 EXTERN Byte e_missing_colon_after_questionmark[] INIT(= "E109: Missing ':' after '?'");
@@ -5401,65 +5343,65 @@ EXTERN Byte e_option_name_missing_str[] INIT(= "E112: Option name missing: %s");
 EXTERN Byte e_unknown_option_str[] INIT(= "E113: Unknown option: %s");
 EXTERN Byte e_missing_double_quote_str[] INIT(= "E114: Missing double quote: %s");
 EXTERN Byte e_missing_single_quote_str[]
-   INIT(= "E115: Missing single quote: %s");
+	INIT(= "E115: Missing single quote: %s");
 EXTERN Byte e_invalid_arguments_for_function_str[]
-   INIT(= "E116: Invalid arguments for function %s");
+	INIT(= "E116: Invalid arguments for function %s");
 EXTERN Byte e_unknown_function_str[] INIT(= "E117: Unknown function: %s");
 EXTERN Byte e_too_many_arguments_for_function_str[]
-   INIT(= "E118: Too many arguments for function: %s");
+	INIT(= "E118: Too many arguments for function: %s");
 EXTERN Byte e_not_enough_arguments_for_function_str[]
-   INIT(= "E119: Not enough arguments for function: %s");
+	INIT(= "E119: Not enough arguments for function: %s");
 EXTERN Byte e_using_sid_not_in_script_context_str[]
-   INIT(= "E120: Using <SID> not in a script context: %s");
+	INIT(= "E120: Using <SID> not in a script context: %s");
 EXTERN Byte e_undefined_variable_str[] INIT(= "E121: Undefined variable: %s");
 EXTERN Byte e_undefined_variable_char_str[] INIT(= "E121: Undefined variable: %c:%s");
 EXTERN Byte e_function_str_already_exists_add_bang_to_replace[]
-   INIT(= "E122: Function %s already exists, add ! to replace it");
+	INIT(= "E122: Function %s already exists, add ! to replace it");
 EXTERN Byte e_undefined_function_str[] INIT(= "E123: Undefined function: %s");
 EXTERN Byte e_missing_paren_str[] INIT(= "E124: Missing '(': %s");
 EXTERN Byte e_illegal_argument_str[] INIT(= "E125: Illegal argument: %s");
 EXTERN Byte e_missing_endfunction[] INIT(= "E126: Missing :endfunction");
 EXTERN Byte e_cannot_redefine_function_str_it_is_in_use[]
-   INIT(= "E127: Cannot redefine function %s: It is in use");
+	INIT(= "E127: Cannot redefine function %s: It is in use");
 EXTERN Byte e_function_name_must_start_with_capital_or_s_str[]
-   INIT(= "E128: Function name must start with a capital or \"s:\": %s");
+	INIT(= "E128: Function name must start with a capital or \"s:\": %s");
 EXTERN Byte e_function_name_required[] INIT(= "E129: Function name required");
 //E130 unused
 EXTERN Byte e_cannot_delete_function_str_it_is_in_use[]
-   INIT(= "E131: Cannot delete function %s: It is in use");
+	INIT(= "E131: Cannot delete function %s: It is in use");
 EXTERN Byte e_function_call_depth_is_higher_than_maxfuncdepth[]
-   INIT(= "E132: Function call depth is higher than 'maxfuncdepth'");
+	INIT(= "E132: Function call depth is higher than 'maxfuncdepth'");
 EXTERN Byte e_cannot_move_range_of_lines_into_itself[]
-   INIT(= "E134: Cannot move a range of lines into itself");
+	INIT(= "E134: Cannot move a range of lines into itself");
 EXTERN Byte e_filter_autocommands_must_not_change_current_buffer[]
-   INIT(= "E135: *Filter* Autocommands must not change current book");
+	INIT(= "E135: *Filter* Autocommands must not change current book");
 EXTERN Byte e_eeglinfo_too_many_errors_skipping_rest_of_file[]
-   INIT(= "E136: eeglinfo: Too many errors, skipping rest of file");
+	INIT(= "E136: eeglinfo: Too many errors, skipping rest of file");
 EXTERN Byte e_eeglinfo_file_is_not_writable_str[]
-   INIT(= "E137: Eeglinfo file is not writable: %s");
+	INIT(= "E137: Eeglinfo file is not writable: %s");
 EXTERN Byte e_cant_write_eeglinfo_file_str[] INIT(= "E138: Can't write eeglinfo file %s!");
 EXTERN Byte e_file_is_loaded_in_another_book[] INIT(= "E139: File is loaded in another book");
 EXTERN Byte e_use_bang_to_write_partial_book[] INIT(= "E140: Use ! to write partial book");
 EXTERN Byte e_no_file_name_for_book_nr[] INIT(= "E141: No file name for book %ld");
 EXTERN Byte e_file_not_written_writing_is_disabled_by_write_option[]
-   INIT(= "E142: File not written: Writing is disabled by @modifiable option or -R or -M arg");
+	INIT(= "E142: File not written: Writing is disabled by @modifiable option or -R or -M arg");
 EXTERN Byte e_autocommands_unexpectedly_deleted_new_buffer_str[]
-   INIT(= "E143: Autocommands unexpectedly deleted new buffer %s");
+	INIT(= "E143: Autocommands unexpectedly deleted new buffer %s");
 EXTERN Byte e_non_numeric_argument_to_z[] INIT(= "E144: Non-numeric argument to :z");
 EXTERN Byte e_regular_expressions_cant_be_delimited_by_letters[]
-   INIT(= "E146: Regular expressions can't be delimited by letters");
+	INIT(= "E146: Regular expressions can't be delimited by letters");
 EXTERN Byte e_cannot_do_global_recursive_with_range[]
-   INIT(= "E147: Cannot do ;global recursive with a range");
+	INIT(= "E147: Cannot do ;global recursive with a range");
 EXTERN Byte e_regular_expression_missing_from_global[]
-   INIT(= "E148: Regular expression missing from ;global");
+	INIT(= "E148: Regular expression missing from ;global");
 EXTERN Byte e_sorry_no_help_for_str[] INIT(= "E149: Sorry, no help for %s");
 EXTERN Byte e_not_a_directory_str[] INIT(= "E150: Not a directory: %s");
 EXTERN Byte e_no_match_str_1[] INIT(= "E151: No match: %s");
 EXTERN Byte e_cannot_open_str_for_writing_1[] INIT(= "E152: Cannot open %s for writing");
 EXTERN Byte e_unable_to_open_str_for_reading[]
-   INIT(= "E153: Unable to open %s for reading");
+	INIT(= "E153: Unable to open %s for reading");
 EXTERN Byte e_duplicate_tag_str_in_file_str_str[]
-   INIT(= "E154: Duplicate tag \"%s\" in file %s/%s");
+	INIT(= "E154: Duplicate tag \"%s\" in file %s/%s");
 EXTERN Byte e_unknown_sign_str[] INIT(= "E155: Unknown sign: %s");
 EXTERN Byte e_missing_sign_name[] INIT(= "E156: Missing sign name");
 EXTERN Byte e_invalid_sign_id_nr[] INIT(= "E157: Invalid sign ID: %d");
@@ -5468,64 +5410,64 @@ EXTERN Byte e_missing_sign_number[] INIT(= "E159: Missing sign number");
 EXTERN Byte e_unknown_sign_command_str[] INIT(= "E160: Unknown sign command: %s");
 EXTERN Byte e_breakpoint_not_found_str[] INIT(= "E161: Breakpoint not found: %s");
 EXTERN Byte e_no_write_since_last_change_for_buffer_str[]
-   INIT(= "E162: No write since last change for buffer \"%s\"");
+	INIT(= "E162: No write since last change for buffer \"%s\"");
 EXTERN Byte e_there_is_only_one_file_to_edit[] INIT(= "E163: There is only one file to edit");
 EXTERN Byte e_cannot_go_before_first_file[] INIT(= "E164: Cannot go before first file");
 EXTERN Byte e_cannot_go_beyond_last_file[] INIT(= "E165: Cannot go beyond last file");
 EXTERN Byte e_cant_open_linked_file_for_writing[]
-   INIT(= "E166: Can't open linked file for writing");
+	INIT(= "E166: Can't open linked file for writing");
 EXTERN Byte e_command_too_recursive[] INIT(= "E169: Command too recursive");
 EXTERN Byte e_missing_marker[] INIT(= "E172: Missing marker");
 PLURAL_MSG(e_nr_more_file_to_edit, "E173: %d more file to edit",
-      e_nr_more_files_to_edit, "E173: %d more files to edit")
+		e_nr_more_files_to_edit, "E173: %d more files to edit")
 EXTERN Byte e_command_already_exists_add_bang_to_replace_it_str[]
-   INIT(= "E174: Command already exists: add ! to replace it: %s");
+	INIT(= "E174: Command already exists: add ! to replace it: %s");
 EXTERN Byte e_no_attribute_specified[] INIT(= "E175: No attribute specified");
 EXTERN Byte e_invalid_number_of_arguments[] INIT(= "E176: Invalid number of arguments");
 EXTERN Byte e_count_cannot_be_specified_twice[]
-   INIT(= "E177: Count cannot be specified twice");
+	INIT(= "E177: Count cannot be specified twice");
 EXTERN Byte e_invalid_default_value_for_count[]
-   INIT(= "E178: Invalid default value for count");
+	INIT(= "E178: Invalid default value for count");
 EXTERN Byte e_argument_required_for_str[] INIT(= "E179: Argument required for %s");
 EXTERN Byte e_invalid_complete_value_str[] INIT(= "E180: Invalid complete value: %s");
 EXTERN Byte e_invalid_address_type_value_str[] INIT(= "E180: Invalid address type value: %s");
 EXTERN Byte e_invalidDecorationStr[] INIT(= "E181: Invalid decoration: %s");
 EXTERN Byte e_invalid_command_name[]
-   INIT(= "E182: Invalid command name");
+	INIT(= "E182: Invalid command name");
 EXTERN Byte e_user_defined_commands_must_start_with_an_uppercase_letter[]
-   INIT(= "E183: User defined commands must start with an uppercase letter");
+	INIT(= "E183: User defined commands must start with an uppercase letter");
 EXTERN Byte e_no_such_user_defined_command_str[]
-   INIT(= "E184: No such user-defined command: %s");
+	INIT(= "E184: No such user-defined command: %s");
 EXTERN Byte e_cannot_find_color_scheme_str[] INIT(= "E185: Cannot find color scheme '%s'");
 EXTERN Byte e_no_previous_directory[] INIT(= "E186: No previous directory");
 EXTERN Byte e_directory_unknown[] INIT(= "E187: Directory unknown");
 EXTERN Byte e_obtaining_window_position_not_implemented_for_this_platform[]
-   INIT(= "E188: Obtaining window position not implemented for this platform");
+	INIT(= "E188: Obtaining window position not implemented for this platform");
 EXTERN Byte e_str_exists_add_bang_to_override[]
-   INIT(= "E189: \"%s\" exists (add ! to override)");
+	INIT(= "E189: \"%s\" exists (add ! to override)");
 EXTERN Byte e_cannot_open_str_for_writing_2[]
-   INIT(= "E190: Cannot open \"%s\" for writing");
+	INIT(= "E190: Cannot open \"%s\" for writing");
 EXTERN Byte e_argument_must_be_letter_or_forward_backward_quote[]
-   INIT(= "E191: Argument must be a letter or forward/backward quote");
+	INIT(= "E191: Argument must be a letter or forward/backward quote");
 EXTERN Byte e_recursive_use_of_normal_too_deep[]
-   INIT(= "E192: Recursive use of :normal too deep");
+	INIT(= "E192: Recursive use of :normal too deep");
 EXTERN Byte e_str_not_inside_function[] INIT(= "E193: %s not inside a function");
 EXTERN Byte e_no_alternate_file_name_to_substitute_for_hash[]
-   INIT(= "E194: No alternate file name to substitute for '#'");
+	INIT(= "E194: No alternate file name to substitute for '#'");
 EXTERN Byte e_cannot_open_eeglinfo_file_for_reading[]
-   INIT(= "E195: Cannot open eeglinfo file for reading");
+	INIT(= "E195: Cannot open eeglinfo file for reading");
 EXTERN Byte e_cannot_set_language_to_str[] INIT(= "E197: Cannot set language to \"%s\"");
 EXTERN Byte e_active_window_or_buffer_changed_or_deleted[]
-   INIT(= "E199: Active portal or book changed or deleted");
+	INIT(= "E199: Active portal or book changed or deleted");
 EXTERN Byte e_readpre_autocommands_made_file_unreadable[]
-   INIT(= "E200: *ReadPre autocommands made the file unreadable");
+	INIT(= "E200: *ReadPre autocommands made the file unreadable");
 EXTERN Byte e_readpre_autocommands_must_not_change_current_buffer[]
-   INIT(= "E201: *ReadPre autocommands must not change current buffer");
+	INIT(= "E201: *ReadPre autocommands must not change current buffer");
 EXTERN Byte e_conversion_mad_file_unreadable[] INIT(= "E202: Conversion made file unreadable!");
 EXTERN Byte e_autocommands_deleted_or_unloaded_buffer_to_be_written[]
-   INIT(= "E203: Autocommands deleted or unloaded buffer to be written");
+	INIT(= "E203: Autocommands deleted or unloaded buffer to be written");
 EXTERN Byte e_autocommands_changed_number_of_lines_in_unexpected_way[]
-   INIT(= "E204: Autocommand changed number of lines in unexpected way");
+	INIT(= "E204: Autocommand changed number of lines in unexpected way");
 EXTERN Byte e_cant_delete_backup_file[] INIT(= "E207: Can't delete backup file");
 EXTERN Byte e_error_writing_to_str[] INIT(= "E208: Error writing to \"%s\"");
 EXTERN Byte e_error_closing_str[] INIT(= "E209: Error closing \"%s\"");
@@ -5533,64 +5475,64 @@ EXTERN Byte e_error_reading_str[] INIT(= "E210: Error reading \"%s\"");
 EXTERN Byte e_file_str_no_longer_available[] INIT(= "E211: File \"%s\" no longer available");
 EXTERN Byte e_cant_open_file_for_writing[] INIT(= "E212: Can't open file for writing");
 EXTERN Byte e_cannot_convert_add_bang_to_write_without_conversion[]
-   INIT(= "E213: Cannot convert (add ! to write without conversion)");
+	INIT(= "E213: Cannot convert (add ! to write without conversion)");
 EXTERN Byte e_illegal_character_after_star_str[] INIT(= "E215: Illegal character after *: %s");
 EXTERN Byte e_no_such_event_str[] INIT(= "E216: No such event: %s");
 EXTERN Byte e_no_such_group_or_event_str[] INIT(= "E216: No such group or event: %s");
 EXTERN Byte e_cant_execute_autocommands_for_all_events[]
-   INIT(= "E217: Can't execute autocommands for ALL events");
+	INIT(= "E217: Can't execute autocommands for ALL events");
 EXTERN Byte e_autocommand_nesting_too_deep[] INIT(= "E218: Autocommand nesting too deep");
 EXTERN Byte e_missing_open_curly[] INIT(= "E219: Missing {.");
 EXTERN Byte e_missing_close_curly[] INIT(= "E220: Missing }.");
 EXTERN Byte e_marker_cannot_start_with_lower_case_letter[]
-   INIT(= "E221: Marker cannot start with lower case letter");
+	INIT(= "E221: Marker cannot start with lower case letter");
 EXTERN Byte e_add_to_internal_buffer_that_was_already_read_from[]
-   INIT(= "E222: Add to internal buffer that was already read from");
+	INIT(= "E222: Add to internal buffer that was already read from");
 EXTERN Byte e_recursive_mapping[] INIT(= "E223: Recursive mapping");
 EXTERN Byte e_global_abbreviation_already_exists_for_str[]
-   INIT(= "E224: Global abbreviation already exists for %s");
+	INIT(= "E224: Global abbreviation already exists for %s");
 EXTERN Byte e_global_mapping_already_exists_for_str[]
-   INIT(= "E225: Global mapping already exists for %s");
+	INIT(= "E225: Global mapping already exists for %s");
 EXTERN Byte e_abbreviation_already_exists_for_str[]
-   INIT(= "E226: Abbreviation already exists for %s");
+	INIT(= "E226: Abbreviation already exists for %s");
 EXTERN Byte e_mapping_already_exists_for_str[]
-   INIT(= "E227: Mapping already exists for %s");
+	INIT(= "E227: Mapping already exists for %s");
 EXTERN Byte e_makemap_illegal_mode[] INIT(= "E228: makemap: Illegal mode");
 EXTERN Byte e_invalid_sign_text_str[] INIT(= "E239: Invalid sign text: %s");
 EXTERN Byte e_unable_to_send_to_str[] INIT(= "E241: Unable to send to %s");
 EXTERN Byte e_cant_split_portal_while_closing_another[]
-   INIT(= "E242: Can't split a portal while closing another");
+	INIT(= "E242: Can't split a portal while closing another");
 EXTERN Byte e_filechangedshell_autocommand_deleted_buffer[]
-   INIT(= "E246: FileChangedShell autocommand deleted buffer");
+	INIT(= "E246: FileChangedShell autocommand deleted buffer");
 EXTERN Byte e_no_registered_server_named_str[]
-   INIT(= "E247: No registered server named \"%s\"");
+	INIT(= "E247: No registered server named \"%s\"");
 EXTERN Byte e_failed_to_send_command_to_destination_program[]
-   INIT(= "E248: Failed to send command to the destination program");
+	INIT(= "E248: Failed to send command to the destination program");
 EXTERN Byte e_portal_layout_changed_unexpectedly[]
-   INIT(= "E249: Portal layout changed unexpectedly");
+	INIT(= "E249: Portal layout changed unexpectedly");
 EXTERN Byte e_eegl_instance_registry_property_is_badly_formed_deleted[]
-   INIT(= "E251: EEGL instance registry property is badly formed.  Deleted!");
+	INIT(= "E251: EEGL instance registry property is badly formed.  Deleted!");
 EXTERN Byte e_cannot_allocate_color_str[] INIT(= "E254: Cannot allocate color %s");
 EXTERN Byte e_cstag_tag_not_founc[] INIT(= "E257: cstag: Tag not found");
 EXTERN Byte e_unable_to_send_to_client[] INIT(= "E258: Unable to send to client");
 EXTERN Byte e_no_matches_found_for_cscope_query_str_of_str[]
-   INIT(= "E259: No matches found for cscope query %s of %s");
+	INIT(= "E259: No matches found for cscope query %s of %s");
 EXTERN Byte e_missing_name_after_method[] INIT(= "E260: Missing name after ->");
 EXTERN Byte e_cscope_connection_str_not_founc[] INIT(= "E261: Cscope connection %s not found");
 EXTERN Byte e_error_reading_cscope_connection_nr[]
-   INIT(= "E262: Error reading cscope connection %d");
+	INIT(= "E262: Error reading cscope connection %d");
 EXTERN Byte e_no_white_space_allowed_before_parenthesis[]
-   INIT(= "E274: No white space allowed before parenthesis");
+	INIT(= "E274: No white space allowed before parenthesis");
 EXTERN Byte e_cannot_add_text_property_to_unloaded_buffer[]
-   INIT(= "E275: Cannot add text property to unloaded buffer");
+	INIT(= "E275: Cannot add text property to unloaded buffer");
 EXTERN Byte e_cannot_use_function_as_method_str[]
-   INIT(= "E276: Cannot use function as a method: %s");
+	INIT(= "E276: Cannot use function as a method: %s");
 EXTERN Byte e_unable_to_read_server_reply[] INIT(= "E277: Unable to read a server reply");
 EXTERN Byte e_cannot_read_from_str_2[] INIT(= "E282: Cannot read from \"%s\"");
 EXTERN Byte e_no_marks_matching_str[] INIT(= "E283: No marks matching \"%s\"");
 EXTERN Byte e_list_or_number_required[] INIT(= "E290: List or number required");
 EXTERN Byte e_invalid_count_for_del_bytes_nr[]
-   INIT(= "E292: Invalid count for del_bytes(): %ld");
+	INIT(= "E292: Invalid count for del_bytes(): %ld");
 EXTERN Byte e_block_was_not_locked[] INIT(= "E293: Block was not locked");
 EXTERN Byte e_seek_error_in_swap_file_read[] INIT(= "E294: Seek error in swap file read");
 EXTERN Byte e_read_error_in_swap_file[] INIT(= "E295: Read error in swap file");
@@ -5600,32 +5542,32 @@ EXTERN Byte e_didnt_get_block_nr_zero[] INIT(= "E298: Didn't get block nr 0?");
 EXTERN Byte e_didnt_get_block_nr_one[] INIT(= "E298: Didn't get block nr 1?");
 EXTERN Byte e_didnt_get_block_nr_two[] INIT(= "E298: Didn't get block nr 2?");
 EXTERN Byte e_swap_file_already_exists_symlink_attack[]
-   INIT(= "E300: Swap file already exists (symlink attack?)");
+	INIT(= "E300: Swap file already exists (symlink attack?)");
 EXTERN Byte e_oops_lost_the_swap_file[] INIT(= "E301: Oops, lost the swap file!!!");
 EXTERN Byte e_could_not_rename_swap_file[] INIT(= "E302: Could not rename swap file");
 EXTERN Byte e_unable_to_open_swap_file_for_str_recovery_impossible[]
-   INIT(= "E303: Unable to open swap file for \"%s\", recovery impossible");
+	INIT(= "E303: Unable to open swap file for \"%s\", recovery impossible");
 EXTERN Byte e_ml_upd_block0_didnt_get_block_zero[]
-   INIT(= "E304: ml_upd_block0(): Didn't get block 0??");
+	INIT(= "E304: ml_upd_block0(): Didn't get block 0??");
 EXTERN Byte e_no_swap_file_found_for_str[] INIT(= "E305: No swap file found for %s");
 EXTERN Byte e_cannot_open_str[] INIT(= "E306: Cannot open %s");
 EXTERN Byte e_str_does_not_look_like_eegl_swap_file[]
-   INIT(= "E307: %s does not look like an Eegl swap file");
+	INIT(= "E307: %s does not look like an Eegl swap file");
 EXTERN Byte e_warning_original_file_may_have_been_changed[]
-   INIT(= "E308: Warning: Original file may have been changed");
+	INIT(= "E308: Warning: Original file may have been changed");
 EXTERN Byte e_unable_to_read_block_one_from_str[]
-   INIT(= "E309: Unable to read block 1 from %s");
+	INIT(= "E309: Unable to read block 1 from %s");
 EXTERN Byte e_block_one_id_wrong_str_not_swp_file[]
-   INIT(= "E310: Block 1 ID wrong (%s not a .swp file?)");
+	INIT(= "E310: Block 1 ID wrong (%s not a .swp file?)");
 EXTERN Byte e_recovery_interrupted[] INIT(= "E311: Recovery Interrupted");
 EXTERN Byte e_errors_detected_while_recovering_look_for_lines_starting_with_questions[]
-   INIT(= "E312: Errors detected while recovering; look for lines starting with ???");
+	INIT(= "E312: Errors detected while recovering; look for lines starting with ???");
 EXTERN Byte e_cannot_preserve_there_is_no_swap_file[]
-   INIT(= "E313: Cannot preserve, there is no swap file");
+	INIT(= "E313: Cannot preserve, there is no swap file");
 EXTERN Byte e_preserve_failed[] INIT(= "E314: Preserve failed");
 EXTERN Byte e_ml_get_invalid_lnum_nr[] INIT(= "E315: ml_get: Invalid lnum: %ld");
 EXTERN Byte e_ml_get_cannot_find_line_nr_in_buffer_nr_str[]
-   INIT(= "E316: ml_get: Cannot find line %ld in buffer %d %s");
+	INIT(= "E316: ml_get: Cannot find line %ld in buffer %d %s");
 EXTERN Byte e_pointer_block_id_wrong[] INIT(= "E317: Pointer block id wrong");
 EXTERN Byte e_pointer_block_id_wrong_two[] INIT(= "E317: Pointer block id wrong 2");
 EXTERN Byte e_pointer_block_id_wrong_three[] INIT(= "E317: Pointer block id wrong 3");
@@ -5634,51 +5576,51 @@ EXTERN Byte e_updated_too_many_blocks[] INIT(= "E318: Updated too many blocks?")
 EXTERN Byte e_cannot_find_line_nr[] INIT(= "E320: Cannot find line %ld");
 EXTERN Byte e_could_not_reload_str[] INIT(= "E321: Could not reload \"%s\"");
 EXTERN Byte e_line_number_out_of_range_nr_past_the_end[]
-   INIT(= "E322: Line number out of range: %ld past the end");
+	INIT(= "E322: Line number out of range: %ld past the end");
 EXTERN Byte e_line_count_wrong_in_block_nr[]
-   INIT(= "E323: Line count wrong in block %ld");
+	INIT(= "E323: Line count wrong in block %ld");
 EXTERN Byte e_attention[] INIT(= "E325: ATTENTION");
 EXTERN Byte e_too_many_swap_files_found[]
-   INIT(= "E326: Too many swap files found");
+	INIT(= "E326: Too many swap files found");
 EXTERN Byte e_pattern_too_long[] INIT(= "E339: Pattern too Long");
 EXTERN Byte e_internal_error_please_report_a_bug[]
-   INIT(= "E340: Internal error; if you can reproduce please report a bug");
+	INIT(= "E340: Internal error; if you can reproduce please report a bug");
 EXTERN Byte e_internal_error_lalloc_zero[] INIT(= "E341: Internal error: lalloc(0, )");
 EXTERN Byte e_out_of_memory_allocating_nr_bytes[]
-   INIT(= "E342: Out of memory!  (allocating %lu bytes)");
+	INIT(= "E342: Out of memory!  (allocating %lu bytes)");
 EXTERN Byte e_invalid_path_number_must_be_at_end_of_path_or_be_followed_by_str[]
-   INIT(= "E343: Invalid path: '**[number]' must be at the end of the path or be followed by '%s'.");
+	INIT(= "E343: Invalid path: '**[number]' must be at the end of the path or be followed by '%s'.");
 EXTERN Byte e_cant_find_directory_str_in_cdpath[]
-   INIT(= "E344: Can't find directory \"%s\" in cdpath");
+	INIT(= "E344: Can't find directory \"%s\" in cdpath");
 EXTERN Byte e_cant_find_file_str_in_path[] INIT(= "E345: Can't find file \"%s\" in path");
 EXTERN Byte e_no_more_directory_str_found_in_cdpath[]
-   INIT(= "E346: No more directory \"%s\" found in cdpath");
+	INIT(= "E346: No more directory \"%s\" found in cdpath");
 EXTERN Byte e_no_more_file_str_found_in_path[]
-   INIT(= "E347: No more file \"%s\" found in path");
+	INIT(= "E347: No more file \"%s\" found in path");
 EXTERN Byte e_no_string_under_cursor[] INIT(= "E348: No string under cursor");
 EXTERN Byte e_no_identifier_under_cursor[] INIT(= "E349: No identifier under cursor");
 EXTERN Byte e_cannot_create_fold_with_current_foldmethod[]
-   INIT(= "E350: Cannot create fold with current 'foldmethod'");
+	INIT(= "E350: Cannot create fold with current 'foldmethod'");
 EXTERN Byte e_cannot_delete_fold_with_current_foldmethod[]
-   INIT(= "E351: Cannot delete fold with current 'foldmethod'");
+	INIT(= "E351: Cannot delete fold with current 'foldmethod'");
 EXTERN Byte e_cannot_erase_folds_with_current_foldmethod[]
-   INIT(= "E352: Cannot erase folds with current 'foldmethod'");
+	INIT(= "E352: Cannot erase folds with current 'foldmethod'");
 EXTERN Byte e_nothing_in_register_str[] INIT(= "E353: Nothing in register %s");
 EXTERN Byte e_invalid_register_name_str[] INIT(= "E354: Invalid register name: '%s'");
 EXTERN Byte e_unknown_option_str_2[] INIT(= "E355: Unknown option: %s");
 EXTERN Byte e_refOfError[] INIT(= "E356: refOf() ERROR");
 EXTERN Byte e_langmap_matching_character_missing_for_str[]
-   INIT(= "E357: 'langmap': Matching character missing for %s");
+	INIT(= "E357: 'langmap': Matching character missing for %s");
 EXTERN Byte e_langmap_extra_characters_after_semicolon_str[]
-   INIT(= "E358: 'langmap': Extra characters after semicolon: %s");
+	INIT(= "E358: 'langmap': Extra characters after semicolon: %s");
 EXTERN Byte e_screen_mode_setting_not_supported[]
-   INIT(= "E359: Screen mode setting not supported");
+	INIT(= "E359: Screen mode setting not supported");
 //E361 unused
 EXTERN Byte e_using_boolean_value_as_float[] INIT(= "E362: Using a boolean value as a Float");
 EXTERN Byte e_pattern_uses_more_memory_than_maxmempattern[]
-   INIT(= "E363: Pattern uses more memory than 'maxmempattern'");
+	INIT(= "E363: Pattern uses more memory than 'maxmempattern'");
 EXTERN Byte e_not_allowed_to_enter_popup_portal[]
-   INIT(= "E366: Not allowed to enter a popup portal");
+	INIT(= "E366: Not allowed to enter a popup portal");
 EXTERN Byte e_no_such_group_str[] INIT(= "E367: No such group: \"%s\"");
 EXTERN Byte e_invalid_item_in_str_brackets[] INIT(= "E369: Invalid item in %s%%[]");
 EXTERN Byte e_could_not_load_library_str_str[] INIT(= "E370: Could not load library %s: %s");
@@ -5686,22 +5628,22 @@ EXTERN Byte e_too_many_chr_in_format_string[] INIT(= "E372: Too many %%%c in for
 EXTERN Byte e_unexpected_chr_in_format_str[] INIT(= "E373: Unexpected %%%c in format string");
 EXTERN Byte e_missing_rsb_in_format_string[] INIT(= "E374: Missing ] in format string");
 EXTERN Byte e_unsupported_chr_in_format_string[]
-   INIT(= "E375: Unsupported %%%c in format string");
+	INIT(= "E375: Unsupported %%%c in format string");
 EXTERN Byte e_invalid_chr_in_format_string_prefix[]
-   INIT(= "E376: Invalid %%%c in format string prefix");
+	INIT(= "E376: Invalid %%%c in format string prefix");
 EXTERN Byte e_invalid_chr_in_format_string[] INIT(= "E377: Invalid %%%c in format string");
 EXTERN Byte e_errorformat_contains_no_pattern[]
-   INIT(= "E378: 'errorformat' contains no pattern");
+	INIT(= "E378: 'errorformat' contains no pattern");
 EXTERN Byte e_missing_or_empty_directory_name[] INIT(= "E379: Missing or empty directory name");
 EXTERN Byte e_at_bottom_of_quickfix_stack[] INIT(= "E380: At bottom of quickfix stack");
 EXTERN Byte e_at_top_of_quickfix_stack[] INIT(= "E381: At top of quickfix stack");
 EXTERN Byte e_cannot_write_buftype_option_is_set[]
-   INIT(= "E382: Cannot write, 'buftype' option is set");
+	INIT(= "E382: Cannot write, 'buftype' option is set");
 EXTERN Byte e_invalid_search_string_str[] INIT(= "E383: Invalid search string: %s");
 EXTERN Byte e_search_hit_top_without_match_for_str[]
-   INIT(= "E384: Search hit TOP without match for: %s");
+	INIT(= "E384: Search hit TOP without match for: %s");
 EXTERN Byte e_expected_question_or_slash_after_semicolon[]
-   INIT(= "E386: Expected '?' or '/'  after ';'");
+	INIT(= "E386: Expected '?' or '/'  after ';'");
 EXTERN Byte e_match_is_on_current_line[] INIT(= "E387: Match is on current line");
 EXTERN Byte e_couldnt_find_definition[] INIT(= "E388: Couldn't find definition");
 EXTERN Byte e_couldnt_find_pattern[] INIT(= "E389: Couldn't find pattern");
@@ -5711,34 +5653,34 @@ EXTERN Byte e_no_such_syntax_cluster_str_2[] INIT(= "E392: No such syntax cluste
 EXTERN Byte e_groupthere_not_accepted_here[] INIT(= "E393: group[t]here not accepted here");
 EXTERN Byte e_didnt_find_region_item_for_str[] INIT(= "E394: Didn't find region item for %s");
 EXTERN Byte e_contains_argument_not_accepted_here[]
-   INIT(= "E395: Contains argument not accepted here");
+	INIT(= "E395: Contains argument not accepted here");
 //E396 unused
 EXTERN Byte e_filename_required[] INIT(= "E397: Filename required");
 EXTERN Byte e_missing_equal_str[] INIT(= "E398: Missing '=': %s");
 EXTERN Byte e_not_enough_arguments_syntax_region_str[]
-   INIT(= "E399: Not enough arguments: syntax region %s");
+	INIT(= "E399: Not enough arguments: syntax region %s");
 EXTERN Byte e_no_cluster_specified[] INIT(= "E400: No cluster specified");
 EXTERN Byte e_pattern_delimiter_not_found_str[]
-   INIT(= "E401: Pattern delimiter not found: %s");
+	INIT(= "E401: Pattern delimiter not found: %s");
 EXTERN Byte e_garbage_after_pattern_str[] INIT(= "E402: Garbage after pattern: %s");
 EXTERN Byte e_syntax_sync_line_continuations_pattern_specified_twice[]
-   INIT(= "E403: syntax sync: Line continuations pattern specified twice");
+	INIT(= "E403: syntax sync: Line continuations pattern specified twice");
 EXTERN Byte e_illegal_arguments_str[] INIT(= "E404: Illegal arguments: %s");
 EXTERN Byte e_missing_equal_sign_str[] INIT(= "E405: Missing equal sign: %s");
 EXTERN Byte e_empty_argument_str[] INIT(= "E406: Empty argument: %s");
 EXTERN Byte e_str_not_allowed_here[] INIT(= "E407: %s not allowed here");
 EXTERN Byte e_str_must_be_first_in_contains_list[]
-   INIT(= "E408: %s must be first in contains list");
+	INIT(= "E408: %s must be first in contains list");
 EXTERN Byte e_unknown_group_name_str[] INIT(= "E409: Unknown group name: %s");
 EXTERN Byte e_invalid_syntax_subcommand_str[]
-   INIT(= "E410: Invalid :syntax subcommand: %s");
+	INIT(= "E410: Invalid :syntax subcommand: %s");
 EXTERN Byte e_hilite_group_name_not_found_str[] INIT(= "E411: Hilite group not found: %s");
 EXTERN Byte e_not_enough_arguments_highlight_link_str[]
-   INIT(= "E412: Not enough arguments: \":highlight link %s\"");
+	INIT(= "E412: Not enough arguments: \":highlight link %s\"");
 EXTERN Byte e_too_many_arguments_highlight_link_str[]
-   INIT(= "E413: Too many arguments: \":highlight link %s\"");
+	INIT(= "E413: Too many arguments: \":highlight link %s\"");
 EXTERN Byte e_group_has_settings_highlight_link_ignored[]
-   INIT(= "E414: Group has settings, highlight link ignored");
+	INIT(= "E414: Group has settings, highlight link ignored");
 EXTERN Byte e_unexpected_equal_sign_str[] INIT(= "E415: Unexpected equal sign: %s");
 EXTERN Byte e_missing_equal_sign_str_2[] INIT(= "E416: Missing equal sign: %s");
 EXTERN Byte e_missing_argument_str[] INIT(= "E417: Missing argument: %s");
@@ -5747,77 +5689,77 @@ EXTERN Byte e_im_a_teapot[] INIT(= "E418: I'm a teapot");
 EXTERN Byte e_fg_color_unknown[] INIT(= "E419: FG color unknown");
 EXTERN Byte e_bg_color_unknown[] INIT(= "E420: BG color unknown");
 EXTERN Byte e_color_name_or_number_not_recognized_str[]
-   INIT(= "E421: Color name or number not recognized: %s");
+	INIT(= "E421: Color name or number not recognized: %s");
 EXTERN Byte e_terminal_code_too_long_str[] INIT(= "E422: Terminal code too Long: %s");
 EXTERN Byte e_illegal_argument_str_3[] INIT(= "E423: Illegal argument: %s");
 EXTERN Byte e_too_many_different_highlighting_decos_in_use[]
-   INIT(= "E424: Too many different highlighting decorations in use");
+	INIT(= "E424: Too many different highlighting decorations in use");
 EXTERN Byte e_cannot_go_before_first_matching_tag[]
-   INIT(= "E425: Cannot go before first matching tag");
+	INIT(= "E425: Cannot go before first matching tag");
 EXTERN Byte e_tag_not_found_str[] INIT(= "E426: Tag not found: %s");
 EXTERN Byte e_there_is_only_one_matching_tag[] INIT(= "E427: There is only one matching tag");
 EXTERN Byte e_cannot_go_beyond_last_matching_tag[]
-   INIT(= "E428: Cannot go beyond last matching tag");
+	INIT(= "E428: Cannot go beyond last matching tag");
 EXTERN Byte e_file_str_does_not_exist[] INIT(= "E429: File \"%s\" does not exist");
 EXTERN Byte e_format_error_in_tags_file_str[] INIT(= "E431: Format error in tags file \"%s\"");
 EXTERN Byte e_tags_file_not_sorted_str[] INIT(= "E432: Tags file not sorted: %s");
 EXTERN Byte e_no_tags_file[] INIT(= "E433: No tags file");
 EXTERN Byte e_cannot_find_tag_pattern[] INIT(= "E434: Can't find tag pattern");
 EXTERN Byte e_couldnt_find_tag_just_guessing[]
-   INIT(= "E435: Couldn't find tag, just guessing!");
+	INIT(= "E435: Couldn't find tag, just guessing!");
 EXTERN Byte e_no_str_entry_in_termcap[] INIT(= "E436: No \"%s\" entry in termcap");
 EXTERN Byte e_terminal_capability_cm_required[]
-   INIT(= "E437: Terminal capability \"cm\" required");
+	INIT(= "E437: Terminal capability \"cm\" required");
 EXTERN Byte e_u_undo_line_numbers_wrong[] INIT(= "E438: u_undo: Line numbers wrong");
 EXTERN Byte e_undo_list_corrupt[] INIT(= "E439: Undo list corrupt");
 EXTERN Byte e_undo_line_missing[] INIT(= "E440: Undo line missing");
 EXTERN Byte e_there_is_no_preview_portal[] INIT(= "E441: There is no preview portal");
 EXTERN Byte e_cant_split_topleft_and_botright_at_the_same_time[]
-   INIT(= "E442: Can't split topleft and botright at the same time");
+	INIT(= "E442: Can't split topleft and botright at the same time");
 EXTERN Byte e_cannot_rotate_when_another_portal_is_split[]
-   INIT(= "E443: Cannot rotate when another portal is split");
+	INIT(= "E443: Cannot rotate when another portal is split");
 EXTERN Byte e_cannot_close_last_portal[]
-   INIT(= "E444: Cannot close last portal of window");
+	INIT(= "E444: Cannot close last portal of window");
 EXTERN Byte e_other_portal_contains_changes[]
-   INIT(= "E445: Other portal contains changes");
+	INIT(= "E445: Other portal contains changes");
 EXTERN Byte e_no_file_name_under_cursor[]
-   INIT(= "E446: No file name under cursor");
+	INIT(= "E446: No file name under cursor");
 EXTERN Byte e_cant_find_file_str_in_path_2[]
-   INIT(= "E447: Can't find file \"%s\" in path");
+	INIT(= "E447: Can't find file \"%s\" in path");
 EXTERN Byte e_could_not_load_library_function_str[]
-   INIT(= "E448: Could not load library function %s");
+	INIT(= "E448: Could not load library function %s");
 EXTERN Byte e_invalid_expression_received[]
-   INIT(= "E449: Invalid expression received");
+	INIT(= "E449: Invalid expression received");
 EXTERN Byte e_buffer_number_text_or_list_required[]
-   INIT(= "E450: Book number, text or a list required");
+	INIT(= "E450: Book number, text or a list required");
 EXTERN Byte e_expected_right_curly_str[] //{
-   INIT(= "E451: Expected }: %s");
+	INIT(= "E451: Expected }: %s");
 EXTERN Byte e_double_semicolon_in_list_of_variables[]
-   INIT(= "E452: Double ; in list of variables");
+	INIT(= "E452: Double ; in list of variables");
 EXTERN Byte e_ul_color_unknown[] INIT(= "E453: UL color unknown");
 EXTERN Byte e_function_list_was_modified[] INIT(= "E454: Function list was modified");
 EXTERN Byte e_cannot_go_back_to_previous_directory[]
-   INIT(= "E459: Cannot go back to previous directory");
+	INIT(= "E459: Cannot go back to previous directory");
 EXTERN Byte e_entries_missing_in_mapset_dict_argument[]
-   INIT(= "E460: Entries missing in mapset() dict argument");
+	INIT(= "E460: Entries missing in mapset() dict argument");
 EXTERN Byte e_illegal_variable_name_str[]
-   INIT(= "E461: Illegal variable name: %s");
+	INIT(= "E461: Illegal variable name: %s");
 EXTERN Byte e_could_not_prepare_for_reloading_str[]
-   INIT(= "E462: Could not prepare for reloading \"%s\"");
+	INIT(= "E462: Could not prepare for reloading \"%s\"");
 EXTERN Byte e_ambiguous_use_of_user_defined_command[]
-   INIT(= "E464: Ambiguous use of user-defined command");
+	INIT(= "E464: Ambiguous use of user-defined command");
 EXTERN Byte e_ambiguous_use_of_user_defined_command_str[]
-   INIT(= "E464: Ambiguous use of user-defined command: %s");
+	INIT(= "E464: Ambiguous use of user-defined command: %s");
 EXTERN Byte e_winsize_requires_two_number_arguments[]
-   INIT(= "E465: :winsize requires two number arguments");
+	INIT(= "E465: :winsize requires two number arguments");
 EXTERN Byte e_winpos_requires_two_number_arguments[]
-   INIT(= "E466: :winpos requires two number arguments");
+	INIT(= "E466: :winpos requires two number arguments");
 EXTERN Byte e_custom_completion_requires_function_argument[]
-   INIT(= "E467: Custom completion requires a function argument");
+	INIT(= "E467: Custom completion requires a function argument");
 EXTERN Byte e_completion_argument_only_allowed_for_custom_completion[]
-   INIT(= "E468: Completion argument only allowed for custom completion");
+	INIT(= "E468: Completion argument only allowed for custom completion");
 EXTERN Byte e_invalid_cscopequickfix_flag_chr_for_chr[]
-   INIT(= "E469: Invalid cscopequickfix flag %c for %c");
+	INIT(= "E469: Invalid cscopequickfix flag %c for %c");
 EXTERN Byte e_command_aborted[] INIT(= "E470: Command aborted");
 EXTERN Byte e_argument_required[] INIT(= "E471: Argument required");
 EXTERN Byte e_command_failed[] INIT(= "E472: Command failed");
@@ -5825,13 +5767,13 @@ EXTERN Byte e_internal_error_in_regexp[] INIT(= "E473: Internal error in regexp"
 EXTERN Byte e_invalid_argument[] INIT(= "E474: Invalid argument");
 EXTERN Byte e_invalid_argument_str[] INIT(= "E475: Invalid argument: %s");
 EXTERN Byte e_invalid_value_for_argument_str[]
-   INIT(= "E475: Invalid value for argument %s");
+	INIT(= "E475: Invalid value for argument %s");
 EXTERN Byte e_invalid_value_for_argument_str_str[]
-   INIT(= "E475: Invalid value for argument %s: %s");
+	INIT(= "E475: Invalid value for argument %s: %s");
 EXTERN Byte e_invalid_command[] INIT(= "E476: Invalid command");
 EXTERN Byte e_invalid_command_str[] INIT(= "E476: Invalid command: %s");
 EXTERN Byte e_invalid_command_str_expected_str[]
-   INIT(= "E476: Invalid command: %s, expected %s");
+	INIT(= "E476: Invalid command: %s, expected %s");
 EXTERN Byte e_no_bang_allowed[] INIT(= "E477: No ! allowed");
 EXTERN Byte e_dont_panic[] INIT(= "E478: Don't panic!");
 EXTERN Byte e_no_match[] INIT(= "E479: No match");
@@ -5848,55 +5790,55 @@ EXTERN Byte e_argument_must_be_positive_str[] INIT(= "E487: Argument must be pos
 EXTERN Byte e_trailing_characters[] INIT(= "E488: Trailing characters");
 EXTERN Byte e_trailing_characters_str[] INIT(= "E488: Trailing characters: %s");
 EXTERN Byte e_no_call_stack_to_substitute_for_stack[]
-   INIT(= "E489: No call stack to substitute for \"<stack>\"");
+	INIT(= "E489: No call stack to substitute for \"<stack>\"");
 EXTERN Byte e_no_fold_found[] INIT(= "E490: No fold found");
 EXTERN Byte e_json_decode_error_at_str[] INIT(= "E491: JSON decode error at '%s'");
 EXTERN Byte e_not_an_editor_command[] INIT(= "E492: Not an editor command");
 EXTERN Byte e_backwards_range_given[] INIT(= "E493: Backwards range given");
 EXTERN Byte e_use_w_or_w_gt_gt[] INIT(= "E494: Use w or w>>");
 EXTERN Byte e_no_autocommand_file_name_to_substitute_for_afile[]
-   INIT(= "E495: No autocommand file name to substitute for \"<afile>\"");
+	INIT(= "E495: No autocommand file name to substitute for \"<afile>\"");
 EXTERN Byte e_no_autocommand_buffer_number_to_substitute_for_abuf[]
-   INIT(= "E496: No autocommand buffer number to substitute for \"<abuf>\"");
+	INIT(= "E496: No autocommand buffer number to substitute for \"<abuf>\"");
 EXTERN Byte e_no_autocommand_match_name_to_substitute_for_amatch[]
-   INIT(= "E497: No autocommand match name to substitute for \"<amatch>\"");
+	INIT(= "E497: No autocommand match name to substitute for \"<amatch>\"");
 EXTERN Byte e_no_source_file_name_to_substitute_for_sfile[]
-   INIT(= "E498: No :source file name to substitute for \"<sfile>\"");
+	INIT(= "E498: No :source file name to substitute for \"<sfile>\"");
 EXTERN Byte e_empty_file_name_for_percent_or_hash_only_works_with_ph[]
-   //xgettext:no-c-format
-   INIT(= "E499: Empty file name for '%' or '#', only works with \":p:h\"");
+	//xgettext:no-c-format
+	INIT(= "E499: Empty file name for '%' or '#', only works with \":p:h\"");
 EXTERN Byte e_evaluates_to_an_empty_string[] INIT(= "E500: Evaluates to an empty string");
 EXTERN Byte e_at_end_of_file[] INIT(= "E501: At end-of-file");
-   //E502
+	//E502
 EXTERN Byte e_is_a_directory[] INIT(= "is a directory");
-   //E503
+	//E503
 EXTERN Byte e_is_not_file_or_writable_device[]
-   INIT(= "is not a file or writable device");
+	INIT(= "is not a file or writable device");
 EXTERN Byte e_str_is_not_file_or_writable_device[]
-   INIT(= "E503: \"%s\" is not a file or writable device");
+	INIT(= "E503: \"%s\" is not a file or writable device");
 EXTERN Byte e_coffee_currently_not_available[]
-   INIT(= "E503: Coffee is currently not available");
-   //E504
-   //E505
+	INIT(= "E503: Coffee is currently not available");
+	//E504
+	//E505
 EXTERN Byte e_is_read_only_add_bang_to_override[]
-   INIT(= "is read-only (add ! to override)");
+	INIT(= "is read-only (add ! to override)");
 EXTERN Byte e_str_is_read_only_add_bang_to_override[]
-   INIT(= "E505: \"%s\" is read-only (add ! to override)");
+	INIT(= "E505: \"%s\" is read-only (add ! to override)");
 EXTERN Byte e_cant_write_to_backup_file_add_bang_to_override[]
-   INIT(= "E506: Can't write to backup file (add ! to override)");
+	INIT(= "E506: Can't write to backup file (add ! to override)");
 EXTERN Byte e_close_error_for_backup_file_add_bang_to_write_anyway[]
-   INIT(= "E507: Close error for backup file (add ! to write anyway)");
+	INIT(= "E507: Close error for backup file (add ! to write anyway)");
 EXTERN Byte e_cant_read_file_for_backup_add_bang_to_write_anyway[]
-   INIT(= "E508: Can't read file for backup (add ! to write anyway)");
+	INIT(= "E508: Can't read file for backup (add ! to write anyway)");
 EXTERN Byte e_cannot_create_backup_file_add_bang_to_write_anyway[]
-   INIT(= "E509: Cannot create backup file (add ! to override)");
+	INIT(= "E509: Cannot create backup file (add ! to override)");
 EXTERN Byte e_cant_make_backup_file_add_bang_to_write_anyway[]
-   INIT(= "E510: Can't make backup file (add ! to write anyway)");
+	INIT(= "E510: Can't make backup file (add ! to write anyway)");
 EXTERN Byte e_close_failed[] INIT(= "E512: Close failed");
 EXTERN Byte e_write_error_conversion_failed_make_fenc_empty_to_override[]
-   INIT(= "E513: Write error, conversion failed (make 'fenc' empty to override)");
+	INIT(= "E513: Write error, conversion failed (make 'fenc' empty to override)");
 EXTERN Byte e_write_error_conversion_failed_in_line_nr_make_fenc_empty_to_override[]
-   INIT(= "E513: Write error, conversion failed in line %ld (make 'fenc' empty to override)");
+	INIT(= "E513: Write error, conversion failed in line %ld (make 'fenc' empty to override)");
 EXTERN Byte e_write_error_file_system_full[] INIT(= "E514: Write error (file system full?)");
 EXTERN Byte e_no_buffers_were_unloaded[] INIT(= "E515: No buffers were unloaded");
 EXTERN Byte e_no_buffers_were_deleted[] INIT(= "E516: No buffers were deleted");
@@ -5913,14 +5855,14 @@ EXTERN Byte e_missing_number_after_angle_str_angle[] INIT(= "E526: Missing numbe
 EXTERN Byte e_missing_comma[] INIT(= "E527: Missing comma");
 EXTERN Byte e_must_specify_a_value[] INIT(= "E528: Must specify a ' value");
 EXTERN Byte e_cannot_set_term_to_empty_string[]
-   INIT(= "E529: Cannot set 'term' to empty string");
+	INIT(= "E529: Cannot set 'term' to empty string");
 EXTERN Byte e_illegal_character_after_chr[]
-   INIT(= "E535: Illegal character after <%c>");
+	INIT(= "E535: Illegal character after <%c>");
 EXTERN Byte e_comma_required[] INIT(= "E536: Comma required");
 EXTERN Byte e_commentstring_must_be_empty_or_contain_str[]
-   INIT(= "E537: 'commentstring' must be empty or contain %s");
+	INIT(= "E537: 'commentstring' must be empty or contain %s");
 EXTERN Byte e_pattern_found_in_every_line_str[]
-   INIT(= "E538: Pattern found in every line: %s");
+	INIT(= "E538: Pattern found in every line: %s");
 EXTERN Byte e_illegal_character_str[] INIT(= "E539: Illegal character <%s>");
 EXTERN Byte e_unclosed_expression_sequence[] INIT(= "E540: Unclosed expression sequence");
 //E541 unused
@@ -5936,590 +5878,590 @@ EXTERN Byte e_at_bottom_of_tag_stack[] INIT(= "E555: At bottom of tag stack");
 EXTERN Byte e_at_top_of_tag_stack[] INIT(= "E556: At top of tag stack");
 EXTERN Byte e_cannot_open_termcap_file[] INIT(= "E557: Cannot open termcap file");
 EXTERN Byte e_terminal_entry_not_found_in_terminfo[]
-   INIT(= "E558: Terminal entry not found in terminfo");
+	INIT(= "E558: Terminal entry not found in terminfo");
 EXTERN Byte e_usage_cscope_str[] INIT(= "E560: Usage: cs[cope] %s");
 EXTERN Byte e_unknown_cscope_search_type[]
-   INIT(= "E561: Unknown cscope search type");
+	INIT(= "E561: Unknown cscope search type");
 EXTERN Byte e_usage_cstag_ident[] INIT(= "E562: Usage: cstag <ident>");
 EXTERN Byte e_stat_str_error_nr[] INIT(= "E563: stat(%s) error: %d");
 EXTERN Byte e_str_is_not_directory_or_valid_cscope_database[]
-   INIT(= "E564: %s is not a directory or a valid cscope database");
+	INIT(= "E564: %s is not a directory or a valid cscope database");
 EXTERN Byte e_not_allowed_to_change_text_or_change_portal[]
-   INIT(= "E565: Not allowed to change text or change portal");
+	INIT(= "E565: Not allowed to change text or change portal");
 EXTERN Byte e_could_not_create_cscope_pipes[]
-   INIT(= "E566: Could not create cscope pipes");
+	INIT(= "E566: Could not create cscope pipes");
 EXTERN Byte e_no_cscope_connections[] INIT(= "E567: No cscope connections");
 EXTERN Byte e_duplicate_cscope_database_not_added[]
-   INIT(= "E568: Duplicate cscope database not added");
+	INIT(= "E568: Duplicate cscope database not added");
 //E569 unused
 EXTERN Byte e_fatal_error_in_cs_manage_matches[]
-   INIT(= "E570: Fatal error in cs_manage_matches");
+	INIT(= "E570: Fatal error in cs_manage_matches");
 EXTERN Byte e_invalid_server_id_used_str[]
-   INIT(= "E573: Invalid server id used: %s");
+	INIT(= "E573: Invalid server id used: %s");
 EXTERN Byte e_unknown_register_type_nr[]
-   INIT(= "E574: Unknown register type %d");
-   //E575
+	INIT(= "E574: Unknown register type %d");
+	//E575
 EXTERN Byte e_illegal_starting_char[]
-   INIT(= "Illegal starting char");
-   //E576
+	INIT(= "Illegal starting char");
+	//E576
 EXTERN Byte e_nonr_missing_gt[]
-   INIT(= "Missing '>'");
-   //E577
+	INIT(= "Missing '>'");
+	//E577
 EXTERN Byte e_illegal_register_name[]
-   INIT(= "Illegal register name");
+	INIT(= "Illegal register name");
 //E578 unused
 EXTERN Byte e_winheight_cannot_be_smaller_than_winminheight[]
-   INIT(= "E591: 'winheight' cannot be smaller than 'winminheight'");
+	INIT(= "E591: 'winheight' cannot be smaller than 'winminheight'");
 EXTERN Byte e_winwidth_cannot_be_smaller_than_winminwidth[]
-   INIT(= "E592: 'winwidth' cannot be smaller than 'winminwidth'");
+	INIT(= "E592: 'winwidth' cannot be smaller than 'winminwidth'");
 EXTERN Byte e_need_at_least_nr_lines[]
-   INIT(= "E593: Need at least %d lines");
+	INIT(= "E593: Need at least %d lines");
 EXTERN Byte e_need_at_least_nr_columns[]
-   INIT(= "E594: Need at least %d columns");
+	INIT(= "E594: Need at least %d columns");
 EXTERN Byte e_cscope_error_str[]
-   INIT(= "E609: Cscope error: %s");
+	INIT(= "E609: Cscope error: %s");
 EXTERN Byte e_no_argument_to_delete[]
-   INIT(= "E610: No argument to delete");
+	INIT(= "E610: No argument to delete");
 EXTERN Byte e_using_special_as_number[]
-   INIT(= "E611: Using a Special as a Number");
+	INIT(= "E611: Using a Special as a Number");
 EXTERN Byte e_too_many_signs_defined[]
-   INIT(= "E612: Too many signs defined");
+	INIT(= "E612: Too many signs defined");
 //E614 unused (deleted)
 //E615 unused
 EXTERN Byte e_object_required_for_argument_nr[]
-   INIT(= "E616: Object required for argument %d");
+	INIT(= "E616: Object required for argument %d");
 EXTERN Byte e_could_not_fork_for_cscope[]
-   INIT(= "E622: Could not fork for cscope");
+	INIT(= "E622: Could not fork for cscope");
 EXTERN Byte e_str_write_while_not_connected[]
-   INIT(= "E630: %s(): Write while not connected");
+	INIT(= "E630: %s(): Write while not connected");
 EXTERN Byte e_str_write_failed[]
-   INIT(= "E631: %s(): Write failed");
+	INIT(= "E631: %s(): Write failed");
 //E653 unused
 EXTERN Byte e_missing_delimiter_after_search_pattern_str[]
-   INIT(= "E654: Missing delimiter after search pattern: %s");
+	INIT(= "E654: Missing delimiter after search pattern: %s");
 EXTERN Byte e_too_many_symbolic_links_cycle[]
-   INIT(= "E655: Too many symbolic links (cycle?)");
+	INIT(= "E655: Too many symbolic links (cycle?)");
 EXTERN Byte e_sorry_no_str_help_for_str[]
-   INIT(= "E661: Sorry, no '%s' help for %s");
+	INIT(= "E661: Sorry, no '%s' help for %s");
 EXTERN Byte e_at_start_of_changelist[]
-   INIT(= "E662: At start of changelist");
+	INIT(= "E662: At start of changelist");
 EXTERN Byte e_at_end_of_changelist[]
-   INIT(= "E663: At end of changelist");
+	INIT(= "E663: At end of changelist");
 EXTERN Byte e_changelist_is_empty[]
-   INIT(= "E664: Changelist is empty");
+	INIT(= "E664: Changelist is empty");
 EXTERN Byte e_compiler_not_supported_str[]
-   INIT(= "E666: Compiler not supported: %s");
+	INIT(= "E666: Compiler not supported: %s");
 EXTERN Byte e_fsync_failed[]
-   INIT(= "E667: Fsync failed");
+	INIT(= "E667: Fsync failed");
 EXTERN Byte e_unprintable_character_in_group_name[]
-   INIT(= "E669: Unprintable character in group name");
+	INIT(= "E669: Unprintable character in group name");
 EXTERN Byte e_mix_of_help_file_encodings_within_language_str[]
-   INIT(= "E670: Mix of help file encodings within a language: %s");
+	INIT(= "E670: Mix of help file encodings within a language: %s");
 EXTERN Byte e_no_matching_autocommands_for_buftype_str_buffer[]
-   INIT(= "E676: No matching autocommands for buftype=%s buffer");
+	INIT(= "E676: No matching autocommands for buftype=%s buffer");
 EXTERN Byte e_error_writing_temp_file[]
-   INIT(= "E677: Error writing temp file");
+	INIT(= "E677: Error writing temp file");
 EXTERN Byte e_invalid_character_after_str_2[]
-   INIT(= "E678: Invalid character after %s%%[dxouU]");
+	INIT(= "E678: Invalid character after %s%%[dxouU]");
 EXTERN Byte e_book_nr_invalid_book_number[]
-   INIT(= "E680: <book=%d>: invalid book number");
+	INIT(= "E680: <book=%d>: invalid book number");
 EXTERN Byte e_buffer_is_not_loaded[]
-   INIT(= "E681: Book is not loaded");
+	INIT(= "E681: Book is not loaded");
 EXTERN Byte e_invalid_search_pattern_or_delimiter[]
-   INIT(= "E682: Invalid search pattern or delimiter");
+	INIT(= "E682: Invalid search pattern or delimiter");
 EXTERN Byte e_file_name_missing_or_invalid_pattern[]
-   INIT(= "E683: File name missing or invalid pattern");
+	INIT(= "E683: File name missing or invalid pattern");
 EXTERN Byte e_list_index_out_of_range_nr[]
-   INIT(= "E684: List index out of range: %ld");
+	INIT(= "E684: List index out of range: %ld");
 EXTERN Byte e_internal_error_str[]
-   INIT(= "E685: Internal error: %s");
+	INIT(= "E685: Internal error: %s");
 EXTERN Byte e_argument_of_str_must_be_list[]
-   INIT(= "E686: Argument of %s must be a List");
+	INIT(= "E686: Argument of %s must be a List");
 EXTERN Byte e_less_targets_than_list_items[]
-   INIT(= "E687: Less targets than List items");
+	INIT(= "E687: Less targets than List items");
 EXTERN Byte e_more_targets_than_list_items[]
-   INIT(= "E688: More targets than List items");
+	INIT(= "E688: More targets than List items");
 EXTERN Byte e_index_not_allowed_after_str_str[]
-   INIT(= "E689: Index not allowed after a %s: %s");
+	INIT(= "E689: Index not allowed after a %s: %s");
 EXTERN Byte e_missing_in_after_for[]
-   INIT(= "E690: Missing \"in\" after :for");
+	INIT(= "E690: Missing \"in\" after :for");
 EXTERN Byte e_can_only_compare_list_with_list[]
-   INIT(= "E691: Can only compare List with List");
+	INIT(= "E691: Can only compare List with List");
 EXTERN Byte e_invalid_operation_for_list[]
-   INIT(= "E692: Invalid operation for List");
+	INIT(= "E692: Invalid operation for List");
 EXTERN Byte e_class_or_typealias_required_for_argument_nr[]
-   INIT(= "E693: Class or class typealias required for argument %d");
+	INIT(= "E693: Class or class typealias required for argument %d");
 EXTERN Byte e_invalid_operation_for_funcrefs[]
-   INIT(= "E694: Invalid operation for Funcrefs");
+	INIT(= "E694: Invalid operation for Funcrefs");
 EXTERN Byte e_cannot_index_a_funcref[]
-   INIT(= "E695: Cannot index a Funcref");
+	INIT(= "E695: Cannot index a Funcref");
 EXTERN Byte e_missing_comma_in_list_str[]
-   INIT(= "E696: Missing comma in List: %s");
+	INIT(= "E696: Missing comma in List: %s");
 EXTERN Byte e_missing_end_of_list_rsb_str[]
-   INIT(= "E697: Missing end of List ']': %s");
+	INIT(= "E697: Missing end of List ']': %s");
 EXTERN Byte e_variable_nested_too_deep_for_making_copy[]
-   INIT(= "E698: Variable nested too deep for making a copy");
+	INIT(= "E698: Variable nested too deep for making a copy");
 EXTERN Byte e_too_many_arguments[]
-   INIT(= "E699: Too many arguments");
+	INIT(= "E699: Too many arguments");
 EXTERN Byte e_unknown_function_str_2[]
-   INIT(= "E700: Unknown function: %s");
+	INIT(= "E700: Unknown function: %s");
 EXTERN Byte e_invalid_type_for_len[]
-   INIT(= "E701: Invalid type for len()");
+	INIT(= "E701: Invalid type for len()");
 EXTERN Byte e_sort_compare_function_failed[]
-   INIT(= "E702: Sort compare function failed");
+	INIT(= "E702: Sort compare function failed");
 EXTERN Byte e_using_funcref_as_number[]
-   INIT(= "E703: Using a Funcref as a Number");
+	INIT(= "E703: Using a Funcref as a Number");
 EXTERN Byte e_funcref_variable_name_must_start_with_capital_str[]
-   INIT(= "E704: Funcref variable name must start with a capital: %s");
+	INIT(= "E704: Funcref variable name must start with a capital: %s");
 EXTERN Byte e_variable_name_conflicts_with_existing_function_str[]
-   INIT(= "E705: Variable name conflicts with existing function: %s");
+	INIT(= "E705: Variable name conflicts with existing function: %s");
 EXTERN Byte e_argument_of_str_must_be_list_string_or_dictionary[]
-   INIT(= "E706: Argument of %s must be a List, String or Dictionary");
+	INIT(= "E706: Argument of %s must be a List, String or Dictionary");
 EXTERN Byte e_function_name_conflicts_with_variable_str[]
-   INIT(= "E707: Function name conflicts with variable: %s");
+	INIT(= "E707: Function name conflicts with variable: %s");
 EXTERN Byte e_slice_must_come_last[]
-   INIT(= "E708: [:] must come last");
+	INIT(= "E708: [:] must come last");
 EXTERN Byte e_slice_requires_list_or_blob_value[]
-   INIT(= "E709: [:] requires a List or Blob value");
+	INIT(= "E709: [:] requires a List or Blob value");
 EXTERN Byte e_list_value_has_more_items_than_targets[]
-   INIT(= "E710: List value has more items than targets");
+	INIT(= "E710: List value has more items than targets");
 EXTERN Byte e_list_value_does_not_have_enough_items[]
-   INIT(= "E711: List value does not have enough items");
+	INIT(= "E711: List value does not have enough items");
 EXTERN Byte e_argument_of_str_must_be_list_or_dictionary[]
-   INIT(= "E712: Argument of %s must be a List or Dictionary");
+	INIT(= "E712: Argument of %s must be a List or Dictionary");
 EXTERN Byte e_cannot_use_empty_key_for_dictionary[]
-   INIT(= "E713: Cannot use empty key for Dictionary");
+	INIT(= "E713: Cannot use empty key for Dictionary");
 EXTERN Byte e_list_required[]
-   INIT(= "E714: List required");
+	INIT(= "E714: List required");
 EXTERN Byte e_dictionary_required[]
-   INIT(= "E715: Dictionary required");
+	INIT(= "E715: Dictionary required");
 EXTERN Byte e_key_not_present_in_dictionary_str[]
-   INIT(= "E716: Key not present in Dictionary: \"%s\"");
+	INIT(= "E716: Key not present in Dictionary: \"%s\"");
 EXTERN Byte e_dictionary_entry_already_exists[]
-   INIT(= "E717: Dictionary entry already exists");
+	INIT(= "E717: Dictionary entry already exists");
 EXTERN Byte e_funcref_required[]
-   INIT(= "E718: Funcref required");
+	INIT(= "E718: Funcref required");
 EXTERN Byte e_cannot_slice_dictionary[]
-   INIT(= "E719: Cannot slice a Dictionary");
+	INIT(= "E719: Cannot slice a Dictionary");
 EXTERN Byte e_missing_colon_in_dictionary_str[]
-   INIT(= "E720: Missing colon in Dictionary: %s");
+	INIT(= "E720: Missing colon in Dictionary: %s");
 EXTERN Byte e_duplicate_key_in_dictionary_str[]
-   INIT(= "E721: Duplicate key in Dictionary: \"%s\"");
+	INIT(= "E721: Duplicate key in Dictionary: \"%s\"");
 EXTERN Byte e_missing_comma_in_dictionary_str[]
-   INIT(= "E722: Missing comma in Dictionary: %s");
+	INIT(= "E722: Missing comma in Dictionary: %s");
 EXTERN Byte e_missing_dict_end_str[] //{
-   INIT(= "E723: Missing end of Dictionary '}': %s");
+	INIT(= "E723: Missing end of Dictionary '}': %s");
 EXTERN Byte e_variable_nested_too_deep_for_displaying[]
-   INIT(= "E724: Variable nested too deep for displaying");
+	INIT(= "E724: Variable nested too deep for displaying");
 EXTERN Byte e_calling_dict_function_without_dictionary_str[]
-   INIT(= "E725: Calling dict function without Dictionary: %s");
+	INIT(= "E725: Calling dict function without Dictionary: %s");
 EXTERN Byte e_stride_is_zero[]
-   INIT(= "E726: Stride is zero");
+	INIT(= "E726: Stride is zero");
 EXTERN Byte e_start_past_end[]
-   INIT(= "E727: Start past end");
+	INIT(= "E727: Start past end");
 EXTERN Byte e_using_dictionary_as_number[]
-   INIT(= "E728: Using a Dictionary as a Number");
+	INIT(= "E728: Using a Dictionary as a Number");
 EXTERN Byte e_using_funcref_as_string[]
-   INIT(= "E729: Using a Funcref as a String");
+	INIT(= "E729: Using a Funcref as a String");
 EXTERN Byte e_using_list_as_string[]
-   INIT(= "E730: Using a List as a String");
+	INIT(= "E730: Using a List as a String");
 EXTERN Byte e_using_dictionary_as_string[]
-   INIT(= "E731: Using a Dictionary as a String");
+	INIT(= "E731: Using a Dictionary as a String");
 EXTERN Byte e_using_endfor_with_while[]
-   INIT(= "E732: Using :endfor with :while");
+	INIT(= "E732: Using :endfor with :while");
 EXTERN Byte e_using_endwhile_with_for[]
-   INIT(= "E733: Using :endwhile with :for");
+	INIT(= "E733: Using :endwhile with :for");
 EXTERN Byte e_wrong_variable_type_for_str_equal[]
-   INIT(= "E734: Wrong variable type for %s=");
+	INIT(= "E734: Wrong variable type for %s=");
 EXTERN Byte e_can_only_compare_dictionary_with_dictionary[]
-   INIT(= "E735: Can only compare Dictionary with Dictionary");
+	INIT(= "E735: Can only compare Dictionary with Dictionary");
 EXTERN Byte e_invalid_operation_for_dictionary[]
-   INIT(= "E736: Invalid operation for Dictionary");
+	INIT(= "E736: Invalid operation for Dictionary");
 EXTERN Byte e_key_already_exists_str[]
-   INIT(= "E737: Key already exists: %s");
+	INIT(= "E737: Key already exists: %s");
 EXTERN Byte e_cant_list_variables_for_str[]
-   INIT(= "E738: Can't list variables for %s");
+	INIT(= "E738: Can't list variables for %s");
 EXTERN Byte e_cannot_create_directory_str[]
-   INIT(= "E739: Cannot create directory: %s");
+	INIT(= "E739: Cannot create directory: %s");
 EXTERN Byte e_too_many_arguments_for_function_str_2[]
-   INIT(= "E740: Too many arguments for function %s");
+	INIT(= "E740: Too many arguments for function %s");
 EXTERN Byte e_value_is_locked[]
-   INIT(= "E741: Value is locked");
+	INIT(= "E741: Value is locked");
 EXTERN Byte e_value_is_locked_str[]
-   INIT(= "E741: Value is locked: %s");
+	INIT(= "E741: Value is locked: %s");
 EXTERN Byte e_cannot_change_value[]
-   INIT(= "E742: Cannot change value");
+	INIT(= "E742: Cannot change value");
 EXTERN Byte e_cannot_change_value_of_str[]
-   INIT(= "E742: Cannot change value of %s");
+	INIT(= "E742: Cannot change value of %s");
 EXTERN Byte e_variable_nested_too_deep_for_unlock[]
-   INIT(= "E743: Variable nested too deep for (un)lock");
+	INIT(= "E743: Variable nested too deep for (un)lock");
 EXTERN Byte e_using_list_as_number[]
-   INIT(= "E745: Using a List as a Number");
+	INIT(= "E745: Using a List as a Number");
 EXTERN Byte e_function_name_does_not_match_script_file_name_str[]
-   INIT(= "E746: Function name does not match script file name: %s");
+	INIT(= "E746: Function name does not match script file name: %s");
 EXTERN Byte e_cannot_change_directory_buffer_is_modified_add_bang_to_override[]
-   INIT(= "E747: Cannot change directory, buffer is modified (add ! to override)");
+	INIT(= "E747: Cannot change directory, buffer is modified (add ! to override)");
 EXTERN Byte e_no_previously_used_register[]
-   INIT(= "E748: No previously used register");
+	INIT(= "E748: No previously used register");
 EXTERN Byte e_empty_buffer[]
-   INIT(= "E749: Empty buffer");
+	INIT(= "E749: Empty buffer");
 EXTERN Byte e_output_file_name_must_not_have_region_name[]
-   INIT(= "E751: Output file name must not have region name");
+	INIT(= "E751: Output file name must not have region name");
 EXTERN Byte e_no_previous_spell_replacement[]
-   INIT(= "E752: No previous spell replacement");
+	INIT(= "E752: No previous spell replacement");
 EXTERN Byte e_not_found_str[]
-   INIT(= "E753: Not found: %s");
+	INIT(= "E753: Not found: %s");
 EXTERN Byte e_only_up_to_nr_regions_supported[]
-   INIT(= "E754: Only up to %d regions supported");
+	INIT(= "E754: Only up to %d regions supported");
 EXTERN Byte e_invalid_region_in_str[]
-   INIT(= "E755: Invalid region in %s");
+	INIT(= "E755: Invalid region in %s");
 EXTERN Byte e_spell_checking_is_not_possible[]
-   INIT(= "E756: Spell checking is not possible");
+	INIT(= "E756: Spell checking is not possible");
 EXTERN Byte e_this_does_not_look_like_spell_file[]
-   INIT(= "E757: This does not look like a spell file");
+	INIT(= "E757: This does not look like a spell file");
 EXTERN Byte e_truncated_spell_file[]
-   INIT(= "E758: Truncated spell file");
+	INIT(= "E758: Truncated spell file");
 EXTERN Byte e_format_error_in_spell_file[]
-   INIT(= "E759: Format error in spell file");
+	INIT(= "E759: Format error in spell file");
 EXTERN Byte e_no_word_count_in_str[]
-   INIT(= "E760: No word count in %s");
+	INIT(= "E760: No word count in %s");
 EXTERN Byte e_format_error_in_affix_file_fol_low_or_upp[]
-   INIT(= "E761: Format error in affix file FOL, LOW or UPP");
+	INIT(= "E761: Format error in affix file FOL, LOW or UPP");
 EXTERN Byte e_character_in_fol_low_or_upp_is_out_of_range[]
-   INIT(= "E762: Character in FOL, LOW or UPP is out of range");
+	INIT(= "E762: Character in FOL, LOW or UPP is out of range");
 EXTERN Byte e_word_characters_differ_between_spell_files[]
-   INIT(= "E763: Word characters differ between spell files");
+	INIT(= "E763: Word characters differ between spell files");
 EXTERN Byte e_option_str_is_not_set[]
-   INIT(= "E764: Option '%s' is not set");
+	INIT(= "E764: Option '%s' is not set");
 EXTERN Byte e_spellfile_does_not_have_nr_entries[]
-   INIT(= "E765: 'spellfile' does not have %d entries");
+	INIT(= "E765: 'spellfile' does not have %d entries");
 EXTERN Byte e_insufficient_arguments_for_printf[]
-   INIT(= "E766: Insufficient arguments for printf()");
+	INIT(= "E766: Insufficient arguments for printf()");
 EXTERN Byte e_too_many_arguments_to_printf[]
-   INIT(= "E767: Too many arguments for printf()");
+	INIT(= "E767: Too many arguments for printf()");
 EXTERN Byte e_swap_file_exists_str_silent_overrides[]
-   INIT(= "E768: Swap file exists: %s (:silent! overrides)");
+	INIT(= "E768: Swap file exists: %s (:silent! overrides)");
 EXTERN Byte e_missing_rsb_after_str_lsb[]
-   INIT(= "E769: Missing ] after %s[");
+	INIT(= "E769: Missing ] after %s[");
 EXTERN Byte e_unsupported_section_in_spell_file[]
-   INIT(= "E770: Unsupported section in spell file");
+	INIT(= "E770: Unsupported section in spell file");
 EXTERN Byte e_old_spell_file_needs_to_be_updated[]
-   INIT(= "E771: Old spell file, needs to be updated");
+	INIT(= "E771: Old spell file, needs to be updated");
 EXTERN Byte e_spell_file_is_for_newer_version_of_eegl[]
-   INIT(= "E772: Spell file is for newer version of Eegl");
+	INIT(= "E772: Spell file is for newer version of Eegl");
 EXTERN Byte e_symlink_loop_for_str[]
-   INIT(= "E773: Symlink loop for \"%s\"");
+	INIT(= "E773: Symlink loop for \"%s\"");
 EXTERN Byte e_operatorfunc_is_empty[]
-   INIT(= "E774: 'operatorfunc' is empty");
+	INIT(= "E774: 'operatorfunc' is empty");
 EXTERN Byte e_no_location_stack[]
-   INIT(= "E776: No such location stack exists. Options: g, m, h, c, b");
+	INIT(= "E776: No such location stack exists. Options: g, m, h, c, b");
 EXTERN Byte e_string_or_list_expected[]
-   INIT(= "E777: String or List expected");
+	INIT(= "E777: String or List expected");
 EXTERN Byte e_this_does_not_look_like_sug_file_str[]
-   INIT(= "E778: This does not look like a .sug file: %s");
+	INIT(= "E778: This does not look like a .sug file: %s");
 EXTERN Byte e_old_sug_file_needs_to_be_updated_str[]
-   INIT(= "E779: Old .sug file, needs to be updated: %s");
+	INIT(= "E779: Old .sug file, needs to be updated: %s");
 EXTERN Byte e_sug_file_is_for_newer_version_of_eegl_str[]
-   INIT(= "E780: .sug file is for newer version of Eegl: %s");
+	INIT(= "E780: .sug file is for newer version of Eegl: %s");
 EXTERN Byte e_sug_file_doesnt_match_spl_file_str[]
-   INIT(= "E781: .sug file doesn't match .spl file: %s");
+	INIT(= "E781: .sug file doesn't match .spl file: %s");
 EXTERN Byte e_error_while_reading_sug_file_str[]
-   INIT(= "E782: Error while reading .sug file: %s");
+	INIT(= "E782: Error while reading .sug file: %s");
 EXTERN Byte e_duplicate_char_in_map_entry[]
-   INIT(= "E783: Duplicate char in MAP entry");
+	INIT(= "E783: Duplicate char in MAP entry");
 EXTERN Byte e_cannot_close_last_tab_page[]
-   INIT(= "E784: Cannot close last tab");
+	INIT(= "E784: Cannot close last tab");
 EXTERN Byte e_complete_can_only_be_used_in_insert_mode[]
-   INIT(= "E785: complete() can only be used in Insert mode");
+	INIT(= "E785: complete() can only be used in Insert mode");
 EXTERN Byte e_range_not_allowed[]
-   INIT(= "E786: Range not allowed");
+	INIT(= "E786: Range not allowed");
 EXTERN Byte e_buffer_changed_unexpectedly[]
-   INIT(= "E787: Book changed unexpectedly");
+	INIT(= "E787: Book changed unexpectedly");
 EXTERN Byte e_not_allowed_to_edit_another_buffer_now[]
-   INIT(= "E788: Not allowed to edit another buffer now");
+	INIT(= "E788: Not allowed to edit another buffer now");
 EXTERN Byte e_error_missing_rsb_str[]
-   INIT(= "E789: Missing ']': %s");
+	INIT(= "E789: Missing ']': %s");
 EXTERN Byte e_undojoin_is_not_allowed_after_undo[]
-   INIT(= "E790: undojoin is not allowed after undo");
+	INIT(= "E790: undojoin is not allowed after undo");
 EXTERN Byte e_empty_keymap_entry[]
-   INIT(= "E791: Empty keymap entry");
+	INIT(= "E791: Empty keymap entry");
 EXTERN Byte e_no_other_buffer_in_diff_mode_is_modifiable[]
-   INIT(= "E793: No other buffer in diff mode is modifiable");
+	INIT(= "E793: No other buffer in diff mode is modifiable");
 EXTERN Byte e_cannot_delete_variable[]
-   INIT(= "E795: Cannot delete variable");
+	INIT(= "E795: Cannot delete variable");
 EXTERN Byte e_cannot_delete_variable_str[]
-   INIT(= "E795: Cannot delete variable %s");
+	INIT(= "E795: Cannot delete variable %s");
 EXTERN Byte e_spellfilemising_autocommand_deleted_buffer[]
-   INIT(= "E797: SpellFileMissing autocommand deleted buffer");
+	INIT(= "E797: SpellFileMissing autocommand deleted buffer");
 EXTERN Byte e_id_is_reserved_for_match_nr[]
-   INIT(= "E798: ID is reserved for \":match\": %d");
+	INIT(= "E798: ID is reserved for \":match\": %d");
 EXTERN Byte e_invalid_id_nr_must_be_greater_than_or_equal_to_one_1[]
-   INIT(= "E799: Invalid ID: %d (must be greater than or equal to 1)");
+	INIT(= "E799: Invalid ID: %d (must be greater than or equal to 1)");
 EXTERN Byte e_id_already_taken_nr[]
-   INIT(= "E801: ID already taken: %d");
+	INIT(= "E801: ID already taken: %d");
 EXTERN Byte e_invalid_id_nr_must_be_greater_than_or_equal_to_one_2[]
-   INIT(= "E802: Invalid ID: %d (must be greater than or equal to 1)");
+	INIT(= "E802: Invalid ID: %d (must be greater than or equal to 1)");
 EXTERN Byte e_id_not_found_nr[]
-   INIT(= "E803: ID not found: %d");
+	INIT(= "E803: ID not found: %d");
 EXTERN Byte e_cannot_use_percent_with_float[]
-   //xgettext:no-c-format
-   INIT(= "E804: Cannot use '%' with Float");
+	//xgettext:no-c-format
+	INIT(= "E804: Cannot use '%' with Float");
 EXTERN Byte e_using_float_as_number[]
-   INIT(= "E805: Using a Float as a Number");
+	INIT(= "E805: Using a Float as a Number");
 EXTERN Byte e_using_float_as_string[]
-   INIT(= "E806: Using a Float as a String");
+	INIT(= "E806: Using a Float as a String");
 EXTERN Byte e_expected_float_argument_for_printf[]
-   INIT(= "E807: Expected Float argument for printf()");
+	INIT(= "E807: Expected Float argument for printf()");
 EXTERN Byte e_number_or_float_required[]
-   INIT(= "E808: Number or Float required");
+	INIT(= "E808: Number or Float required");
 EXTERN Byte e_hashsmall_is_not_available_without_the_eval_feature[]
-   INIT(= "E809: #< is not available without the +eval feature");
+	INIT(= "E809: #< is not available without the +eval feature");
 EXTERN Byte e_cannot_read_or_write_temp_files[]
-   INIT(= "E810: Cannot read or write temp files");
+	INIT(= "E810: Cannot read or write temp files");
 EXTERN Byte e_not_allowed_to_change_buffer_information_now[]
-   INIT(= "E811: Not allowed to change buffer information now");
+	INIT(= "E811: Not allowed to change buffer information now");
 EXTERN Byte e_autocommands_changed_buffer_or_buffer_name[]
-   INIT(= "E812: Autocommands changed buffer or buffer name");
+	INIT(= "E812: Autocommands changed buffer or buffer name");
 EXTERN Byte e_cannot_close_autocmd_or_popup_portal[]
-   INIT(= "E813: Cannot close autocmd or popup portal");
+	INIT(= "E813: Cannot close autocmd or popup portal");
 EXTERN Byte e_cannot_close_portal_only_autocomm_portal_would_remain[]
-   INIT(= "E814: Cannot close portal, only autocomm portal would remain");
+	INIT(= "E814: Cannot close portal, only autocomm portal would remain");
 EXTERN Byte e_cannot_read_patch_output[]
-   INIT(= "E816: Cannot read patch output");
+	INIT(= "E816: Cannot read patch output");
 EXTERN Byte e_blowfish_big_little_endian_use_wrong[]
-   INIT(= "E817: Blowfish big/little endian use wrong");
+	INIT(= "E817: Blowfish big/little endian use wrong");
 EXTERN Byte e_sha256_test_failed[]
-   INIT(= "E818: sha256 test failed");
+	INIT(= "E818: sha256 test failed");
 EXTERN Byte e_blowfish_test_failed[]
-   INIT(= "E819: Blowfish test failed");
+	INIT(= "E819: Blowfish test failed");
 EXTERN Byte e_sizeof_uint32_isnot_four[]
-   INIT(= "E820: sizeof(uint32_t) != 4");
+	INIT(= "E820: sizeof(uint32_t) != 4");
 EXTERN Byte e_cannot_open_undo_file_for_reading_str[]
-   INIT(= "E822: Cannot open undo file for reading: %s");
+	INIT(= "E822: Cannot open undo file for reading: %s");
 EXTERN Byte e_not_an_undo_file_str[]
-   INIT(= "E823: Not an undo file: %s");
+	INIT(= "E823: Not an undo file: %s");
 EXTERN Byte e_incompatible_undo_file_str[]
-   INIT(= "E824: Incompatible undo file: %s");
+	INIT(= "E824: Incompatible undo file: %s");
 EXTERN Byte e_corrupted_undo_file_str_str[]
-   INIT(= "E825: Corrupted undo file (%s): %s");
+	INIT(= "E825: Corrupted undo file (%s): %s");
 EXTERN Byte e_cannot_open_undo_file_for_writing_str[]
-   INIT(= "E828: Cannot open undo file for writing: %s");
+	INIT(= "E828: Cannot open undo file for writing: %s");
 EXTERN Byte e_write_error_in_undo_file_str[]
-   INIT(= "E829: Write error in undo file: %s");
+	INIT(= "E829: Write error in undo file: %s");
 EXTERN Byte e_undo_number_nr_not_found[]
-   INIT(= "E830: Undo number %ld not found");
+	INIT(= "E830: Undo number %ld not found");
 EXTERN Byte e_bf_key_init_called_with_empty_password[]
-   INIT(= "E831: bf_key_init() called with empty password");
+	INIT(= "E831: bf_key_init() called with empty password");
 EXTERN Byte e_conflicts_with_value_of_listchars[]
-   INIT(= "E834: Conflicts with value of 'listchars'");
+	INIT(= "E834: Conflicts with value of 'listchars'");
 EXTERN Byte e_conflicts_with_value_of_fillchars[]
-   INIT(= "E835: Conflicts with value of 'fillchars'");
+	INIT(= "E835: Conflicts with value of 'fillchars'");
 EXTERN Byte e_complete_function_deleted_text[]
-   INIT(= "E840: Completion function deleted text");
+	INIT(= "E840: Completion function deleted text");
 EXTERN Byte e_reserved_name_cannot_be_used_for_user_defined_command[]
-   INIT(= "E841: Reserved name, cannot be used for user defined command");
+	INIT(= "E841: Reserved name, cannot be used for user defined command");
 EXTERN Byte e_no_line_number_to_use_for_slnum[]
-   INIT(= "E842: No line number to use for \"<slnum>\"");
+	INIT(= "E842: No line number to use for \"<slnum>\"");
 EXTERN Byte e_insufficient_memory_word_list_will_be_incomplete[]
-   INIT(= "E845: Insufficient memory, word list will be incomplete");
+	INIT(= "E845: Insufficient memory, word list will be incomplete");
 EXTERN Byte e_key_code_not_set[]
-   INIT(= "E846: Key code not set");
+	INIT(= "E846: Key code not set");
 EXTERN Byte e_too_many_syntax_includes[]
-   INIT(= "E847: Too many syntax includes");
+	INIT(= "E847: Too many syntax includes");
 EXTERN Byte e_too_many_syntax_clusters[]
-   INIT(= "E848: Too many syntax clusters");
+	INIT(= "E848: Too many syntax clusters");
 EXTERN Byte e_too_many_highlight_and_syntax_groups[]
-   INIT(= "E849: Too many highlight and syntax groups");
+	INIT(= "E849: Too many highlight and syntax groups");
 EXTERN Byte e_invalid_register_name[]
-   INIT(= "E850: Invalid register name");
+	INIT(= "E850: Invalid register name");
 EXTERN Byte e_duplicate_argument_name_str[]
-   INIT(= "E853: Duplicate argument name: %s");
+	INIT(= "E853: Duplicate argument name: %s");
 EXTERN Byte e_path_too_long_for_completion[]
-   INIT(= "E854: Path too Long for completion");
+	INIT(= "E854: Path too Long for completion");
 EXTERN Byte e_autocommands_caused_command_to_abort[]
-   INIT(= "E855: Autocommands caused command to abort");
+	INIT(= "E855: Autocommands caused command to abort");
 EXTERN Byte e_assert_fails_second_arg[]
-   INIT(= "E856: \"assert_fails()\" second argument must be a string or a list with one or"
-         " two strings");
+	INIT(= "E856: \"assert_fails()\" second argument must be a string or a list with one or"
+			" two strings");
 EXTERN Byte e_dictionary_key_str_required[]
-   INIT(= "E857: Dictionary key \"%s\" required");
+	INIT(= "E857: Dictionary key \"%s\" required");
 EXTERN Byte e_need_id_and_type_or_types_with_both[]
-   INIT(= "E860: Need 'id' and 'type' or 'types' with 'both'");
+	INIT(= "E860: Need 'id' and 'type' or 'types' with 'both'");
 EXTERN Byte e_cannot_open_second_popup_with_terminal[]
-   INIT(= "E861: Cannot open a second popup with a terminal");
+	INIT(= "E861: Cannot open a second popup with a terminal");
 EXTERN Byte e_cannot_use_g_here[]
-   INIT(= "E862: Cannot use g: here");
+	INIT(= "E862: Cannot use g: here");
 EXTERN Byte e_not_allowed_for_terminal_in_popup_portal[]
-   INIT(= "E863: Not allowed for a terminal in a popup portal");
+	INIT(= "E863: Not allowed for a terminal in a popup portal");
 EXTERN Byte e_percent_hash_can_only_be_followed_by_zero_one_two_automatic_engine_will_be_used[]
-   //xgettext:no-c-format
-   INIT(= "E864: \\%#= can only be followed by 0, 1, or 2. The automatic engine will be used");
+	//xgettext:no-c-format
+	INIT(= "E864: \\%#= can only be followed by 0, 1, or 2. The automatic engine will be used");
 EXTERN Byte e_nfa_regexp_end_encountered_prematurely[]
-   INIT(= "E865: (NFA) Regexp end encountered prematurely");
+	INIT(= "E865: (NFA) Regexp end encountered prematurely");
 EXTERN Byte e_nfa_regexp_misplaced_chr[]
-   INIT(= "E866: (NFA regexp) Misplaced %c");
+	INIT(= "E866: (NFA regexp) Misplaced %c");
 EXTERN Byte e_nfa_regexp_unknown_operator_z_chr[]
-   INIT(= "E867: (NFA regexp) Unknown operator '\\z%c'");
+	INIT(= "E867: (NFA regexp) Unknown operator '\\z%c'");
 EXTERN Byte e_nfa_regexp_unknown_operator_percent_chr[]
-   INIT(= "E867: (NFA regexp) Unknown operator '\\%%%c'");
+	INIT(= "E867: (NFA regexp) Unknown operator '\\%%%c'");
 EXTERN Byte e_error_building_nfa_with_equivalence_class[]
-   INIT(= "E868: Error building NFA with equivalence class!");
+	INIT(= "E868: Error building NFA with equivalence class!");
 EXTERN Byte e_nfa_regexp_unknown_operator_at_chr[]
-   INIT(= "E869: (NFA regexp) Unknown operator '\\@%c'");
+	INIT(= "E869: (NFA regexp) Unknown operator '\\@%c'");
 EXTERN Byte e_nfa_regexp_error_reading_repetition_limits[]
-   INIT(= "E870: (NFA regexp) Error reading repetition limits");
+	INIT(= "E870: (NFA regexp) Error reading repetition limits");
 EXTERN Byte e_nfa_regexp_cant_have_multi_follow_multi[]
-   INIT(= "E871: (NFA regexp) Can't have a multi follow a multi");
+	INIT(= "E871: (NFA regexp) Can't have a multi follow a multi");
 EXTERN Byte e_nfa_regexp_too_many_parens[]
-   INIT(= "E872: (NFA regexp) Too many '('");
+	INIT(= "E872: (NFA regexp) Too many '('");
 EXTERN Byte e_nfa_regexp_proper_termination_error[]
-   INIT(= "E873: (NFA regexp) proper termination error");
+	INIT(= "E873: (NFA regexp) proper termination error");
 EXTERN Byte e_nfa_regexp_could_not_pop_stack[]
-   INIT(= "E874: (NFA regexp) Could not pop the stack!");
+	INIT(= "E874: (NFA regexp) Could not pop the stack!");
 EXTERN Byte e_nfa_regexp_while_converting_from_postfix_to_nfa_too_many_stats_left_on_stack[]
-   INIT(= "E875: (NFA regexp) (While converting from postfix to NFA), too many states left"
-         " on stack");
+	INIT(= "E875: (NFA regexp) (While converting from postfix to NFA), too many states left"
+			" on stack");
 EXTERN Byte e_nfa_regexp_not_enough_space_to_store_whole_nfa[]
-   INIT(= "E876: (NFA regexp) Not enough space to store the whole NFA");
+	INIT(= "E876: (NFA regexp) Not enough space to store the whole NFA");
 EXTERN Byte e_nfa_regexp_invalid_character_class_nr[]
-   INIT(= "E877: (NFA regexp) Invalid character class: %d");
+	INIT(= "E877: (NFA regexp) Invalid character class: %d");
 EXTERN Byte e_nfa_regexp_could_not_allocate_memory_for_branch_traversal[]
-   INIT(= "E878: (NFA regexp) Could not allocate memory for branch traversal!");
+	INIT(= "E878: (NFA regexp) Could not allocate memory for branch traversal!");
 EXTERN Byte e_nfa_regexp_too_many_z[]
-   INIT(= "E879: (NFA regexp) Too many \\z(");
+	INIT(= "E879: (NFA regexp) Too many \\z(");
 EXTERN Byte e_line_count_changed_unexpectedly[]
-   INIT(= "E881: Line count changed unexpectedly");
+	INIT(= "E881: Line count changed unexpectedly");
 EXTERN Byte e_uniq_compare_function_failed[]
-   INIT(= "E882: Uniq compare function failed");
+	INIT(= "E882: Uniq compare function failed");
 EXTERN Byte e_search_pattern_and_expression_register_may_not_contain_two_or_more_lines[]
-   INIT(= "E883: Search pattern and expression register may not contain two or more lines");
+	INIT(= "E883: Search pattern and expression register may not contain two or more lines");
 EXTERN Byte e_function_name_cannot_contain_colon_str[]
-   INIT(= "E884: Function name cannot contain a colon: %s");
+	INIT(= "E884: Function name cannot contain a colon: %s");
 EXTERN Byte e_not_possible_to_change_sign_str[]
-   INIT(= "E885: Not possible to change sign %s");
+	INIT(= "E885: Not possible to change sign %s");
 EXTERN Byte e_cant_rename_eeglinfo_file_to_str[]
-   INIT(= "E886: Can't rename eeglinfo file to %s!");
+	INIT(= "E886: Can't rename eeglinfo file to %s!");
 EXTERN Byte e_nfa_regexp_cannot_repeat_str[]
-   INIT(= "E888: (NFA regexp) cannot repeat %s");
+	INIT(= "E888: (NFA regexp) cannot repeat %s");
 EXTERN Byte e_number_required[]
-   INIT(= "E889: Number required");
+	INIT(= "E889: Number required");
 EXTERN Byte e_trailing_char_after_rsb_str_str[]
-   INIT(= "E890: Trailing char after ']': %s]%s");
+	INIT(= "E890: Trailing char after ']': %s]%s");
 EXTERN Byte e_using_funcref_as_float[]
-   INIT(= "E891: Using a Funcref as a Float");
+	INIT(= "E891: Using a Funcref as a Float");
 EXTERN Byte e_using_string_as_float[]
-   INIT(= "E892: Using a String as a Float");
+	INIT(= "E892: Using a String as a Float");
 EXTERN Byte e_using_list_as_float[]
-   INIT(= "E893: Using a List as a Float");
+	INIT(= "E893: Using a List as a Float");
 EXTERN Byte e_using_dictionary_as_float[]
-   INIT(= "E894: Using a Dictionary as a Float");
+	INIT(= "E894: Using a Dictionary as a Float");
 EXTERN Byte e_argument_of_str_must_be_list_dictionary_or_blob[]
-   INIT(= "E896: Argument of %s must be a List, Dictionary or Blob");
+	INIT(= "E896: Argument of %s must be a List, Dictionary or Blob");
 EXTERN Byte e_list_or_blob_required[]
-   INIT(= "E897: List or Blob required");
+	INIT(= "E897: List or Blob required");
 EXTERN Byte e_socket_in_channel_connect[]
-   INIT(= "E898: socket() in channel_connect()");
+	INIT(= "E898: socket() in channel_connect()");
 EXTERN Byte e_argument_of_str_must_be_list_or_blob[]
-   INIT(= "E899: Argument of %s must be a List or Blob");
+	INIT(= "E899: Argument of %s must be a List or Blob");
 EXTERN Byte e_maxdepth_must_be_non_negative_number[]
-   INIT(= "E900: maxdepth must be non-negative number");
+	INIT(= "E900: maxdepth must be non-negative number");
 EXTERN Byte e_getaddrinfo_in_channel_open_str[]
-   INIT(= "E901: getaddrinfo() in channel_open(): %s");
+	INIT(= "E901: getaddrinfo() in channel_open(): %s");
 EXTERN Byte e_cannot_connect_to_port[]
-   INIT(= "E902: Cannot connect to port");
+	INIT(= "E902: Cannot connect to port");
 EXTERN Byte e_received_command_with_non_string_argument[]
-   INIT(= "E903: Received command with non-string argument");
+	INIT(= "E903: Received command with non-string argument");
 EXTERN Byte e_last_argument_for_expr_call_must_be_number[]
-   INIT(= "E904: Last argument for expr/call must be a number");
+	INIT(= "E904: Last argument for expr/call must be a number");
 EXTERN Byte e_third_argument_for_call_must_be_list[]
-   INIT(= "E904: Third argument for call must be a list");
+	INIT(= "E904: Third argument for call must be a list");
 EXTERN Byte e_received_unknown_command_str[]
-   INIT(= "E905: Received unknown command: %s");
+	INIT(= "E905: Received unknown command: %s");
 EXTERN Byte e_not_an_open_channel[]
-   INIT(= "E906: Not an open channel");
+	INIT(= "E906: Not an open channel");
 EXTERN Byte e_using_special_value_as_float[]
-   INIT(= "E907: Using a special value as a Float");
+	INIT(= "E907: Using a special value as a Float");
 EXTERN Byte e_using_invalid_value_as_string_str[]
-   INIT(= "E908: Using an invalid value as a String: %s");
+	INIT(= "E908: Using an invalid value as a String: %s");
 EXTERN Byte e_cannot_index_special_variable[]
-   INIT(= "E909: Cannot index a special variable");
+	INIT(= "E909: Cannot index a special variable");
 EXTERN Byte e_using_job_as_number[]
-   INIT(= "E910: Using a Job as a Number");
+	INIT(= "E910: Using a Job as a Number");
 EXTERN Byte e_using_job_as_float[]
-   INIT(= "E911: Using a Job as a Float");
+	INIT(= "E911: Using a Job as a Float");
 EXTERN Byte e_cannot_use_evalexpr_sendexpr_with_raw_or_nl_channel[]
-   INIT(= "E912: Cannot use ch_evalexpr()/ch_sendexpr() with a raw or nl channel");
+	INIT(= "E912: Cannot use ch_evalexpr()/ch_sendexpr() with a raw or nl channel");
 EXTERN Byte e_using_channel_as_number[]
-   INIT(= "E913: Using a Channel as a Number");
+	INIT(= "E913: Using a Channel as a Number");
 EXTERN Byte e_using_channel_as_float[]
-   INIT(= "E914: Using a Channel as a Float");
+	INIT(= "E914: Using a Channel as a Float");
 EXTERN Byte e_in_io_buffer_requires_in_buf_or_in_name_to_be_set[]
-   INIT(= "E915: in_io buffer requires in_buf or in_name to be set");
+	INIT(= "E915: in_io buffer requires in_buf or in_name to be set");
 EXTERN Byte e_not_valid_job[]
-   INIT(= "E916: Not a valid job");
+	INIT(= "E916: Not a valid job");
 EXTERN Byte e_cannot_use_callback_with_str[]
-   INIT(= "E917: Cannot use a callback with %s()");
+	INIT(= "E917: Cannot use a callback with %s()");
 EXTERN Byte e_buffer_must_be_loaded_str[]
-   INIT(= "E918: Book must be loaded: %s");
+	INIT(= "E918: Book must be loaded: %s");
 EXTERN Byte e_directory_not_found_in_str_str[]
-   INIT(= "E919: Directory not found in '%s': \"%s\"");
+	INIT(= "E919: Directory not found in '%s': \"%s\"");
 EXTERN Byte e_io_file_requires_name_to_be_set[]
-   INIT(= "E920: _io file requires _name to be set");
+	INIT(= "E920: _io file requires _name to be set");
 EXTERN Byte e_invalid_callback_argument[] INIT(= "E921: Invalid callback argument");
 EXTERN Byte e_second_argument_of_function_must_be_list_or_dict[]
-   INIT(= "E923: Second argument of function() must be a list or a dict");
+	INIT(= "E923: Second argument of function() must be a list or a dict");
 EXTERN Byte e_current_window_was_closed[]
-   INIT(= "E924: Current portal was closed");
+	INIT(= "E924: Current portal was closed");
 EXTERN Byte e_current_location_list_was_changed[]
-   INIT(= "E926: Current location list was changed");
+	INIT(= "E926: Current location list was changed");
 EXTERN Byte e_invalid_action_str_1[] INIT(= "E927: Invalid action: '%s'");
 EXTERN Byte e_string_required[] INIT(= "E928: String required");
 EXTERN Byte e_too_many_eeglinfo_temp_files_like_str[]
-   INIT(= "E929: Too many eeglinfo temp files, like %s!");
+	INIT(= "E929: Too many eeglinfo temp files, like %s!");
 EXTERN Byte e_cannot_use_redir_inside_execute[]
-   INIT(= "E930: Cannot use ;redir inside execute()");
+	INIT(= "E930: Cannot use ;redir inside execute()");
 EXTERN Byte e_book_cannot_be_registered[] INIT(= "E931: Book cannot be registered");
 EXTERN Byte e_closure_function_should_not_be_at_top_level_str[]
-   INIT(= "E932: Closure function should not be at top level: %s");
+	INIT(= "E932: Closure function should not be at top level: %s");
 EXTERN Byte e_function_was_deleted_str[]
-   INIT(= "E933: Function was deleted: %s");
+	INIT(= "E933: Function was deleted: %s");
 EXTERN Byte e_cannot_jump_to_buffer_that_does_not_have_name[]
-   INIT(= "E934: Cannot jump to a buffer that does not have a name");
+	INIT(= "E934: Cannot jump to a buffer that does not have a name");
 EXTERN Byte e_invalid_submatch_number_nr[]
-   INIT(= "E935: Invalid submatch number: %d");
+	INIT(= "E935: Invalid submatch number: %d");
 EXTERN Byte e_cannot_delete_current_group[]
-   INIT(= "E936: Cannot delete the current group");
+	INIT(= "E936: Cannot delete the current group");
 EXTERN Byte e_attempt_to_delete_buffer_that_is_in_use_str[]
-   INIT(= "E937: Attempt to delete a buffer that is in use: %s");
+	INIT(= "E937: Attempt to delete a buffer that is in use: %s");
 EXTERN Byte e_duplicate_key_in_json_str[]
-   INIT(= "E938: Duplicate key in JSON: \"%s\"");
+	INIT(= "E938: Duplicate key in JSON: \"%s\"");
 EXTERN Byte e_positive_count_required[]
-   INIT(= "E939: Positive count required");
+	INIT(= "E939: Positive count required");
 EXTERN Byte e_cannot_lock_or_unlock_variable_str[]
-   INIT(= "E940: Cannot lock or unlock variable %s");
+	INIT(= "E940: Cannot lock or unlock variable %s");
 EXTERN Byte e_already_started_server[]
-   INIT(= "E941: Already started a server");
+	INIT(= "E941: Already started a server");
 EXTERN Byte e_command_table_needs_to_be_updated_run_make_ids[]
-   INIT(= "E943: Command table needs to be updated, run 'make indices'");
+	INIT(= "E943: Command table needs to be updated, run 'make indices'");
 EXTERN Byte e_reverse_range_in_character_class[]
-   INIT(= "E944: Reverse range in character class");
+	INIT(= "E944: Reverse range in character class");
 EXTERN Byte e_range_too_large_in_character_class[]
-   INIT(= "E945: Range too large in character class");
+	INIT(= "E945: Range too large in character class");
 EXTERN Byte e_cannot_make_terminal_with_running_job_modifiable[]
-   INIT(= "E946: Cannot make a terminal with running job modifiable");
+	INIT(= "E946: Cannot make a terminal with running job modifiable");
 EXTERN Byte e_job_still_running_in_buffer_str[]
-   INIT(= "E947: Job still running in buffer \"%s\"");
+	INIT(= "E947: Job still running in buffer \"%s\"");
 EXTERN Byte e_job_still_running[] INIT(= "E948: Job still running");
 EXTERN Byte e_job_still_running_add_bang_to_end_the_job[]
-   INIT(= "E948: Job still running (add ! to end the job)");
+	INIT(= "E948: Job still running (add ! to end the job)");
 EXTERN Byte e_file_changed_while_writing[] INIT(= "E949: File changed while writing");
 EXTERN Byte e_cannot_convert_between_str_and_str[]
-   INIT(= "E950: Cannot convert between %s and %s");
+	INIT(= "E950: Cannot convert between %s and %s");
 EXTERN Byte e_percent_value_too_large[]
-   //xgettext:no-c-format
-   INIT(= "E951: \\% value too large");
+	//xgettext:no-c-format
+	INIT(= "E951: \\% value too large");
 EXTERN Byte e_autocommand_caused_recursive_behavior[]
-   INIT(= "E952: Autocommand caused recursive behavior");
+	INIT(= "E952: Autocommand caused recursive behavior");
 EXTERN Byte e_file_exists_str[] INIT(= "E953: File exists: %s");
 EXTERN Byte e_not_terminal_buffer[] INIT(= "E955: Not a terminal buffer");
 EXTERN Byte e_cannot_use_pattern_recursively[] INIT(= "E956: Cannot use pattern recursively");
@@ -6527,48 +6469,48 @@ EXTERN Byte e_invalid_portal_number[] INIT(= "E957: Invalid portal number");
 EXTERN Byte e_job_already_finished[] INIT(= "E958: Job already finished");
 EXTERN Byte e_invalid_diff_format[] INIT(= "E959: Invalid diff format.");
 EXTERN Byte e_problem_creating_internal_diff[]
-   INIT(= "E960: Problem creating the internal diff");
+	INIT(= "E960: Problem creating the internal diff");
 EXTERN Byte e_no_line_number_to_use_for_sflnum[]
-   INIT(= "E961: No line number to use for \"<sflnum>\"");
+	INIT(= "E961: No line number to use for \"<sflnum>\"");
 EXTERN Byte e_invalid_action_str_2[] INIT(= "E962: Invalid action: '%s'");
 EXTERN Byte e_setting_v_str_to_value_with_wrong_type[]
-   INIT(= "E963: Setting v:%s to value with wrong type");
+	INIT(= "E963: Setting v:%s to value with wrong type");
 EXTERN Byte e_invalid_column_number_nr[] INIT(= "E964: Invalid column number: %ld");
 EXTERN Byte e_missing_property_type_name[] INIT(= "E965: Missing property type name");
 EXTERN Byte e_invalid_line_number_nr[] INIT(= "E966: Invalid line number: %ld");
 EXTERN Byte e_text_property_info_corrupted[] INIT(= "E967: Text property info corrupted");
 EXTERN Byte e_need_at_least_one_of_id_or_type[]
-   INIT(= "E968: Need at least one of 'id' or 'type'");
+	INIT(= "E968: Need at least one of 'id' or 'type'");
 EXTERN Byte e_property_type_str_already_defined[]
-   INIT(= "E969: Property type %s already defined");
+	INIT(= "E969: Property type %s already defined");
 EXTERN Byte e_unknown_highlight_group_name_str[]
-   INIT(= "E970: Unknown highlight group name: '%s'");
+	INIT(= "E970: Unknown highlight group name: '%s'");
 EXTERN Byte e_property_type_str_does_not_exist[]
-   INIT(= "E971: Property type %s does not exist");
+	INIT(= "E971: Property type %s does not exist");
 EXTERN Byte e_blob_value_does_not_have_right_number_of_bytes[]
-   INIT(= "E972: Blob value does not have the right number of bytes");
+	INIT(= "E972: Blob value does not have the right number of bytes");
 EXTERN Byte e_blob_literal_should_have_an_even_number_of_hex_characters[]
-   INIT(= "E973: Blob literal should have an even number of hex characters");
+	INIT(= "E973: Blob literal should have an even number of hex characters");
 EXTERN Byte e_using_blob_as_number[]
-   INIT(= "E974: Using a Blob as a Number");
+	INIT(= "E974: Using a Blob as a Number");
 EXTERN Byte e_using_blob_as_float[]
-   INIT(= "E975: Using a Blob as a Float");
+	INIT(= "E975: Using a Blob as a Float");
 EXTERN Byte e_using_blob_as_string[]
-   INIT(= "E976: Using a Blob as a String");
+	INIT(= "E976: Using a Blob as a String");
 EXTERN Byte e_can_only_compare_blob_with_blob[]
-   INIT(= "E977: Can only compare Blob with Blob");
+	INIT(= "E977: Can only compare Blob with Blob");
 EXTERN Byte e_invalid_operation_for_blob[]
-   INIT(= "E978: Invalid operation for Blob");
+	INIT(= "E978: Invalid operation for Blob");
 EXTERN Byte e_blob_index_out_of_range_nr[]
-   INIT(= "E979: Blob index out of range: %ld");
+	INIT(= "E979: Blob index out of range: %ld");
 EXTERN Byte e_duplicate_argument_str[]
-   INIT(= "E983: Duplicate argument: %s");
+	INIT(= "E983: Duplicate argument: %s");
 EXTERN Byte e_cannot_modify_tag_stack_within_tagfunc[]
-   INIT(= "E986: Cannot modify the tag stack within tagfunc");
+	INIT(= "E986: Cannot modify the tag stack within tagfunc");
 EXTERN Byte e_invalid_return_value_from_tagfunc[]
-   INIT(= "E987: Invalid return value from tagfunc");
+	INIT(= "E987: Invalid return value from tagfunc");
 EXTERN Byte e_non_default_argument_follows_default_argument[]
-   INIT(= "E989: Non-default argument follows default argument");
+	INIT(= "E989: Non-default argument follows default argument");
 EXTERN Byte e_missing_end_marker_str[] INIT(= "E990: Missing end marker '%s'");
 EXTERN Byte e_cannot_use_heredoc_here[] INIT(= "E991: Cannot use =<< here");
 EXTERN Byte e_window_nr_is_not_popup_portal[] INIT(= "E993: Portal %d is not a popup portal");
@@ -6578,172 +6520,172 @@ EXTERN Byte e_cannot_lock_range[] INIT(= "E996: Cannot lock a range");
 EXTERN Byte e_cannot_lock_option[] INIT(= "E996: Cannot lock an option");
 EXTERN Byte e_cannot_lock_list_or_dict[] INIT(= "E996: Cannot lock a list or dict");
 EXTERN Byte e_cannot_lock_environment_variable[]
-   INIT(= "E996: Cannot lock an environment variable");
+	INIT(= "E996: Cannot lock an environment variable");
 EXTERN Byte e_cannot_lock_register[] INIT(= "E996: Cannot lock a register");
 EXTERN Byte e_tabpage_not_found_nr[] INIT(= "E997: Tabpage not found: %d");
 EXTERN Byte e_reduce_of_an_empty_str_with_no_initial_value[]
-   INIT(= "E998: Reduce of an empty %s with no initial value");
+	INIT(= "E998: Reduce of an empty %s with no initial value");
 EXTERN Byte e_variable_not_found_str[] INIT(= "E1001: Variable not found: %s");
 EXTERN Byte e_syntax_error_at_str[] INIT(= "E1002: Syntax error at %s");
 EXTERN Byte e_missing_return_value[] INIT(= "E1003: Missing return value");
 EXTERN Byte e_white_space_required_before_and_after_str_at_str[]
-   INIT(= "E1004: White space required before and after '%s' at \"%s\"");
+	INIT(= "E1004: White space required before and after '%s' at \"%s\"");
 EXTERN Byte e_too_many_argument_types[] INIT(= "E1005: Too many argument types");
 EXTERN Byte e_str_is_used_as_argument[] INIT(= "E1006: %s is used as an argument");
 EXTERN Byte e_mandatory_argument_after_optional_argument[]
-   INIT(= "E1007: Mandatory argument after optional argument");
+	INIT(= "E1007: Mandatory argument after optional argument");
 EXTERN Byte e_missing_type_after_str[] INIT(= "E1008: Missing <type> after %s");
 EXTERN Byte e_missing_gt_after_type_str[] INIT(= "E1009: Missing > after type: %s");
 EXTERN Byte e_type_not_recognized_str[] INIT(= "E1010: Type not recognized: %s");
 EXTERN Byte e_name_too_long_str[] INIT(= "E1011: Name too Long: %s");
 EXTERN Byte e_type_mismatch_expected_str_but_got_str[]
-   INIT(= "E1012: Type mismatch; expected %s but got %s");
+	INIT(= "E1012: Type mismatch; expected %s but got %s");
 EXTERN Byte e_type_mismatch_expected_str_but_got_str_in_str[]
-   INIT(= "E1012: Type mismatch; expected %s but got %s in %s");
+	INIT(= "E1012: Type mismatch; expected %s but got %s in %s");
 EXTERN Byte e_argument_nr_type_mismatch_expected_str_but_got_str[]
-   INIT(= "E1013: Argument %d: type mismatch, expected %s but got %s");
+	INIT(= "E1013: Argument %d: type mismatch, expected %s but got %s");
 EXTERN Byte e_argument_nr_type_mismatch_expected_str_but_got_str_in_str[]
-   INIT(= "E1013: Argument %d: type mismatch, expected %s but got %s in %s");
+	INIT(= "E1013: Argument %d: type mismatch, expected %s but got %s in %s");
 EXTERN Byte e_invalid_key_str[] INIT(= "E1014: Invalid key: %s");
 EXTERN Byte e_name_expected_str[] INIT(= "E1015: Name expected: %s");
 EXTERN Byte e_cannot_declare_a_scope_variable_str[]
-   INIT(= "E1016: Cannot declare a %s variable: %s");
+	INIT(= "E1016: Cannot declare a %s variable: %s");
 EXTERN Byte e_cannot_declare_an_environment_variable_str[]
-   INIT(= "E1016: Cannot declare an environment variable: %s");
+	INIT(= "E1016: Cannot declare an environment variable: %s");
 EXTERN Byte e_variable_already_declared_str[] INIT(= "E1017: Variable already declared: %s");
 EXTERN Byte e_cannot_assign_to_constant_str[] INIT(= "E1018: Cannot assign to a constant: %s");
 EXTERN Byte e_can_only_concatenate_to_string[]
-   INIT(= "E1019: Can only concatenate to string");
+	INIT(= "E1019: Can only concatenate to string");
 EXTERN Byte e_cannot_use_operator_on_new_variable_str[]
-   INIT(= "E1020: Cannot use an operator on a new variable: %s");
+	INIT(= "E1020: Cannot use an operator on a new variable: %s");
 EXTERN Byte e_const_requires_a_value[] INIT(= "E1021: Const requires a value");
 EXTERN Byte e_type_or_initialization_required[] INIT(= "E1022: Type or initialization required");
 EXTERN Byte e_using_number_as_bool_nr[] INIT(= "E1023: Using a Number as a Boole: %lld");
 EXTERN Byte e_using_number_as_string[] INIT(= "E1024: Using a Number as a String");
 EXTERN Byte e_using_rcurly_outside_if_block_scope[] //{
-   INIT(= "E1025: Using } outside of a block scope");
+	INIT(= "E1025: Using } outside of a block scope");
 EXTERN Byte e_missing_rcurly[] //{
-   INIT(= "E1026: Missing }");
+	INIT(= "E1026: Missing }");
 EXTERN Byte e_missing_return_statement[] INIT(= "E1027: Missing return statement");
 EXTERN Byte e_expected_str_but_got_str[] INIT(= "E1029: Expected %s but got %s");
 EXTERN Byte e_using_string_as_number_str[]
-   INIT(= "E1030: Using a String as a Number: \"%s\"");
+	INIT(= "E1030: Using a String as a Number: \"%s\"");
 EXTERN Byte e_cannot_use_void_value[] INIT(= "E1031: Cannot use void value");
 EXTERN Byte e_catch_unreachable_after_catch_all[]
-   INIT(= "E1033: Catch unreachable after catch-all");
+	INIT(= "E1033: Catch unreachable after catch-all");
 EXTERN Byte e_cannot_use_reserved_name_str[]
-   INIT(= "E1034: Cannot use reserved name %s");
+	INIT(= "E1034: Cannot use reserved name %s");
 EXTERN Byte e_percent_requires_number_arguments[]
-   //xgettext:no-c-format
-   INIT(= "E1035: % requires number arguments");
+	//xgettext:no-c-format
+	INIT(= "E1035: % requires number arguments");
 EXTERN Byte e_char_requires_number_or_float_arguments[]
-   INIT(= "E1036: %c requires number or float arguments");
+	INIT(= "E1036: %c requires number or float arguments");
 EXTERN Byte e_cannot_use_str_with_str[]
-   INIT(= "E1037: Cannot use \"%s\" with %s");
+	INIT(= "E1037: Cannot use \"%s\" with %s");
 EXTERN Byte e_redefining_script_item_str[]
-   INIT(= "E1041: Redefining script item: \"%s\"");
+	INIT(= "E1041: Redefining script item: \"%s\"");
 EXTERN Byte e_invalid_command_after_export[]
-   INIT(= "E1043: Invalid command after :export");
+	INIT(= "E1043: Invalid command after :export");
 EXTERN Byte e_export_with_invalid_argument[]
-   INIT(= "E1044: Export with invalid argument");
+	INIT(= "E1044: Export with invalid argument");
 EXTERN Byte e_syntax_error_in_import_str[]
-   INIT(= "E1047: Syntax error in import: %s");
+	INIT(= "E1047: Syntax error in import: %s");
 EXTERN Byte e_item_not_found_in_script_str[]
-   INIT(= "E1048: Item not found in script: %s");
+	INIT(= "E1048: Item not found in script: %s");
 EXTERN Byte e_item_not_exported_in_script_str[]
-   INIT(= "E1049: Item not exported in script: %s");
+	INIT(= "E1049: Item not exported in script: %s");
 EXTERN Byte e_colon_required_before_range_str[]
-   INIT(= "E1050: Colon required before a range: %s");
+	INIT(= "E1050: Colon required before a range: %s");
 EXTERN Byte e_wrong_argument_type_for_plus[] INIT(= "E1051: Wrong argument type for +");
 EXTERN Byte e_cannot_declare_an_option_str[] INIT(= "E1052: Cannot declare an option: %s");
 EXTERN Byte e_could_not_import_str[] INIT(= "E1053: Could not import \"%s\"");
 EXTERN Byte e_variable_already_declared_in_script_str[]
-   INIT(= "E1054: Variable already declared in the script: %s");
+	INIT(= "E1054: Variable already declared in the script: %s");
 EXTERN Byte e_missing_name_after_dots[] INIT(= "E1055: Missing name after ...");
 EXTERN Byte e_expected_type_str[] INIT(= "E1056: Expected a type: %s");
 EXTERN Byte e_function_nesting_too_deep[] INIT(= "E1058: Function nesting too deep");
 EXTERN Byte e_no_white_space_allowed_before_colon_str[]
-   INIT(= "E1059: No white space allowed before colon: %s");
+	INIT(= "E1059: No white space allowed before colon: %s");
 EXTERN Byte e_expected_dot_after_name_str[]
-   INIT(= "E1060: Expected dot after name: %s");
+	INIT(= "E1060: Expected dot after name: %s");
 EXTERN Byte e_cannot_find_function_str[] INIT(= "E1061: Cannot find function %s");
 EXTERN Byte e_cannot_index_number[] INIT(= "E1062: Cannot index a Number");
 EXTERN Byte e_type_mismatch_for_v_variable[] INIT(= "E1063: Type mismatch for v: variable");
 EXTERN Byte e_yank_register_changed_while_using_it[]
-   INIT(= "E1064: Yank register changed while using it");
+	INIT(= "E1064: Yank register changed while using it");
 EXTERN Byte e_command_cannot_be_shortened_str[]
-   INIT(= "E1065: Command cannot be shortened: %s");
+	INIT(= "E1065: Command cannot be shortened: %s");
 EXTERN Byte e_cannot_declare_a_register_str[] INIT(= "E1066: Cannot declare a register: %s");
 EXTERN Byte e_separator_mismatch_str[] INIT(= "E1067: Separator mismatch: %s");
 EXTERN Byte e_no_white_space_allowed_before_str_str[]
-   INIT(= "E1068: No white space allowed before '%s': %s");
+	INIT(= "E1068: No white space allowed before '%s': %s");
 EXTERN Byte e_white_space_required_after_str_str[]
-   INIT(= "E1069: White space required after '%s': %s");
+	INIT(= "E1069: White space required after '%s': %s");
 EXTERN Byte e_invalid_string_for_import_str[] INIT(= "E1071: Invalid string for :import: %s");
 EXTERN Byte e_cannot_compare_str_with_str[] INIT(= "E1072: Cannot compare %s with %s");
 EXTERN Byte e_name_already_defined_str[] INIT(= "E1073: Name already defined: %s");
 EXTERN Byte e_no_white_space_allowed_after_dot[]
-   INIT(= "E1074: No white space allowed after dot");
+	INIT(= "E1074: No white space allowed after dot");
 EXTERN Byte e_namespace_not_supported_str[] INIT(= "E1075: Namespace not supported: %s");
 EXTERN Byte e_missing_argument_type_for_str[] INIT(= "E1077: Missing argument type for %s");
 EXTERN Byte e_invalid_command_nested_did_you_mean_plusplus_nested[]
-   INIT(= "E1078: Invalid command \"nested\", did you mean \"++nested\"?");
+	INIT(= "E1078: Invalid command \"nested\", did you mean \"++nested\"?");
 EXTERN Byte e_cannot_declare_variable_on_command_line[]
-   INIT(= "E1079: Cannot declare a variable on the command line");
+	INIT(= "E1079: Cannot declare a variable on the command line");
 EXTERN Byte e_invalid_assignment[] INIT(= "E1080: Invalid assignment");
 EXTERN Byte e_cannot_unlet_str[] INIT(= "E1081: Cannot unlet %s");
 EXTERN Byte e_command_modifier_without_command[]
-   INIT(= "E1082: Command modifier without command");
+	INIT(= "E1082: Command modifier without command");
 EXTERN Byte e_missing_backtick[] INIT(= "E1083: Missing backtick");
 EXTERN Byte e_not_callable_type_str[] INIT(= "E1085: Not a callable type: %s");
 EXTERN Byte e_cannot_use_index_when_declaring_variable[]
-   INIT(= "E1087: Cannot use an index when declaring a variable");
+	INIT(= "E1087: Cannot use an index when declaring a variable");
 EXTERN Byte e_script_cannot_import_itself[] INIT(= "E1088: Script cannot import itself");
 EXTERN Byte e_unknown_variable_str[] INIT(= "E1089: Unknown variable: %s");
 EXTERN Byte e_cannot_assign_to_argument_str[] INIT(= "E1090: Cannot assign to argument %s");
 EXTERN Byte e_function_is_not_compiled_str[] INIT(= "E1091: Function is not compiled: %s");
 EXTERN Byte e_expected_nr_items_but_got_nr[] INIT(= "E1093: Expected %d items but got %d");
 EXTERN Byte e_import_can_only_be_used_in_script[]
-   INIT(= "E1094: Import can only be used in a script");
+	INIT(= "E1094: Import can only be used in a script");
 EXTERN Byte e_unreachable_code_after_str[] INIT(= "E1095: Unreachable code after :%s");
 EXTERN Byte e_returning_value_in_function_without_return_type[]
-   INIT(= "E1096: Returning a value in a function without a return type");
+	INIT(= "E1096: Returning a value in a function without a return type");
 EXTERN Byte e_line_incomplete[] INIT(= "E1097: Line incomplete");
 EXTERN Byte e_string_list_or_blob_required[] INIT(= "E1098: String, List or Blob required");
 EXTERN Byte e_unknown_error_while_executing_str[]
-   INIT(= "E1099: Unknown error while executing %s");
+	INIT(= "E1099: Unknown error while executing %s");
 EXTERN Byte e_cannot_declare_script_variable_in_function_str[]
-   INIT(= "E1101: Cannot declare a script variable in a function: %s");
+	INIT(= "E1101: Cannot declare a script variable in a function: %s");
 EXTERN Byte e_lambda_function_not_found_str[] INIT(= "E1102: Lambda function not found: %s");
 EXTERN Byte e_dictionary_not_set[] INIT(= "E1103: Dictionary not set");
 EXTERN Byte e_missing_gt[] INIT(= "E1104: Missing >");
 EXTERN Byte e_cannot_convert_str_to_string[] INIT(= "E1105: Cannot convert %s to string");
 PLURAL_MSG(e_one_argument_too_many, "E1106: One argument too many",
-      e_nr_arguments_too_many, "E1106: %d arguments too many")
+		e_nr_arguments_too_many, "E1106: %d arguments too many")
 EXTERN Byte e_string_list_dict_or_blob_required[]
-   INIT(= "E1107: String, List, Bag or Blob required");
+	INIT(= "E1107: String, List, Bag or Blob required");
 EXTERN Byte e_list_item_nr_is_not_list[] INIT(= "E1109: List item %d is not a List");
 EXTERN Byte e_list_item_nr_does_not_contain_3_numbers[]
-   INIT(= "E1110: List item %d does not contain 3 numbers");
+	INIT(= "E1110: List item %d does not contain 3 numbers");
 EXTERN Byte e_list_item_nr_range_invalid[] INIT(= "E1111: List item %d range invalid");
 EXTERN Byte e_list_item_nr_cell_width_invalid[]
-   INIT(= "E1112: List item %d cell width invalid");
+	INIT(= "E1112: List item %d cell width invalid");
 EXTERN Byte e_overlapping_ranges_for_nr[] INIT(= "E1113: Overlapping ranges for 0x%lx");
 EXTERN Byte e_only_values_of_0x80_and_higher_supported[]
-   INIT(= "E1114: Only values of 0x80 and higher supported");
+	INIT(= "E1114: Only values of 0x80 and higher supported");
 EXTERN Byte e_assert_fails_fourth_argument[]
-   INIT(= "E1115: \"assert_fails()\" fourth argument must be a number");
+	INIT(= "E1115: \"assert_fails()\" fourth argument must be a number");
 EXTERN Byte e_assert_fails_fifth_argument[]
-   INIT(= "E1116: \"assert_fails()\" fifth argument must be a string");
+	INIT(= "E1116: \"assert_fails()\" fifth argument must be a string");
 EXTERN Byte e_cannot_use_bang_with_nested_def_str[]
-   INIT(= "E1117: Cannot use ! with nested %s");
+	INIT(= "E1117: Cannot use ! with nested %s");
 EXTERN Byte e_cannot_change_locked_list[] INIT(= "E1118: Cannot change locked list");
 EXTERN Byte e_cannot_change_locked_list_item[] INIT(= "E1119: Cannot change locked list item");
 EXTERN Byte e_cannot_change_dict[] INIT(= "E1120: Cannot change dict");
 EXTERN Byte e_cannot_change_dict_item[] INIT(= "E1121: Cannot change dict item");
 EXTERN Byte e_variable_is_locked_str[] INIT(= "E1122: Variable is locked: %s");
 EXTERN Byte e_missing_comma_before_argument_str[]
-   INIT(= "E1123: Missing comma before argument: %s");
+	INIT(= "E1123: Missing comma before argument: %s");
 EXTERN Byte e_final_requires_a_value[] INIT(= "E1125: Final requires a value");
 EXTERN Byte e_missing_name_after_dot[] INIT(= "E1127: Missing name after dot");
 EXTERN Byte e_endblock_without_block[] INIT(= "E1128: } without {");
@@ -6754,555 +6696,555 @@ EXTERN Byte e_missing_function_argument[] INIT(= "E1132: Missing function argume
 EXTERN Byte e_cannot_extend_null_dict[] INIT(= "E1133: Cannot extend a null dict");
 EXTERN Byte e_cannot_extend_null_list[] INIT(= "E1134: Cannot extend a null list");
 EXTERN Byte e_using_string_as_bool_str[]
-   INIT(= "E1135: Using a String as a Boole: \"%s\"");
+	INIT(= "E1135: Using a String as a Boole: \"%s\"");
 EXTERN Byte e_cmd_mapping_must_end_with_cr_before_second_cmd[]
-   INIT(= "E1136: <Cmd> mapping must end with <CR> before second <Cmd>");
+	INIT(= "E1136: <Cmd> mapping must end with <CR> before second <Cmd>");
 EXTERN Byte e_using_bool_as_number[] INIT(= "E1138: Using a Boole as a Number");
 EXTERN Byte e_missing_matching_bracket_after_dict_key[]
-   INIT(= "E1139: Missing matching bracket after dict key");
+	INIT(= "E1139: Missing matching bracket after dict key");
 EXTERN Byte e_for_argument_must_be_sequence_of_lists_or_tuples[]
-   INIT(= "E1140: :for argument must be a sequence of lists");
+	INIT(= "E1140: :for argument must be a sequence of lists");
 EXTERN Byte e_indexable_type_required[] INIT(= "E1141: Indexable type required");
 EXTERN Byte e_calling_test_garbagecollect_now_while_v_testing_is_not_set[]
-   INIT(= "E1142: Calling test_garbagecollect_now() while v:testing is not set");
+	INIT(= "E1142: Calling test_garbagecollect_now() while v:testing is not set");
 EXTERN Byte e_empty_expression_str[] INIT(= "E1143: Empty expression: \"%s\"");
 EXTERN Byte e_command_str_not_followed_by_white_space_str[]
-   INIT(= "E1144: Command \"%s\" is not followed by white space: %s");
+	INIT(= "E1144: Command \"%s\" is not followed by white space: %s");
 EXTERN Byte e_missing_heredoc_end_marker_str[] INIT(= "E1145: Missing heredoc end marker: %s");
 EXTERN Byte e_command_not_recognized_str[] INIT(= "E1146: Command not recognized: %s");
 EXTERN Byte e_list_not_set[] INIT(= "E1147: List not set");
 EXTERN Byte e_cannot_index_str[] INIT(= "E1148: Cannot index a %s");
 EXTERN Byte e_script_variable_invalid_after_reload_in_function_str[]
-   INIT(= "E1149: Script variable is invalid after reload in function %s");
+	INIT(= "E1149: Script variable is invalid after reload in function %s");
 EXTERN Byte e_script_variable_type_changed[] INIT(= "E1150: Script variable type changed");
 EXTERN Byte e_mismatched_endfunction[] INIT(= "E1151: Mismatched endfunction");
 EXTERN Byte e_mismatched_enddef[] INIT(= "E1152: Mismatched enddef");
 EXTERN Byte e_invalid_operation_for_str[] INIT(= "E1153: Invalid operation for %s");
 EXTERN Byte e_divide_by_zero[] INIT(= "E1154: Divide by zero");
 EXTERN Byte e_cannot_define_autocommands_for_all_events[]
-   INIT(= "E1155: Cannot define autocommands for ALL events");
+	INIT(= "E1155: Cannot define autocommands for ALL events");
 EXTERN Byte e_cannot_change_arglist_recursively[]
-   INIT(= "E1156: Cannot change the argument list recursively");
+	INIT(= "E1156: Cannot change the argument list recursively");
 EXTERN Byte e_missing_return_type[] INIT(= "E1157: Missing return type");
 EXTERN Byte e_cannot_split_portal_when_closing_book[]
-   INIT(= "E1159: Cannot split a portal when closing the book");
+	INIT(= "E1159: Cannot split a portal when closing the book");
 EXTERN Byte e_cannot_use_default_for_variable_arguments[]
-   INIT(= "E1160: Cannot use a default for variable arguments");
+	INIT(= "E1160: Cannot use a default for variable arguments");
 EXTERN Byte e_cannot_json_encode_str[] INIT(= "E1161: Cannot json encode a %s");
 EXTERN Byte e_register_name_must_be_one_char_str[]
-   INIT(= "E1162: Register name must be one character: %s");
+	INIT(= "E1162: Register name must be one character: %s");
 EXTERN Byte e_variable_nr_type_mismatch_expected_str_but_got_str[]
-   INIT(= "E1163: Variable %d: type mismatch, expected %s but got %s");
+	INIT(= "E1163: Variable %d: type mismatch, expected %s but got %s");
 EXTERN Byte e_variable_nr_type_mismatch_expected_str_but_got_str_in_str[]
-   INIT(= "E1163: Variable %d: type mismatch, expected %s but got %s in %s");
+	INIT(= "E1163: Variable %d: type mismatch, expected %s but got %s in %s");
 EXTERN Byte e_cannot_use_range_with_assignment_str[]
-   INIT(= "E1165: Cannot use a range with an assignment: %s");
+	INIT(= "E1165: Cannot use a range with an assignment: %s");
 EXTERN Byte e_cannot_use_range_with_dictionary[]
-   INIT(= "E1166: Cannot use a range with a dictionary");
+	INIT(= "E1166: Cannot use a range with a dictionary");
 EXTERN Byte e_argument_name_shadows_existing_variable_str[]
-   INIT(= "E1167: Argument name shadows existing variable: %s");
+	INIT(= "E1167: Argument name shadows existing variable: %s");
 EXTERN Byte e_argument_already_declared_in_script_str[]
-   INIT(= "E1168: Argument already declared in the script: %s");
+	INIT(= "E1168: Argument already declared in the script: %s");
 EXTERN Byte e_expression_too_recursive_str[] INIT(= "E1169: Expression too recursive: %s");
 EXTERN Byte e_cannot_use_hash_curly_to_start_comment[]
-   INIT(= "E1170: Cannot use #{ to start a comment");
+	INIT(= "E1170: Cannot use #{ to start a comment");
 EXTERN Byte e_missing_end_block[] INIT(= "E1171: Missing } after inline function");
 EXTERN Byte e_cannot_use_default_values_in_lambda[]
-   INIT(= "E1172: Cannot use default values in a lambda");
+	INIT(= "E1172: Cannot use default values in a lambda");
 EXTERN Byte e_text_found_after_str_str[] INIT(= "E1173: Text found after %s: %s");
 EXTERN Byte e_string_required_for_argument_nr[]
-   INIT(= "E1174: String required for argument %d");
+	INIT(= "E1174: String required for argument %d");
 EXTERN Byte e_non_empty_string_required_for_argument_nr[]
-   INIT(= "E1175: Non-empty string required for argument %d");
+	INIT(= "E1175: Non-empty string required for argument %d");
 EXTERN Byte e_misplaced_command_modifier[] INIT(= "E1176: Misplaced command modifier");
 EXTERN Byte e_for_loop_on_str_not_supported[]
-   INIT(= "E1177: For loop on %s not supported");
+	INIT(= "E1177: For loop on %s not supported");
 EXTERN Byte e_cannot_lock_unlock_local_variable[]
-   INIT(= "E1178: Cannot lock or unlock a local variable");
+	INIT(= "E1178: Cannot lock or unlock a local variable");
 EXTERN Byte e_failed_to_extract_pwd_from_str_check_your_shell_config[]
-   INIT(= "E1179: Failed to extract PWD from %s, check your shell's config related to OSC 7");
+	INIT(= "E1179: Failed to extract PWD from %s, check your shell's config related to OSC 7");
 EXTERN Byte e_variable_arguments_type_must_be_list_str[]
-   INIT(= "E1180: Variable arguments type must be a list: %s");
+	INIT(= "E1180: Variable arguments type must be a list: %s");
 EXTERN Byte e_cannot_use_underscore_here[] INIT(= "E1181: Cannot use an underscore here");
 EXTERN Byte e_cannot_use_range_with_assignment_operator_str[]
-   INIT(= "E1183: Cannot use a range with an assignment operator: %s");
+	INIT(= "E1183: Cannot use a range with an assignment operator: %s");
 EXTERN Byte e_blob_not_set[] INIT(= "E1184: Blob not set");
 EXTERN Byte e_missing_redir_end[] INIT(= "E1185: Missing :redir END");
 EXTERN Byte e_expression_does_not_result_in_value_str[]
-   INIT(= "E1186: Expression does not result in a value: %s");
+	INIT(= "E1186: Expression does not result in a value: %s");
 EXTERN Byte e_failed_to_source_defaults[] INIT(= "E1187: Failed to source defaults.vim");
 EXTERN Byte e_cannot_open_terminal_from_command_line_window[]
-   INIT(= "E1188: Cannot open a terminal from the command line window");
+	INIT(= "E1188: Cannot open a terminal from the command line window");
 EXTERN Byte e_cannot_use_legacy_with_command_str[]
-   INIT(= "E1189: Cannot use :legacy with this command: %s");
+	INIT(= "E1189: Cannot use :legacy with this command: %s");
 PLURAL_MSG(e_one_argument_too_few, "E1190: One argument too few",
-      e_nr_arguments_too_few, "E1190: %d arguments too few")
+		e_nr_arguments_too_few, "E1190: %d arguments too few")
 EXTERN Byte e_call_to_function_that_failed_to_compile_str[]
-   INIT(= "E1191: Call to function that failed to compile: %s");
+	INIT(= "E1191: Call to function that failed to compile: %s");
 EXTERN Byte e_empty_function_name[] INIT(= "E1192: Empty function name");
 EXTERN Byte e_no_white_space_allowed_after_str_str[]
-   INIT(= "E1202: No white space allowed after '%s': %s");
+	INIT(= "E1202: No white space allowed after '%s': %s");
 EXTERN Byte e_dot_not_allowed_after_str_str[]
-   INIT(= "E1203: Dot not allowed after a %s: %s");
+	INIT(= "E1203: Dot not allowed after a %s: %s");
 EXTERN Byte e_regexp_number_after_dot_pos_search_chr[]
-   INIT(= "E1204: No Number allowed after .: '\\%%%c'");
+	INIT(= "E1204: No Number allowed after .: '\\%%%c'");
 EXTERN Byte e_no_white_space_allowed_between_option_and[]
-   INIT(= "E1205: No white space allowed between option and");
+	INIT(= "E1205: No white space allowed between option and");
 EXTERN Byte e_dict_required_for_argument_nr[]
-   INIT(= "E1206: Dictionary required for argument %d");
+	INIT(= "E1206: Dictionary required for argument %d");
 EXTERN Byte e_expression_without_effect_str[] INIT(= "E1207: Expression without an effect: %s");
 EXTERN Byte e_complete_used_without_allowing_arguments[]
-   INIT(= "E1208: -complete used without allowing arguments");
+	INIT(= "E1208: -complete used without allowing arguments");
 EXTERN Byte e_invalid_value_for_line_number_str[]
-   INIT(= "E1209: Invalid value for a line number: \"%s\"");
+	INIT(= "E1209: Invalid value for a line number: \"%s\"");
 EXTERN Byte e_number_required_for_argument_nr[]
-   INIT(= "E1210: Number required for argument %d");
+	INIT(= "E1210: Number required for argument %d");
 EXTERN Byte e_list_required_for_argument_nr[] INIT(= "E1211: List required for argument %d");
 EXTERN Byte e_bool_required_for_argument_nr[] INIT(= "E1212: Boole required for argument %d");
 EXTERN Byte e_redefining_imported_item_str[] INIT(= "E1213: Redefining imported item \"%s\"");
 EXTERN Byte e_chan_or_job_required_for_argument_nr[]
-   INIT(= "E1217: Channel or Job required for argument %d");
+	INIT(= "E1217: Channel or Job required for argument %d");
 EXTERN Byte e_job_required_for_argument_nr[] INIT(= "E1218: Job required for argument %d");
 EXTERN Byte e_float_or_number_required_for_argument_nr[]
-   INIT(= "E1219: Float or Number required for argument %d");
+	INIT(= "E1219: Float or Number required for argument %d");
 EXTERN Byte e_string_or_number_required_for_argument_nr[]
-   INIT(= "E1220: String or Number required for argument %d");
+	INIT(= "E1220: String or Number required for argument %d");
 EXTERN Byte e_string_or_blob_required_for_argument_nr[]
-   INIT(= "E1221: String or Blob required for argument %d");
+	INIT(= "E1221: String or Blob required for argument %d");
 EXTERN Byte e_string_or_list_required_for_argument_nr[]
-   INIT(= "E1222: String or List required for argument %d");
+	INIT(= "E1222: String or List required for argument %d");
 EXTERN Byte e_string_or_dict_required_for_argument_nr[]
-   INIT(= "E1223: String or Dictionary required for argument %d");
+	INIT(= "E1223: String or Dictionary required for argument %d");
 EXTERN Byte e_string_number_or_list_required_for_argument_nr[]
-   INIT(= "E1224: String, Number or List required for argument %d");
+	INIT(= "E1224: String, Number or List required for argument %d");
 EXTERN Byte e_string_list_or_dict_required_for_argument_nr[]
-   INIT(= "E1225: String, List or Dictionary required for argument %d");
+	INIT(= "E1225: String, List or Dictionary required for argument %d");
 EXTERN Byte e_list_or_blob_required_for_argument_nr[]
-   INIT(= "E1226: List or Blob required for argument %d");
+	INIT(= "E1226: List or Blob required for argument %d");
 EXTERN Byte e_list_or_dict_required_for_argument_nr[]
-   INIT(= "E1227: List or Dictionary required for argument %d");
+	INIT(= "E1227: List or Dictionary required for argument %d");
 EXTERN Byte e_list_dict_or_blob_required_for_argument_nr[]
-   INIT(= "E1228: List, Dictionary or Blob required for argument %d");
+	INIT(= "E1228: List, Dictionary or Blob required for argument %d");
 EXTERN Byte e_expected_dictionary_for_using_key_str_but_got_str[]
-   INIT(= "E1229: Expected dictionary for using key \"%s\", but got %s");
+	INIT(= "E1229: Expected dictionary for using key \"%s\", but got %s");
 EXTERN Byte e_cannot_use_bar_to_separate_commands_here_str[]
-   INIT(= "E1231: Cannot use a bar to separate commands here: %s");
+	INIT(= "E1231: Cannot use a bar to separate commands here: %s");
 EXTERN Byte e_argument_of_exists_compiled_must_be_literal_string[]
-   INIT(= "E1232: Argument of exists_compiled() must be a literal string");
+	INIT(= "E1232: Argument of exists_compiled() must be a literal string");
 EXTERN Byte e_exists_compiled_can_only_be_used_in_def_function[]
-   INIT(= "E1233: exists_compiled() can only be used in a :def function");
+	INIT(= "E1233: exists_compiled() can only be used in a :def function");
 EXTERN Byte e_legacy_must_be_followed_by_command[]
-   INIT(= "E1234: legacy must be followed by a command");
+	INIT(= "E1234: legacy must be followed by a command");
 EXTERN Byte e_bool_or_number_required_for_argument_nr[]
-   INIT(= "E1235: Boole or Number required for argument %d");
+	INIT(= "E1235: Boole or Number required for argument %d");
 EXTERN Byte e_cannot_use_str_itself_it_is_imported[]
-   INIT(= "E1236: Cannot use %s itself, it is imported");
+	INIT(= "E1236: Cannot use %s itself, it is imported");
 EXTERN Byte e_no_such_user_defined_command_in_current_buffer_str[]
-   INIT(= "E1237: No such user-defined command in current buffer: %s");
+	INIT(= "E1237: No such user-defined command in current buffer: %s");
 EXTERN Byte e_blob_required_for_argument_nr[] INIT(= "E1238: Blob required for argument %d");
 EXTERN Byte e_invalid_value_for_blob_nr[] INIT(= "E1239: Invalid value for blob: %d");
 EXTERN Byte e_resulting_text_too_long[] INIT(= "E1240: Resulting text too Long");
 EXTERN Byte e_separator_not_supported_str[] INIT(= "E1241: Separator not supported: %s");
 EXTERN Byte e_no_white_space_allowed_before_separator_str[]
-   INIT(= "E1242: No white space allowed before separator: %s");
+	INIT(= "E1242: No white space allowed before separator: %s");
 EXTERN Byte e_bad_color_string_str[] INIT(= "E1244: Bad color string: %s");
 EXTERN Byte e_cannot_find_variable_to_unlock_str[]
-   INIT(= "E1246: Cannot find variable to (un)lock: %s");
+	INIT(= "E1246: Cannot find variable to (un)lock: %s");
 EXTERN Byte e_line_number_out_of_range[] INIT(= "E1247: Line number out of range");
 EXTERN Byte e_closure_called_from_invalid_context[]
-   INIT(= "E1248: Closure called from invalid context");
+	INIT(= "E1248: Closure called from invalid context");
 EXTERN Byte e_highlight_group_name_too_long[]
-   INIT(= "E1249: Highlight group name too Long: %s");
+	INIT(= "E1249: Highlight group name too Long: %s");
 EXTERN Byte e_argument_of_str_must_be_list_string_dictionary_or_blob[]
-   INIT(= "E1250: Argument of %s must be a List, String, Dictionary or Blob");
+	INIT(= "E1250: Argument of %s must be a List, String, Dictionary or Blob");
 EXTERN Byte e_list_tuple_dict_blob_or_string_required_for_argument_nr[]
-   INIT(= "E1251: List, Dictionary, Blob or String required for argument %d");
+	INIT(= "E1251: List, Dictionary, Blob or String required for argument %d");
 EXTERN Byte e_string_list_or_blob_required_for_argument_nr[]
-   INIT(= "E1252: String, List or Blob required for argument %d");
+	INIT(= "E1252: String, List or Blob required for argument %d");
 EXTERN Byte e_string_list_tuple_or_blob_required_for_argument_nr[]
-   INIT(= "E1253: String, List or Blob required for argument %d");
+	INIT(= "E1253: String, List or Blob required for argument %d");
 EXTERN Byte e_cannot_use_script_variable_in_for_loop[]
-   INIT(= "E1254: Cannot use script variable in for loop");
+	INIT(= "E1254: Cannot use script variable in for loop");
 EXTERN Byte e_cmd_mapping_must_end_with_cr[] INIT(= "E1255: <Cmd> mapping must end with <CR>");
 EXTERN Byte e_string_or_function_required_for_argument_nr[]
-   INIT(= "E1256: String or function required for argument %d");
+	INIT(= "E1256: String or function required for argument %d");
 EXTERN Byte e_imported_script_must_use_as_or_end_in_dot_vim_str[]
-   INIT(= "E1257: Imported script must use \"as\" or end in .vim: %s");
+	INIT(= "E1257: Imported script must use \"as\" or end in .vim: %s");
 EXTERN Byte e_no_dot_after_imported_name_str[]
-   INIT(= "E1258: No '.' after imported name: %s");
+	INIT(= "E1258: No '.' after imported name: %s");
 EXTERN Byte e_missing_name_after_imported_name_str[]
-   INIT(= "E1259: Missing name after imported name: %s");
+	INIT(= "E1259: Missing name after imported name: %s");
 EXTERN Byte e_cannot_unlet_imported_item_str[]
-   INIT(= "E1260: Cannot unlet an imported item: %s");
+	INIT(= "E1260: Cannot unlet an imported item: %s");
 EXTERN Byte e_cannot_import_dot_vim_without_using_as[]
-   INIT(= "E1261: Cannot import .vim without using \"as\"");
+	INIT(= "E1261: Cannot import .vim without using \"as\"");
 EXTERN Byte e_cannot_import_same_script_twice_str[]
-   INIT(= "E1262: Cannot import the same script twice: %s");
+	INIT(= "E1262: Cannot import the same script twice: %s");
 EXTERN Byte e_autoload_import_cannot_use_absolute_or_relative_path[]
-   INIT(= "E1264: Autoload import cannot use absolute or relative path: %s");
+	INIT(= "E1264: Autoload import cannot use absolute or relative path: %s");
 EXTERN Byte e_cannot_use_partial_here[] INIT(= "E1265: Cannot use a partial here");
 EXTERN Byte e_function_name_must_start_with_capital_str[]
-   INIT(= "E1267: Function name must start with a capital: %s");
+	INIT(= "E1267: Function name must start with a capital: %s");
 EXTERN Byte e_compiling_closure_without_context_str[]
-   INIT(= "E1271: Compiling closure without context: %s");
+	INIT(= "E1271: Compiling closure without context: %s");
 EXTERN Byte e_using_type_not_in_script_context_str[]
-   INIT(= "E1272: Using type not in a script context: %s");
+	INIT(= "E1272: Using type not in a script context: %s");
 EXTERN Byte e_nfa_regexp_missing_value_in_chr[]
-   INIT(= "E1273: (NFA regexp) missing value in '\\%%%c'");
+	INIT(= "E1273: (NFA regexp) missing value in '\\%%%c'");
 EXTERN Byte e_no_script_file_name_to_substitute_for_script[]
-   INIT(= "E1274: No script file name to substitute for \"<script>\"");
+	INIT(= "E1274: No script file name to substitute for \"<script>\"");
 EXTERN Byte e_string_or_function_required_for_arrow_parens_expr[]
-   INIT(= "E1275: String or function required for ->(expr)");
+	INIT(= "E1275: String or function required for ->(expr)");
 EXTERN Byte e_illegal_map_mode_string_str[] INIT(= "E1276: Illegal map mode string: '%s'");
 EXTERN Byte e_stray_closing_curly_str[] //{
-   INIT(= "E1278: Stray '}' without a matching '{': %s");
+	INIT(= "E1278: Stray '}' without a matching '{': %s");
 EXTERN Byte e_missing_close_curly_str[] INIT(= "E1279: Missing '}': %s");
 EXTERN Byte e_illegal_character_in_word[] INIT(= "E1280: Illegal character in word");
 EXTERN Byte e_atom_engine_must_be_at_start_of_pattern[]
-   INIT(= "E1281: Atom '\\%%#=%c' must be at the start of the pattern");
+	INIT(= "E1281: Atom '\\%%#=%c' must be at the start of the pattern");
 EXTERN Byte e_bitshift_ops_must_be_number[] INIT(= "E1282: Bitshift operands must be numbers");
 EXTERN Byte e_bitshift_ops_must_be_positive[]
-   INIT(= "E1283: Bitshift amount must be a positive number");
+	INIT(= "E1283: Bitshift amount must be a positive number");
 EXTERN Byte e_argument_1_list_item_nr_dictionary_required[]
-   INIT(= "E1284: Argument 1, list item %d: Dictionary required");
+	INIT(= "E1284: Argument 1, list item %d: Dictionary required");
 EXTERN Byte e_could_not_clear_timeout_str[] INIT(= "E1285: Could not clear timeout: %s");
 EXTERN Byte e_could_not_set_timeout_str[] INIT(= "E1286: Could not set timeout: %s");
 EXTERN Byte e_substitute_nesting_too_deep[] INIT(= "E1290: substitute nesting too deep");
 EXTERN Byte e_cmdline_window_already_open[]
-   INIT(= "E1292: Command-line window is already open");
+	INIT(= "E1292: Command-line window is already open");
 EXTERN Byte e_cannot_use_negative_id_after_adding_textprop_with_text[]
-   INIT(= "E1293: Cannot use a negative id after adding a textprop with text");
+	INIT(= "E1293: Cannot use a negative id after adding a textprop with text");
 EXTERN Byte e_can_only_use_text_align_when_column_is_zero[]
-   INIT(= "E1294: Can only use text_align when column is zero");
+	INIT(= "E1294: Can only use text_align when column is zero");
 EXTERN Byte e_cannot_specify_both_type_and_types[]
-   INIT(= "E1295: Cannot specify both 'type' and 'types'");
+	INIT(= "E1295: Cannot specify both 'type' and 'types'");
 EXTERN Byte e_can_only_use_left_padding_when_column_is_zero[]
-   INIT(= "E1296: Can only use left padding when column is zero");
+	INIT(= "E1296: Can only use left padding when column is zero");
 EXTERN Byte e_non_null_dict_required_for_argument_nr[]
-   INIT(= "E1297: Non-NULL Dictionary required for argument %d");
+	INIT(= "E1297: Non-NULL Dictionary required for argument %d");
 EXTERN Byte e_non_null_list_required_for_argument_nr[]
-   INIT(= "E1298: Non-NULL List required for argument %d");
+	INIT(= "E1298: Non-NULL List required for argument %d");
 EXTERN Byte e_window_unexpectedly_close_while_searching_for_tags[]
-   INIT(= "E1299: Window unexpectedly closed while searching for tags");
+	INIT(= "E1299: Window unexpectedly closed while searching for tags");
 EXTERN Byte e_cannot_use_partial_with_dictionary_for_defer[]
-   INIT(= "E1300: Cannot use a partial with dictionary for :defer");
+	INIT(= "E1300: Cannot use a partial with dictionary for :defer");
 EXTERN Byte e_repeatable_type_required_for_argument_nr[]
-   INIT(= "E1301: String, Number, List or Blob required for argument %d");
+	INIT(= "E1301: String, Number, List or Blob required for argument %d");
 EXTERN Byte e_script_variable_was_deleted[] INIT(= "E1302: Script variable was deleted");
 EXTERN Byte e_custom_list_completion_function_does_not_return_list_but_str[]
-   INIT(= "E1303: Custom list completion function does not return a List but a %s");
+	INIT(= "E1303: Custom list completion function does not return a List but a %s");
 EXTERN Byte e_cannot_use_type_with_this_variable_str[]
-   INIT(= "E1304: Cannot use type with this variable: %s");
+	INIT(= "E1304: Cannot use type with this variable: %s");
 EXTERN Byte e_cannot_use_length_endcol_and_endlnum_with_text[]
-   INIT(= "E1305: Cannot use \"length\", \"end_col\" and \"end_lnum\" with \"text\"");
+	INIT(= "E1305: Cannot use \"length\", \"end_col\" and \"end_lnum\" with \"text\"");
 EXTERN Byte e_loop_nesting_too_deep[] INIT(= "E1306: Loop nesting too deep");
 EXTERN Byte e_argument_nr_trying_to_modify_const_str[]
-   INIT(= "E1307: Argument %d: Trying to modify a const %s");
+	INIT(= "E1307: Argument %d: Trying to modify a const %s");
 EXTERN Byte e_cannot_resize_portal_in_another_tab[]
-   INIT(= "E1308: Cannot resize a portal in another tab");
+	INIT(= "E1308: Cannot resize a portal in another tab");
 EXTERN Byte e_cannot_change_mappings_while_listing[]
-   INIT(= "E1309: Cannot change mappings while listing");
+	INIT(= "E1309: Cannot change mappings while listing");
 EXTERN Byte e_cannot_change_user_commands_while_listing[]
-   INIT(= "E1311: Cannot change user commands while listing");
+	INIT(= "E1311: Cannot change user commands while listing");
 EXTERN Byte e_not_allowed_to_change_portal_layout_in_this_autocmd[]
-   INIT(= "E1312: Not allowed to change the portal layout in this autocmd");
+	INIT(= "E1312: Not allowed to change the portal layout in this autocmd");
 EXTERN Byte e_not_allowed_to_add_or_remove_entries_str[]
-   INIT(= "E1313: Not allowed to add or remove entries (%s)");
+	INIT(= "E1313: Not allowed to add or remove entries (%s)");
 EXTERN Byte e_class_name_must_start_with_uppercase_letter_str[]
-   INIT(= "E1314: Class name must start with an uppercase letter: %s");
+	INIT(= "E1314: Class name must start with an uppercase letter: %s");
 EXTERN Byte e_white_space_required_after_name_str[]
-   INIT(= "E1315: White space required after name: %s");
+	INIT(= "E1315: White space required after name: %s");
 EXTERN Byte e_invalid_object_variable_declaration_str[]
-   INIT(= "E1317: Invalid object variable declaration: %s");
+	INIT(= "E1317: Invalid object variable declaration: %s");
 EXTERN Byte e_not_valid_command_in_class_str[]
-   INIT(= "E1318: Not a valid command in a class: %s");
+	INIT(= "E1318: Not a valid command in a class: %s");
 EXTERN Byte e_using_object_as_number[] INIT(= "E1320: Using an Object as a Number");
 EXTERN Byte e_using_object_as_float[] INIT(= "E1322: Using an Object as a Float");
 EXTERN Byte e_using_object_as_string[] INIT(= "E1324: Using an Object as a String");
 EXTERN Byte e_method_not_found_on_class_str_str[]
-   INIT(= "E1325: Method \"%s\" not found in class \"%s\"");
+	INIT(= "E1325: Method \"%s\" not found in class \"%s\"");
 EXTERN Byte e_variable_not_found_on_object_str_str[]
-   INIT(= "E1326: Variable \"%s\" not found in object \"%s\"");
+	INIT(= "E1326: Variable \"%s\" not found in object \"%s\"");
 EXTERN Byte e_object_required_found_str[] INIT(= "E1327: Object required, found %s");
 EXTERN Byte e_constructor_default_value_must_be_vnone_str[]
-   INIT(= "E1328: Constructor default value must be v:none: %s");
+	INIT(= "E1328: Constructor default value must be v:none: %s");
 EXTERN Byte e_invalid_class_variable_declaration_str[]
-   INIT(= "E1329: Invalid class variable declaration: %s");
+	INIT(= "E1329: Invalid class variable declaration: %s");
 EXTERN Byte e_invalid_type_for_object_variable_str[]
-   INIT(= "E1330: Invalid type for object variable: %s");
+	INIT(= "E1330: Invalid type for object variable: %s");
 EXTERN Byte e_public_must_be_followed_by_var_static_final_or_const[]
-   INIT(= "E1331: public must be followed by \"var\" or \"static\" or \"final\" or \"const\"");
+	INIT(= "E1331: public must be followed by \"var\" or \"static\" or \"final\" or \"const\"");
 EXTERN Byte e_public_variable_name_cannot_start_with_underscore_str[]
-   INIT(= "E1332: public variable name cannot start with underscore: %s");
+	INIT(= "E1332: public variable name cannot start with underscore: %s");
 EXTERN Byte e_cannot_access_protected_variable_str[]
-   INIT(= "E1333: Cannot access protected variable \"%s\" in class \"%s\"");
+	INIT(= "E1333: Cannot access protected variable \"%s\" in class \"%s\"");
 EXTERN Byte e_variable_is_not_writable_str[]
-   INIT(= "E1335: Variable \"%s\" in class \"%s\" is not writable");
+	INIT(= "E1335: Variable \"%s\" in class \"%s\" is not writable");
 EXTERN Byte e_internal_error_shortmess_too_long[]
-   INIT(= "E1336: Internal error: shortmess too Long");
+	INIT(= "E1336: Internal error: shortmess too Long");
 EXTERN Byte e_class_variable_str_not_found_in_class_str[]
-   INIT(= "E1337: Class variable \"%s\" not found in class \"%s\"");
+	INIT(= "E1337: Class variable \"%s\" not found in class \"%s\"");
 EXTERN Byte e_cannot_add_textprop_with_text_after_using_textprop_with_negative_id[]
-   INIT(= "E1339: Cannot add a textprop with text after using a textprop with a negative id");
+	INIT(= "E1339: Cannot add a textprop with text after using a textprop with a negative id");
 EXTERN Byte e_argument_already_declared_in_class_str[]
-   INIT(= "E1340: Argument already declared in the class: %s");
+	INIT(= "E1340: Argument already declared in the class: %s");
 EXTERN Byte e_variable_already_declared_in_class_str[]
-   INIT(= "E1341: Variable already declared in the class: %s");
+	INIT(= "E1341: Variable already declared in the class: %s");
 EXTERN Byte e_interface_name_must_start_with_uppercase_letter_str[]
-   INIT(= "E1343: Interface name must start with an uppercase letter: %s");
+	INIT(= "E1343: Interface name must start with an uppercase letter: %s");
 EXTERN Byte e_cannot_initialize_variable_in_interface[]
-   INIT(= "E1344: Cannot initialize a variable in an interface");
+	INIT(= "E1344: Cannot initialize a variable in an interface");
 EXTERN Byte e_not_valid_command_in_interface_str[]
-   INIT(= "E1345: Not a valid command in an interface: %s");
+	INIT(= "E1345: Not a valid command in an interface: %s");
 EXTERN Byte e_interface_name_not_found_str[] INIT(= "E1346: Interface name not found: %s");
 EXTERN Byte e_not_valid_interface_str[] INIT(= "E1347: Not a valid interface: %s");
 EXTERN Byte e_variable_str_of_interface_str_not_implemented[]
-   INIT(= "E1348: Variable \"%s\" of interface \"%s\" is not implemented");
+	INIT(= "E1348: Variable \"%s\" of interface \"%s\" is not implemented");
 EXTERN Byte e_method_str_of_interface_str_not_implemented[]
-   INIT(= "E1349: Method \"%s\" of interface \"%s\" is not implemented");
+	INIT(= "E1349: Method \"%s\" of interface \"%s\" is not implemented");
 EXTERN Byte e_duplicate_implements[]
-   INIT(= "E1350: Duplicate \"implements\"");
+	INIT(= "E1350: Duplicate \"implements\"");
 EXTERN Byte e_duplicate_interface_after_implements_str[]
-   INIT(= "E1351: Duplicate interface after \"implements\": %s");
+	INIT(= "E1351: Duplicate interface after \"implements\": %s");
 EXTERN Byte e_duplicate_extends[] INIT(= "E1352: Duplicate \"extends\"");
 EXTERN Byte e_class_name_not_found_str[] INIT(= "E1353: Class name not found: %s");
 EXTERN Byte e_cannot_extend_str[] INIT(= "E1354: Cannot extend %s");
 EXTERN Byte e_duplicate_function_str[] INIT(= "E1355: Duplicate function: %s");
 EXTERN Byte e_super_must_be_followed_by_dot[]
-   INIT(= "E1356: \"super\" must be followed by a dot");
+	INIT(= "E1356: \"super\" must be followed by a dot");
 EXTERN Byte e_using_super_not_in_class_method[]
-   INIT(= "E1357: Using \"super\" not in a class method");
+	INIT(= "E1357: Using \"super\" not in a class method");
 EXTERN Byte e_using_super_not_in_child_class[]
-   INIT(= "E1358: Using \"super\" not in a child class");
+	INIT(= "E1358: Using \"super\" not in a child class");
 EXTERN Byte e_cannot_define_new_method_in_abstract_class[]
-   INIT(= "E1359: Cannot define a \"new\" method in an abstract class");
+	INIT(= "E1359: Cannot define a \"new\" method in an abstract class");
 EXTERN Byte e_using_null_object[] INIT(= "E1360: Using a null object");
 EXTERN Byte e_cannot_use_color_none_did_you_mean_none[]
-   INIT(= "E1361: Cannot use color \"none\", did you mean \"NONE\"?");
+	INIT(= "E1361: Cannot use color \"none\", did you mean \"NONE\"?");
 EXTERN Byte e_cannot_use_non_null_object[] INIT(= "E1362: Cannot use a non-null object");
 EXTERN Byte e_incomplete_type[] INIT(= "E1363: Incomplete type");
 EXTERN Byte e_warning_pointer_block_corrupted[]
-   INIT(= "E1364: Warning: Pointer block corrupted");
+	INIT(= "E1364: Warning: Pointer block corrupted");
 EXTERN Byte e_cannot_use_a_return_type_with_new_method[]
-   INIT(= "E1365: Cannot use a return type with the \"new\" method");
+	INIT(= "E1365: Cannot use a return type with the \"new\" method");
 EXTERN Byte e_cannot_access_protected_method_str[]
-   INIT(= "E1366: Cannot access protected method: %s");
+	INIT(= "E1366: Cannot access protected method: %s");
 EXTERN Byte e_variable_str_of_interface_str_has_different_access[]
-   INIT(= "E1367: Access level of variable \"%s\" of interface \"%s\" is different");
+	INIT(= "E1367: Access level of variable \"%s\" of interface \"%s\" is different");
 EXTERN Byte e_static_must_be_followed_by_var_def_final_or_const[]
-   INIT(= "E1368: Static must be followed by \"var\" or \"def\" or \"final\" or \"const\"");
+	INIT(= "E1368: Static must be followed by \"var\" or \"def\" or \"final\" or \"const\"");
 EXTERN Byte e_duplicate_variable_str[] INIT(= "E1369: Duplicate variable: %s");
 EXTERN Byte e_cannot_define_new_method_as_static[]
-   INIT(= "E1370: Cannot define a \"new\" method as static");
+	INIT(= "E1370: Cannot define a \"new\" method as static");
 EXTERN Byte e_abstract_must_be_followed_by_def[]
-   INIT(= "E1371: Abstract must be followed by \"def\"");
+	INIT(= "E1371: Abstract must be followed by \"def\"");
 EXTERN Byte e_abstract_method_in_concrete_class[]
-   INIT(= "E1372: Abstract method \"%s\" cannot be defined in a concrete class");
+	INIT(= "E1372: Abstract method \"%s\" cannot be defined in a concrete class");
 EXTERN Byte e_abstract_method_str_not_implemented[]
-   INIT(= "E1373: Abstract method \"%s\" is not implemented");
+	INIT(= "E1373: Abstract method \"%s\" is not implemented");
 EXTERN Byte e_class_variable_str_accessible_only_inside_class_str[]
-   INIT(= "E1374: Class variable \"%s\" accessible only inside class \"%s\"");
+	INIT(= "E1374: Class variable \"%s\" accessible only inside class \"%s\"");
 EXTERN Byte e_class_variable_str_accessible_only_using_class_str[]
-   INIT(= "E1375: Class variable \"%s\" accessible only using class \"%s\"");
+	INIT(= "E1375: Class variable \"%s\" accessible only using class \"%s\"");
 EXTERN Byte e_object_variable_str_accessible_only_using_object_str[]
-   INIT(= "E1376: Object variable \"%s\" accessible only using class \"%s\" object");
+	INIT(= "E1376: Object variable \"%s\" accessible only using class \"%s\" object");
 EXTERN Byte e_method_str_of_class_str_has_different_access[]
-   INIT(= "E1377: Access level of method \"%s\" is different in class \"%s\"");
+	INIT(= "E1377: Access level of method \"%s\" is different in class \"%s\"");
 EXTERN Byte e_static_member_not_supported_in_interface[]
-   INIT(= "E1378: Static member not supported in an interface");
+	INIT(= "E1378: Static member not supported in an interface");
 EXTERN Byte e_protected_variable_not_supported_in_interface[]
-   INIT(= "E1379: Protected variable not supported in an interface");
+	INIT(= "E1379: Protected variable not supported in an interface");
 EXTERN Byte e_protected_method_not_supported_in_interface[]
-   INIT(= "E1380: Protected method not supported in an interface");
+	INIT(= "E1380: Protected method not supported in an interface");
 EXTERN Byte e_interface_cannot_use_implements[]
-   INIT(= "E1381: Interface cannot use \"implements\"");
+	INIT(= "E1381: Interface cannot use \"implements\"");
 EXTERN Byte e_variable_str_type_mismatch_expected_str_but_got_str[]
-   INIT(= "E1382: Variable \"%s\": type mismatch, expected %s but got %s");
+	INIT(= "E1382: Variable \"%s\": type mismatch, expected %s but got %s");
 EXTERN Byte e_method_str_type_mismatch_expected_str_but_got_str[]
-   INIT(= "E1383: Method \"%s\": type mismatch, expected %s but got %s");
+	INIT(= "E1383: Method \"%s\": type mismatch, expected %s but got %s");
 EXTERN Byte e_class_method_str_accessible_only_inside_class_str[]
-   INIT(= "E1384: Class method \"%s\" accessible only inside class \"%s\"");
+	INIT(= "E1384: Class method \"%s\" accessible only inside class \"%s\"");
 EXTERN Byte e_class_method_str_accessible_only_using_class_str[]
-   INIT(= "E1385: Class method \"%s\" accessible only using class \"%s\"");
+	INIT(= "E1385: Class method \"%s\" accessible only using class \"%s\"");
 EXTERN Byte e_object_method_str_accessible_only_using_object_str[]
-   INIT(= "E1386: Object method \"%s\" accessible only using class \"%s\" object");
+	INIT(= "E1386: Object method \"%s\" accessible only using class \"%s\" object");
 EXTERN Byte e_public_variable_not_supported_in_interface[]
-   INIT(= "E1387: public variable not supported in an interface");
+	INIT(= "E1387: public variable not supported in an interface");
 EXTERN Byte e_public_keyword_not_supported_for_method[]
-   INIT(= "E1388: public keyword not supported for a method");
+	INIT(= "E1388: public keyword not supported for a method");
 EXTERN Byte e_missing_name_after_implements[] INIT(= "E1389: Missing name after implements");
 EXTERN Byte e_cannot_use_an_object_variable_except_with_the_new_method_str[]
-   INIT(= "E1390: Cannot use an object variable \"this.%s\" except with the \"new\" method");
+	INIT(= "E1390: Cannot use an object variable \"this.%s\" except with the \"new\" method");
 EXTERN Byte e_cannot_lock_object_variable_str[]
-   INIT(= "E1391: Cannot (un)lock variable \"%s\" in class \"%s\"");
+	INIT(= "E1391: Cannot (un)lock variable \"%s\" in class \"%s\"");
 EXTERN Byte e_cannot_lock_class_variable_str[]
-   INIT(= "E1392: Cannot (un)lock class variable \"%s\" in class \"%s\"");
+	INIT(= "E1392: Cannot (un)lock class variable \"%s\" in class \"%s\"");
 EXTERN Byte e_type_name_must_start_with_uppercase_letter_str[]
-   INIT(= "E1394: Type name must start with an uppercase letter: %s");
+	INIT(= "E1394: Type name must start with an uppercase letter: %s");
 EXTERN Byte e_using_null_class[] INIT(= "E1395: Using a null class");
 EXTERN Byte e_typealias_already_exists_for_str[]
-   INIT(= "E1396: Type alias \"%s\" already exists");
+	INIT(= "E1396: Type alias \"%s\" already exists");
 EXTERN Byte e_missing_typealias_name[] INIT(= "E1397: Missing type alias name");
 EXTERN Byte e_missing_typealias_type[] INIT(= "E1398: Missing type alias type");
 EXTERN Byte e_type_can_only_be_used_in_script[]
-   INIT(= "E1399: Type can only be used in a script");
+	INIT(= "E1399: Type can only be used in a script");
 EXTERN Byte e_using_typealias_as_value_str[]
-   INIT(= "E1403: Type alias \"%s\" cannot be used as a value");
+	INIT(= "E1403: Type alias \"%s\" cannot be used as a value");
 EXTERN Byte e_abstract_cannot_be_used_in_interface[]
-   INIT(= "E1404: Abstract cannot be used in an interface");
+	INIT(= "E1404: Abstract cannot be used in an interface");
 EXTERN Byte e_using_class_as_value_str[]
-   INIT(= "E1405: Class \"%s\" cannot be used as a value");
+	INIT(= "E1405: Class \"%s\" cannot be used as a value");
 EXTERN Byte e_using_typealias_as_var_val[]
-   INIT(= "E1407: Cannot use a Typealias as a variable or value");
+	INIT(= "E1407: Cannot use a Typealias as a variable or value");
 EXTERN Byte e_final_variable_not_supported_in_interface[]
-   INIT(= "E1408: Final variable not supported in an interface");
+	INIT(= "E1408: Final variable not supported in an interface");
 EXTERN Byte e_cannot_change_readonly_variable_str_in_class_str[]
-   INIT(= "E1409: Cannot change read-only variable \"%s\" in class \"%s\"");
+	INIT(= "E1409: Cannot change read-only variable \"%s\" in class \"%s\"");
 EXTERN Byte e_const_variable_not_supported_in_interface[]
-   INIT(= "E1410: Const variable not supported in an interface");
+	INIT(= "E1410: Const variable not supported in an interface");
 EXTERN Byte e_missing_dot_after_object_str[]
-   INIT(= "E1411: Missing dot after object \"%s\"");
+	INIT(= "E1411: Missing dot after object \"%s\"");
 EXTERN Byte e_builtin_object_method_str_not_supported[]
-   INIT(= "E1412: Builtin object method \"%s\" not supported");
+	INIT(= "E1412: Builtin object method \"%s\" not supported");
 EXTERN Byte e_builtin_class_method_not_supported[]
-   INIT(= "E1413: Builtin class method not supported");
+	INIT(= "E1413: Builtin class method not supported");
 EXTERN Byte e_enum_name_must_start_with_uppercase_letter_str[]
-   INIT(= "E1415: Enum name must start with an uppercase letter: %s");
+	INIT(= "E1415: Enum name must start with an uppercase letter: %s");
 EXTERN Byte e_enum_cannot_extend_class[] INIT(= "E1416: Enum cannot extend a class or enum");
 EXTERN Byte e_abstract_cannot_be_used_in_enum[]
-   INIT(= "E1417: Abstract cannot be used in an Enum");
+	INIT(= "E1417: Abstract cannot be used in an Enum");
 EXTERN Byte e_invalid_enum_value_declaration_str[]
-   INIT(= "E1418: Invalid enum value declaration: %s");
+	INIT(= "E1418: Invalid enum value declaration: %s");
 EXTERN Byte e_not_valid_command_in_enum_str[]
-   INIT(= "E1419: Not a valid command in an Enum: %s");
+	INIT(= "E1419: Not a valid command in an Enum: %s");
 EXTERN Byte e_missing_endenum[] INIT(= "E1420: Missing :endenum");
 EXTERN Byte e_using_enum_as_value_str[] INIT(= "E1421: Enum \"%s\" cannot be used as a value");
 EXTERN Byte e_enum_value_str_not_found_in_enum_str[]
-   INIT(= "E1422: Enum value \"%s\" not found in enum \"%s\"");
+	INIT(= "E1422: Enum value \"%s\" not found in enum \"%s\"");
 EXTERN Byte e_enumvalue_str_cannot_be_modified[]
-   INIT(= "E1423: Enum value \"%s.%s\" cannot be modified");
+	INIT(= "E1423: Enum value \"%s.%s\" cannot be modified");
 EXTERN Byte e_using_enum_str_as_number[] INIT(= "E1424: Using an Enum \"%s\" as a Number");
 EXTERN Byte e_using_enum_str_as_string[] INIT(= "E1425: Using an Enum \"%s\" as a String");
 EXTERN Byte e_enum_str_ordinal_cannot_be_modified[]
-   INIT(= "E1426: Enum \"%s\" ordinal value cannot be modified");
+	INIT(= "E1426: Enum \"%s\" ordinal value cannot be modified");
 EXTERN Byte e_enum_str_name_cannot_be_modified[]
-   INIT(= "E1427: Enum \"%s\" name cannot be modified");
+	INIT(= "E1427: Enum \"%s\" name cannot be modified");
 EXTERN Byte e_duplicate_enum_str[] INIT(= "E1428: Duplicate enum value: %s");
 EXTERN Byte e_class_can_only_be_used_in_script[]
-   INIT(= "E1429: Class can only be used in a script");
+	INIT(= "E1429: Class can only be used in a script");
 EXTERN Byte e_uninitialized_object_var_reference[]
-   INIT(= "E1430: Uninitialized object variable '%s' referenced");
+	INIT(= "E1430: Uninitialized object variable '%s' referenced");
 EXTERN Byte e_abstract_method_str_direct[]
-   INIT(= "E1431: Abstract method \"%s\" in class \"%s\" cannot be accessed directly");
+	INIT(= "E1431: Abstract method \"%s\" in class \"%s\" cannot be accessed directly");
 EXTERN Byte e_generic_method_str_override_with_concrete_method_in_class_str[]
-   INIT(= "E1432: Overriding generic method \"%s\" in class \"%s\" with a concrete method");
+	INIT(= "E1432: Overriding generic method \"%s\" in class \"%s\" with a concrete method");
 EXTERN Byte e_concrete_method_str_override_with_generic_method_in_class_str[]
-   INIT(= "E1433: Overriding concrete method \"%s\" in class \"%s\" with a generic method");
+	INIT(= "E1433: Overriding concrete method \"%s\" in class \"%s\" with a generic method");
 EXTERN Byte e_generic_method_str_type_arguments_mismatch_in_class_str[]
-   INIT(= "E1434: Mismatched number of type variables for generic method  \"%s\" in class \"%s\"");
+	INIT(= "E1434: Mismatched number of type variables for generic method  \"%s\" in class \"%s\"");
 EXTERN Byte e_enum_can_only_be_used_in_script[]
-   INIT(= "E1435: Enum can only be used in a script");
+	INIT(= "E1435: Enum can only be used in a script");
 EXTERN Byte e_interface_can_only_be_used_in_script[]
-   INIT(= "E1436: Interface can only be used in a script");
+	INIT(= "E1436: Interface can only be used in a script");
 EXTERN Byte e_cannot_mix_positional_and_non_positional_str[]
-   INIT(= "E1500: Cannot mix positional and non-positional arguments: %s");
+	INIT(= "E1500: Cannot mix positional and non-positional arguments: %s");
 EXTERN Byte e_fmt_arg_nr_unused_str[]
-   INIT(= "E1501: format argument %d unused in $-style format: %s");
+	INIT(= "E1501: format argument %d unused in $-style format: %s");
 EXTERN Byte e_positional_num_field_spec_reused_str_str[]
-   INIT(= "E1502: Positional argument %d used as field width reused as different type: %s/%s");
+	INIT(= "E1502: Positional argument %d used as field width reused as different type: %s/%s");
 EXTERN Byte e_positional_nr_out_of_bounds_str[]
-   INIT(= "E1503: Positional argument %d out of bounds: %s");
+	INIT(= "E1503: Positional argument %d out of bounds: %s");
 EXTERN Byte e_positional_arg_num_type_inconsistent_str_str[]
-   INIT(= "E1504: Positional argument %d type used inconsistently: %s/%s");
+	INIT(= "E1504: Positional argument %d type used inconsistently: %s/%s");
 EXTERN Byte e_invalid_format_specifier_str[]
-   INIT(= "E1505: Invalid format specifier: %s");
+	INIT(= "E1505: Invalid format specifier: %s");
 EXTERN Byte e_xattr_erange[] INIT(= "E1506: Book too small to copy xattr value or key");
 EXTERN Byte e_aptypes_is_null_nr_str[]
-   INIT(= "E1507: Internal error: ap_types or ap_types[idx] is NULL: %d: %s");
+	INIT(= "E1507: Internal error: ap_types or ap_types[idx] is NULL: %d: %s");
 EXTERN Byte e_xattr_e2big[]
-   INIT(= "E1508: Size of the extended attribute value is larger than the maximum size allowed"
-      );
+	INIT(= "E1508: Size of the extended attribute value is larger than the maximum size allowed"
+		);
 EXTERN Byte e_xattr_other[]
-   INIT(= "E1509: Error occurred when reading or writing extended attribute");
+	INIT(= "E1509: Error occurred when reading or writing extended attribute");
 EXTERN Byte e_val_too_large[] INIT(= "E1510: Value too large: %s");
 EXTERN Byte e_wrong_number_of_characters_for_field_str[]
-   INIT(= "E1511: Wrong number of characters for field \"%s\"");
+	INIT(= "E1511: Wrong number of characters for field \"%s\"");
 EXTERN Byte e_wrong_character_width_for_field_str[]
-   INIT(= "E1512: Wrong character width for field \"%s\"");
+	INIT(= "E1512: Wrong character width for field \"%s\"");
 EXTERN Byte e_portfixbuf_cannot_go_to_buffer[]
-   INIT(= "E1513: Cannot switch buffer. 'portfixbuf' is enabled");
+	INIT(= "E1513: Cannot switch buffer. 'portfixbuf' is enabled");
 EXTERN Byte e_invalid_return_type_from_findfunc[]
-   INIT(= "E1514: 'findfunc' did not return a List type");
+	INIT(= "E1514: 'findfunc' did not return a List type");
 EXTERN Byte e_string_list_tuple_or_blob_required[]
-   INIT(= "E1523: String, List or Blob required");
+	INIT(= "E1523: String, List or Blob required");
 EXTERN Byte e_cannot_use_tuple_with_function_str[]
-   INIT(= "E1524: Cannot use a tuple with function %s");
+	INIT(= "E1524: Cannot use a tuple with function %s");
 EXTERN Byte e_argument_of_str_must_be_list_tuple_string_dictionary_or_blob[]
-   INIT(= "E1525: Argument of %s must be a List, String, Dictionary or Blob");
+	INIT(= "E1525: Argument of %s must be a List, String, Dictionary or Blob");
 EXTERN Byte e_list_or_tuple_or_blob_required_for_argument_nr[]
-   INIT(= "E1528: List or Blob required for argument %d");
+	INIT(= "E1528: List or Blob required for argument %d");
 EXTERN Byte e_list_or_tuple_required_for_argument_nr[]
-   INIT(= "E1529: List required for argument %d");
+	INIT(= "E1529: List required for argument %d");
 EXTERN Byte e_list_or_tuple_or_dict_required_for_argument_nr[]
-   INIT(= "E1530: List or Dictionary required for argument %d");
+	INIT(= "E1530: List or Dictionary required for argument %d");
 EXTERN Byte e_argument_of_str_must_be_list_tuple_dictionary_or_blob[]
-   INIT(= "E1531: Argument of %s must be a List, Dictionary or Blob");
+	INIT(= "E1531: Argument of %s must be a List, Dictionary or Blob");
 EXTERN Byte e_tuple_is_immutable[] INIT(= "E1532: Cannot modify a tuple");
 EXTERN Byte e_cannot_slice_tuple[] INIT(= "E1533: Cannot slice a tuple");
 EXTERN Byte e_list_or_tuple_required[] INIT(= "E1535: List required");
 EXTERN Byte e_unicode_val_too_large[]
-   INIT(= "E1541: Value too large, max Unicode codepoint is U+10FFFF");
+	INIT(= "E1541: Value too large, max Unicode codepoint is U+10FFFF");
 EXTERN Byte e_cannot_have_negative_or_zero_number_of_quickfix[]
-   INIT(= "E1542: Cannot have a negative or zero number of quickfix/location lists");
+	INIT(= "E1542: Cannot have a negative or zero number of quickfix/location lists");
 EXTERN Byte e_cannot_have_more_than_hundred_quickfix[]
-   INIT(= "E1543: Cannot have more than a hundred quickfix/location lists");
+	INIT(= "E1543: Cannot have more than a hundred quickfix/location lists");
 EXTERN Byte e_failed_resizing_quickfix_stack[]
-   INIT(= "E1544: Failed resizing the location list stack");
+	INIT(= "E1544: Failed resizing the location list stack");
 EXTERN Byte e_cannot_switch_to_a_closing_buffer[]
-   INIT(= "E1546: Cannot switch to a closing buffer");
+	INIT(= "E1546: Cannot switch to a closing buffer");
 EXTERN Byte e_wayland_connection_unavailable[]
-   INIT(= "E1548: Wayland connection is unavailable");
+	INIT(= "E1548: Wayland connection is unavailable");
 EXTERN Byte e_cannot_have_more_than_nr_diff_anchors[]
-   INIT(= "E1549: Cannot have more than %d diff anchors");
+	INIT(= "E1549: Cannot have more than %d diff anchors");
 EXTERN Byte e_failed_to_find_all_diff_anchors[]
-   INIT(= "E1550: Failed to find all diff anchors");
+	INIT(= "E1550: Failed to find all diff anchors");
 EXTERN Byte e_cannot_open_a_popup_portal_to_a_closing_buffer[]
-   INIT(= "E1551: Cannot open a popup portal into a closing buffer");
+	INIT(= "E1551: Cannot open a popup portal into a closing buffer");
 EXTERN Byte e_type_var_name_must_start_with_uppercase_letter_str[]
-   INIT(= "E1552: Type variable name must start with an uppercase letter: %s");
+	INIT(= "E1552: Type variable name must start with an uppercase letter: %s");
 EXTERN Byte e_missing_comma_in_generic_function_str[]
-   INIT(= "E1553: Missing comma after type in generic function: %s");
+	INIT(= "E1553: Missing comma after type in generic function: %s");
 EXTERN Byte e_missing_closing_angle_bracket_in_generic_function_str[]
-   INIT(= "E1554: Missing '>' in generic function: %s");
+	INIT(= "E1554: Missing '>' in generic function: %s");
 EXTERN Byte e_empty_type_list_for_generic_function_str[]
-   INIT(= "E1555: Empty type list specified for generic function '%s'");
+	INIT(= "E1555: Empty type list specified for generic function '%s'");
 EXTERN Byte e_too_many_types_for_generic_function_str[]
-   INIT(= "E1556: Too many types specified for generic function '%s'");
+	INIT(= "E1556: Too many types specified for generic function '%s'");
 EXTERN Byte e_not_enough_types_for_generic_function_str[]
-   INIT(= "E1557: Not enough types specified for generic function '%s'");
+	INIT(= "E1557: Not enough types specified for generic function '%s'");
 EXTERN Byte e_unknown_generic_function_str[] INIT(= "E1558: Unknown generic function: %s");
 EXTERN Byte e_generic_func_missing_type_args_str[]
-   INIT(= "E1559: Type arguments missing for generic function '%s'");
+	INIT(= "E1559: Type arguments missing for generic function '%s'");
 EXTERN Byte e_not_a_generic_function_str[] INIT(= "E1560: Not a generic function: %s");
 EXTERN Byte e_duplicate_type_var_name_str[] INIT(= "E1561: Duplicate type variable name: %s");
 EXTERN Byte e_diff_anchors_with_hidden_windows[]
-   INIT(= "E1562: Diff anchors cannot be used with hidden diff portals");
+	INIT(= "E1562: Diff anchors cannot be used with hidden diff portals");
 EXTERN Byte e_use_get_not_set_for_reading_options[]
-   INIT(= "E1564: Use :get, not :set, for reading option values");
+	INIT(= "E1564: Use :get, not :set, for reading option values");
 EXTERN Byte e_argument_must_not_be_negative[] INIT(= "E1565: Argument must not be negative");
 EXTERN Byte e_illegal_combination_of_flags_str[]
-   INIT(= "E1567: Illegal combination of flags in the option %s");
+	INIT(= "E1567: Illegal combination of flags in the option %s");
 EXTERN Byte e_trying_to_set_option_to_wrong_type[]
-   INIT(= "E1569: Trying to set option to wrong type");
+	INIT(= "E1569: Trying to set option to wrong type");
 EXTERN Byte e_bool_required_after_equal[] INIT(= "E1570: Boole required after =");
 EXTERN Byte e_enum_required_after_equal[] INIT(= "E1571: Enum required after =");
 EXTERN Byte e_flags_required_after_equal[] INIT(= "E1572: Flags required after =");
 EXTERN Byte e_setter_required_for_enum_or_flag_option[]
-   INIT(= "E1573: Enumeration, flags and callback options require a setter function!");
+	INIT(= "E1573: Enumeration, flags and callback options require a setter function!");
 EXTERN Byte e_options_are_frozen[] INIT(= "E1574: Options are frozen and cannot be changed!");
 EXTERN Byte e_symlink_dereference_error[] INIT(= "E1575: Symlink derefence error");
 EXTERN Byte e_symlink_dereference_buffer_overflow[]
-   INIT(= "E1576: Buffer overflow during symlink derefence");
+	INIT(= "E1576: Buffer overflow during symlink derefence");
 
 EXTERN S e_printf INIT(= e_insufficient_arguments_for_printf);
 

@@ -310,6 +310,7 @@
 [-] DIFF_ED (Outdated Ed-style diffs)
 [-] ZZ, ZQ commands (weird duplicates)
 [-] utf8CharLens (aka mb_bytelen_tab)
+[-] TEXT_PROP_ALIGN_BELOW (superfluous)
 
 tag.c:do_tag (weird matches is static, also newMatches?)
 

@@ -18,6 +18,7 @@
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
+#include "h/option.h"
 #include "h/portal.h"
 #include "h/regexp.h"
 #include "h/script.h"
@@ -64,9 +65,9 @@ typedef struct {
 	int col;          //visual column on screen, after wrapping
 	int virtualOffset;//offset for virtual text
 	int eol_hl_off;   //1 if hilited char after EOL
-	Unt off;          //offset in screenTextP/screenDecosP
-	S ptr;           //current position in text line
-	S line;          //current text line start
+	Unt off;          //offset in screenTextP/screenDecosP where we insert characters
+	S ptr;            //current position in text line
+	S line;           //current text line start
 
 	Decoration portalDeco;  //background for the whole portal, except margins and "~" lines.
 	Decoration cursorlineDeco; //set when @cursorline active
@@ -155,9 +156,8 @@ typedef struct {
 	Decoration areaDeco;
 	Decoration charDecoSaved;
 	Boole textPropFlags;
-	Boole textPropFollows;
 	int numDecoCells;
-	int textPropAbove;
+	Boole textPropAbove;
 	int didLineDeco;
 	Boole resetOverlayDeco;
 	long vcol_prev;
@@ -212,86 +212,26 @@ typedef enum {
 	KEY_PARSE_ERROR
 } HiliteKey;
 
-//For the current state we need to remember more than just the idx.
-//When matchEndPos.lnum is 0, the items other than si_idx are unknown.
-//(The end positions have the column number of the next char)
-typedef struct state_item {
-	int si_idx;         //index of syntax pattern or KEYWORD_IDX
-	Short hiId;         //highlight group ID for keywords
-	int transparentHiId;      //idem, transparency removed
-	int matchLnum;      //lnum of the match
-	int matchStartCol;      //starting column of the match
-	PosNoVirt matchEndPos;      //just after end posn of the match
-	PosNoVirt hiStartPos;      //start position of the highlighting
-	PosNoVirt hiEndPos;      //end position of the highlighting
-	PosNoVirt endPattEndPos;      //end position of end pattern
-	int si_end_idx;      //group ID for end pattern or zero
-	int si_ends;      //if match ends before matchEndPos
-	char flags;      //decorations in this state
-	Long si_flags;      //HL_HAS_EOL flag in this state, and HL_SKIP* for nextList
-	Short* si_containsHiId;      //list of contained groups
-	Short* nextList;      //nextgroup IDs after this item ends
-	RegExternalMatch *si_extmatch;   //\z(...\) matches from start pattern
-} StateItem;
-
-//struct passed to in_id_list()
 typedef struct {
-	int   inc_tag;   //":syn include" unique tag
-	Short   hiId;      //highlight group ID of item
-	Short* containedInHiId;   //cont.in group IDs, if non-zero
-} SyntaxInfo;
+	Portal* po;
+	Portal* currPort;
+	S user_defined;
+	Unt maxrow;
+	Unt offsetrow;
+	Unt* prow;
+	Unt* pcol;
+	Unt col_start;
+	Unt col_end;
+} Tabpanel;
 
-//different types of offsets that are possible
-#define SPO_MS_OFF   0   //match  start offset
-#define SPO_ME_OFF   1   //match  end   offset
-#define SPO_HS_OFF   2   //hilite start offset
-#define SPO_HE_OFF   3   //hilite end   offset
-#define SPO_RS_OFF   4   //region start offset
-#define SPO_RE_OFF   5   //region end   offset
-#define SPO_LC_OFF   6   //leading context offset
-#define SPO_COUNT    7
 
-//The patterns that are being searched for are stored in a syn_pattern.
-//A match item consists of one pattern.
-//A start/end item consists of n start patterns and m end patterns.
-//A start/skip/end item consists of n start patterns, one skip pattern and m
-//end patterns.
-//For the latter two, the patterns are always consecutive: start-skip-end.
-//
-//A character offset can be given for the matched text (_m_start and _m_end)
-//and for the actually highlighted text (_h_start and _h_end).
-//
-//Note that ordering of members is optimized to reduce padding.
-typedef struct syn_pattern {
-	char sp_type;      //see SPTYPE_ defines below
-	char syncing;      //this item used for syncing
-	Short patternHiId; //highlight group ID of pattern
-	Short sp_off_flags; //see below
-	int sp_offsets[SPO_COUNT];   //offsets
-	Unt sp_flags;      //see HL_ defines below
-	Boole sp_ic;         //ignore-case flag for prog
-	int sp_sync_idx;      //sync item index (syncing only)
-	int sp_line_id;      //ID of last line where tried
-	int sp_startcol;      //next match in sp_line_id line
-	Short* sp_containsHiId;      //cont. group IDs, if non-zero
-	Short* sp_next_list;      //next group IDs, if non-zero
-	SyntaxInfo syntax;      //struct passed to in_id_list()
-	S pattern;      //regexp to match, pattern
-	RegProg* prog;      //regexp to match, program
-} SyntaxPattern;
+pub
+#define TPLMODE_GET_CURTAB_ROW 0 //set pcurtab_row. don't redraw tabpanel.
+#define TPLMODE_GET_TAB_NR     1 //set ptabNr. don't redraw tabpanel.
+#define TPLMODE_REDRAW         2 //redraw tabpanel.
 
-typedef int SynTime;
+#define TPL_FILLCHAR      ' '
 
-//Struct to reduce the number of arguments to get_syn_options(), it's used very often.
-typedef struct {
-	int flags;      //flags for contained and transparent
-	int keyword;   //true for ":syn keyword"
-	int* sync_idx;   //syntax item for "grouphere" argument, NULL if not allowed
-	Boole has_containsHiId;   //true if "containsHiId" can be used
-	Short* containsHiId;   //group IDs for "contains" argument
-	Short* containedInHiId;   //group IDs for "containedin" argument
-	Short* next_list;   //group IDs for "nextgroup" argument
-} SynOptArg;
 
 pub
 #define HI_HAS_FG     1
@@ -455,7 +395,6 @@ private void charToScreen(Unt off, int row, int col);
 private void redraw_block(int row, int end, Portal* po);
 private void space_to_screenline(int off, Byte decoFlags);
 private void clear_tabInds(void);
-private void redraw_as_cleared(void);
 private int screenclear2(Boole doclear);
 private void lineclear(unsigned off, int width, Unt hiId);
 private void lineinvalid(Unt off, int width);
@@ -488,8 +427,6 @@ private void drawLineNumber(OUT DrawCtx* m, Portal* po);
 private void showbreakAndFiller(Portal* po, DrawCtx* m);
 private int textprop_size_after_trunc(
 	Portal* po,
-	Unt flags,       //TEXT_PROP_ALIGN_*
-	int added,
 	int padding,
 	OUT Text* extra
 );
@@ -523,6 +460,33 @@ private int drawLineOnScreen(
 	int endrow,
 	int drawingOnlyNumberCol
 );
+private void drawTextLen_for_tabpanel(
+	Unt tplmode,
+	S p,
+	Unt len,
+	Decoration deco,
+	Tabpanel* tapa,
+	Boole isRight
+);
+private void draw_tabpanel_default(int tplmode, Tabpanel* tapa);
+private void drawTabpanelUserdefined(int tplmode, Tabpanel* tapa);
+private void fillRowsWithTwoCharsWithTailingArea(
+	Unt tplmode,
+	int row_start,
+	int row_end,
+	int col_start,
+	int col_end,
+	Decoration deco,
+	Boole isRight
+);
+private void do_by_tplmode(
+	Unt tplmode,
+	Unt col_start,
+	Unt col_end,
+	OUT Unt* pcurtab_row,
+	OUT Unt* tabNr
+);
+private S startsWithPercentAndBang(Tabpanel* tapa);
 private Text keyName(HiKey kv, S s);
 private Text keyOf(HiKeyValue kv, S s);
 private Text valueOf(HiKeyValue kv, S s);
@@ -560,6 +524,12 @@ private Bag * getDecorationDict(int hlDeco);
 private Bag* toDict(Short hiId, int resolveLinks);
 //}}}
 //{{{low level
+
+//TERMINOLOGY
+//rowT  row within text
+//rowWr wrapped row
+//rowWi row within window
+//rowPo row within current portal
 
 private Arr(Decoration) screenDecosP = null;
 private Arr(ColNr) screenColS = null;
@@ -626,7 +596,7 @@ private Decoration defaultDecoP;
 //Ugly global: overrule decoration used by charToScreen()
 private VTermDeco screen_charDeco = DECO_NONE;
 
-//Flags for update_screen(). The higher the value, the higher the priority.
+//Flags for drawUpdateScreen(). The higher the value, the higher the priority.
 pub
 #define UPD_VALID_NO_UPDATE 5  //no new changes, keep the command line if possible
 #define UPD_VALID          10  //book not changed, or changes marked with b_mod_*
@@ -1035,7 +1005,6 @@ private void
 statusLineOrRuler(Portal* po, Boole draw_ruler) {
 	static Boole busy = false;
 	int col = 0;
-	int opt_scope = 0;
 	//There is a tiny chance that this gets called recursively: When redrawing a status line
 	//triggers redrawing the ruler. Avoid trouble by forbidding recursion.
 	if (busy || !po)
@@ -1071,7 +1040,6 @@ statusLineOrRuler(Portal* po, Boole draw_ruler) {
 	} else {
 		oname = STATLINE_STATUSLINE;
 		stl = po->o.statusLine;
-		opt_scope = OPT_LOCAL;
 	}
 	col += po->windowCol;
 
@@ -1089,7 +1057,7 @@ statusLineOrRuler(Portal* po, Boole draw_ruler) {
 
 	startDrawingHilite(deco.hiId);
 	int width = bookRenderStatusLine(
-		tgtPo, OUT buf, sizeof(buf), stl ? stl : u8"", oname, opt_scope,
+		tgtPo, OUT buf, sizeof(buf), stl ? stl : u8"", oname, OPT_LOCAL,
 		fillchar, maxwidth
 	);
 	eeglFree(stl);
@@ -1871,12 +1839,6 @@ screenclear(void) {
 	drawCheckShouldBeDelay(false);
 	drawAllocScreen(false);          //allocate screen buffers if size changed
 	return screenclear2(true);       //clear the screen
-}
-
-//Do not clear the screen but mark everything for redraw.
-private void
-redraw_as_cleared(void) {
-	screenclear2(false);
 }
 
 private int
@@ -3301,11 +3263,11 @@ check_chars_options(S newVal) {
 
 //Code for updating all the portals on the screen.
 //
-//drawUpdateScreen() is the function that updates all portals and status lines.
+//drawUpdateScreen() is the main function. It updates all portals and status lines.
 //It is called form the main loop when mustRedrawG is non-zero. It may be
 //called from other places when an immediate screen update is needed.
 //
-//The part of the buffer that is displayed in a portal is set with:
+//The part of the book that is displayed in a portal is set with:
 //- topLine (first buffer line in portal)
 //- topFill (filler lines above the first line)
 //- leftCol (leftmost cell in portal),
@@ -3396,14 +3358,14 @@ drawUpdateScreen(Unt type_arg) {
 		type = UPD_NOT_VALID;
 
 	//Postpone the redrawing when it's not needed and when being called recursively.
-	if (!redrawing() || updating_screen) {
+	if (!redrawing() || updatingScreenG) {
 		redraw_later(type);      //remember type for next time
 		mustRedrawG = type;
 		if (type > UPD_INVERTED_ALL)
 			curPor->validLines = 0;   //don't use lines[].height now
 		return FAIL;
 	}
-	updating_screen = true;
+	updatingScreenG = true;
 
 	//Update popupMaskG if needed. This may set redrawTop and redrawBott in some portals.
 	may_update_popup_mask(type);
@@ -3416,28 +3378,28 @@ drawUpdateScreen(Unt type_arg) {
 	if (msg_scrolled) {
 		mustClearCommlineG = true;
 		if (type != UPD_CLEAR) {
-			 if (msg_scrolled > visibleRowsG - 5) {       //redrawing is faster
+			if (msg_scrolled > visibleRowsG - 5) {       //redrawing is faster
 				type = UPD_NOT_VALID;
-				redraw_as_cleared();
-			 } else {
+				screenclear2(false);
+			} else {
 				drawCheckShouldBeDelay(false);
 				if (drawInsertLines(0, 0, msg_scrolled, (int)visibleRowsG, 0, NULL) == FAIL) {
 					type = UPD_NOT_VALID;
-					redraw_as_cleared();
+					screenclear2(false);
 				}
 				FOR_ALL_PORTALS(po) {
 					if (msg_scrolled > -1 && po->windowRow < msg_scrolled) {
 						if (po->windowRow + po->height > (Unt)msg_scrolled
-						      && po->redrawType < UPD_REDRAW_TOP
-						      && po->validLines > 0
-						      && po->topLine == po->lines[0].bookLnum
+								&& po->redrawType < UPD_REDRAW_TOP
+								&& po->validLines > 0
+								&& po->topLine == po->lines[0].bookLnum
 						){
-						   po->rowsToUpdate = msg_scrolled - po->windowRow;
-						   po->redrawType = UPD_REDRAW_TOP;
+							po->rowsToUpdate = msg_scrolled - po->windowRow;
+							po->redrawType = UPD_REDRAW_TOP;
 						} else {
-						   po->redrawType = UPD_NOT_VALID;
-						   if (po->windowRow + po->height + STATUS_HEIGHT <= (Unt)msg_scrolled)
-						      po->statusLineNeedsRedraw = true;
+							po->redrawType = UPD_NOT_VALID;
+							if (po->windowRow + po->height + STATUS_HEIGHT <= (Unt)msg_scrolled)
+								po->statusLineNeedsRedraw = true;
 						}
 					}
 				}
@@ -3457,8 +3419,8 @@ drawUpdateScreen(Unt type_arg) {
 	//if (need_highlight_changed)
 	//  highlight_changed();
 
-	if (type == UPD_CLEAR) {     //first clear screen
-		screenclear();      //will reset mustClearCommlineG
+	if (type == UPD_CLEAR) { //first clear screen
+		screenclear();        //will reset mustClearCommlineG
 		type = UPD_NOT_VALID;
 		//mustRedrawG may be set indirectly, avoid another redraw later
 		mustRedrawG = 0;
@@ -3472,23 +3434,26 @@ drawUpdateScreen(Unt type_arg) {
 		update_curswant();
 	if (curPor->redrawType < type
 		 && !((type == UPD_VALID
-					 && curPor->lines[0].isValid
-					 && curPor->topFill == curPor->topFillOld
-					 && curPor->bottFill == curPor->bottFillOld
-					 && curPor->topLine == curPor->lines[0].bookLnum)
-				 || (type == UPD_INVERTED
-					 && VIsual_active
-					 && curPor->prevVisualEnd == curPor->cursor.lnum
-					 && curPor->prevVisualMode == VIsual_mode
-					 && (curPor->cacheState & VALID_VIRTCOL)
-					 && curPor->oldCursWant == curPor->cursWant)
-			  )
+					&& curPor->lines[0].isValid
+					&& curPor->topFill == curPor->topFillOld
+					&& curPor->bottFill == curPor->bottFillOld
+					&& curPor->topLine == curPor->lines[0].bookLnum
+				)
+				 || (
+					type == UPD_INVERTED
+					&& VIsual_active
+					&& curPor->prevVisualEnd == curPor->cursor.lnum
+					&& curPor->prevVisualMode == VIsual_mode
+					&& (curPor->cacheState & VALID_VIRTCOL)
+					&& curPor->oldCursWant == curPor->cursWant
+				)
+			)
 	) {
 		curPor->redrawType = type;
 	}
 
 	if (needRedrawTabpanelG || type >= UPD_NOT_VALID)
-		draw_tabpanel();
+		draw_tabpanel(uiGetIsTabpanelRight());
 
 	//Correct stored syntax hiliting info for changes in each displayed book. Each book must only
 	//be done once.
@@ -3694,13 +3659,13 @@ drawShowRuler(Boole always) {
 		ruler(curPor, always);
 
 	if (needRedrawTabpanelG)
-		draw_tabpanel();
+		draw_tabpanel(uiGetIsTabpanelRight());
 }
 
-//To be called when "updating_screen" was set before and now the postponed side effects may happen
+//To be called when "updatingScreenG" was set before and now the postponed side effects may happen
 pub void
 drawAfterUpdatingScreen(int) {
-	 updating_screen = false;
+	 updatingScreenG = false;
 	 term_check_channel_closed_recently();
 }
 
@@ -4341,9 +4306,8 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	int row;      //current portal row to display
 	LineNr lnum;  //current buffer lnum to display
 	int idx;      //current index in lines[]
-	int srow;     //starting row of the current line
 
-	Boole eof = false;   //if true, we hit the end of the file
+	Boole eof = false;   //if true, we have hit the end of the file
 	long j;
 	LineNr oldBottLine = po->bottomLine;
 
@@ -4777,7 +4741,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		if (midStart > 0) {
 			lnum = po->topLine;
 			idx = 0;
-			srow = 0;
+			int srow = 0;    //starting screen row of the current text line
 			if (scrolled_down)
 				midStart = topEnd;
 			else
@@ -5008,7 +4972,7 @@ redraw_statuslines(void) {
 	}
 
 	if (needRedrawTabpanelG)
-		draw_tabpanel();
+		draw_tabpanel(uiGetIsTabpanelRight());
 }
 
 //Redraw all status lines at the bottom of frame "frp".
@@ -5162,20 +5126,16 @@ showbreakAndFiller(Portal* po, DrawCtx* m) {
 private int
 textprop_size_after_trunc(
 	Portal* po,
-	Unt flags,       //TEXT_PROP_ALIGN_*
-	int added,
 	int padding,
 	OUT Text* extra
 ) {
-	int space = (flags & (TEXT_PROP_ALIGN_BELOW | TEXT_PROP_ALIGN_ABOVE))
-						 ? (int)po->width - normalPortalColumnOffset(po) : added;
+	int space = (int)po->width - normalPortalColumnOffset(po);
 	int strsize = 0;
 
 	//if the remaining size is too small and 'wrap' is set we wrap anyway and use the next line
 	if (space < PROP_TEXT_MIN_CELLS)
 		space += po->width;
-	if (flags & (TEXT_PROP_ALIGN_BELOW | TEXT_PROP_ALIGN_ABOVE))
-		space -= padding;
+	space -= padding;
 
 	S p;
 	for (p = extra->c; p[0] != ZERO; p += utfCharLen(p)) {
@@ -5199,115 +5159,71 @@ pub int
 text_prop_position(
 	Portal* po,
 	TextProp* t,
-	int vcol,       //current text column
-	int scr_col,       //current screen column
-	OUT Text* extraBytes,       //virtual text
-	OUT int* numDecoCells,       //decoration cells, NULL if not used
-	int do_skip       //skip_cells is not zero
+	OUT Text* extraBytes, //virtual text
+	OUT int* numDecoCells //decoration cells, NULL if not used
 ){
-	int right = (t->flags & TEXT_PROP_ALIGN_RIGHT);
-	int above = (t->flags & TEXT_PROP_ALIGN_ABOVE);
-	int below = (t->flags & TEXT_PROP_ALIGN_BELOW);
-	int wrap = t->col < MAXCOL || (t->flags & TEXT_PROP_WRAP);
+	Boole wrap = t->col < MAXCOL || (t->flags & TEXT_PROP_WRAP);
 	int padding = t->col == MAXCOL && t->len > 1 ? t->len - 1 : 0;
-	int col_with_padding = scr_col + (below ? 0 : padding);
-	int room = po->width - col_with_padding;
-	int before = room;   //spaces before the text
-	int after = 0;      //spaces after the text
 	Unt n_used = extraBytes->len;
 	S l = NULL;
 	int strsize = eeglStrSize(extraBytes->c);
 	int cells = wrap
 		? strsize
-		: textprop_size_after_trunc(po, t->flags, before, padding, OUT extraBytes);
+		: textprop_size_after_trunc(po, padding, OUT extraBytes);
 
-	if (wrap || right || above || below || padding > 0 || n_used < extraBytes->len) {
-		int    col_off = normalPortalColumnOffset(po);
+	int before = 0;   //spaces before the text
+	//spaces after the text
+	int after = po->width - cells - normalPortalColumnOffset(po) - padding;
+	if (after < 0) {
+		//text "above" has too much padding to fit
+		padding += after;
+		after = 0;
+	}
 
-		if (above) {
-			before = 0;
-			after = po->width - cells - normalPortalColumnOffset(po) - padding;
-			if (after < 0) {
-				//text "above" has too much padding to fit
-				padding += after;
-				after = 0;
+	//add 1 for ZERO, 2 for when '…' is used
+	if (numDecoCells)
+		l = alloc(n_used + before + after + (padding > 0 ? padding : 0) + 3);
+	if (!numDecoCells || l) {
+		int off = 0;
+
+		if (numDecoCells) {
+			memset(l, ' ', before);
+			off += before;
+			if (padding > 0) {
+				memset(l + off, ' ', padding);
+				off += padding;
 			}
+			copySubstrToAllocation(l + off, (Text){extraBytes->c, n_used});
+			off += n_used;
 		} else {
-			//Right-align: fill with before
-			if (right)
-				before -= cells;
-
-			//Below-align: empty line add one character
-			if (
-				below && vcol == 0 && col_with_padding == col_off
-				&& (int)po->width - col_off == before
-			)
-				col_with_padding += 1;
-
-			if (before < 0
-				 || !(right || below)
-				 || (below ? (col_with_padding <= col_off) : (n_used < extraBytes->len))
-			) {
-				if (right && (wrap || (room < PROP_TEXT_MIN_CELLS))) {
-					//right-align on next line instead of wrapping if possible
-					before = po->width - col_off - strsize + room;
-					if (before < 0)
-						before = 0;
-					else
-						n_used = extraBytes->len;
-				} ei (below && before > vcol && do_skip)
-					before -= vcol;
-				else
-					before = 0;
-			}
+			off = before + after + padding + n_used;
+			cells += before + after + padding;
 		}
+		if (numDecoCells) {
+			if (n_used < extraBytes->len) {
+				S lp = l + off - 1;
 
-		//add 1 for ZERO, 2 for when '…' is used
-		if (numDecoCells)
-			l = alloc(n_used + before + after + (padding > 0 ? padding : 0) + 3);
-		if (!numDecoCells || l) {
-			int off = 0;
+				Byte buf[MB_MAXBYTES + 1];
+				S cp = buf;
 
-			if (numDecoCells) {
-				memset(l, ' ', before);
-				off += before;
-				if (padding > 0) {
-					memset(l + off, ' ', padding);
-					off += padding;
-				}
-				copySubstrToAllocation(l + off, (Text){extraBytes->c, n_used});
-				off += n_used;
-			} else {
-				off = before + after + padding + n_used;
-				cells += before + after + padding;
+				//change the last character to '…', converted to the current 'encoding'
+				STRCPY(buf, "…");
+
+				lp -= mb_ptr2cells(cp) - 1;
+				lp -= mb_head_off(l, lp);
+				STRCPY(lp, cp);
+				n_used = lp - l + 3 - before - padding;
+				if (cp != buf)
+					eeglFree(cp);
+			} ei (after > 0) {
+				memset(l + off, ' ', after);
+				l[off + after] = ZERO;
 			}
-			if (numDecoCells) {
-				if (n_used < extraBytes->len) {
-					S lp = l + off - 1;
 
-					Byte buf[MB_MAXBYTES + 1];
-					S cp = buf;
-
-					//change the last character to '…', converted to the current 'encoding'
-					STRCPY(buf, "…");
-
-					lp -= mb_ptr2cells(cp) - 1;
-					lp -= mb_head_off(l, lp);
-					STRCPY(lp, cp);
-					n_used = lp - l + 3 - before - padding;
-					if (cp != buf)
-						eeglFree(cp);
-				} ei (after > 0) {
-					memset(l + off, ' ', after);
-					l[off + after] = ZERO;
-				}
-
-				extraBytes->c = l;
-				extraBytes->len = n_used + before + after + padding;
-				*numDecoCells = mb_charlen(extraBytes->c);
-				if (above)
-					*numDecoCells -= after;
-			}
+			extraBytes->c = l;
+			extraBytes->len = n_used + before + after + padding;
+			*numDecoCells = mb_charlen(extraBytes->c);
+			*numDecoCells -= after;
 		}
 	}
 
@@ -5495,23 +5411,17 @@ drawLineContent(
 
 	//At end of the text line.
 	if (m->didLine) {
-		if (sc->textPropFollows) {
-			//Put the pointer back to the ZERO.
-			m->ptr--;
-			currSymb = ' ';
-		} else {
-			finalizeDrawingLineOnScreen(port, m);
+		finalizeDrawingLineOnScreen(port, m);
 
-			//Update cursorLineHeight and isCursorLineFolded if the cursor line
-			//was updated (saves a call to plines() later).
-			if (c->inCurLine) {
-				curPor->cursorLineRow = m->startrow;
-				curPor->cursorLineHeight = m->row - m->startrow;
-				curPor->isCursorLineFolded = false;
-				curPor->cacheState |= (VALID_CHEIGHT|VALID_CROW);
-			}
-			return false;
+		//Update cursorLineHeight and isCursorLineFolded if the cursor line
+		//was updated (saves a call to plines() later).
+		if (c->inCurLine) {
+			curPor->cursorLineRow = m->startrow;
+			curPor->cursorLineHeight = m->row - m->startrow;
+			curPor->isCursorLineFolded = false;
+			curPor->cacheState |= (VALID_CHEIGHT|VALID_CROW);
 		}
+		return false;
 	}
 
 	Decoration vcolDecoSaved = EMPTY_DECO;
@@ -5596,7 +5506,7 @@ drawLineContent(
 			&& (m->state != DRAWING_TEXT
 			 || *m->ptr != ZERO
 			 || m->filler_todo > 0
-			 || sc->textPropAbove || sc->textPropFollows
+			 || sc->textPropAbove
 			 || m->textPropNext <= c->lastTextpropTextInd
 			 || (port->o.list && listCharsG.eol != ZERO && sc->listCharEndOfLine != UNT)
 			 || (m->extraBytes.len != 0 && (m->c_extra != ZERO || m->extraBytes.c[0] != ZERO)))
@@ -5620,7 +5530,7 @@ drawLineContent(
 
 		if (screenCursRowG == m->screen_row - 1
 			  && m->filler_todo <= 0
-			  && !sc->textPropAbove && !sc->textPropFollows
+			  && !sc->textPropAbove
 			  && port->width == visibleColsG
 		) {
 			//Remember that the line wraps, used for modeless copy.
@@ -5749,7 +5659,7 @@ drawTextProps(
 		int active;
 		TextProp *t = c->textProps + m->textPropNext;
 		if (t->col == MAXCOL) {
-			if (bcol == 0 && (t->flags & TEXT_PROP_ALIGN_ABOVE))
+			if (bcol == 0)
 				active = true;
 			ei (*m->ptr != ZERO)
 				break;
@@ -5784,10 +5694,8 @@ drawTextProps(
 	if (countActiveTextProps > 0 && m->extraBytes.len == 0) {
 		int used_tpi = -1;
 		Decoration usedDeco = EMPTY_DECO;
-		int other_tpi = -1;
 
 		sc->textPropAbove = false;
-		sc->textPropFollows = false;
 
 		//Sort the properties on priority and/or starting last.
 		//Then combine the decorations, highest priority last.
@@ -5796,29 +5704,14 @@ drawTextProps(
 		for (pi = 0; pi < countActiveTextProps; ++pi) {
 			int tpi = c->textPropIndices[pi];
 			TextProp* t = c->textProps + tpi;
-			PropType* pt = text_prop_type_by_id( port->book, t->type);
+			PropType* pt = bookGetTextPropType( port->book, t->type);
 
 			//Only use a text property that can be displayed. Skip "after" properties when
 			//wrap is off and at the end of the portal.
 			if (pt && (pt->hilite > 0 || t->id == UNT) && t->id != UNT){
-				if (t->col == MAXCOL
-						&& *m->ptr == ZERO
-						&& ((port->o.list && sc->listCharEndOfLine != UNT
-							&& (t->flags & TEXT_PROP_ALIGN_ABOVE) == 0)
-							|| (m->ptr == m->line && !m->didLine && (t->flags & TEXT_PROP_ALIGN_BELOW))
-						)
-				) {
-					//skip this prop, first display the '$' after
-					//the line or display an empty line
-					sc->textPropFollows = true;
-					continue;
-				}
-
 				if (pt->hilite > 0)
 					*textPropDeco = getFullDecoration(pt->hilite);
 				retVal = pt;
-				if (used_tpi >= 0 && c->textProps[used_tpi].id == UNT)
-					other_tpi = used_tpi;
 				sc->textPropFlags = pt->flags;
 				text_prop_id = t->id;
 				used_tpi = tpi;
@@ -5829,18 +5722,12 @@ drawTextProps(
 		){
 			TextProp* t = c->textProps + used_tpi;
 			Byte* p = ((Byte **)port->book ->textPropText.c)[ -text_prop_id - 1];
-			int above = (t->flags & TEXT_PROP_ALIGN_ABOVE);
 			int bail_out = false;
 
 			//reset the ID in the copy to avoid it being used again
 			t->id = UNT;
 
 			if (p) {
-				int right = (t->flags & TEXT_PROP_ALIGN_RIGHT);
-				int below = (t->flags & TEXT_PROP_ALIGN_BELOW);
-				int wrap = t->col < MAXCOL || (t->flags & TEXT_PROP_WRAP);
-				int padding = t->col == MAXCOL && t->len > 1 ? t->len - 1 : 0;
-
 				//Insert virtual text before the current char, or add after the line end
 				m->extraBytes = text(p);
 				m->c_extra = ZERO;
@@ -5854,23 +5741,16 @@ drawTextProps(
 				if (*m->ptr == ZERO)
 					//don't combine char deco after EOL
 					sc->textPropFlags &= ~PT_FLAG_COMBINE;
-				if ((right || above || below || !wrap || padding > 0) && port->width > 2) {
+				if (port->width > 2) {
 
 					//Take care of padding, right-align and truncation.
 					//Shared with win_lbr_chartabsize(), must do exactly the same.
 					int start_line = text_prop_position(
-						port, t, m->vcol, m->col, OUT &(m->extraBytes),
-						OUT &sc->numDecoCells, m->cellsToSkip > 0
+						port, t, OUT &(m->extraBytes),
+						OUT &sc->numDecoCells
 					);
 
-					if (above)
-						m->virtualOffset += eeglStrSize(m->extraBytes.c);
-
-					if (sc->listCharEndOfLine == UNT
-						   && m->col + (int)m->extraBytes.len - 2 > (int)port->width
-					)
-						//don't bail out at end of line
-						sc->textPropFollows = true;
+					m->virtualOffset += eeglStrSize(m->extraBytes.c);
 
 					//When @wrap is off, for "below" we need to start a new line explicitly
 					if (start_line) {
@@ -5904,32 +5784,14 @@ drawTextProps(
 				}
 			}
 
-			//If another text prop follows the condition below at the last portal column
-			//must know.
+			//If another text prop follows the condition below at the last portal column must know.
 			//If this is an "above" text prop and @wrap is off, then we must wrap anyway
-			sc->textPropAbove = above;
-			sc->textPropFollows = sc->textPropFollows || (other_tpi != -1);
+			sc->textPropAbove = true;
 
 			if (bail_out) {
 				//starting a new line for "below"
 				*loopJump = 2;
 				return retVal;
-			}
-		}
-	} ei (m->textPropNext < c->textPropCount
-			&& ((m->ptr[0] != ZERO && m->ptr[utfCharLen(m->ptr)] == ZERO))
-	){
-		//When at last-but-one character and a text property follows after it, we may
-		//need to flush the line after displaying that character.
-		//Or when not wrapping and at the rightmost column.
-
-		//TODO: Store "after"/"right"/"below" text properties in order
-		//     in the buffer so only `textProps[textPropCount - 1]`
-		//     needs to be checked for following "below" virtual text
-		for (Unt i = m->textPropNext; i < c->textPropCount; ++i) {
-			if (c->textProps[i].col == MAXCOL){
-				sc->textPropFollows = true;
-				break;
 			}
 		}
 	}
@@ -6317,7 +6179,6 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 	sc.listCharEndOfLine = listCharsG.eol; //eol until it's been used
 	sc.areaDeco = EMPTY_DECO;      //decorations desired by hiliting
 	Decoration areaDecoSaved;   //idem for areaDeco
-	sc.textPropFollows = false;  //another text prop to display
 	sc.vcol_prev = -1;      //"m.vcol" of previous character
 	sc.skippedCells = 0;
 	sc.textPropAbove = false;  //first doing virtual text above
@@ -6491,7 +6352,6 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 					}
 
 					if (anyEmsgG) {
-						port->ownSyntax->b_syn_error = true;
 						m->syntaxHilitingOn = false;
 						syntaxDeco = EMPTY_DECO;
 					} else
@@ -6802,17 +6662,15 @@ drawLineOnScreen(
 		//is. Only count the ones that are visible, not those that are skipped because of skipCol
 		int text_width = port->width - normalPortalColumnOffset(port);
 		for (Unt i = c.textPropCount - 1; i < c.textPropCount; --i) {
-			if (c.textProps[i].flags & TEXT_PROP_ALIGN_ABOVE) {
-				if (lnum == port->topLine && port->skipCol - skippedVirtualLen >= text_width){
-					//This virtual text above is skipped, remove it from the array
-					skippedVirtualLen += text_width;
-					for (Unt j = i + 1; j < c.textPropCount; ++j)
-						c.textProps[j - 1] = sc.textProps[j];
-					++i;
-					c.textPropCount--;
-				} else
-					++m.textPropAbove_count;
-			}
+			if (lnum == port->topLine && port->skipCol - skippedVirtualLen >= text_width){
+				//This virtual text above is skipped, remove it from the array
+				skippedVirtualLen += text_width;
+				for (Unt j = i + 1; j < c.textPropCount; ++j)
+					c.textProps[j - 1] = sc.textProps[j];
+				++i;
+				c.textPropCount--;
+			} else
+				++m.textPropAbove_count;
 		}
 	}
 
@@ -6936,6 +6794,398 @@ drawLineOnScreen(
 }
 
 //}}}
+//}}}
+//{{{tabpanel
+
+private int tpl_is_vert = false;
+
+private void
+drawTextLen_for_tabpanel(
+	Unt tplmode,
+	S p,
+	Unt len,
+	Decoration deco,
+	Tabpanel* tapa,
+	Boole isRight
+){
+	Unt chcells;
+	Byte buf[IOSIZE];
+	S temp;
+
+	for (Unt j = 0; j < len;) {
+		if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa->maxrow + tapa->offsetrow <= *tapa->prow)
+			break;
+
+		if (p[j] == '\n' || p[j] == '\r') {
+			//fill the tailing area of current row.
+			if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
+				fillRowsWithTwoCharsWithTailingArea(tplmode,
+					*tapa->prow - tapa->offsetrow,
+					*tapa->prow - tapa->offsetrow + 1,
+					*tapa->pcol, tapa->col_end, deco, isRight
+				);
+			}
+			(*tapa->prow)++;
+			*tapa->pcol = tapa->col_start;
+			j++;
+		} else {
+			Unt charLen = utfCharLen(p + j);
+
+			for (Unt k = 0; k < charLen; k++)
+				buf[k] = p[j + k];
+			buf[charLen] = ZERO;
+			j += charLen;
+
+			//Make all characters printable.
+			temp = sanitizeStr(buf);
+			if (temp != NULL) {
+				copySubstrToAllocation(buf, (Text){temp, sizeof(buf) - 1});
+				eeglFree(temp);
+			}
+
+			chcells = mb_ptr2cells(buf);
+
+			if (tapa->col_end < (*tapa->pcol) + chcells) {
+				//fill the tailing area of current row.
+				if (*tapa->prow >= tapa->offsetrow && *tapa->prow - tapa->offsetrow < tapa->maxrow)
+					fillRowsWithTwoCharsWithTailingArea(
+						tplmode,
+						*tapa->prow - tapa->offsetrow,
+						*tapa->prow - tapa->offsetrow + 1,
+						*tapa->pcol, tapa->col_end, deco, isRight
+					);
+				*tapa->pcol = tapa->col_end;
+
+				if (tapa->col_end < chcells)
+					break;
+			}
+
+			if (*tapa->pcol + chcells <= tapa->col_end) {
+				int off = isRight ? topframeG->width : 0;
+				if (TPLMODE_REDRAW == tplmode
+						&& (  *tapa->prow >= tapa->offsetrow
+						   && *tapa->prow < tapa->offsetrow + tapa->maxrow)
+				)
+					drawText(buf, *tapa->prow - tapa->offsetrow, *tapa->pcol + off, deco.flags);
+				*tapa->pcol += chcells;
+			}
+		}
+	}
+}
+
+
+//default tabpanel drawing behavior if @tabpanel is empty.
+private void
+draw_tabpanel_default(int tplmode, Tabpanel* tapa) {
+	int modified;
+	Unt countPortals;
+	Unt len = 0;
+	Byte buf[2] = { ZERO, ZERO };
+
+	modified = false;
+	for (countPortals = 0; tapa->po; tapa->po = tapa->po->next, ++countPortals) {
+		if (bookWasChanged(tapa->po->book)) {
+			modified = true;
+			break;
+		}
+	}
+	Decoration defaultDeco = getFullDecoration(0);
+	Boole isRight = uiGetIsTabpanelRight();
+
+	if (modified || countPortals > 1) {
+		if (countPortals > 1) {
+			eeSnprintf(nameBuffG, MAXPATHL, "%d", countPortals);
+			len = (Unt)STRLEN(nameBuffG);
+			drawTextLen_for_tabpanel(
+					tplmode, nameBuffG, len, getFullDecoration(HILITE_OutputOfAutocmd), tapa,
+					uiGetIsTabpanelRight()
+			);
+		}
+		if (modified) {
+			buf[0] = '+';
+			drawTextLen_for_tabpanel(tplmode, buf, 1, defaultDeco, tapa, isRight);
+		}
+
+		buf[0] = TPL_FILLCHAR;
+		drawTextLen_for_tabpanel(tplmode, buf, 1, defaultDeco, tapa, isRight);
+	}
+
+	drawGetTranslatedBookName(tapa->currPort->book);
+	shorten_dir(nameBuffG);
+	len = (int)STRLEN(nameBuffG);
+	drawTextLen_for_tabpanel(
+			tplmode, nameBuffG, len, getFullDecoration(0), tapa, uiGetIsTabpanelRight()
+	);
+
+	//fill the tailing area of current row.
+	if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
+		fillRowsWithTwoCharsWithTailingArea(
+			tplmode, *tapa->prow - tapa->offsetrow, *tapa->prow - tapa->offsetrow + 1,
+			*tapa->pcol, tapa->col_end, defaultDeco, isRight
+		);
+	}
+	*tapa->pcol = tapa->col_end;
+}
+
+//default tabpanel drawing behavior if @tabpanel option is NOT empty.
+private void
+drawTabpanelUserdefined(int tplmode, Tabpanel* tapa) {
+	Byte buf[IOSIZE];
+
+	//Temporarily reset @diff, we don't want a side effect from moving the cursor away & back
+	Boole diffSaved = tapa->currPort->o.diff;
+	tapa->currPort->o.diff = false;
+
+	//Make a copy, because the statusline may include a function call that
+	//might change the option value and free the memory.
+	S p = copyStr(tapa->user_defined);
+
+	bookRenderStatusLine(tapa->currPort, buf, sizeof(buf),
+		p, STATLINE_TABPANEL, OPT_LOCAL,
+		TPL_FILLCHAR, tapa->col_end - tapa->col_start
+	);
+
+	eeglFree(p);
+	tapa->currPort->o.diff = diffSaved;
+
+	Decoration currDeco = getFullDecoration(0);
+	p = buf;
+	drawTextLen_for_tabpanel(tplmode, p, (int)STRLEN(p), currDeco, tapa, uiGetIsTabpanelRight());
+
+	//fill the tailing area of current row.
+	if (*tapa->prow >= tapa->offsetrow && *tapa->prow < tapa->offsetrow + tapa->maxrow) {
+		fillRowsWithTwoCharsWithTailingArea(
+			tplmode, *tapa->prow - tapa->offsetrow, *tapa->prow + 1 - tapa->offsetrow,
+			*tapa->pcol, tapa->col_end, currDeco, uiGetIsTabpanelRight()
+		);
+	}
+	*tapa->pcol = tapa->col_end;
+}
+
+#define VERT_LEN    1
+
+//draw the tabpanel.
+pub void
+draw_tabpanel(Boole isRight) {
+	int saved_keyWasTypedG = keyWasTypedG;
+	int saved_gotInterruptG = gotInterruptG;
+	Unt maxwidth = tabpanel_width();
+	char vsDecoFlags = getDecoFlags(HILITE_VertSplit);
+	Unt curtab_row = 0;
+
+	if (maxwidth == 0)
+		return;
+
+	//Reset gotInterruptG to avoid bookRenderStatusLine() isn't evaluted.
+	gotInterruptG = false;
+
+	if (tpl_is_vert) {
+		if (isRight) {
+			//draw main contents in tabpanel
+			do_by_tplmode(
+				TPLMODE_GET_CURTAB_ROW, VERT_LEN, maxwidth - VERT_LEN, OUT &curtab_row, NULL
+			);
+			do_by_tplmode(TPLMODE_REDRAW, VERT_LEN, maxwidth, OUT &curtab_row, NULL);
+			//draw vert separator in tabpanel
+			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
+				screen_putchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
+		} else {
+			//draw main contents in tabpanel
+			do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
+			do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
+			//draw vert separator in tabpanel
+			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
+				screen_putchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
+		}
+	} else {
+		do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth, OUT &curtab_row, NULL);
+		do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth, OUT &curtab_row, NULL);
+	}
+
+	gotInterruptG |= saved_gotInterruptG;
+
+	//A user function may reset keyWasTypedG, restore it.
+	keyWasTypedG = saved_keyWasTypedG;
+
+	needRedrawTabpanelG = false;
+}
+
+//Fill tailing area between {start_row} and {end_row - 1}.
+private void
+fillRowsWithTwoCharsWithTailingArea(
+	Unt tplmode,
+	int row_start,
+	int row_end,
+	int col_start,
+	int col_end,
+	Decoration deco,
+	Boole isRight
+) {
+	if (tplmode == TPLMODE_REDRAW)
+		fillRowsWithTwoChars(
+			row_start, row_end,
+			(isRight ? topframeG->width : 0) + col_start,
+			(isRight ? topframeG->width : 0) + col_end,
+			TPL_FILLCHAR, TPL_FILLCHAR, deco
+		);
+}
+
+//do something by tplmode for drawing tabpanel.
+private void
+do_by_tplmode(
+	Unt tplmode,
+	Unt col_start,
+	Unt col_end,
+	OUT Unt* pcurtab_row,
+	OUT Unt* tabNr
+){
+	Decoration fillerDeco = getFullDecoration(HILITE_TabpanelFill);
+	Unt col = col_start;
+	Unt row = 0;
+	Var v;
+	Tabpanel tapa;
+	tapa.maxrow = commlineRowG;
+	tapa.offsetrow = 0;
+	tapa.col_start = col_start;
+	tapa.col_end = col_end;
+
+	if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa.maxrow > 0) {
+		while (tapa.offsetrow + tapa.maxrow <= *pcurtab_row)
+			tapa.offsetrow += tapa.maxrow;
+	}
+
+	Tab* t = firstTabG;
+	Boole isRight = uiGetIsTabpanelRight();
+
+	for (row = 0; t; row++) {
+		if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa.maxrow <= row - tapa.offsetrow)
+			break;
+
+		col = col_start;
+
+		v.tag = VAR_NUMBER;
+		v.number = indexOfTab(t);
+		set_var(tConst("g:actual_curtabpage"), &v, true);
+
+		if (t->topframe == topframeG) {
+			if (tplmode == TPLMODE_GET_CURTAB_ROW) {
+				*pcurtab_row = row;
+				break;
+			}
+		}
+
+		if (t == curtab) {
+			tapa.currPort = curPor;
+			tapa.po = firstPor;
+		} else {
+			tapa.currPort = t->curPor;
+			tapa.po = t->firstPor;
+		}
+
+		S usefmt = startsWithPercentAndBang(&tapa);
+		if (usefmt) {
+			Byte buf[IOSIZE];
+			S p = usefmt;
+			Unt i = 0;
+
+			while (p[i] != ZERO) {
+				while (p[i] == '\n' || p[i] == '\r') {
+					//fill the tailing area of current row.
+					if (row >= tapa.offsetrow && row < tapa.offsetrow + tapa.maxrow) {
+						fillRowsWithTwoCharsWithTailingArea(
+						   tplmode,
+						   row - tapa.offsetrow,
+						   row - tapa.offsetrow + 1,
+						   col, tapa.col_end, getFullDecoration(0), isRight
+						);
+					}
+
+					row++;
+					col = col_start;
+					p++;
+				}
+
+				while (p[i] != '\n' && p[i] != '\r' && p[i] != ZERO) {
+					if (i + 1 >= sizeof(buf))
+						break;
+					buf[i] = p[i];
+					i++;
+				}
+				buf[i] = ZERO;
+
+				tapa.user_defined = buf;
+				tapa.prow = &row;
+				tapa.pcol = &col;
+				drawTabpanelUserdefined(tplmode, &tapa);
+				//p_tpl could have been freed in bookRenderStatusLine()
+				if (!p_tpl) {
+					usefmt = NULL;
+					break;
+				}
+
+				p += i;
+				i = 0;
+			}
+			if (usefmt != p_tpl)
+				EE_CLEAR(usefmt);
+		} else {
+			tapa.user_defined = NULL;
+			tapa.prow = &row;
+			tapa.pcol = &col;
+			draw_tabpanel_default(tplmode, &tapa);
+		}
+
+		unletImpl(u8"g:actual_curtabpage", true);
+
+		t = t->next;
+
+		if ((tplmode == TPLMODE_GET_TAB_NR)
+				&& row >= tapa.offsetrow && (mouseRowG <= ((int)row - (int)tapa.offsetrow))
+		) {
+			*tabNr = v.number;
+			break;
+		}
+	}
+
+	//fill the area of TabPanelFill.
+	fillRowsWithTwoCharsWithTailingArea(
+		tplmode, row - tapa.offsetrow, tapa.maxrow, tapa.col_start, tapa.col_end, fillerDeco,
+		isRight
+	);
+}
+
+private S
+startsWithPercentAndBang(Tabpanel* tapa) {
+	if (!p_tpl)
+		return NULL;
+
+	S usefmt = p_tpl;
+	int anyEmsgG_before = anyEmsgG;
+
+	//When the format starts with "%!" then evaluate it as an expression and
+	//use the result as the actual format string.
+	if (usefmt[0] == '%' && usefmt[1] == '!') {
+		Var tv = {};
+		tv.tag = VAR_NUMBER;
+		tv.number = tapa->currPort->id;
+		set_var(tConst("g:tabpanel_winid"), &tv, false);
+
+		S p = eval_to_string_safe(usefmt + 2, false);
+		if (p)
+			usefmt = p;
+
+		unletImpl(u8"g:tabpanel_winid", true);
+
+		if (anyEmsgG > anyEmsgG_before) {
+			usefmt = NULL;
+			optChangeStringOptionDirect(u8"tab.panel", u8"", OPT_LOCAL, SID_ERROR);
+		}
+	}
+
+	return usefmt;
+}
+
+
 //}}}
 //{{{api functions
 
@@ -7622,7 +7872,7 @@ doHilite(S line, Boole forceit, Boole init) { //true when called for initializin
 	group->script_ctx = scriptPosG;
 	group->script_ctx.lineNr += SOURCING_LNUM;
 
-	if (!updating_screen)
+	if (!updatingScreenG)
 		redraw_all_later(UPD_NOT_VALID);
 	need_highlight_changed = true;
 }

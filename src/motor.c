@@ -324,7 +324,7 @@ private void channel_free_contents(Channel* channel);
 private void channel_free_channel(Channel* channel);
 private void channel_free(Channel* channel);
 private int channel_may_free(Channel* channel);
-private int channel_connect(Channel* channel, SockAddr* server_addr, int server_addrlen, int *waittime);
+private int channel_connect(Channel* channel, SockAddr* server_addr, int server_addrlen, int* waittime);
 private Channel* channel_open_unix(S path);
 private void setCallback(Callback* cbp, Callback* callback);
 private void prepareBookForWriting(Book* book);
@@ -949,7 +949,7 @@ libMain(void) {
 	//When a startup script or session file setup for diffing and scrollbind, sync the scrollbind now
 	if (curPor->o.diff) {
 		whUpdateTopline();
-		check_scrollbind((LineNr)0, 0L);
+		check_scrollbind((LineNr)0);
 		TIME_MSG("diff scrollbinding");
 	}
 
@@ -1344,7 +1344,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 			//Scroll-binding for diff mode may have been postponed until
 			//here. Avoids doing it for every change.
 			if (diff_need_scrollbind) {
-				check_scrollbind((LineNr)0, 0L);
+				check_scrollbind((LineNr)0);
 				diff_need_scrollbind = false;
 			}
 			//Include a closed fold completely in the Visual area.
@@ -1442,13 +1442,13 @@ exitEegl(int exitval) {
 	hash_debug_results();
 
 	if (v_dying <= 1) {
-		Portal      *wp;
-		int      unblock = 0;
+		Portal* wp;
+		int unblock = 0;
 
 		//Trigger BufWinLeave for all portals, but only once per buffer.
-		Tab* next_tp;
-		for (Tab* tp = firstTabG; tp; tp = next_tp) {
-			next_tp = tp->next;
+		Tab* nextTab;
+		for (Tab* tp = firstTabG; tp; tp = nextTab) {
+			nextTab = tp->next;
 			FOR_ALL_PORTALS_IN_TAB(tp, wp) {
 				if (wp->book == NULL || !bookIsValid(wp->book))
 					//Autocmd must have close the buffer already, skip.
@@ -1463,7 +1463,7 @@ exitEegl(int exitval) {
 						CHANGEDTICK(book) = -1;  //note we did it already
 
 					//start all over, autocommands may mess up the lists
-					next_tp = firstTabG;
+					nextTab = firstTabG;
 					break;
 				}
 			}
@@ -2814,7 +2814,6 @@ exit_scroll(void) {
 	}
 }
 
-
 //Low-level resourse cleanup function
 pub void
 mch_exit(int r) {
@@ -3881,10 +3880,10 @@ channel_unref(Channel* channel) {
 //     MCH_DELAY_SETTMODE - use termSetMode() even for short delays
 pub void
 mch_delay(Long msec, Unt flags) {
-	TermInputMode old_tmode;
+	TermInputMode old;
 	int call_termSetMode;
 
-	if (flags & MCH_DELAY_IGNOREINPUT) {
+	if ((flags & MCH_DELAY_IGNOREINPUT) != 0) {
 		//Go to cooked mode without echo, to allow SIGINT interrupting us
 		//here. But we don't want QUIT to kill us (CTRL-\ used in a
 		//shell may produce SIGQUIT). Only do this if sleeping for more than half a second.
@@ -3892,15 +3891,15 @@ mch_delay(Long msec, Unt flags) {
 		call_termSetMode = mch_cur_tmode == TMODE_RAW
 						 && (msec > 500 || (flags & MCH_DELAY_SETTMODE));
 		if (call_termSetMode) {
-			 old_tmode = mch_cur_tmode;
-			 termSetMode(TMODE_SLEEP);
+			old = mch_cur_tmode;
+			termSetMode(TMODE_SLEEP);
 		}
 
 		TimeSpec ts = {.tv_sec = msec / 1000, .tv_nsec = (msec % 1000) * 1000000};
 		(void)nanosleep(&ts, NULL);
 
 		if (call_termSetMode)
-			termSetMode(old_tmode);
+			termSetMode(old);
 		inMchDelayP = false;
 	} else
 		waitForChar(msec, NULL, false);
@@ -3908,7 +3907,7 @@ mch_delay(Long msec, Unt flags) {
 
 //We need to call connect() again after connect() failed.
 private int
-channel_connect(Channel* channel, SockAddr* server_addr, int server_addrlen, int *waittime) {
+channel_connect(Channel* channel, SockAddr* server_addr, int server_addrlen, int* waittime) {
 	int sd = -1;
 
 	while (true) {
@@ -4048,7 +4047,7 @@ channel_open_unix(S path) {
 	Unt path_len = STRLEN(path);
 	SockAddrUn server;
 
-	if (*path == ZERO || path_len >= sizeof(server.sun_path)) {
+	if (path[0] == ZERO || path_len >= sizeof(server.sun_path)) {
 		showErrFmtMsg(_(e_invalid_argument_str), path);
 		return NULL;
 	}
