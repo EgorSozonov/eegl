@@ -60,7 +60,7 @@ void normalAction(Operator* oper);
 void check_visual_highlight(void);
 void whEndVisualMode(void);
 void whEndVisualMode_keep_button(void);
-void reset_VIsual_and_resel(void);
+void whResetVisualAndReselection(void);
 void reset_VIsual(void);
 void whRestoreVisualMode(void);
 int find_ident_under_cursor(OUT S* text, int find_type);
@@ -235,12 +235,12 @@ void edit_unputchar(void);
 void truncate_spaces(S line, Unt len);
 void backspace_until_column(int col);
 int get_literal(int noReduceKeys);
+void start_arrow(Pos* end_insert_pos);
 void insertchar0(
 	Unt c,         //character to insert or ZERO
 	Unt flags,         //INSCHAR_FORMAT, etc.
 	int second_indent      //indent for second line if >= 0
 );
-void start_arrow(Pos* end_insert_pos);
 int stop_arrow(void);
 void set_last_insert(Unt c);
 void free_last_insert(void);

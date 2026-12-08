@@ -8,9 +8,9 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/input.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/message.h"
 #include "h/fileio.h"
 #include "h/location.h"
@@ -1048,7 +1048,7 @@ print_tag_list(int new_tag, int use_tagstack, ExpandMatch matches) {
 		}
 		if (msgColG)
 			msg_putchar('\n');
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 	if (gotInterruptG)
 		gotInterruptG = false;   //only stop the listing
@@ -3837,7 +3837,7 @@ cs_add_common(
 	//get the filename (arg1), expand it, and try to stat it
 	S fname = alloc(MAXPATHL + 1);
 
-	Unt len = doExpandEnv(OUT (Text){fname, MAXPATHL}, arg1.c);
+	Unt len = haulExpandEnv(OUT (Text){fname, MAXPATHL}, arg1.c);
 	S fbuf = (S)fname;
 	(void)modify_fname(u8":p", false, &usedlen, (Byte **)&fname, &fbuf, &len);
 	if (!fname)
@@ -3860,7 +3860,7 @@ staterr:
 
 		ppath = alloc(MAXPATHL + 1);
 
-		doExpandEnv(OUT (Text){ppath, MAXPATHL}, arg2.c);
+		haulExpandEnv(OUT (Text){ppath, MAXPATHL}, arg2.c);
 		ret = STAT(ppath, &statbuf2);
 		if (ret < 0)
 			goto staterr;
@@ -4093,14 +4093,14 @@ cs_create_connection(int i) {
 		(void)close(from_cs[0]);
 		//expand the cscope exec for env var's
 		prog = alloc(MAXPATHL + 1);
-		Unt proglen = doExpandEnv(OUT (Text){prog, MAXPATHL}, p_csprg);
+		Unt proglen = haulExpandEnv(OUT (Text){prog, MAXPATHL}, p_csprg);
 
 		//alloc space to hold the cscope command
 		int cmdlen = (int)(proglen + STRLEN(csinfo[i].fname) + 32);
 		if (csinfo[i].ppath) {
 			//expand the prepend path for env var's
 			ppath = alloc(MAXPATHL + 1);
-			cmdlen += (int)doExpandEnv(OUT (Text){ppath, MAXPATHL}, (S)csinfo[i].ppath);
+			cmdlen += (int)haulExpandEnv(OUT (Text){ppath, MAXPATHL}, (S)csinfo[i].ppath);
 		}
 
 		if (csinfo[i].flags)
@@ -4865,7 +4865,7 @@ cs_print_tags_priv(Arr(S) matches, Arr(S) cntxts, int num_matches) {
 		if (msgColG)
 			 msg_putchar('\n');
 
-		ui_breakcheck();
+		uiBreakcheck();
 		if (gotInterruptG) {
 			gotInterruptG = false;   //don't print any more matches
 			break;

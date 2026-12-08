@@ -35,8 +35,8 @@
 #include "h/input.h"
 #include "h/draw.h"
 #include "h/eval.h"
-#include "h/do.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
@@ -12211,7 +12211,7 @@ show_termcodes(Unt flags) {
 					col += INC3;
 			}
 			uiOutFlush();
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 	}
 	eeglFree(items);
@@ -13475,20 +13475,20 @@ ui_set_shellsize(int) {
 }
 
 pub void
-ui_breakcheck(void) {
-	ui_breakcheck_force(false);
+uiBreakcheck(void) {
+	uiBreakcheck_force(false);
 }
 
 //When "force" is true also check when the terminal is not in raw mode.
 //This is useful to read input on channels.
 pub void
-ui_breakcheck_force(Boole force) {
+uiBreakcheck_force(Boole force) {
 	static Boole recursive = false;
 	int save_updatingScreenG = updatingScreenG;
 
 	//We could be called recursively if stderr is redirected, calling
 	//fill_input_buf() calls termSetMode() when stdin isn't a tty.  termSetMode()
-	//calls vgetorpeek() which calls ui_breakcheck() again.
+	//calls vgetorpeek() which calls uiBreakcheck() again.
 	if (recursive)
 		return;
 	recursive = true;

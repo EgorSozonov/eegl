@@ -9,10 +9,10 @@
 #include "eegl.h"
 #include "h/data.h"
 #include "h/book.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/input.h"
 #define AVOID_DUPLICATION
 #include "h/message.h"
@@ -1665,7 +1665,7 @@ wait_return(Boole redraw) {
 					|| c == K_MOUSELEFT  || c == K_MOUSERIGHT
 					|| c == K_MOUSEDOWN  || c == K_MOUSEUP || c == K_MOUSEMOVE
 			);
-			ui_breakcheck();
+			uiBreakcheck();
 
 			//Avoid that the mouse-up event causes Visual mode to start.
 			if (c == K_LEFTMOUSE || c == K_MIDDLEMOUSE || c == K_RIGHTMOUSE

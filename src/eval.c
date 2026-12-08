@@ -7,7 +7,6 @@
 #include "eegl.h"
 #include "h/data.h"
 #include "h/book.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/input.h"
 #define AVOID_DUPLICATION
@@ -15,6 +14,7 @@
 #undef AVOID_DUPLICATION
 #include "h/diff.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -4593,8 +4593,8 @@ var2fpos(
 		pos = curPor->cursor;
 	} ei (name[0] == 'v' && name[1] == ZERO) {
 		//Visual start
-		if (VIsual_active)
-			 pos = VIsual;
+		if (visIsActiveG)
+			 pos = visStartG;
 		else
 			 pos = curPor->cursor;
 	} ei (name[0] == '\'') {
@@ -6382,7 +6382,7 @@ letEnv(S arg, Var* tv, Unt flags, S endchars, S op) {
 			S p = convertVarToStringSingleUse(tv);
 			if (p && op && *op == '.') {
 				int   mustfree = false;
-				Byte  *s = eeglGetEnv(name);
+				Byte  *s = haulGetEnv(name);
 
 				if (s) {
 					p = tofree = concat_str(s, p);
@@ -6391,7 +6391,7 @@ letEnv(S arg, Var* tv, Unt flags, S endchars, S op) {
 				}
 			}
 			if (p) {
-				eeSetenv_ext(name, p);
+				haulSetEnv_ext(name, p);
 				arg_end = arg;
 			}
 			name[len] = c1;
@@ -6670,7 +6670,7 @@ unletVar(
 
 		//Environment variable, normal name or expanded name.
 		if (lv->name.c[0] == '$')
-			eeUnsetenv(lv->name.c + 1);
+			haulUnsetEnv(lv->name.c + 1);
 		ei (unletImpl(lv->name.c, forceIt) == FAIL)
 			ret = FAIL;
 		*nameEnd = cc;
@@ -9871,7 +9871,7 @@ f_exists(Var* argvars, Var* returnVar) {
 			n = true;
 		else {
 			//try expanding things like $EEGL and ${HOME}
-			p = doExpandEnvInMultiplePaths(p);
+			p = haulExpandEnvInMultiplePaths(p);
 			if (p && *p != '$')
 				n = true;
 			eeglFree(p);
@@ -9923,7 +9923,7 @@ f_expand(Var* argvars, Var* returnVar) {
 
 		if (p_verbose == 0)
 			++emsg_off;
-		result = evalVars(NULL, OUT &errorMsg, s, s, &len, NULL, false);
+		result = haulEvalVars(NULL, OUT &errorMsg, s, s, &len, NULL, false);
 		if (p_verbose == 0)
 			--emsg_off;
 		ei (errorMsg)
@@ -10529,7 +10529,7 @@ private void
 f_getenv(Var* argvars, Var* returnVar) {
 	int mustfree = false;
 
-	S p = eeglGetEnv(tv_get_string(&argvars[0]));
+	S p = haulGetEnv(tv_get_string(&argvars[0]));
 	if (!p) {
 		returnVar->tag = VAR_VOID;
 		returnVar->number = 0;
@@ -13030,7 +13030,7 @@ f_setenv(Arr(Var) argvars, Var*) {
 	Byte   valbuf[NUMBUFLEN];
 
 	S name = tv_get_string_buf(&argvars[0], namebuf);
-	eeSetenv_ext(name, tv_get_string_buf(&argvars[1], valbuf));
+	haulSetEnv_ext(name, tv_get_string_buf(&argvars[1], valbuf));
 }
 
 //"setfperm({fname}, {mode})" function

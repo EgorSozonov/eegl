@@ -22,8 +22,8 @@ pub
 
 #include "h/book.h"
 #include "h/input.h"
-#include "h/do.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/message.h"
 #include "h/motor.h"
 #include "h/script.h"
@@ -4536,8 +4536,8 @@ eval_env_var(OUT S* arg, Var* returnVar, int evaluate) {
 
 		cc = name[len];
 		name[len] = ZERO;
-		//first try eeglGetEnv(), fast for normal environment vars
-		string = eeglGetEnv(name);
+		//first try haulGetEnv(), fast for normal environment vars
+		string = haulGetEnv(name);
 		if (string && *string != ZERO) {
 			if (!mustfree)
 				string = copyStr(string);
@@ -4546,7 +4546,7 @@ eval_env_var(OUT S* arg, Var* returnVar, int evaluate) {
 				eeglFree(string);
 
 			//next try expanding things like $EEGL and ${HOME}
-			string = doExpandEnvInMultiplePaths(name - 1);
+			string = haulExpandEnvInMultiplePaths(name - 1);
 			if (string != NULL && *string == '$')
 				EE_CLEAR(string);
 		}

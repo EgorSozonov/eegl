@@ -11,10 +11,10 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -537,7 +537,7 @@ set_init_default_backupskip(void) {
 			p = u8"/tmp";
 			plen = (int)STRLEN_LITERAL("/tmp");
 		} else {
-			p = eeglGetEnv((S)names[i]);
+			p = haulGetEnv((S)names[i]);
 			plen = 0;       //will be calculated below
 		}
 		if (p && *p != ZERO) {
@@ -581,7 +581,7 @@ set_init_default_backupskip(void) {
 //Initialize the @cdpath to a default value.
 private void
 set_init_default_cdpath(void) {
-	S cdpath = eeglGetEnv(u8"CDPATH");
+	S cdpath = haulGetEnv(u8"CDPATH");
 	if (!cdpath)
 		return;
 
@@ -1216,7 +1216,7 @@ expandEnvVarsInStringOption(Option* o, S newVal) {
 		return newVal;
 
 	//If val is longer than MAXPATHL, no meaningful expansion can be done;
-	//doExpandEnv() would truncate the string.
+	//haulExpandEnv() would truncate the string.
 	if (newVal && STRLEN(newVal) > MAXPATHL)
 		return newVal;
 
@@ -1231,7 +1231,7 @@ expandEnvVarsInStringOption(Option* o, S newVal) {
 	if (!newVal)
 		return null;
 
-	doExpandEnvVarsWithEscaped(OUT nameBuffTextG, newVal, false, null);
+	haulExpandEnvVarsWithEscaped(OUT nameBuffTextG, newVal, false, null);
 	if (eq(nameBuffG, newVal))   //they are the same
 		return newVal;
 
@@ -1615,7 +1615,7 @@ printOptionGroup(
 			col += INC;
 		}
 		uiOutFlush();
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 }
 
@@ -4521,9 +4521,9 @@ init_locale(void) {
 	{
 	int   mustfree = false;
 
-	//doExpandEnv() doesn't work yet, because g_chartab[] is not
-	//initialized yet, call eeglGetEnv() directly
-	S p = eeglGetEnv(u8"EEGLRUNTIME");
+	//haulExpandEnv() doesn't work yet, because g_chartab[] is not
+	//initialized yet, call haulGetEnv() directly
+	S p = haulGetEnv(u8"EEGLRUNTIME");
 	if (p && *p != ZERO) {
 		eeSnprintf(nameBuffG, MAXPATHL, "%s/lang", p);
 		BINDTEXTDOMAIN(EEGLPACKAGE, nameBuffG);
@@ -4586,21 +4586,21 @@ c_language(Invocation* invo) {
 
 			 ++_nl_msg_cat_cntr;
 			 //Reset $LC_ALL, otherwise it would overrule everything.
-			 eeSetenv(u8"LC_ALL", u8"");
+			 haulSetEnv(u8"LC_ALL", u8"");
 
 			 if (what != LC_TIME && what != LC_COLLATE) {
 				//Tell gettext() what to translate to. It apparently doesn't
 				//use the currently effective locale.
 				if (what == LC_ALL) {
-					eeSetenv(u8"LANG", name);
+					haulSetEnv(u8"LANG", name);
 
 					//Clear $LANGUAGE because GNU gettext uses it.
-					eeSetenv(u8"LANGUAGE", u8"");
+					haulSetEnv(u8"LANGUAGE", u8"");
 				}
 				if (what != LC_CTYPE) {
 					Byte   *mname;
 					mname = name;
-					eeSetenv(u8"LC_MESSAGEu8", mname);
+					haulSetEnv(u8"LC_MESSAGEu8", mname);
 					set_helplang_default(mname);
 				}
 			}

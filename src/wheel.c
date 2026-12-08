@@ -8,10 +8,10 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/input.h"
 #include "h/location.h"
 #include "h/message.h"
@@ -34,7 +34,7 @@
 #include <libintl.h> //for gettext()
 #include <string.h>  //for strcmp()
 
-private int VIsual_mode_orig = ZERO;      //saved Visual mode
+private VisMode visModeSavedP = VIS_NULL;      //saved Visual mode
 
 //nv_*(): functions are called to handle Normal and Visual mode actions.
 //n_*(): functions are called to handle Normal mode actions.
@@ -1020,9 +1020,9 @@ current_word(
 	cls_bigword = bigword;
 	CLEAR_POS(&start_pos);
 
-	//When Visual mode is not active, or when the VIsual area is only one
+	//When Visual mode is not active, or when the Visual area is only one
 	//character, select the word and/or white space under the cursor.
-	if (!VIsual_active || EQUAL_POS(curPor->cursor, VIsual)) {
+	if (!visIsActiveG || EQUAL_POS(curPor->cursor, visStartG)) {
 		//Go to start of current word or white space.
 		back_in_line();
 		start_pos = curPor->cursor;
@@ -1048,9 +1048,9 @@ current_word(
 				include_white = true;
 		}
 
-		if (VIsual_active) {
+		if (visIsActiveG) {
 			//should do something when inclusive == false !
-			VIsual = start_pos;
+			visStartG = start_pos;
 			drawCurBookLater(UPD_INVERTED);   //update the inversion
 		} else {
 			oper->start = start_pos;
@@ -1062,7 +1062,7 @@ current_word(
 	//When count is still > 0, extend with more objects.
 	while (count > 0) {
 		inclusive = true;
-		if (VIsual_active && LT_POS(curPor->cursor, VIsual)) {
+		if (visIsActiveG && LT_POS(curPor->cursor, visStartG)) {
 			//In Visual mode, with cursor at start: move cursor back.
 			if (decl(&curPor->cursor) == -1)
 				return FAIL;
@@ -1103,8 +1103,8 @@ current_word(
 		if (oneleft() == OK) {
 			back_in_line();
 			if (cls() == 0 && curPor->cursor.col > 0) {
-				if (VIsual_active)
-					VIsual = curPor->cursor;
+				if (visIsActiveG)
+					visStartG = curPor->cursor;
 				else
 					oper->start = curPor->cursor;
 			}
@@ -1112,9 +1112,9 @@ current_word(
 		curPor->cursor = pos;   //put cursor back at end
 	}
 
-	if (VIsual_active) {
-		if (VIsual_mode == 'V') {
-			VIsual_mode = 'v';
+	if (visIsActiveG) {
+		if (visModeG == VIS_LINE) {
+			visModeG = VIS_V;
 			redrawCommlineG = true;      //show mode later
 		}
 	} else
@@ -1137,9 +1137,9 @@ current_sent(Operator *oper, long count, int include) {
 	findsent(FORWARD, 1L);   //Find start of next sentence.
 
 	//When the Visual area is bigger than one character: Extend it.
-	if (VIsual_active && !EQUAL_POS(start_pos, VIsual)) {
+	if (visIsActiveG && !EQUAL_POS(start_pos, visStartG)) {
 extend:
-			if (LT_POS(start_pos, VIsual)) {
+			if (LT_POS(start_pos, visStartG)) {
 				//Cursor at start of Visual area.
 				//Find out where we are:
 				//- in the white space before a sentence
@@ -1241,12 +1241,12 @@ extend:
 			find_first_blank(&start_pos);
 	}
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//Avoid getting stuck with "is" on a single space before a sentence.
 		if (EQUAL_POS(start_pos, curPor->cursor))
 			goto extend;
-		VIsual = start_pos;
-		VIsual_mode = 'v';
+		visStartG = start_pos;
+		visModeG = VIS_V;
 		redrawCommlineG = true;      //show mode later
 		drawCurBookLater(UPD_INVERTED);   //update the inversion
 	} else {
@@ -1281,7 +1281,7 @@ current_block(
 	Pos old_start = old_end;
 
 	//If we start on '(', '{', ')', '}', etc., use the whole block inclusive.
-	if (!VIsual_active || EQUAL_POS(VIsual, curPor->cursor)) {
+	if (!visIsActiveG || EQUAL_POS(visStartG, curPor->cursor)) {
 		setpcmark();
 		if (what == '{')      //ignore indent
 			 while (inindent(1))
@@ -1290,11 +1290,11 @@ current_block(
 		if (gchar_cursor() == what)
 			 //cursor on '(' or '{', move cursor just after it
 			 ++curPor->cursor.col;
-	} ei (LT_POS(VIsual, curPor->cursor)) {
-		old_start = VIsual;
-		curPor->cursor = VIsual;       //cursor at low end of Visual
+	} ei (LT_POS(visStartG, curPor->cursor)) {
+		old_start = visStartG;
+		curPor->cursor = visStartG;       //cursor at low end of Visual
 	} else
-		old_end = VIsual;
+		old_end = visStartG;
 
 	//Search backwards for unclosed '(', '{', etc..
 	//Put this position in start_pos. Ignore quotes here.
@@ -1335,7 +1335,7 @@ current_block(
 		}
 
 		//In Visual mode, when resulting area is empty i.e. there is no inner block to select, abort.
-		if (EQUAL_POS(start_pos, *end_pos) && VIsual_active) {
+		if (EQUAL_POS(start_pos, *end_pos) && visIsActiveG) {
 			 curPor->cursor = old_pos;
 			 return FAIL;
 		}
@@ -1345,7 +1345,7 @@ current_block(
 		//Don't try to expand the area if the area is empty.
 		if (!LT_POS(start_pos, old_start) && !LT_POS(old_end, curPor->cursor)
 			&& !EQUAL_POS(start_pos, curPor->cursor)
-			&& VIsual_active)
+			&& visIsActiveG)
 		{
 			 curPor->cursor = old_start;
 			 decl(&curPor->cursor);
@@ -1364,11 +1364,11 @@ current_block(
 			 break;
 	}
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		if (sol && gchar_cursor() != ZERO)
 			inc(&curPor->cursor);   //include the line break
-		VIsual = start_pos;
-		VIsual_mode = 'v';
+		visStartG = start_pos;
+		visModeG = VIS_V;
 		drawCurBookLater(UPD_INVERTED);   //update the inversion
 		showmode();
 	} else {
@@ -1454,11 +1454,11 @@ current_tagblock(Operator* oper, long count_arg, Boole includeWhiteSpace){
 	old_pos = curPor->cursor;
 	old_end = curPor->cursor;          //remember where we started
 	old_start = old_end;
-	if (!VIsual_active)
+	if (!visIsActiveG)
 		decl(&old_end);             //old_end is inclusive
 
 	//If we start on "<aaa>" select that block.
-	if (!VIsual_active || EQUAL_POS(VIsual, curPor->cursor)) {
+	if (!visIsActiveG || EQUAL_POS(visStartG, curPor->cursor)) {
 		setpcmark();
 
 		//ignore indent
@@ -1482,11 +1482,11 @@ current_tagblock(Operator* oper, long count_arg, Boole includeWhiteSpace){
 			dec_cursor();
 			old_end = curPor->cursor;
 		}
-	} ei (LT_POS(VIsual, curPor->cursor)) {
-		old_start = VIsual;
-		curPor->cursor = VIsual;       //cursor at low end of Visual
+	} ei (LT_POS(visStartG, curPor->cursor)) {
+		old_start = visStartG;
+		curPor->cursor = visStartG;       //cursor at low end of Visual
 	} else
-		old_end = VIsual;
+		old_end = visStartG;
 
 again:
 	//Search backwards for unclosed "<aaa>". Put this position in start_pos.
@@ -1540,7 +1540,7 @@ again:
 		//Exclude the '<' of the end tag.
 		//If the closing tag is on new line, do not decrement cursor, but
 		//make operation exclusive, so that the linefeed will be selected
-		if (*c == '<' && !VIsual_active && curPor->cursor.col == 0)
+		if (*c == '<' && !visIsActiveG && curPor->cursor.col == 0)
 			 //do not decrement cursor
 			 is_inclusive = false;
 		ei (*c == '<')
@@ -1565,7 +1565,7 @@ again:
 		curPor->cursor = end_pos;
 
 		//If we are in Visual mode and now have the same text as before set "do_include" and try again
-		if (VIsual_active && EQUAL_POS(start_pos, old_start) && EQUAL_POS(end_pos, old_end)) {
+		if (visIsActiveG && EQUAL_POS(start_pos, old_start) && EQUAL_POS(end_pos, old_end)) {
 			 do_include = true;
 			 curPor->cursor = old_start;
 			 count = count_arg;
@@ -1573,13 +1573,13 @@ again:
 		}
 	}
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//If the end is before the start there is no text between tags, select
 		//the char under the cursor.
 		if (LT_POS(end_pos, start_pos))
 			 curPor->cursor = start_pos;
-		VIsual = start_pos;
-		VIsual_mode = 'v';
+		visStartG = start_pos;
+		visModeG = VIS_V;
 		drawCurBookLater(UPD_INVERTED);   //update the inversion
 		showmode();
 	} else {
@@ -1623,9 +1623,9 @@ current_par(
 	LineNr start_lnum = curPor->cursor.lnum;
 
 	//When visual area is more than one line: extend it.
-	if (VIsual_active && start_lnum != VIsual.lnum) {
+	if (visIsActiveG && start_lnum != visStartG.lnum) {
 	extend:
-		if (start_lnum < VIsual.lnum)
+		if (start_lnum < visStartG.lnum)
 			dir = BACKWARD;
 		else
 			dir = FORWARD;
@@ -1719,16 +1719,16 @@ current_par(
 			--start_lnum;
 	}
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//Problem: when doing "Vipipip" nothing happens in a single white
 		//line, we get stuck there.  Trap this here.
-		if (VIsual_mode == 'V' && start_lnum == curPor->cursor.lnum)
+		if (visModeG == VIS_LINE && start_lnum == curPor->cursor.lnum)
 			goto extend;
-		if (VIsual.lnum != start_lnum) {
-			VIsual.lnum = start_lnum;
-			VIsual.col = 0;
+		if (visStartG.lnum != start_lnum) {
+			visStartG.lnum = start_lnum;
+			visStartG.col = 0;
 		}
-		VIsual_mode = 'V';
+		visModeG = VIS_V;
 		drawCurBookLater(UPD_INVERTED);   //update the inversion
 		showmode();
 	} else {
@@ -1814,31 +1814,31 @@ current_quote(
 	//When 'selection' is "exclusive" move the cursor to where it would be
 	//with 'selection' "inclusive", so that the logic is the same for both.
 	//The cursor then is moved forward after adjusting the area.
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//this only works within one line
-		if (VIsual.lnum != curPor->cursor.lnum)
+		if (visStartG.lnum != curPor->cursor.lnum)
 			 return false;
 
-		vis_bef_curs = LT_POS(VIsual, curPor->cursor);
-		vis_empty = EQUAL_POS(VIsual, curPor->cursor);
+		vis_bef_curs = LT_POS(visStartG, curPor->cursor);
+		vis_empty = EQUAL_POS(visStartG, curPor->cursor);
 	}
 
 	if (!vis_empty) {
 		//Check if the existing selection exactly spans the text inside quotes.
 		if (vis_bef_curs) {
-			 inside_quotes = VIsual.col > 0
-				&& line[VIsual.col - 1] == quotechar
+			 inside_quotes = visStartG.col > 0
+				&& line[visStartG.col - 1] == quotechar
 				&& line[curPor->cursor.col] != ZERO
 				&& line[curPor->cursor.col + 1] == quotechar;
-			 i = VIsual.col;
+			 i = visStartG.col;
 			 col_end = curPor->cursor.col;
 		} else {
 			 inside_quotes = curPor->cursor.col > 0
 				&& line[curPor->cursor.col - 1] == quotechar
-				&& line[VIsual.col] != ZERO
-				&& line[VIsual.col + 1] == quotechar;
+				&& line[visStartG.col] != ZERO
+				&& line[visStartG.col + 1] == quotechar;
 			 i = curPor->cursor.col;
-			 col_end = VIsual.col;
+			 col_end = visStartG.col;
 		}
 
 		//Find out if we have a quote in the selection.
@@ -1939,7 +1939,7 @@ current_quote(
 	if (!includeQuote && count < 2 && (vis_empty || !inside_quotes))
 		++col_start;
 	curPor->cursor.col = col_start;
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//Set the start of the Visual area when the Visual area was empty, we
 		//were just inside quotes or the Visual area didn't start at a quote
 		//and didn't include a quote.
@@ -1947,12 +1947,12 @@ current_quote(
 			|| (vis_bef_curs
 				 && !selected_quote
 				 && (inside_quotes
-						|| (line[VIsual.col] != quotechar
-						    && (VIsual.col == 0 || line[VIsual.col - 1] != quotechar))
+						|| (line[visStartG.col] != quotechar
+						    && (visStartG.col == 0 || line[visStartG.col - 1] != quotechar))
 					 )
 				)
 		) {
-			 VIsual = curPor->cursor;
+			 visStartG = curPor->cursor;
 			 drawCurBookLater(UPD_INVERTED);
 		}
 	} else {
@@ -1966,7 +1966,7 @@ current_quote(
 				|| (!vis_empty && inside_quotes)
 			) && inc_cursor() == 2)
 		inclusive = true;
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		if (vis_empty || vis_bef_curs) {
 			dec_cursor();
 		} else {
@@ -1974,17 +1974,17 @@ current_quote(
 			 //area when it was just inside quotes or it didn't end at a quote.
 			 if (inside_quotes
 				 || (!selected_quote
-					&& line[VIsual.col] != quotechar
-					&& (line[VIsual.col] == ZERO
-						 || line[VIsual.col + 1] != quotechar))
+					&& line[visStartG.col] != quotechar
+					&& (line[visStartG.col] == ZERO
+						 || line[visStartG.col + 1] != quotechar))
 			 ){
 				 dec_cursor();
-				 VIsual = curPor->cursor;
+				 visStartG = curPor->cursor;
 			 }
 			 curPor->cursor.col = col_start;
 		}
-		if (VIsual_mode == 'V') {
-			 VIsual_mode = 'v';
+		if (visModeG == VIS_LINE) {
+			 visModeG = VIS_V;
 			 redrawCommlineG = true;      //show mode later
 		}
 	} else {
@@ -2005,10 +2005,10 @@ abort_search:
 pub int
 virtual_active(void) {
 	//While an operator is being executed we return "virtual_op", because
-	//VIsual_active has already been reset, thus we can't check for "block" being used.
+	//visIsActiveG has already been reset, thus we can't check for "block" being used.
 	if (virtual_op != MAYBE)
 		return virtual_op;
-	return VIsual_active && VIsual_mode == Ctrl_V;
+	return visIsActiveG && visModeG == VIS_CTRL_V;
 }
 
 //Return the current mode as a string in "buf[MODE_MAX_LENGTH]", ZERO terminated.
@@ -2054,8 +2054,8 @@ get_mode(S buf) {
 			buf[i] = 'r';
 			i++;
 		}
-	} ei (VIsual_active) {
-		buf[i] = VIsual_mode;
+	} ei (visIsActiveG) {
+		buf[i] = (Byte)visModeG;
 		i++;
 	} else {
 		buf[i] = 'n';
@@ -2105,7 +2105,7 @@ may_trigger_modechanged(void) {
 pub int
 get_real_state(void) {
 	if (stateG & MODE_NORMAL) {
-		if (VIsual_active) {
+		if (visIsActiveG) {
 			return MODE_VISUAL;
 		} ei (finish_op)
 			return MODE_OP_PENDING;
@@ -2274,7 +2274,7 @@ needsMoreChars(ActionArg* aArg, Short cmd_flags) {
 					 && reg_recording == 0
 					 && reg_executing == 0)
 				|| ((aArg->cmdchar == 'a' || aArg->cmdchar == 'i')
-					 && (aArg->oper->opTy != OP_NOP || VIsual_active))
+					 && (aArg->oper->opTy != OP_NOP || visIsActiveG))
 			)
 	);
 }
@@ -2416,7 +2416,7 @@ needToWaitForMsg(ActionArg* aArg, Pos *old_pos) {
 	return (       ((p_smd
 			 && msg_silent == 0
 			 && (restart_edit != 0
-			|| (VIsual_active
+			|| (visIsActiveG
 				 && old_pos->lnum == curPor->cursor.lnum
 				 && old_pos->col == curPor->cursor.col)
 				 )
@@ -2425,7 +2425,7 @@ needToWaitForMsg(ActionArg* aArg, Pos *old_pos) {
 			 && !msg_nowait
 			 && keyWasTypedG)
 		|| (restart_edit != 0
-			 && !VIsual_active
+			 && !visIsActiveG
 			 && (msg_scroll
 			|| emsg_on_display)))
 		 && aArg->oper->regname == 0
@@ -2533,7 +2533,7 @@ normalAction(Operator* oper) { //true when called from main()
 	//long as the mapping is being executed.
 	if (restart_edit == 0)
 		old_mapped_len = 0;
-	ei (old_mapped_len || (VIsual_active && mapped_len == 0 && typebuf_maplen() > 0))
+	ei (old_mapped_len || (visIsActiveG && mapped_len == 0 && typebuf_maplen() > 0))
 		old_mapped_len = typebuf_maplen();
 
 	if (c == ZERO)
@@ -2570,7 +2570,7 @@ normalAction(Operator* oper) { //true when called from main()
 		 goto normal_end;
 
 	//In Visual/Select mode, a few keys are handled in a special way.
-	if (VIsual_active) {
+	if (visIsActiveG) {
 			//may stop Select/Visual mode
 			if ((actions[idx].cmd_flags & NV_STS) != 0 && !(modMaskG & MOD_MASK_SHIFT)) {
 				whEndVisualMode();
@@ -2621,7 +2621,7 @@ normalAction(Operator* oper) { //true when called from main()
 	old_pos = curPor->cursor;      //remember where the cursor was
 
 	//Some keys start Select/Visual mode.
-	if (!VIsual_active) {
+	if (!visIsActiveG) {
 		if ((actions[idx].cmd_flags & NV_SS) != 0) {
 			start_selection();
 			unshift_special(&action);
@@ -2693,12 +2693,12 @@ normal_end:
 	//if still inside a mapping that started in Visual mode).
 	//May switch from Visual to Select mode after CTRL-O action.
 	if (oper->opTy == OP_NOP
-		 && (restart_edit != 0 && !VIsual_active && old_mapped_len == 0)
+		 && (restart_edit != 0 && !visIsActiveG && old_mapped_len == 0)
 		 && !(action.retval & CA_COMMAND_BUSY)
 		 && stuff_empty()
 		 && oper->regname == 0
 	) {
-		if (restart_edit != 0 && !VIsual_active && old_mapped_len == 0)
+		if (restart_edit != 0 && !visIsActiveG && old_mapped_len == 0)
 			(void)edit(restart_edit, false, 1L);
 	}
 
@@ -2724,7 +2724,7 @@ callYankDoAutocmd(int regname) {
 	doClearOpArg(&oper);
 	oper.regname = regname;
 	oper.opTy = OP_YANK;
-	oper.is_VIsual = true;
+	oper.isVisual = true;
 	YankReg* reg = get_register(regname, true);
 	yank_do_autocmd(&oper, reg);
 	free_register(reg);
@@ -2748,14 +2748,14 @@ whEndVisualMode_keep_button(void) {
 		callYankDoAutocmd('*');
 	}
 
-	VIsual_active = false;
+	visIsActiveG = false;
 	setmouse();
 	mouseDraggingG = 0;
 
-	//Save the current VIsual area for '< and '> marks, and "gv"
+	//Save the current visStartG area for '< and '> marks, and "gv"
 	curBook->visual = (VisualInfo){
-		.vi_mode = VIsual_mode, .vi_start = VIsual, .vi_end = curPor->cursor,
-		.vi_curswant = curPor->cursWant, .kind = VIsual_mode
+		.vi_mode = visModeG, .vi_start = visStartG, .vi_end = curPor->cursor,
+		.vi_curswant = curPor->cursWant, .kind = visModeG
 	};
 	if (!virtual_active())
 		curPor->cursor.coladd = 0;
@@ -2765,31 +2765,31 @@ whEndVisualMode_keep_button(void) {
 	may_trigger_modechanged();
 }
 
-//Reset VIsual_active and VIsual_reselect.
+//Reset visIsActiveG and visReselectG.
 pub void
-reset_VIsual_and_resel(void) {
-	if (VIsual_active) {
+whResetVisualAndReselection(void) {
+	if (visIsActiveG) {
 		whEndVisualMode();
 		drawCurBookLater(UPD_INVERTED);   //delete the inversion later
 	}
-	VIsual_reselect = false;
+	visReselectG = false;
 }
 
-//Reset VIsual_active and VIsual_reselect if it's set.
+//Reset visIsActiveG and visReselectG if it's set.
 pub void
 reset_VIsual(void) {
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		whEndVisualMode();
 		drawCurBookLater(UPD_INVERTED);   //delete the inversion later
-		VIsual_reselect = false;
+		visReselectG = false;
 	}
 }
 
 pub void
 whRestoreVisualMode(void) {
-	if (VIsual_mode_orig != ZERO) {
-		 curBook->visual.vi_mode = VIsual_mode_orig;
-		 VIsual_mode_orig = ZERO;
+	if (visModeSavedP != VIS_NULL) {
+		 curBook->visual.vi_mode = visModeSavedP;
+		 visModeSavedP = VIS_NULL;
 	}
 }
 
@@ -3022,7 +3022,7 @@ checkclearop(Operator* oper) {
 //Check for operator or Visual active.  Clear active operator.
 private int
 checkclearopq(Operator* oper) {
-	if (oper->opTy == OP_NOP && !VIsual_active)
+	if (oper->opTy == OP_NOP && !visIsActiveG)
 		return false;
 	clearopbeep(oper);
 	return true;
@@ -3076,43 +3076,43 @@ private void display_showcmd(void);
 
 pub void
 clear_showcmd(void) {
-	if (VIsual_active && !char_avail()) {
-		int      cursor_bot = LT_POS(VIsual, curPor->cursor);
+	if (visIsActiveG && !char_avail()) {
+		int      cursor_bot = LT_POS(visStartG, curPor->cursor);
 		long      lines;
 		ColNr      leftcol, rightcol;
 		LineNr   top, bot;
 
 		//Show the size of the Visual area.
 		if (cursor_bot) {
-			top = VIsual.lnum;
+			top = visStartG.lnum;
 			bot = curPor->cursor.lnum;
 		} else {
 			top = curPor->cursor.lnum;
-			bot = VIsual.lnum;
+			bot = visStartG.lnum;
 		}
 		//Include closed folds as a whole.
 		(void)getFolds(top, &top, NULL);
 		(void)getFolds(bot, NULL, &bot);
 		lines = bot - top + 1;
 
-		if (VIsual_mode == Ctrl_V) {
-			bookGetLeftRightVcols(curPor, &curPor->cursor, &VIsual, &leftcol, &rightcol);
+		if (visModeG == VIS_CTRL_V) {
+			bookGetLeftRightVcols(curPor, &curPor->cursor, &visStartG, &leftcol, &rightcol);
 			sprintf((char *)showcmd_buf, "%ldx%ld", lines, (long)(rightcol - leftcol + 1));
-		} ei (VIsual_mode == 'V' || VIsual.lnum != curPor->cursor.lnum)
+		} ei (visModeG == VIS_LINE || visStartG.lnum != curPor->cursor.lnum)
 			sprintf((char *)showcmd_buf, "%ld", lines);
 		else {
-			int       l;
-			int       bytes = 0;
-			int       chars = 0;
+			int l;
+			int bytes = 0;
+			int chars = 0;
 
 			S s;
 			S e;
 			if (cursor_bot) {
-				s = ml_get_pos(&VIsual);
+				s = ml_get_pos(&visStartG);
 				e = ml_get_cursor();
 			} else {
 				s = ml_get_cursor();
-				e = ml_get_pos(&VIsual);
+				e = ml_get_pos(&visStartG);
 			}
 			while (s <= e) {
 				l = utfCharLen(s);
@@ -3305,7 +3305,7 @@ pub void
 check_scrollbind(LineNr topline_diff) {
 	Portal* old_curPor = curPor;
 	Book* oldCurBook = curBook;
-	int old_VIsual_active = VIsual_active;
+	int old_visIsActiveG = visIsActiveG;
 	Long topline;
 	Long y;
 
@@ -3313,7 +3313,7 @@ check_scrollbind(LineNr topline_diff) {
 	Boole want_ver = ((p_sbo & SCR_VER) != 0 && topline_diff != 0) | (old_curPor->o.diff);
 
 	//loop through the scrollbound portals and scroll accordingly
-	VIsual_active = 0;
+	visIsActiveG = 0;
 	FOR_ALL_PORTALS(curPor) {
 		curBook = curPor->book;
 		//skip original portal and portals without scrollbind
@@ -3346,7 +3346,7 @@ check_scrollbind(LineNr topline_diff) {
 	}
 
 	//reset current portal
-	VIsual_active = old_VIsual_active;
+	visIsActiveG = old_visIsActiveG;
 	curPor = old_curPor;
 	curBook = oldCurBook;
 }
@@ -3521,21 +3521,21 @@ get_visual_text(
 	OUT S* pp,       //return: start of selected text
 	OUT int* lenp       //return: length of selected text
 ){
-	if (VIsual.lnum != curPor->cursor.lnum) {
+	if (visStartG.lnum != curPor->cursor.lnum) {
 		if (aArg)
 			clearopbeep(aArg->oper);
 		return FAIL;
 	}
-	if (VIsual_mode == 'V') {
+	if (visModeG == VIS_LINE) {
 		*pp = ml_get_curline();
 		*lenp = (int)ml_get_curline_len();
 	} else {
-		if (LT_POS(curPor->cursor, VIsual)) {
+		if (LT_POS(curPor->cursor, visStartG)) {
 			*pp = ml_get_pos(&curPor->cursor);
-			*lenp = VIsual.col - curPor->cursor.col + 1;
+			*lenp = visStartG.col - curPor->cursor.col + 1;
 		} else {
-			*pp = ml_get_pos(&VIsual);
-			*lenp = curPor->cursor.col - VIsual.col + 1;
+			*pp = ml_get_pos(&visStartG);
+			*lenp = curPor->cursor.col - visStartG.col + 1;
 		}
 		if (**pp == ZERO)
 			*lenp = 0;
@@ -3545,7 +3545,7 @@ get_visual_text(
 			*lenp += utfCharLen(*pp + (*lenp - 1)) - 1;
 		}
 	}
-	reset_VIsual_and_resel();
+	whResetVisualAndReselection();
 	return OK;
 }
 
@@ -3609,7 +3609,7 @@ adjust_cursor(Operator *oper) {
 	//- the column is > 0
 	//- not in Visual mode or 'selection' is "o"
 	//- 'virtualedit' is not "all" and not "onemore".
-	if (curPor->cursor.col > 0 && gchar_cursor() == ZERO && (!VIsual_active) && !virtual_active()) {
+	if (curPor->cursor.col > 0 && gchar_cursor() == ZERO && (!visIsActiveG) && !virtual_active()) {
 		--curPor->cursor.col;
 		//prevent cursor from moving on the trail byte
 		mb_adjust_cursor();
@@ -3755,12 +3755,12 @@ private void
 nvAddSub(ActionArg* aArg) {
 	if (bt_prompt(curBook) && !prompt_curpos_editable())
 		 clearopbeep(aArg->oper);
-	ei (!VIsual_active && aArg->oper->opTy == OP_NOP) {
+	ei (!visIsActiveG && aArg->oper->opTy == OP_NOP) {
 		prepareForRedo(aArg);
 		aArg->oper->opTy = aArg->cmdchar == Ctrl_A ?  OP_ADD : OP_SUB;
 		op_addsub(aArg->oper, aArg->count1, aArg->arg);
 		aArg->oper->opTy = OP_NOP;
-	} ei (VIsual_active)
+	} ei (visIsActiveG)
 		nv_operator(aArg);
 	else
 		clearop(aArg->oper);
@@ -4002,7 +4002,7 @@ nv_zet(ActionArg* aArg) {
 			 //"zf" and "zF" are always an operator, "zd", "zo", "zO", "zc" and "zC" only in Visual
 			 //mode. "zj" and "zk" are motion actions.
 			 aArg->nchar != 'f' && aArg->nchar != 'F'
-			 && !(VIsual_active && firstOccurrence(u8"dcCoO", aArg->nchar))
+			 && !(visIsActiveG && firstOccurrence(u8"dcCoO", aArg->nchar))
 			 && aArg->nchar != 'j' && aArg->nchar != 'k'
 			 &&
 			 checkclearop(aArg->oper)
@@ -4109,7 +4109,7 @@ nv_zet(ActionArg* aArg) {
 	case 'd':
 	case 'D':
 		if (foldManualAllowed(false)) {
-			if (VIsual_active)
+			if (visIsActiveG)
 				nv_operator(aArg);
 			else
 				deleteFold(curPor->cursor.lnum, curPor->cursor.lnum, nchar == 'D', false);
@@ -4159,7 +4159,7 @@ nv_zet(ActionArg* aArg) {
 
 		//"zo": open fold at cursor or Visual area
 	 case 'o':
-		if (VIsual_active)
+		if (visIsActiveG)
 			nv_operator(aArg);
 		else
 			openFold(curPor->cursor.lnum, aArg->count1);
@@ -4167,7 +4167,7 @@ nv_zet(ActionArg* aArg) {
 
 		//"zO": open fold recursively
 	case 'O':
-		if (VIsual_active)
+		if (visIsActiveG)
 			nv_operator(aArg);
 		else
 			openFoldRecurse(curPor->cursor.lnum);
@@ -4175,7 +4175,7 @@ nv_zet(ActionArg* aArg) {
 
 		//"zc": close fold at cursor or Visual area
 	 case 'c':
-		if (VIsual_active)
+		if (visIsActiveG)
 			nv_operator(aArg);
 		else
 			closeFold(curPor->cursor.lnum, aArg->count1);
@@ -4184,7 +4184,7 @@ nv_zet(ActionArg* aArg) {
 
 		//"zC": close fold recursively
 	 case 'C':
-		if (VIsual_active)
+		if (visIsActiveG)
 			nv_operator(aArg);
 		else
 			closeFoldRecurse(curPor->cursor.lnum);
@@ -4278,7 +4278,7 @@ private void
 nv_semicolon(OUT ActionArg* aArg) {
 	Boole isCommKey = aArg->cmdchar == K_COMMAND || aArg->cmdchar == K_SCRIPT_COMMAND;
 
-	if (VIsual_active && !isCommKey) {
+	if (visIsActiveG && !isCommKey) {
 		nv_operator(aArg);
 		return;
 	}
@@ -4323,7 +4323,7 @@ nv_semicolon(OUT ActionArg* aArg) {
 //Handle CTRL-G action.
 private void
 nv_ctrlg(ActionArg* aArg) {
-	if (VIsual_active) {   //toggle Selection/Visual mode
+	if (visIsActiveG) {   //toggle Selection/Visual mode
 	} ei (!checkclearop(aArg->oper)) {
 		 //print full name if count given or :cd used
 		 fileinfo((int)aArg->count0, false, true);
@@ -4473,7 +4473,7 @@ nv_ident(ActionArg* aArg) {
 	//The "]", "CTRL-]" and "K" commands accept an argument in Visual mode.
 	S ptr = NULL;
 	if (cmdchar == ']' || cmdchar == Ctrl_RSB || cmdchar == 'K') {
-		if (VIsual_active && get_visual_text(aArg, OUT &ptr, OUT &n) == FAIL)
+		if (visIsActiveG && get_visual_text(aArg, OUT &ptr, OUT &n) == FAIL)
 			 return;
 		if (checkclearopq(aArg->oper))
 			 return;
@@ -4715,7 +4715,7 @@ nv_right(ActionArg* aArg) {
 
 	aArg->oper->motion_type = MCHAR;
 	aArg->oper->inclusive = false;
-	past_line = VIsual_active;
+	past_line = visIsActiveG;
 
 	//In virtual edit mode, there's no such thing as "past_line", as lines
 	//are (theoretically) infinitely long.
@@ -5347,7 +5347,7 @@ nv_findpar(ActionArg* aArg) {
 //"u" command: Undo or make lower case.
 private void
 nv_undo(ActionArg* aArg) {
-	if (aArg->oper->opTy == OP_LOWER || VIsual_active) {
+	if (aArg->oper->opTy == OP_LOWER || visIsActiveG) {
 		//translate "<Visual>u" to "<Visual>gu" and "guu" to "gugu"
 		aArg->cmdchar = 'g';
 		aArg->nchar = 'u';
@@ -5400,7 +5400,7 @@ nv_replace(ActionArg* aArg) {
 	}
 
 	//Visual mode "r"
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		if (gotInterruptG)
 			gotInterruptG = false;
 		if (had_ctrl_v) {
@@ -5417,7 +5417,7 @@ nv_replace(ActionArg* aArg) {
 
 	//Break tabs, etc.
 	if (virtual_active()) {
-		if (u_save_cursor() == FAIL)
+		if (haulSaveCursor() == FAIL)
 			return;
 		if (gchar_cursor() == ZERO) {
 			//Add extra space and put the cursor on the first one.
@@ -5448,7 +5448,7 @@ nv_replace(ActionArg* aArg) {
 	}
 
 	//save line for undo
-	if (u_save_cursor() == FAIL)
+	if (haulSaveCursor() == FAIL)
 		return;
 
 	if (had_ctrl_v != Ctrl_V && (aArg->nchar == '\r' || aArg->nchar == '\n')) {
@@ -5485,9 +5485,9 @@ nv_replace(ActionArg* aArg) {
 			} else
 				replaceChar(aArg->nchar);
 			if (aArg->ncharC1 != 0)
-				insertChar(aArg->ncharC1);
+				haulInsertChar(aArg->ncharC1);
 			if (aArg->ncharC2 != 0)
-				insertChar(aArg->ncharC2);
+				haulInsertChar(aArg->ncharC2);
 		}
 		--curPor->cursor.col;       //cursor on the last replaced char
 		//if the character on the left of the current cursor is a multi-byte
@@ -5532,10 +5532,10 @@ nv_subst(ActionArg* aArg) {
 		clearopbeep(aArg->oper);
 		return;
 	}
-	if (VIsual_active) { //"vs" and "vu8" are the same as "vc"
+	if (visIsActiveG) { //"vs" and "vu8" are the same as "vc"
 		if (aArg->cmdchar == 'S') {
-			VIsual_mode_orig = VIsual_mode;
-			VIsual_mode = 'V';
+			visModeSavedP = visModeG;
+			visModeG = VIS_V;
 		}
 		aArg->cmdchar = 'c';
 		nv_operator(aArg);
@@ -5550,7 +5550,7 @@ nv_abbrev(ActionArg* aArg) {
 		aArg->cmdchar = 'x';      //DEL key behaves like 'x'
 
 	//in Visual mode these commands are operators
-	if (VIsual_active)
+	if (visIsActiveG)
 		vVisualOperators(aArg);
 	else
 		nvOperatorAliases(aArg);
@@ -5657,8 +5657,13 @@ nv_regname(ActionArg* aArg) {
 //Also for "gh", "gH" and "g^H" commands: Always start Select mode, aArg->arg is true.
 private void
 nv_visual(ActionArg* aArg) {
-	if (aArg->cmdchar == Ctrl_Q)
-		aArg->cmdchar = Ctrl_V;
+	VisMode visMode = VIS_NULL;
+	if (aArg->cmdchar == Ctrl_Q || aArg->cmdchar == Ctrl_V)
+		visMode = VIS_CTRL_V;
+	ei (aArg->cmdchar == 'v')
+		visMode = VIS_V;
+	ei (aArg->cmdchar == 'V')
+		visMode = VIS_LINE;
 
 	//'v', 'V' and CTRL-V can be used while an operator is pending to make it
 	//characterwise, linewise, or blockwise.
@@ -5668,51 +5673,51 @@ nv_visual(ActionArg* aArg) {
 		return;
 	}
 
-	if (VIsual_active)  {     //change Visual mode
-		if (VIsual_mode == aArg->cmdchar)    //stop visual mode
+	if (visIsActiveG)  {     //change Visual mode
+		if (visModeG == visMode)    //stop visual mode
 			whEndVisualMode();
 		else {               //toggle char/block mode or char/line mode
-			VIsual_mode = aArg->cmdchar;
+			visModeG = visMode;
 			showmode();
 			may_trigger_modechanged();
 		}
 		drawCurBookLater(UPD_INVERTED);       //update the inversion
 	} else  {        //start Visual mode
 		check_visual_highlight();
-		if (aArg->count0 > 0 && resel_VIsual_mode != ZERO) {
+		if (aArg->count0 > 0 && visModeReselG != VIS_NULL) {
 			//use previously selected part
-			VIsual = curPor->cursor;
+			visStartG = curPor->cursor;
 
-			VIsual_active = true;
-			VIsual_reselect = true;
+			visIsActiveG = true;
+			visReselectG = true;
 			setmouse();
 			if (p_smd && msg_silent == 0)
 				redrawCommlineG = true;       //show visual mode later
 			//For V and ^V, we multiply the number of lines even if there
 			//was only one -- webb
-			if (resel_VIsual_mode != 'v' || resel_VIsual_line_count > 1) {
-				curPor->cursor.lnum += resel_VIsual_line_count * aArg->count0 - 1;
+			if (visModeReselG != VIS_V || visReselLineCountG > 1) {
+				curPor->cursor.lnum += visReselLineCountG * aArg->count0 - 1;
 				check_cursor();
 			}
-			VIsual_mode = resel_VIsual_mode;
-			if (VIsual_mode == 'v') {
-				if (resel_VIsual_line_count <= 1) {
+			visModeG = visModeReselG;
+			if (visModeG == VIS_LINE) {
+				if (visReselLineCountG <= 1) {
 					update_curswant_force();
-					curPor->cursWant += resel_VIsual_vcol * aArg->count0;
+					curPor->cursWant += visReselVcolG * aArg->count0;
 					--curPor->cursWant;
 				} else
-					 curPor->cursWant = resel_VIsual_vcol;
+					 curPor->cursWant = visReselVcolG;
 				doColAdvance(curPor->cursWant);
 			}
-			if (resel_VIsual_vcol == MAXCOL) {
+			if (visReselVcolG == MAXCOL) {
 				curPor->cursWant = MAXCOL;
 				doColAdvance((ColNr)MAXCOL);
-			} ei (VIsual_mode == Ctrl_V) {
+			} ei (visModeG == Ctrl_V) {
 				//Update curswant on the original line, that is where "col" is valid.
 				LineNr lnum = curPor->cursor.lnum;
-				curPor->cursor.lnum = VIsual.lnum;
+				curPor->cursor.lnum = visStartG.lnum;
 				update_curswant_force();
-				curPor->cursWant += resel_VIsual_vcol * aArg->count0 - 1;
+				curPor->cursWant += visReselVcolG * aArg->count0 - 1;
 				curPor->cursor.lnum = lnum;
 				doColAdvance(curPor->cursWant);
 			} else
@@ -5723,9 +5728,9 @@ nv_visual(ActionArg* aArg) {
 			VIsual_select_exclu_adj = false;
 			if (aArg->count0 > 0 && --aArg->count1 > 0) {
 				//With a count select that many characters or lines.
-				if (VIsual_mode == 'v' || VIsual_mode == Ctrl_V)
+				if (visModeG == VIS_LINE || visModeG == Ctrl_V)
 					nv_right(aArg);
-				ei (VIsual_mode == 'V')
+				ei (visModeG == VIS_LINE)
 					nv_down(aArg);
 			 }
 		}
@@ -5748,7 +5753,7 @@ nv_portal(ActionArg* aArg) {
 private void
 nv_suspend(ActionArg* aArg) {
 	clearop(aArg->oper);
-	if (VIsual_active)
+	if (visIsActiveG)
 		whEndVisualMode();      //stop Visual mode
 	executeCommLine(u8"stop");
 }
@@ -5769,9 +5774,9 @@ nv_gv_cmd(ActionArg*) {
 
 	//set cursor to the start of the Visual area, tpos to the end
 	Pos tpos;
-	if (VIsual_active) {
-		i = VIsual_mode;
-		VIsual_mode = curBook->visual.vi_mode;
+	if (visIsActiveG) {
+		i = visModeG;
+		visModeG = curBook->visual.vi_mode;
 		curBook->visual.vi_mode = i;
 		curBook->visual.kind = i;
 		i = curPor->cursWant;
@@ -5781,21 +5786,21 @@ nv_gv_cmd(ActionArg*) {
 		tpos = curBook->visual.vi_end;
 		curBook->visual.vi_end = curPor->cursor;
 		curPor->cursor = curBook->visual.vi_start;
-		curBook->visual.vi_start = VIsual;
+		curBook->visual.vi_start = visStartG;
 	} else {
-		VIsual_mode = curBook->visual.vi_mode;
+		visModeG = curBook->visual.vi_mode;
 		curPor->cursWant = curBook->visual.vi_curswant;
 		tpos = curBook->visual.vi_end;
 		curPor->cursor = curBook->visual.vi_start;
 	}
 
-	VIsual_active = true;
-	VIsual_reselect = true;
+	visIsActiveG = true;
+	visReselectG = true;
 
 	//Set Visual to the start and cursor to the end of the Visual
 	//area.  Make sure they are on an existing character.
 	check_cursor();
-	VIsual = curPor->cursor;
+	visStartG = curPor->cursor;
 	curPor->cursor = tpos;
 	check_cursor();
 	whUpdateTopline();
@@ -5973,12 +5978,12 @@ nv_g_cmd(ActionArg* aArg) {
 	case Ctrl_X:
 #ifdef MEM_PROFILE
 	//"g^A": dump log of used memory.
-	if (!VIsual_active && aArg->nchar == Ctrl_A)
+	if (!visIsActiveG && aArg->nchar == Ctrl_A)
 		 eeMemProfileDump();
 	else
 #endif
 	//"g^A/g^X": sequentially increment visually selected region
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		aArg->arg = true;
 		aArg->cmdchar = aArg->nchar;
 		aArg->nchar = ZERO;
@@ -6000,7 +6005,7 @@ nv_g_cmd(ActionArg* aArg) {
 	//"gV": Don't reselect the previous Visual area after a Select mode
 	//mapping of menu.
 	case 'V':
-		VIsual_reselect = false;
+		visReselectG = false;
 		break;
 
 	//"gh":  start Select mode.
@@ -6287,7 +6292,7 @@ nv_redo_or_register(ActionArg* aArg) {
 private void
 nv_Undo(ActionArg* aArg) {
 	//In Visual mode and typing "gUU" triggers an operator
-	if (aArg->oper->opTy == OP_UPPER || VIsual_active) {
+	if (aArg->oper->opTy == OP_UPPER || visIsActiveG) {
 		//translate "gUU" to "gUgU"
 		aArg->cmdchar = 'g';
 		aArg->nchar = 'U';
@@ -6305,7 +6310,7 @@ nv_Undo(ActionArg* aArg) {
 //'~' action: If tilde is not an operator and Visual is off: swap case of a single character.
 private void
 nv_tilde(ActionArg* aArg) {
-	if (!VIsual_active && aArg->oper->opTy != OP_TILDE) {
+	if (!visIsActiveG && aArg->oper->opTy != OP_TILDE) {
 		if (bt_prompt(curBook) && !prompt_curpos_editable()) {
 			clearopbeep(aArg->oper);
 			return;
@@ -6478,7 +6483,7 @@ nv_normal(ActionArg* aArg) {
 		restart_edit = 0;
 		if (commPortTypeG != 0)
 			commPortResultG = Ctrl_C;
-		if (VIsual_active)    {
+		if (visIsActiveG)    {
 			 whEndVisualMode();      //stop Visual
 			 drawCurBookLater(UPD_INVERTED);
 		}
@@ -6498,7 +6503,7 @@ nv_esc(ActionArg* aArg) {
 	);
 
 	if (aArg->arg) {      //true for CTRL-C
-		if (restart_edit == 0 && commPortTypeG == 0 && !VIsual_active && no_reason) {
+		if (restart_edit == 0 && commPortTypeG == 0 && !visIsActiveG && no_reason) {
 			int   out_redir = !stdout_isatty && !is_not_a_term_or_gui();
 
 			//The user may accidentally do "eegl file | grep word" and then
@@ -6536,7 +6541,7 @@ nv_esc(ActionArg* aArg) {
 		return;
 	}
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		whEndVisualMode();   //stop Visual
 		poRefreshCursorCol();   //make sure cursor is not beyond EOL
 		curPor->setCursWant = true;
@@ -6556,13 +6561,13 @@ nv_edit(ActionArg* aArg) {
 		aArg->cmdchar = 'i';
 
 	//in Visual mode "A" and "I" are an operator
-	if (VIsual_active && (aArg->cmdchar == 'A' || aArg->cmdchar == 'I')) {
+	if (visIsActiveG && (aArg->cmdchar == 'A' || aArg->cmdchar == 'I')) {
 		vVisualOperators(aArg);
 	}
 
 	//in Visual mode and after an operator "a" and "i" are for text objects
 	ei ((aArg->cmdchar == 'a' || aArg->cmdchar == 'i')
-			&& (aArg->oper->opTy != OP_NOP || VIsual_active)) {
+			&& (aArg->oper->opTy != OP_NOP || visIsActiveG)) {
 		nv_object(aArg);
 	} ei (IMMUTABLE) {
 		emsg(_(e_cannot_make_changes_modifiable_is_off));
@@ -6570,13 +6575,13 @@ nv_edit(ActionArg* aArg) {
 		if (aArg->cmdchar == K_PS)
 			//drop the pasted text
 			whBracketedPaste(PASTE_INSERT, true);
-	} ei (aArg->cmdchar == K_PS && VIsual_active) {
+	} ei (aArg->cmdchar == K_PS && visIsActiveG) {
 		Pos old_pos = curPor->cursor;
-		Pos old_visual = VIsual;
-		int old_visual_mode = VIsual_mode;
+		Pos old_visual = visStartG;
+		int old_visual_mode = visModeG;
 
 		//In Visual mode the selected text is deleted.
-		if (VIsual_mode == 'V' || curPor->cursor.lnum != VIsual.lnum)    {
+		if (visModeG == VIS_LINE || curPor->cursor.lnum != visStartG.lnum)    {
 			shift_delete_registers();
 			aArg->oper->regname = '1';
 		} else
@@ -6593,10 +6598,10 @@ nv_edit(ActionArg* aArg) {
 				//line in the book was deleted then create a new line, otherwise there is not need to
 				//move cursor. Detect this by checking if cursor moved above Visual area.
 				if (curPor->cursor.lnum < old_pos.lnum && curPor->cursor.lnum < old_visual.lnum
-						&& u_save_cursor() == OK
+						&& haulSaveCursor() == OK
 				) {
 					ml_append(curPor->cursor.lnum, u8"", 0, false);
-					appended_lines(curPor->cursor.lnum++, 1L);
+					haulAppendedLines(curPor->cursor.lnum++, 1L);
 				}
 			}
 			//When the last char in the line was deleted then append.
@@ -6661,7 +6666,7 @@ nvOpen(ActionArg* aArg) {
 		clearop(aArg->oper);
 		nvDiffGetPut(false, aArg->opcount);
 	} else {
-		if (VIsual_active)  //switch start and end of visual
+		if (visIsActiveG)  //switch start and end of visual
 			v_swap_corners(aArg->cmdchar);
 		ei (bt_prompt(curBook))
 			clearopbeep(aArg->oper);
@@ -6818,7 +6823,7 @@ nv_halfpage(ActionArg* aArg) {
 //Handle "J" or "gJ" action.
 private void
 nvJoin(ActionArg* aArg) {
-	if (VIsual_active) {  //join the visual lines
+	if (visIsActiveG) {  //join the visual lines
 		nv_operator(aArg);
 		return;
 	}
@@ -6888,7 +6893,7 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 	ei (aArg->cmdchar == 'z')
 		flags |= PUT_BLOCK_INNER;
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		//Putting in Visual mode: The put text replaces the selected text. First delete the selected
 		//text, then put the new text. Need to save and restore the registers that the delete
 		//overwrites if the old contents is being put.
@@ -6930,19 +6935,19 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 		//When deleted a linewise Visual area, put the register as
 		//lines to avoid it joined with the next line.  When deletion was
 		//characterwise, split a line when putting lines.
-		if (VIsual_mode == 'V')
+		if (visModeG == VIS_LINE)
 			flags |= PUT_LINE;
-		ei (VIsual_mode == 'v')
+		ei (visModeG == VIS_LINE)
 			flags |= PUT_LINE_SPLIT;
-		if (VIsual_mode == Ctrl_V && dir == FORWARD)
+		if (visModeG == Ctrl_V && dir == FORWARD)
 			flags |= PUT_LINE_FORWARD;
 		dir = BACKWARD;
-		if ((VIsual_mode != 'V' && curPor->cursor.col < curBook->opStart.col)
-				|| (VIsual_mode == 'V' && curPor->cursor.lnum < curBook->opStart.lnum))
+		if ((visModeG != 'V' && curPor->cursor.col < curBook->opStart.col)
+				|| (visModeG == VIS_LINE && curPor->cursor.lnum < curBook->opStart.lnum))
 			//cursor is at the end of the line or end of file, put forward.
 			dir = FORWARD;
 		//May have been reset in do_put().
-		VIsual_active = true;
+		visIsActiveG = true;
 	}
 	do_put(aArg->oper->regname, NULL, dir, aArg->count1, flags);
 
@@ -6959,7 +6964,7 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 	//line that needs to be deleted now.
 	if (empty && *ml_get(curBook->mem.lineCount) == ZERO) {
 		ml_delete_flags(curBook->mem.lineCount, ML_DEL_MESSAGE);
-		deleted_lines(curBook->mem.lineCount + 1, 1);
+		haulDeletedLines(curBook->mem.lineCount + 1, 1);
 
 		//If the cursor was in that line, move it to the end of the last line.
 		if (curPor->cursor.lnum > curBook->mem.lineCount) {
@@ -6990,7 +6995,7 @@ n_swapchar(ActionArg* aArg) {
 
 	 prepareForRedo(aArg);
 
-	if (u_save_cursor() == FAIL)
+	if (haulSaveCursor() == FAIL)
 	return;
 
 	startpos = curPor->cursor;
@@ -7016,7 +7021,7 @@ n_swapchar(ActionArg* aArg) {
 	check_cursor();
 	curPor->setCursWant = true;
 	if (did_change) {
-		doChangedLines(startpos.lnum, startpos.col, curPor->cursor.lnum + 1, 0L);
+		haulChangedLines(startpos.lnum, startpos.col, curPor->cursor.lnum + 1, 0L);
 		curBook->opStart = startpos;
 		curBook->opEnd = curPor->cursor;
 		if (curBook->opEnd.col > 0)
@@ -7055,9 +7060,9 @@ nOpenAction(ActionArg* aArg) {
 //Start Visual mode "c".
 private void
 n_start_visual_mode(int c) {
-	VIsual_mode = c;
-	VIsual_active = true;
-	VIsual_reselect = true;
+	visModeG = c;
+	visIsActiveG = true;
+	visReselectG = true;
 
 	//Corner case: the 0 position in a tab may change when going into
 	//virtualedit.  Recalculate curPor->cursor to avoid bad highlighting.
@@ -7065,7 +7070,7 @@ n_start_visual_mode(int c) {
 		validate_virtcol();
 		doColAdvance(curPor->virtCol);
 	}
-	VIsual = curPor->cursor;
+	visStartG = curPor->cursor;
 
 	foldAdjustVisual();
 
@@ -7094,9 +7099,9 @@ vVisualOperators(ActionArg* aArg) {
 	//Uppercase means linewise, except in block mode, then "D" deletes till
 	//the end of the line, and "C" replaces till EOL
 	if (SAFE_isupper(aArg->cmdchar)) {
-		if (VIsual_mode != Ctrl_V) {
-			VIsual_mode_orig = VIsual_mode;
-			VIsual_mode = 'V';
+		if (visModeG != Ctrl_V) {
+			visModeSavedP = visModeG;
+			visModeG = VIS_V;
 		} ei (aArg->cmdchar == 'C' || aArg->cmdchar == 'D')
 			curPor->cursWant = MAXCOL;
 	}
@@ -7111,12 +7116,12 @@ v_swap_corners(int cmdchar) {
 	Pos old_cursor;
 	ColNr left, right;
 
-	if (cmdchar == 'O' && VIsual_mode == Ctrl_V) {
+	if (cmdchar == 'O' && visModeG == Ctrl_V) {
 		old_cursor = curPor->cursor;
-		bookGetLeftRightVcols(curPor, &old_cursor, &VIsual, &left, &right);
-		curPor->cursor.lnum = VIsual.lnum;
+		bookGetLeftRightVcols(curPor, &old_cursor, &visStartG, &left, &right);
+		curPor->cursor.lnum = visStartG.lnum;
 		doColAdvance(left);
-		VIsual = curPor->cursor;
+		visStartG = curPor->cursor;
 
 		curPor->cursor.lnum = old_cursor.lnum;
 		curPor->cursWant = right;
@@ -7124,9 +7129,9 @@ v_swap_corners(int cmdchar) {
 		if (curPor->cursor.col == old_cursor.col
 				&& (!virtual_active() || curPor->cursor.coladd == old_cursor.coladd)
 		) {
-			curPor->cursor.lnum = VIsual.lnum;
+			curPor->cursor.lnum = visStartG.lnum;
 			doColAdvance(right);
-			VIsual = curPor->cursor;
+			visStartG = curPor->cursor;
 
 			curPor->cursor.lnum = old_cursor.lnum;
 			doColAdvance(left);
@@ -7134,8 +7139,8 @@ v_swap_corners(int cmdchar) {
 		}
 	} else {
 		old_cursor = curPor->cursor;
-		curPor->cursor = VIsual;
-		VIsual = old_cursor;
+		curPor->cursor = visStartG;
+		visStartG = old_cursor;
 		curPor->setCursWant = true;
 	}
 }
@@ -9448,10 +9453,10 @@ do_check_cursorbind(void) {
 	int      set_curswant = curPor->setCursWant;
 	Portal   *old_curPor = curPor;
 	Book* oldCurBook = curBook;
-	int      old_VIsual_active = VIsual_active;
+	int      old_visIsActiveG = visIsActiveG;
 
 	//loop through the cursorbound portals
-	VIsual_active = 0;
+	visIsActiveG = 0;
 	FOR_ALL_PORTALS(curPor) {
 		curBook = curPor->book;
 		//skip original portal and portals without @diff
@@ -9485,7 +9490,7 @@ do_check_cursorbind(void) {
 	}
 
 	//reset current-portal
-	VIsual_active = old_VIsual_active;
+	visIsActiveG = old_visIsActiveG;
 	curPor = old_curPor;
 	curBook = oldCurBook;
 }
@@ -11833,7 +11838,7 @@ c_abclear(Invocation* invo) {
 //Set when doing something for completion that may call edit() recursively, which is not allowed.
 private Boole isCompletionBusyS = false;
 
-private ColNr insertStartG_textlen;   //length of line when insert started
+private ColNr insertStart_textlenP;   //length of line when insert started
 private ColNr insertStartG_blank_vcol;   //vcol for first inserted blank
 private Boole update_insertStartOrigS = true; //set insertStartOrigG to insertStartG
 
@@ -11880,7 +11885,7 @@ init_prompt(int cmdchar_todo) {
 			ml_append(curBook->mem.lineCount, prompt, 0, false);
 		curPor->cursor.lnum = curBook->mem.lineCount;
 		doColAdvance((ColNr)MAXCOL);
-		changed_bytes(curBook->mem.lineCount, 0);
+		haulChangedBytes(curBook->mem.lineCount, 0);
 	}
 
 	//Insert always starts after the prompt, allow editing text after it.
@@ -11980,7 +11985,7 @@ edit(Unt commChar, int startln, long count){
 		if (startln)
 			insertStartG.col = 0;
 	}
-	insertStartG_textlen = (ColNr)linetabsize_str(ml_get_curline());
+	insertStart_textlenP = (ColNr)linetabsize_str(ml_get_curline());
 	insertStartG_blank_vcol = MAXCOL;
 	if (!didAindentG)
 		autoindentColG = 0;
@@ -12130,8 +12135,8 @@ edit(Unt commChar, int startln, long count){
 		//the portal one line up. This avoids an extra redraw.
 		//This is detected when the cursor column is smaller after inserting something.
 		//Don't do this when the topline changed already, it has already been adjusted
-		//(by insertchar() calling openLine())). Also don't do this when @smoothscroll is set, as
-		//the portal should then be scrolled by screen lines.
+		//(by haulInsertchar() calling openLine())). Also don't do this when @smoothscroll is
+		//set, as the portal should then be scrolled by screen lines.
 		if (curBook->needsRedraw
 				&& !curPor->o.smoothScroll
 				&& !did_backspace
@@ -12920,7 +12925,7 @@ set_insstart(LineNr lnum, int col) {
 	insertStartG.lnum = lnum;
 	insertStartG.col = col;
 	insertStartOrigG = insertStartG;
-	insertStartG_textlen = insertStartG.col;
+	insertStart_textlenP = insertStartG.col;
 	insertStartG_blank_vcol = MAXCOL;
 	arrow_used = false;
 }
@@ -13065,7 +13070,7 @@ get_literal(int noReduceKeys) {
 	return cc;
 }
 
-//flags for insertchar()
+//flags for insertchar0()
 pub
 #define INSCHAR_FORMAT    1   //force formatting
 #define INSCHAR_DO_COM    2   //format comments
@@ -13096,6 +13101,58 @@ insertRegular(Unt c, Boole allow_modmask, Boole ctrlv) {       //c was typed aft
 		insertchar0(c, ctrlv ? INSCHAR_CTRLV : 0, -1);
 }
 
+//Put a character in the redo buffer, for when just after a CTRL-V.
+private void
+redo_literal(int c) {
+	Byte buf[10];
+
+	//Only digits need special treatment.  Translate them into a string of three digits.
+	if (ISDIGIT(c)) {
+		eeSnprintf(buf, sizeof(buf), "%03d", c);
+		inpAppendToRedoBuff(buf);
+	} else
+		AppendCharToRedobuff(c);
+}
+
+//start_arrow() is called when an arrow key is used in insert mode.
+//For undo/redo it resembles hitting the <ESC> key.
+pub void
+start_arrow(Pos* end_insert_pos) {    //can be NULL
+	start_arrow_common(end_insert_pos, true);
+}
+
+//Like start_arrow() but with end_change argument.
+//Will prepare for redo of CTRL-G U if "end_change" is false.
+private void
+start_arrow_with_change(NULLABLE Pos* end_insert_pos, int end_change) { //end undoable change
+	start_arrow_common(end_insert_pos, end_change);
+	if (!end_change) {
+		AppendCharToRedobuff(Ctrl_G);
+		AppendCharToRedobuff('U');
+	}
+}
+
+private void
+start_arrow_common(NULLABLE Pos* end_insert_pos, int end_change) {     //end undoable change
+	if (!arrow_used && end_change) {  //something has been inserted
+		inpAppendToRedoBuff(ESC_STR);
+		stop_insert(end_insert_pos, false, false);
+		arrow_used = true;   //this means we stopped the current insert
+	}
+	check_spell_redraw();
+}
+
+//If we skipped highlighting word at cursor, do it now.
+//It may be skipped again, thus reset spell_redraw_lnum first.
+private void
+check_spell_redraw(void) {
+	if (spell_redraw_lnum != 0) {
+		LineNr   lnum = spell_redraw_lnum;
+		spell_redraw_lnum = 0;
+		drawPortLineLater(curPor, lnum);
+	}
+}
+
 //Special characters in this context are those that need processing other than the simple
 //insertion that can be performed here. This includes ESC which terminates the insert, and CR/NL
 //which need special processing to open up a new line. This routine tries to optimize insertions
@@ -13103,7 +13160,6 @@ insertRegular(Unt c, Boole allow_modmask, Boole ctrlv) {       //c was typed aft
 //stop and defer processing to the "normal" mechanism. '0' and '^' are special, because they can
 //be followed by CTRL-D.
 #define ISSPECIAL(c)   ((c) < ' ' || (c) >= DEL || (c) == '0' || (c) == '^')
-
 
 //"flags": INSCHAR_FORMAT - force formatting
 //     INSCHAR_CTRLV  - char typed just after CTRL-V
@@ -13141,7 +13197,7 @@ insertchar0(
 	if ((force_format
 			|| (!SPACE_OR_TAB(c)
 				 && (curPor->cursor.lnum != insertStartG.lnum
-					|| ((!has_format_option(FO_INS_LONG) || insertStartG_textlen <= (ColNr)textwidth)
+					|| ((!has_format_option(FO_INS_LONG) || insertStart_textlenP <= (ColNr)textwidth)
 						 && (!fo_ins_blank || insertStartG_blank_vcol <= (ColNr)textwidth)
 						))
 				)
@@ -13205,7 +13261,7 @@ insertchar0(
 
 				//Insert the end-comment string, except for the last
 				//character, which will get inserted as normal later.
-				ins_bytes_len(lead_end, end_len - 1);
+				haulInsertBytesAtCursor_len(lead_end, end_len - 1);
 			}
 		}
 	}
@@ -13257,7 +13313,7 @@ insertchar0(
 
 		buf[i] = ZERO;
 		ins_str(buf, i);
-		if (flags & INSCHAR_CTRLV) {
+		if ((flags & INSCHAR_CTRLV) != 0) {
 			redo_literal(*buf);
 			i = 1;
 		} else
@@ -13274,8 +13330,8 @@ insertchar0(
 			opInsertCharBytes(buf, cc, false);
 			AppendCharToRedobuff(c);
 		} else {
-			insertChar(c);
-			if (flags & INSCHAR_CTRLV)
+			haulInsertChar(c);
+			if ((flags & INSCHAR_CTRLV) != 0)
 				redo_literal(c);
 			else
 				AppendCharToRedobuff(c);
@@ -13283,57 +13339,7 @@ insertchar0(
 	 }
 }
 
-//Put a character in the redo buffer, for when just after a CTRL-V.
-private void
-redo_literal(int c) {
-	Byte buf[10];
 
-	//Only digits need special treatment.  Translate them into a string of three digits.
-	if (ISDIGIT(c)) {
-		eeSnprintf(buf, sizeof(buf), "%03d", c);
-		inpAppendToRedoBuff(buf);
-	} else
-		AppendCharToRedobuff(c);
-}
-
-//start_arrow() is called when an arrow key is used in insert mode.
-//For undo/redo it resembles hitting the <ESC> key.
-pub void
-start_arrow(Pos* end_insert_pos) {    //can be NULL
-	start_arrow_common(end_insert_pos, true);
-}
-
-//Like start_arrow() but with end_change argument.
-//Will prepare for redo of CTRL-G U if "end_change" is false.
-private void
-start_arrow_with_change(NULLABLE Pos* end_insert_pos, int end_change) { //end undoable change
-	start_arrow_common(end_insert_pos, end_change);
-	if (!end_change) {
-		AppendCharToRedobuff(Ctrl_G);
-		AppendCharToRedobuff('U');
-	}
-}
-
-private void
-start_arrow_common(NULLABLE Pos* end_insert_pos, int end_change) {     //end undoable change
-	if (!arrow_used && end_change) {  //something has been inserted
-		inpAppendToRedoBuff(ESC_STR);
-		stop_insert(end_insert_pos, false, false);
-		arrow_used = true;   //this means we stopped the current insert
-	}
-	check_spell_redraw();
-}
-
-//If we skipped highlighting word at cursor, do it now.
-//It may be skipped again, thus reset spell_redraw_lnum first.
-private void
-check_spell_redraw(void) {
-	if (spell_redraw_lnum != 0) {
-		LineNr   lnum = spell_redraw_lnum;
-		spell_redraw_lnum = 0;
-		drawPortLineLater(curPor, lnum);
-	}
-}
 
 //stop_arrow() is called before a change is made in insert mode.
 //If an arrow key has been used, start a new insertion. Return FAIL if undo is impossible,
@@ -13346,9 +13352,9 @@ stop_arrow(void) {
 			//Don't update the original insert position when moved to the
 			//right, except when nothing was inserted yet.
 			update_insertStartOrigS = false;
-		insertStartG_textlen = (ColNr)linetabsize_str(ml_get_curline());
+		insertStart_textlenP = (ColNr)linetabsize_str(ml_get_curline());
 
-		if (u_save_cursor() == OK) {
+		if (haulSaveCursor() == OK) {
 			 arrow_used = false;
 			 needUndoS = false;
 		}
@@ -13358,7 +13364,7 @@ stop_arrow(void) {
 		inpAppendToRedoBuff(u8"1i");   //pretend we start an insertion
 		new_insert_skip = 2;
 	} ei (needUndoS) {
-		if (u_save_cursor() == OK)
+		if (haulSaveCursor() == OK)
 			needUndoS = false;
 	}
 
@@ -13459,7 +13465,7 @@ stop_insert(
 
 			//<C-S-Right> may have started Visual mode, adjust the position for
 			//deleted characters.
-			if (VIsual_active)
+			if (visIsActiveG)
 				check_visual_pos();
 		}
 	}
@@ -13843,7 +13849,7 @@ insertRegisterContents(void) {
 	int      need_redraw = false;
 	Unt      regname;
 	int      literally = 0;
-	int      vis_active = VIsual_active;
+	int      vis_active = visIsActiveG;
 
 	//If we are going to wait for a character, show a '"'.
 	pc_status = PC_STATUS_UNSET;
@@ -13916,7 +13922,7 @@ insertRegisterContents(void) {
 		edit_unputchar();
 
 	//Disallow starting Visual mode here, would get a weird mode.
-	if (!vis_active && VIsual_active)
+	if (!vis_active && visIsActiveG)
 		whEndVisualMode();
 }
 
@@ -14039,7 +14045,7 @@ ins_esc(long* count, int commChar, int nomove) {      //don't move cursor
 	//Don't do it for CTRL-O, unless past the end of the line.
 	if (!nomove
 		 && (curPor->cursor.col != 0 || curPor->cursor.coladd > 0)
-		 && (restart_edit == ZERO || (gchar_cursor() == ZERO && !VIsual_active))
+		 && (restart_edit == ZERO || (gchar_cursor() == ZERO && !visIsActiveG))
 	) {
 		if (curPor->cursor.coladd > 0) {
 			oneleft();
@@ -14689,9 +14695,9 @@ ins_tab(void) {
 	temp = (int)get_sw_value(curBook);
 	temp -= get_nolist_virtcol() % temp;
 
-	//Insert the first space with insertChar(). Insert the rest with ins_str(); it will not delete
+	//Insert the first space with haulInsertChar(). Insert the rest with ins_str(); it will not delete
 	//any chars.  For MODE_VREPLACE state, we use ins_char() for all characters.
-	insertChar(' ');
+	haulInsertChar(' ');
 	while (--temp > 0) {
 		ins_str(u8" ", 1);
 	}
@@ -15014,7 +15020,7 @@ struct InsertCompletion {
 #define CP_CONT_S_IPOS    4   //use CONT_S_IPOS for compl_cont_status
 #define CP_EQUAL          8   //ins_compl_equal() always returns true
 #define CP_ICASE         16   //ins_compl_equal() ignores case
-#define CP_FAST          32   //use fast_breakcheck instead of ui_breakcheck
+#define CP_FAST          32   //use fast_breakcheck instead of uiBreakcheck
 
 //All the current matches are stored in a list.
 //"compl_first_match" points to the start of the list.
@@ -15569,7 +15575,7 @@ addMatchToList(
 	if (flags & CP_FAST)
 		fast_breakcheck();
 	else
-		ui_breakcheck();
+		uiBreakcheck();
 	if (gotInterruptG)
 		return FAIL;
 	if (len < 0)
@@ -15695,7 +15701,7 @@ private void
 ins_compl_insert_bytes(S p, int len) {
 	if (len == -1)
 		len = (int)STRLEN(p);
-	ins_bytes_len(p, len);
+	haulInsertBytesAtCursor_len(p, len);
 	compl_ins_end_col = curPor->cursor.col;
 }
 
@@ -16768,7 +16774,7 @@ ins_compl_addleader(int c) {
 		if (compl_opt_refresh_always)
 			inpAppendToRedoBuff(buf);
 	} else {
-		insertChar(c);
+		haulInsertChar(c);
 		if (compl_opt_refresh_always)
 			AppendCharToRedobuff(c);
 	}
@@ -17405,7 +17411,7 @@ getUserDecoration(S name) {
 //If the given string is already in the list of completions, then return
 //NOTDONE, otherwise add it to the list and return OK.  If there is an error,
 //maybe because alloc() returns NULL, then FAIL is returned.
-//When "fast" is true use fast_breakcheck() instead of ui_breakcheck().
+//When "fast" is true use fast_breakcheck() instead of uiBreakcheck().
 private int
 ins_compl_add_tv(Var* tv, Unt dir, int fast) {
 	S word;
@@ -19062,7 +19068,7 @@ ins_compl_delete(void) {
 					eeglFree(remaining.c);
 				return;
 			}
-			deleted_lines_mark(curPor->cursor.lnum, 1L);
+			haulDeletedLines_mark(curPor->cursor.lnum, 1L);
 			curPor->cursor.lnum--;
 		}
 		//move cursor to end of line
@@ -20975,7 +20981,7 @@ whAutoFormat(Boole trailblank, Boole prev_line) {   //may start in previous line
 	//line if it fits there now.  Only when this is not the start of a paragraph.
 	if (prev_line && !paragraph_start(curPor->cursor.lnum)) {
 		--curPor->cursor.lnum;
-	if (u_save_cursor() == FAIL)
+	if (haulSaveCursor() == FAIL)
 		return;
 	}
 

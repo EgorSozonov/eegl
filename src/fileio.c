@@ -8,13 +8,13 @@
 #include "h/book.h"
 #include "h/data.h"
 #include "h/input.h"
-#include "h/do.h"
 #include "h/diff.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #define AVOID_DUPLICATION
 #include "h/fileio.h"
 #undef AVOID_DUPLICATION
+#include "h/haul.h"
 #include "h/message.h"
 #include "h/motor.h"
 #include "h/option.h"
@@ -1401,7 +1401,7 @@ expand_wildcards_eval(
 
 	if (is_cur_alt_file || *exp_pat == '<') {
 		++emsg_off;
-		eval_pat = evalVars(NULL, OUT &ignoredMsg, exp_pat, exp_pat, &usedlen, NULL, true);
+		eval_pat = haulEvalVars(NULL, OUT &ignoredMsg, exp_pat, exp_pat, &usedlen, NULL, true);
 		--emsg_off;
 		if (eval_pat) {
 			star_follows = STRCMP(exp_pat + usedlen, "*") == 0;
@@ -1563,7 +1563,7 @@ unix_expandpath(
 
 	//Expanding "**" may take a Long time, check for CTRL-C.
 	if (stardepth > 0) {
-		ui_breakcheck();
+		uiBreakcheck();
 		if (gotInterruptG)
 			 return 0;
 	}
@@ -1846,7 +1846,7 @@ gen_expand_wildcards(
 	int did_expand_in_path = false;
 	S path_option = curBook->o.path;
 
-	//doExpandEnv() is called to expand things like "~user". If this fails,
+	//haulExpandEnv() is called to expand things like "~user". If this fails,
 	//it calls expandWildcard(), which brings us back here. In this case, always
 	//call the machine specific expansion function, if possible.  Otherwise, return FAIL.
 	if (recursive)
@@ -1873,10 +1873,10 @@ gen_expand_wildcards(
 		} else {
 			//First expand environment variables, "~/" and "~user/".
 			if ((hasEnvVar(p) && !(flags & EW_NOTENV)) || *p == '~') {
-				p = doExpandEnvInFilePaths(p, true);
+				p = haulExpandEnvInFilePaths(p, true);
 				if (p == NULL)
 					p = pat[i];
-				//If doExpandEnv() can't expand an environment variable, use the shell to do that.
+				//If haulExpandEnv() can't expand an environment variable, use the shell to do that.
 				//Discard previously found file names and start all over again.
 				ei (hasEnvVar(p) || *p == '~') {
 					eeglFree(p);
@@ -2139,7 +2139,7 @@ fullpathcmp(
 	FileStat st1, st2;
 
 	if (expandenv)
-		doExpandEnv(OUT (Text){exp1, MAXPATHL}, s1);
+		haulExpandEnv(OUT (Text){exp1, MAXPATHL}, s1);
 	else
 		copySubstrToAllocation(exp1, (Text){s1, MAXPATHL - 1});
 	int r1 = stat((char *)exp1, &st1);
@@ -2237,7 +2237,7 @@ repeat:
 
 		//Expand "~/path" for all systems and "~user/path" for Unix
 		if ((*fnamep)[0] == '~' && !(tilde_file && (*fnamep)[1] == ZERO)) {
-			*fnamep = doExpandEnvInMultiplePaths(*fnamep);
+			*fnamep = haulExpandEnvInMultiplePaths(*fnamep);
 			eeglFree(*bufp);   //free any allocated file name
 			*bufp = *fnamep;
 			if (*fnamep == NULL)
@@ -2287,10 +2287,10 @@ repeat:
 			continue;
 		}
 		S pbuf = NULL;
-		//Need full path first (use doExpandEnv() to remove a "~/")
+		//Need full path first (use haulExpandEnv() to remove a "~/")
 		if (!has_fullname && !has_homerelative) {
 			if (**fnamep == '~')
-				p = pbuf = doExpandEnvInMultiplePaths(*fnamep);
+				p = pbuf = haulExpandEnvInMultiplePaths(*fnamep);
 			else
 				p = pbuf = fiExpandAndCopy(*fnamep, false);
 		} else
@@ -3100,7 +3100,7 @@ eeFindFile(FileSearchCtx* search_ctx_arg) {
 		//downward search loop
 		for (;;) {
 			//check if user wants to stop the search
-			ui_breakcheck();
+			uiBreakcheck();
 			if (gotInterruptG)
 				break;
 
@@ -3889,7 +3889,7 @@ findFileInPathImpl(
 		//copy file name into nameBuffG, expanding environment variables
 		Byte save_char = fName.c[fName.len];
 		fName.c[fName.len] = ZERO;
-		file_to_findlen = doExpandEnvVarsWithEscaped(
+		file_to_findlen = haulExpandEnvVarsWithEscaped(
 				OUT (Text){nameBuffG, MAXPATHL}, fName.c, true, NULL
 		);
 		fName.c[fName.len] = save_char;
@@ -4043,7 +4043,7 @@ pub S
 grab_file_name(Long count, OUT LineNr* file_lnum) {
 	Unt options = FNAME_MESS|FNAME_EXP|FNAME_REL|FNAME_UNESC;
 
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		int len;
 		S ptr;
 		if (get_visual_text(NULL, OUT &ptr, OUT &len) == FAIL)
@@ -4491,7 +4491,7 @@ uniquefy_paths( OUT ExpandMatch* matches, S pattern, S path_option) {   //path o
 				eeSnprintf(path, MAXPATHL, ".%s%s", "/", short_name);
 			}
 		}
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 
 	//Shorten filenames in /in/current/directory/{filename}
@@ -4519,7 +4519,7 @@ uniquefy_paths( OUT ExpandMatch* matches, S pattern, S path_option) {   //path o
 		eeglFree(fnames[i]);
 		fnames[i] = rel_path;
 		sort_again = true;
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 
 	if (in_curdir) {
@@ -5681,7 +5681,7 @@ readfile(
 			}
 
 			linerest = (Long)(ptr - line_start);
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 	}
 
@@ -5741,7 +5741,7 @@ readfile(
 		//All folds in the portal are invalid now. Mark them for update before triggering autocomms
 		foldUpdateAll(curPor);
 	} ei (linecnt)      //appended at least one line
-		appended_lines_mark(from, linecnt);
+		haulAppendedLines_mark(from, linecnt);
 
 	//If we were reading from the same terminal as where messages go, the screen will have been
 	//messed up. Switch on raw mode now and clear the screen.
@@ -6558,7 +6558,7 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 				}
 			} ei (book == curBook) {  //"book" still valid
 				//Mark the book as unmodified and free undo info.
-				doResetChangedFlag(book, true);
+				haulResetChangedFlag(book, true);
 				if ((flags & READ_KEEP_UNDO) == 0)
 					invalidateUndoBufferAndFreeBlocks(book);
 				else {
@@ -6838,7 +6838,7 @@ eeTempName(int, int) {
 		for (i = 0; i < (int)ARRAY_LENGTH(tempdirs); ++i) {
 			//Expand $TMP, leave room for "/v1100000/999999999".
 			//Skip the directory check if the expansion fails.
-			Unt itmplen = doExpandEnv(OUT (Text){itmp, TEMPNAMELEN - 20}, (S)tempdirs[i]);
+			Unt itmplen = haulExpandEnv(OUT (Text){itmp, TEMPNAMELEN - 20}, (S)tempdirs[i]);
 			if (itmp[0] != '$' && mch_isdir(itmp)) {
 			//directory exists
 			if (!after_pathsep(itmp, itmp + itmplen)) {
@@ -7298,7 +7298,7 @@ f_systemlist(Var* argvars, Var* returnVar) {
 //Return a fresh allocation
 pub Text
 fiInitSwapDir(S progName) {
-	Unt swapLen = doExpandEnvVarsWithEscaped(OUT nameBuffTextG, SWAP_DIR, true, null);
+	Unt swapLen = haulExpandEnvVarsWithEscaped(OUT nameBuffTextG, SWAP_DIR, true, null);
 	S shortProgName = fiGetShortFiName(progName);
 	int progNameLen = STRLEN(shortProgName);
 	memcpy(nameBuffTextG.c + swapLen, shortProgName, progNameLen);

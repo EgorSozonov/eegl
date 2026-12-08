@@ -8,10 +8,10 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/input.h"
 #include "h/location.h"
 #include "h/message.h"
@@ -1363,7 +1363,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 			whUpdateTopline();
 			whValidateCursor();
 
-			if (VIsual_active)
+			if (visIsActiveG)
 				drawUpdateCurBook(UPD_INVERTED); //update inverted part
 			ei (mustRedrawG) {
 				drawUpdateScreen(0);
@@ -2091,7 +2091,7 @@ createPortals(MainParams* par) {
 					handle_swap_exists(NULL);
 				dorewind = true;      //start again
 			}
-			ui_breakcheck();
+			uiBreakcheck();
 			if (gotInterruptG) {
 				(void)vgetc();   //only break the file loading, not the rest
 				break;
@@ -2173,7 +2173,7 @@ startEditingBooks(MainParams* par, S cwd) {        //current working dir
 				arg_had_last = true;
 			++arg_idx;
 		}
-		ui_breakcheck();
+		uiBreakcheck();
 		if (gotInterruptG) {
 			(void)vgetc();   //only break the file loading, not the rest
 			break;
@@ -4012,7 +4012,7 @@ channel_connect(Channel* channel, SockAddr* server_addr, int server_addrlen, int
 			*waittime -= elapsed_msec;
 			if (waitnowMs > 0) {
 				mch_delay((Long)waitnowMs, MCH_DELAY_IGNOREINPUT);
-				ui_breakcheck();
+				uiBreakcheck();
 				*waittime -= waitnowMs;
 			}
 			if (!gotInterruptG) {
@@ -4127,7 +4127,7 @@ chaFindBook(S name, int err, int msg) {
 		ml_replace(1, (S)(err ? "Reading from channel error..."
 			 : "Reading from channel output..."), true);
 	}
-	changed_bytes(1, 0);
+	haulChangedBytes(1, 0);
 	curBook = curBookSaved;
 
 	return book;
@@ -5356,7 +5356,7 @@ appendToBook(Book* book, S msg, Channel* channel, ChannelFdKind part) {
 		lnum = 0;
 	} else
 		ml_append(lnum, msg, 0, false);
-	appended_lines_mark(lnum, 1L);
+	haulAppendedLines_mark(lnum, 1L);
 
 	//reset notion of book
 	auCommRestoreBook(&aco);
@@ -7884,7 +7884,7 @@ mch_job_start(Byte** argv, Job* job, JobOptions* options, Boole is_terminal) {
 				if (!HASHITEM_EMPTY(hi)) {
 					Var *item = &bagLookup(hi)->c;
 
-					eeSetenv(hi->hi_key, tv_get_string(item));
+					haulSetEnv(hi->hi_key, tv_get_string(item));
 					--todo;
 				}
 			}
@@ -10520,7 +10520,7 @@ eeglinfo_filename(S file) {
 		ei ((file = find_eeglinfo_parameter('n')) == NULL || *file == ZERO) {
 			file = (S)EEGLINFO_FILE;
 		}
-		Unt len = doExpandEnv(OUT nameBuffTextG, file);
+		Unt len = haulExpandEnv(OUT nameBuffTextG, file);
 		file = nameBuffG;
 
 		return copySubstr(file, len);
@@ -10697,7 +10697,7 @@ readEeglinfoBookList(Vir* virp, int writing) {
 
 		//Expand "~/" in the file name at "line + 1" to a full path.
 		//Then try shortening it by comparing with the current directory
-		doExpandEnv(OUT nameBuffTextG, xline);
+		haulExpandEnv(OUT nameBuffTextG, xline);
 		sfname = shorten_fname1(nameBuffG);
 
 		book = bookNew(nameBuffG, sfname, (LineNr)0, BLN_LISTED);

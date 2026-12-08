@@ -8,10 +8,10 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/fileio.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
@@ -976,9 +976,9 @@ start_redo(long count, int old_redo) {
 	}
 
 	if (c == 'v') {  //redo Visual
-		VIsual = curPor->cursor;
-		VIsual_active = true;
-		VIsual_reselect = true;
+		visStartG = curPor->cursor;
+		visIsActiveG = true;
+		visReselectG = true;
 		isRedoVisualBusy = true;
 		c = read_redo(false, old_redo);
 	}
@@ -1496,7 +1496,7 @@ openscript(S name, Boole directly) {
 	if (scriptin[curscript] != NULL)   //already reading script
 		++curscript;
 	//use nameBuffG for expanded name
-	doExpandEnv(OUT nameBuffTextG, name);
+	haulExpandEnv(OUT nameBuffTextG, name);
 	if ((scriptin[curscript] = fopen((char *)nameBuffG, READBIN)) == NULL) {
 		showErrFmtMsg(_(e_cant_open_file_str), name);
 		if (curscript != 0)
@@ -2699,12 +2699,12 @@ vGetOrPeek(Boole advance) {
 					int   showcmd_idx;
 					check_end_reg_executing(advance);
 
-					//ui_breakcheck() is slow, don't use it too often when inside a mapping.  But call
+					//uiBreakcheck() is slow, don't use it too often when inside a mapping.  But call
 					// it each time for typed characters.
 					if (typeBufG.mappedLen) {
 						line_breakcheck();
 					} else {
-						ui_breakcheck();      //check for CTRL-C
+						uiBreakcheck();      //check for CTRL-C
 					}
 
 					//{{{ interrupt
@@ -3522,7 +3522,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 				advance = false;
 				curPor->cursor.lnum++;
 				curPor->cursor.col = 0;
-				if (line_count < 0 && u_save_cursor() == FAIL)
+				if (line_count < 0 && haulSaveCursor() == FAIL)
 					break;
 				if (next_leader_len > 0) {
 					(void)del_bytes((long)next_leader_len, false, false);
@@ -4244,22 +4244,22 @@ do_mouse(
 	Boole is_click = false; //If false it's a drag or release event
 	Boole is_drag = false;  //If true it's a drag event
 	Unt jump_flags = 0;   //flags for jump_to_mouse()
-	Pos   start_visual;
-	int      moved;      //Has cursor moved?
-	int      in_status_line;   //mouse in status line
+	Pos start_visual;
+	int moved;      //Has cursor moved?
+	int in_status_line;   //mouse in status line
 	static Boole in_tabpanel = false; //mouse clicked in tabpanel
 	int in_sep_line;   //mouse in vertical separator line
 	Unt c1;
 	Unt c2;
-	Pos   save_cursor;
-	Portal   *old_curPor = curPor;
+	Pos save_cursor;
+	Portal* old_curPor = curPor;
 	static Pos orig_cursor;
-	ColNr   leftcol, rightcol;
-	Pos   end_visual;
-	int      diff;
-	int      old_active = VIsual_active;
-	Unt      old_mode = VIsual_mode;
-	int      regname;
+	ColNr leftcol, rightcol;
+	Pos end_visual;
+	int diff;
+	int old_active = visIsActiveG;
+	VisMode oldSubmode = visModeG;
+	int regname;
 
 	save_cursor = curPor->cursor;
 
@@ -4370,7 +4370,7 @@ do_mouse(
 			 //If visual was active, yank the highlighted text and put it
 			 //before the mouse pointer position.
 			 //In Select mode replace the highlighted text with the clipboard.
-			if (VIsual_active) {
+			if (visIsActiveG) {
 				stuffcharReadbuff('y');
 				stuffcharReadbuff(K_MIDDLEMOUSE);
 				do_always = true;   //ignore 'mouse' setting next time
@@ -4502,18 +4502,18 @@ do_mouse(
 		if (which_button == MOUSE_LEFT) {
 			if (is_click) {
 				//stop Visual mode for a left click in a portal, but not when on a status line
-				if (VIsual_active)
+				if (visIsActiveG)
 					 jump_flags |= MOUSE_MAY_STOP_VIS;
 			} else
 				jump_flags |= MOUSE_MAY_VIS;
 		} ei (which_button == MOUSE_RIGHT) {
-			if (is_click && VIsual_active) {
+			if (is_click && visIsActiveG) {
 				//Remember the start and end of visual before moving the cursor.
-				if (LT_POS(curPor->cursor, VIsual)) {
+				if (LT_POS(curPor->cursor, visStartG)) {
 					 start_visual = curPor->cursor;
-					 end_visual = VIsual;
+					 end_visual = visStartG;
 				} else {
-					 start_visual = VIsual;
+					 start_visual = visStartG;
 					 end_visual = curPor->cursor;
 				}
 			}
@@ -4559,12 +4559,12 @@ do_mouse(
 			curPor->cursor = save_cursor;
 	}
 
-	if ((jump_flags & IN_OTHER_WIN) && !VIsual_active) {
+	if ((jump_flags & IN_OTHER_WIN) && !visIsActiveG) {
 		return false;
 	}
 
 	//Set global flag that we are extending the Visual area with mouse dragging
-	if (VIsual_active && is_drag && curPor->o.scrollOff > 0) {
+	if (visIsActiveG && is_drag && curPor->o.scrollOff > 0) {
 		//In the very first line, allow scrolling one line
 		if (mouseRowG == 0)
 			mouseDraggingG = 2;
@@ -4581,11 +4581,11 @@ do_mouse(
 	if (start_visual.lnum) {     //right click in visual mode
 		//When ALT is pressed make Visual mode blockwise.
 		if (modMaskG & MOD_MASK_ALT)
-			VIsual_mode = Ctrl_V;
+			visModeG = VIS_CTRL_V;
 
 		//In Visual-block mode, divide the area in four, pick up the corner
 		//that is in the quarter that the cursor is in.
-		if (VIsual_mode == Ctrl_V) {
+		if (visModeG == VIS_CTRL_V) {
 			bookGetLeftRightVcols(curPor, &start_visual, &end_visual, &leftcol, &rightcol);
 			if (curPor->cursWant > (leftcol + rightcol) / 2)
 				end_visual.col = leftcol;
@@ -4594,27 +4594,27 @@ do_mouse(
 			if (curPor->cursor.lnum >= (start_visual.lnum + end_visual.lnum) / 2)
 				end_visual.lnum = start_visual.lnum;
 
-			//move VIsual to the right column
+			//move Visual to the right column
 			start_visual = curPor->cursor;       //save the cursor pos
 			curPor->cursor = end_visual;
 			doColAdvance(end_visual.col);
-			VIsual = curPor->cursor;
+			visStartG = curPor->cursor;
 			curPor->cursor = start_visual;       //restore the cursor
 		} else {
 			//If the click is before the start of visual, change the start.
 			//If the click is after the end of visual, change the end.  If
 			//the click is inside the visual, change the closest side.
 			if (LT_POS(curPor->cursor, start_visual))
-				VIsual = end_visual;
+				visStartG = end_visual;
 			ei (LT_POS(end_visual, curPor->cursor))
-				VIsual = start_visual;
+				visStartG = start_visual;
 			else {
 				//In the same line, compare column number
 				if (end_visual.lnum == start_visual.lnum) {
 					if (curPor->cursor.col - start_visual.col > end_visual.col - curPor->cursor.col)
-						VIsual = start_visual;
+						visStartG = start_visual;
 					else
-						VIsual = end_visual;
+						visStartG = end_visual;
 				}
 
 				//In different lines, compare line number
@@ -4623,21 +4623,21 @@ do_mouse(
 						(end_visual.lnum - curPor->cursor.lnum);
 
 					if (diff > 0)      //closest to end
-						VIsual = start_visual;
+						visStartG = start_visual;
 					ei (diff < 0)   //closest to start
-						VIsual = end_visual;
+						visStartG = end_visual;
 					else {        //in the middle line
 						if (curPor->cursor.col < (start_visual.col + end_visual.col) / 2)
-						    VIsual = end_visual;
+							visStartG = end_visual;
 						else
-						    VIsual = start_visual;
+							visStartG = start_visual;
 					}
 				}
 			}
 		}
 	}
 	//If Visual mode started in insert mode, execute "CTRL-O"
-	ei ((stateG & MODE_INSERT) && VIsual_active)
+	ei ((stateG & MODE_INSERT) != 0 && visIsActiveG)
 		stuffcharReadbuff(Ctrl_O);
 
 	//Middle mouse click: Put text before cursor.
@@ -4699,27 +4699,27 @@ do_mouse(
 		//Handle double clicks, unless on status line
 	} ei (in_sep_line) {
 	} ei ((modMaskG & MOD_MASK_MULTI_CLICK) && (stateG & (MODE_NORMAL | MODE_INSERT)) != 0) {
-		if (is_click || !VIsual_active) {
-			if (VIsual_active)
-				orig_cursor = VIsual;
+		if (is_click || !visIsActiveG) {
+			if (visIsActiveG)
+				orig_cursor = visStartG;
 			else {
 				check_visual_highlight();
-				VIsual = curPor->cursor;
-				orig_cursor = VIsual;
-				VIsual_active = true;
-				VIsual_reselect = true;
+				visStartG = curPor->cursor;
+				orig_cursor = visStartG;
+				visIsActiveG = true;
+				visReselectG = true;
 				setmouse();
 			}
 			if ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK) {
 				//Double click with ALT pressed makes it blockwise.
 				if (modMaskG & MOD_MASK_ALT)
-					VIsual_mode = Ctrl_V;
+					visModeG = VIS_CTRL_V;
 				else
-					VIsual_mode = 'v';
+					visModeG = VIS_V;
 			} ei ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_3CLICK)
-				VIsual_mode = 'V';
+				visModeG = VIS_LINE;
 			ei ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_4CLICK)
-				VIsual_mode = Ctrl_V;
+				visModeG = VIS_CTRL_V;
 		}
 		//A double click selects a word or a block.
 		if ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK) {
@@ -4736,14 +4736,14 @@ do_mouse(
 				if (oper)
 					 oper->motion_type = MCHAR;
 				if (oper
-					&& VIsual_mode == 'v'
+					&& visModeG == VIS_V
 					&& !eeIsWordc(gchar_pos(&end_visual))
-					&& EQUAL_POS(curPor->cursor, VIsual)
+					&& EQUAL_POS(curPor->cursor, visStartG)
 					&& (pos = findmatch(oper, ZERO)) != NULL
 				) {
 					curPor->cursor = *pos;
 					if (oper->motion_type == MLINE)
-						VIsual_mode = 'V';
+						visModeG = VIS_LINE;
 				}
 			}
 
@@ -4751,9 +4751,9 @@ do_mouse(
 				//When not found a match or when dragging: extend to include a word.
 				if (LT_POS(curPor->cursor, orig_cursor)) {
 					find_start_of_word(&curPor->cursor);
-					find_end_of_word(&VIsual);
+					find_end_of_word(&visStartG);
 				} else {
-					find_start_of_word(&VIsual);
+					find_start_of_word(&visStartG);
 					find_end_of_word(&curPor->cursor);
 				}
 			}
@@ -4761,17 +4761,17 @@ do_mouse(
 		}
 		if (is_click)
 			drawCurBookLater(UPD_INVERTED);   //update the inversion
-	} ei (VIsual_active && !old_active) {
+	} ei (visIsActiveG && !old_active) {
 		if (modMaskG & MOD_MASK_ALT)
-			VIsual_mode = Ctrl_V;
+			visModeG = VIS_CTRL_V;
 		else
-			VIsual_mode = 'v';
+			visModeG = VIS_V;
 	}
 
 	//If Visual mode changed show it later.
-	if ((!VIsual_active && old_active && isModeDisplayedG)
-			 || (VIsual_active && p_smd && msg_silent == 0
-					 && (!old_active || VIsual_mode != old_mode))
+	if ((!visIsActiveG && old_active && isModeDisplayedG)
+			 || (visIsActiveG && p_smd && msg_silent == 0
+					 && (!old_active || visModeG != oldSubmode))
 	)
 		redrawCommlineG = true;
 
@@ -5082,7 +5082,7 @@ mouseResetDragPortal(void) {
 //if the mouse is outside the portal then the text will scroll, or if the
 //mouse was previously on a status line, then the status line may be dragged.
 //
-//If flags has MOUSE_MAY_VIS, then VIsual mode will be started before the
+//If flags has MOUSE_MAY_VIS, then Visual mode will be started before the
 //cursor is moved unless the cursor was on a status line.
 //This function returns one of IN_UNKNOWN, IN_BOOK, IN_STATUS_LINE or
 //IN_SEP_LINE depending on where the cursor was clicked.
@@ -5229,7 +5229,7 @@ retnomove:
 
 		//Before jumping to another book, or moving the cursor for a left
 		//click, stop Visual mode.
-		if (VIsual_active
+		if (visIsActiveG
 			&& (po->book != curPor->book
 				|| (!on_status_line && !on_sep_line
 					&& (col >=(po != commPortPortG ? 0 : 1))
@@ -5401,11 +5401,11 @@ retnomove:
 		isMouseBelowBottomLineS = true;
 
 	//Start Visual mode before doColAdvance(), for when 'sel' != "old"
-	if ((flags & MOUSE_MAY_VIS) && !VIsual_active) {
+	if ((flags & MOUSE_MAY_VIS) && !visIsActiveG) {
 		check_visual_highlight();
-		VIsual = old_cursor;
-		VIsual_active = true;
-		VIsual_reselect = true;
+		visStartG = old_cursor;
+		visIsActiveG = true;
+		visReselectG = true;
 		setmouse();
 		if (p_smd && msg_silent == 0)
 			redrawCommlineG = true;   //show visual mode later

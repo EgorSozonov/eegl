@@ -9,10 +9,10 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/message.h"
 #include "h/motor.h"
 #include "h/option.h"
@@ -1542,7 +1542,7 @@ qf_parse_fmt_f(RegMatch* rmp, int midx, Fields* fields, int prefix) {
 	//Expand ~/file and $HOME/file to full path.
 	int c = *rmp->endp[midx];
 	*rmp->endp[midx] = ZERO;
-	doExpandEnv(OUT (Text){fields->namebuf, CMDBUFFSIZE}, rmp->startp[midx]);
+	haulExpandEnv(OUT (Text){fields->namebuf, CMDBUFFSIZE}, rmp->startp[midx]);
 	*rmp->endp[midx] = c;
 
 	//For separate filename patterns (%O, %P and %Q), the specified file should exist.
@@ -3799,7 +3799,7 @@ c_list(Invocation* invo) {
 		if ((lline->isValid || all) && idx1 <= i && i <= idx2)
 			displayListEntry(lline, i, i == ll->currentIdx);
 
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 	clearArrayList();
 }
@@ -4274,7 +4274,7 @@ c_lOpen(Invocation* invo) {
 	else
 		height = QF_WINHEIGHT;
 
-	reset_VIsual_and_resel();         //stop Visual mode
+	whResetVisualAndReselection();         //stop Visual mode
 
 	//Find an existing location portal, or open a new one.
 	if (commModifierG.cmod_tab == 0) {
@@ -4993,7 +4993,7 @@ c_grep(Invocation* invo) {
 		return;
 	}
 
-	doFlushAllBooks();
+	haulFlushAllBooks();
 	S fname = buildErrorFileName();
 	if (!fname)
 		return;
@@ -5103,7 +5103,7 @@ c_make(Invocation*) {
 		return;
 	}
 
-	doFlushAllBooks();
+	haulFlushAllBooks();
 
 	Var vars[1];
 	vars[0] = *allocStringVar(u8"bash -c make");
@@ -8031,7 +8031,7 @@ fname2fnum(FileMarkExt* fm) {
 	//First expand "~/" in the file name to the home directory.
 	//Don't expand the whole name since it may contain other '~' chars.
 	if (fm->fname[0] == '~' && (fm->fname[1] == '/')) {
-		Unt len = doExpandEnv(OUT nameBuffTextG, u8"~/");
+		Unt len = haulExpandEnv(OUT nameBuffTextG, u8"~/");
 		copySubstrToAllocation(nameBuffG + len, (Text){fm->fname + 2, MAXPATHL - len - 1});
 	} else
 		copySubstrToAllocation(nameBuffG, (Text){fm->fname, MAXPATHL - 1});
@@ -8366,7 +8366,7 @@ c_jumps(Invocation*) {
 					? getDecoFlags(HILITE_Directories) : 0
 			);
 			eeglFree(name);
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 		uiOutFlush();
 	}
@@ -8406,7 +8406,7 @@ c_changes(Invocation*) {
 				break;
 			msgOuttransDeco(name, getDecoFlags(HILITE_Directories));
 			eeglFree(name);
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 		uiOutFlush();
 	}
@@ -8440,7 +8440,7 @@ c_changes(Invocation*) {
 	}
 
 //Adjust marks between "line1" and "line2" (inclusive) to move "amount" lines. Must be called before
-//changed_*(), appended_lines() or deleted_lines(). May be called before or after changing the text.
+//changed_*(), haulAppendedLines() or haulDeletedLines(). May be called before or after changing the text.
 //When deleting lines "line1" to "line2", use an "amount" of MAXLNUM: then the marks within this
 //range are made invalid.
 //If "amount_after" is non-zero adjust, marks after "line2".
@@ -13020,14 +13020,14 @@ current_search(long   count, Boole forward) {  //true for forward, false for bac
 	int dir;
 	int result;      //result of various function calls
 	int flags = 0;
-	Pos   save_VIsual = VIsual;
+	Pos visStartSaved = visStartG;
 
 	//When searching forward and the cursor is at the start of the Visual
 	//area, skip the first search backward, otherwise it doesn't move.
-	int skip_first_backward = forward && VIsual_active && LT_POS(curPor->cursor, VIsual);
+	int skip_first_backward = forward && visIsActiveG && LT_POS(curPor->cursor, visStartG);
 
 	Pos orig_pos = pos = curPor->cursor;   //position of the cursor at beginning
-	if (VIsual_active) {
+	if (visIsActiveG) {
 		if (forward)
 			incl(&pos);
 		else
@@ -13071,10 +13071,10 @@ current_search(long   count, Boole forward) {  //true for forward, false for bac
 		//except when Visual mode is active, so that extending the visual
 		//selection works.
 		if (i == 1 && !result){ //not found, abort
-			 curPor->cursor = orig_pos;
-			 if (VIsual_active)
-			VIsual = save_VIsual;
-			 return FAIL;
+			curPor->cursor = orig_pos;
+			if (visIsActiveG)
+				visStartG = visStartSaved;
+			return FAIL;
 		} ei (i == 0 && !result) {
 			 if (forward) {
 				//try again from start of buffer
@@ -13090,22 +13090,22 @@ current_search(long   count, Boole forward) {  //true for forward, false for bac
 
 	start_pos = pos;
 
-	if (!VIsual_active)
-		VIsual = start_pos;
+	if (!visIsActiveG)
+		visStartG = start_pos;
 
 	//put the cursor after the match
 	curPor->cursor = end_pos;
-	if (LT_POS(VIsual, end_pos) && forward) {
+	if (LT_POS(visStartG, end_pos) && forward) {
 		if (skip_first_backward)
 			//put the cursor on the start of the match
 			curPor->cursor = pos;
 		else
 			//put the cursor on last character of match
 			dec_cursor();
-	} ei (VIsual_active && LT_POS(curPor->cursor, VIsual) && forward)
+	} ei (visIsActiveG && LT_POS(curPor->cursor, visStartG) && forward)
 		curPor->cursor = pos;   //put the cursor on the start of the match
-	VIsual_active = true;
-	VIsual_mode = 'v';
+	visIsActiveG = true;
+	visModeG = 'v';
 
 	if (p_fdo & FDO_SEARCH && keyWasTypedG)
 		foldOpenCursor();

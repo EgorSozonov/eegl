@@ -13,11 +13,11 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/input.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/fileio.h"
 #include "h/diff.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -4251,7 +4251,7 @@ c_diffgetput(Invocation* invo) {
 						curPor->cursor.lnum = lnum;
 				}
 			}
-			doChangedLines(lnum, 0, lnum + count, (long)added);
+			haulChangedLines(lnum, 0, lnum + count, (long)added);
 
 			if (dfree) {
 				//Diff is deleted, update folds in other portals.

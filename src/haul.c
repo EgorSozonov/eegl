@@ -1,7 +1,7 @@
 //EEGL - the Extensible development Environment for GNU/Linux
 //Licensed under GPLv3, see the LICENSE file (c) Egor Sozonov
 
-//## do.c: functions for executing Commands. The meat of the IDE.
+//## haul.c: functions for executing Commands, the heavy lifting. The meat of the IDE.
 
 #include "base.h"
 #include "eegl.h"
@@ -9,12 +9,12 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#define AVOID_DUPLICATION
-#include "h/do.h"
-#undef AVOID_DUPLICATION
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#define AVOID_DUPLICATION
+#include "h/haul.h"
+#undef AVOID_DUPLICATION
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
@@ -82,7 +82,7 @@ typedef struct {
 
 #define TABSIZE_MAX 16
 
-//flags for check_changed()
+//flags for haulCheckChanged()
 pub
 #define CCGD_AW       1   //do autowrite if book was changed
 #define CCGD_MULTWIN  2   //check also when several wins for the buf
@@ -157,11 +157,16 @@ private int check_regexp_delim(int c);
 private void global_exe_one(S cmd, LineNr lnum);
 private S skipEeglGrepPat_ext(S p, Byte **s, Unt* flags, Byte** nulp, OUT Unt* cp);
 private void add_bufnum(int *bufnrs, int *bufnump, int nr);
+private int bookWrite_all(Book* book, Boole forceit);
 private void saveDbgStuff(DebugStuff* dsp);
 private void restore_DebugStuff(DebugStuff* dsp);
 private Boole isSameFile(int fnum, S fullFName);
 private void msg_verbose_cmd(LineNr lnum, S cmd);
 private int do_cmd_argument(S cmd);
+private S getline_peek(
+	LineGetter fgetline,
+	void* cookie      //argument for fgetline()
+);
 private int compute_buffer_local_count(int addressKind, int lnum, int offset);
 private int getPortNr(Portal* portal);
 private int current_tab_nr(Tab *tab);
@@ -263,18 +268,8 @@ private void u_blockfree(Book* book);
 private void u_saveline(LineNr lnum);
 private void evalTree(Book* book, UndoHeader* first_uhp, List* list);
 private void check_status(Book* book);
-private void checkRecordedChanges(
-	Book* book,
-	LineNr lnum,
-	LineNr lnume,
-	Long xtra
-);
-private void may_record_change(
-	 LineNr   lnum,
-	 ColNr   col,
-	 LineNr   lnume,
-	 Long   xtra
-);
+private void checkRecordedChanges(Book* book, LineNr lnum, LineNr lnume, Long xtra);
+private void may_record_change(LineNr lnum, ColNr col, LineNr lnume, Long xtra);
 private void remove_listener(Book* book, Listener *lnr, Listener *prev);
 private void changed_common(
 	LineNr lnum,
@@ -321,7 +316,7 @@ private Long line_count_info(
 );
 private void op_colon(Operator *oper);
 private void op_function(Operator* oper);
-private void get_op_vcol(Operator* oper, ColNr redo_VIsual_vcol, int initial);
+private void get_op_vcol(Operator* oper, ColNr redo_visStartG_vcol, int initial);
 private int isCommandModeChar(ActionArg* aArg);
 private void pbyte(Pos lp, int c);
 private void op_format(Operator* oper, int keep_cursor);
@@ -463,7 +458,7 @@ c_align(Invocation* invo) {
 			new_indent = 0;
 		(void)doSetIndent(new_indent, 0);      //set indent
 	}
-	doChangedLines(invo->line1, 0, invo->line2 + 1, 0L);
+	haulChangedLines(invo->line1, 0, invo->line2 + 1, 0L);
 	curPor->cursor = save_curpos;
 	beginline(BL_WHITE | BL_FIX);
 }
@@ -797,7 +792,7 @@ c_sort(Invocation* invo) {
 		markAdjust(invo->line2, MAXLNUM, -deleted, 0L, true);
 
 	if (change_occurred || deleted != 0)
-		doChangedLines(invo->line1, 0, invo->line2 + 1, -deleted);
+		haulChangedLines(invo->line1, 0, invo->line2 + 1, -deleted);
 
 	curPor->cursor.lnum = invo->line1;
 	beginline(BL_WHITE | BL_FIX);
@@ -985,7 +980,7 @@ c_uniq(Invocation* invo) {
 	msgmore(-deleted);
 
 	if (change_occurred)
-		doChangedLines(invo->line1, 0, invo->line2 + 1, -deleted);
+		haulChangedLines(invo->line1, 0, invo->line2 + 1, -deleted);
 
 	curPor->cursor.lnum = invo->line1;
 	beginline(BL_WHITE | BL_FIX);
@@ -1104,9 +1099,9 @@ do_move(LineNr line1, LineNr line2, LineNr dest) {
 		last_line = curBook->mem.lineCount;
 		if (dest > last_line + 1)
 			 dest = last_line + 1;
-		doChangedLines(line1, 0, dest, 0L);
+		haulChangedLines(line1, 0, dest, 0L);
 	} else
-		doChangedLines(dest + 1, 0, line1 + num_lines, 0L);
+		haulChangedLines(dest + 1, 0, line1 + num_lines, 0L);
 
 	return OK;
 }
@@ -1154,9 +1149,9 @@ doCopy(LineNr line1, LineNr line2, LineNr n) {
 		++curPor->cursor.lnum;
 	 }
 
-	 appended_lines_mark(n, count);
-	if (VIsual_active)
-	check_pos(curBook, &VIsual);
+	 haulAppendedLines_mark(n, count);
+	if (visIsActiveG)
+	check_pos(curBook, &visStartG);
 
 	 msgmore((Long)count);
 }
@@ -1201,7 +1196,7 @@ do_bang(
 
 	if (addrCount == 0) {     //;!
 		msg_scroll = false;       //don't scroll here
-		doFlushAllBooks();
+		haulFlushAllBooks();
 		msg_scroll = scroll_save;
 	}
 
@@ -1424,7 +1419,7 @@ do_filter(
 
 	//When interrupting the shell command, it may still have produced some
 	//useful output. Reset gotInterruptG here, so that readfile() won't cancel reading.
-	ui_breakcheck();
+	uiBreakcheck();
 	gotInterruptG = false;
 
 	if (do_out) {
@@ -1445,7 +1440,7 @@ do_filter(
 		if ((shell_flags & SHELL_READ) != 0) {
 			curBook->opStart.lnum = line2 + 1;
 			curBook->opEnd.lnum = curPor->cursor.lnum;
-			appended_lines_mark(line2, read_linecount);
+			haulAppendedLines_mark(line2, read_linecount);
 		}
 
 		if (do_in) {
@@ -2245,9 +2240,9 @@ c_append(Invocation* invo) {
 		ml_append(lnum, theline, (ColNr)0, false);
 		if (empty)
 			//there are no marks below the inserted lines
-			appended_lines(lnum, 1L);
+			haulAppendedLines(lnum, 1L);
 		else
-			appended_lines_mark(lnum, 1L);
+			haulAppendedLines_mark(lnum, 1L);
 
 		eeglFree(theline);
 		++lnum;
@@ -2302,7 +2297,7 @@ c_change(Invocation* invo) {
 
 	//make sure the cursor is not beyond the end of the file now
 	check_cursor_lnum();
-	deleted_lines_mark(invo->line1, (Long)(invo->line2 - lnum));
+	haulDeletedLines_mark(invo->line1, (Long)(invo->line2 - lnum));
 
 	//";append" on the line above the deleted lines.
 	invo->line2 = invo->line1;
@@ -3204,7 +3199,7 @@ c_substitute(Invocation* invo) {
 							ml_append(lnum - 1, new_start, plen, false);
 							markAdjust(lnum + 1, (LineNr)MAXLNUM, 1L, 0L, true);
 							if (subflags.do_ask)
-								appended_lines(lnum - 1, 1L);
+								haulAppendedLines(lnum - 1, 1L);
 						   else {
 								if (first_line == 0)
 									first_line = lnum;
@@ -3282,7 +3277,7 @@ c_substitute(Invocation* invo) {
 								ml_delete(lnum);
 							markAdjust(lnum, lnum + nmatch_tl - 1, (Long)MAXLNUM, -nmatch_tl, true);
 							if (subflags.do_ask)
-								deleted_lines(lnum, nmatch_tl);
+								haulDeletedLines(lnum, nmatch_tl);
 							--lnum;
 							line2 -= nmatch_tl; //nr of lines decreases
 							nmatch_tl = 0;
@@ -3291,7 +3286,7 @@ c_substitute(Invocation* invo) {
 						//When asking, undo is saved each time, must also set
 						//changed flag each time.
 						if (subflags.do_ask)
-							changed_bytes(lnum, 0);
+							haulChangedBytes(lnum, 0);
 						else {
 							if (first_line == 0)
 								first_line = lnum;
@@ -3338,7 +3333,7 @@ c_substitute(Invocation* invo) {
 		//Need to subtract the number of added lines from "last_line" to get
 		//the line number before the change (same as adding the number of deleted lines).
 		i = curBook->mem.lineCount - old_line_count;
-		doChangedLines(first_line, 0, last_line - i, i);
+		haulChangedLines(first_line, 0, last_line - i, i);
 	}
 
 outofmem:
@@ -3596,7 +3591,7 @@ global_exe(S cmd) {
 	old_lcount = curBook->mem.lineCount;
 	while (!gotInterruptG && (lnum = ml_firstmarked()) != 0 && global_busy == 1) {
 		global_exe_one(cmd, lnum);
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 
 	global_busy = 0;
@@ -4109,7 +4104,7 @@ autowrite(Book *book, int forceit) {
 
 //Flush all books, except the ones that are readonly or are never written.
 pub void
-doFlushAllBooks(void) {
+haulFlushAllBooks(void) {
 	if (!p_aw && !p_awa)
 		return;
 	Book* book;
@@ -4127,11 +4122,11 @@ doFlushAllBooks(void) {
 	}
 }
 
-//Return true if buffer was changed and cannot be abandoned. For flags use the CCGD_ values.
+//Return true if book was changed and cannot be abandoned. For flags use the CCGD_ values.
 pub Boole
-check_changed(Book* book, Unt flags) {
-	int      forceit = (flags & CCGD_FORCEIT);
-	BookRef   bookRef;
+haulCheckChanged(Book* book, Unt flags) {
+	int forceit = (flags & CCGD_FORCEIT);
+	BookRef bookRef;
 
 	bookStoreInRef(OUT &bookRef, book);
 
@@ -4207,10 +4202,10 @@ dialog_changed(Book* book, int checkall) {  //may abandon all changed buffers
 			book->currFileName = NULL;
 			EE_CLEAR(book->fullFileName);
 			EE_CLEAR(book->shortFileName);
-			doResetChangedFlag(book, false);
+			haulResetChangedFlag(book, false);
 		}
 	} ei (ret == EE_NO) {
-		doResetChangedFlag(book, false);
+		haulResetChangedFlag(book, false);
 	} ei (ret == EE_ALL) {
 		Book* book1;
 		//Write all modified files that can be written.
@@ -4238,7 +4233,7 @@ dialog_changed(Book* book, int checkall) {  //may abandon all changed buffers
 	} ei (ret == EE_DISCARDALL) {
 		Book* book1;
 		FOR_ALL_BOOKS(book1)
-			doResetChangedFlag(book1, false);
+			haulResetChangedFlag(book1, false);
 	}
 }
 
@@ -4257,7 +4252,7 @@ add_bufnum(int *bufnrs, int *bufnump, int nr) {
 //current buffer. When "unload" is true the current buffer is unloaded instead of making it
 //hidden.  This is used for ";q!".
 pub int
-check_changed_any(Boole checkOnlyHidden, Boole unload) {
+haulCheckChanged_any(Boole checkOnlyHidden, Boole unload) {
 	int      ret = false;
 	Book   *book;
 	int      save;
@@ -4308,7 +4303,7 @@ check_changed_any(Boole checkOnlyHidden, Boole unload) {
 			bookStoreInRef(OUT &bookRef, book);
 			//Try auto-writing the buffer.  If this fails but the buffer no
 			//longer exists it's not changed, that's OK.
-			if (check_changed(book, (p_awa ? CCGD_AW : 0)
+			if (haulCheckChanged(book, (p_awa ? CCGD_AW : 0)
 				 | CCGD_MULTWIN
 				 | CCGD_ALLBOOKS) && bookRefValid(&bookRef)
 			)
@@ -4382,7 +4377,7 @@ check_fname(void) {
 
 //Flush the contents of a book, unless it has no file name.
 //Return FAIL for failure, NOTDONE for refusal, OK otherwise
-pub int
+private int
 bookWrite_all(Book* book, Boole forceit) {
 	Book* curBookSaved = curBook;
 
@@ -4495,7 +4490,7 @@ do_cmd_argument(S cmd) {
 }
 
 //Get the next line source line without advancing.
-pub S
+private S
 getline_peek(
 	LineGetter fgetline,
 	void* cookie      //argument for fgetline()
@@ -4509,8 +4504,8 @@ getline_peek(
 }
 
 
-//Helper function to apply an offset for buffer commands, i.e. ":bdelete",
-//":bwipeout", etc. Returns the book file number.
+//Helper function to apply an offset for buffer commands, e.g. ";bdelete",
+//";bwipeout". Return the book file number.
 private int
 compute_buffer_local_count(int addressKind, int lnum, int offset) {
 	Book* nextBook;
@@ -7050,7 +7045,7 @@ expand_filename(Invocation* invo, OUT S* commline, OUT S* errorMsg){
 		}
 
 		//Try to find a match at this position.
-		repl = evalVars(
+		repl = haulEvalVars(
 				OUT &(invo->higherOrderLnum), OUT errorMsg,
 				p, invo->arg, &srclen, &escaped, true
 		);
@@ -7065,7 +7060,7 @@ expand_filename(Invocation* invo, OUT S* commline, OUT S* errorMsg){
 		//literally. But do expand "~/file", "~user/file" and "$HOME/file".
 		if (firstOccurrence(repl, '$') != NULL || firstOccurrence(repl, '~') != NULL) {
 			S l = repl;
-			repl = doExpandEnvInMultiplePaths(repl);
+			repl = haulExpandEnvInMultiplePaths(repl);
 			eeglFree(l);
 		}
 
@@ -7122,13 +7117,13 @@ expand_filename(Invocation* invo, OUT S* commline, OUT S* errorMsg){
 			if (has_wildcards) {
 				if (n == 1) {
 					//First loop: May expand environment variables. This can be done much faster with
-					//doExpandEnv() than with something else (e.g., calling a shell).
+					//haulExpandEnv() than with something else (e.g., calling a shell).
 					//After expanding environment variables, check again if there are still wildcards
 					//present.
 					if (firstOccurrence(invo->arg, '$') != NULL
 						   || firstOccurrence(invo->arg, '~') != NULL
 					) {
-						doExpandEnvVarsWithEscaped(
+						haulExpandEnvVarsWithEscaped(
 						      OUT (Text){nameBuffG, MAXPATHL}, invo->arg, true, NULL
 						);
 						has_wildcards = mch_has_wildcard(nameBuffG);
@@ -7622,7 +7617,7 @@ c_quit(Invocation* invo) {
 	//If there is only one relevant portal, we will exit.
 	if (onlyOnePortal())
 		isExitingG = true;
-	if (onlyOnePortal() && check_changed_any(invo->forceit, true)) {
+	if (onlyOnePortal() && haulCheckChanged_any(invo->forceit, true)) {
 		not_exiting();
 	} else {
 		//quit last portal
@@ -7674,7 +7669,7 @@ c_quit_all(Invocation* invo) {
 	if (before_quit_all(invo) == FAIL)
 		return;
 	isExitingG = true;
-	if (invo->forceit || !check_changed_any(false, false))
+	if (invo->forceit || !haulCheckChanged_any(false, false))
 		exitEegl(0);
 	not_exiting();
 }
@@ -8013,7 +8008,7 @@ c_exit(Invocation* invo) {
 	//Check if we can exit now, after autocommands have changed things.
 	if (((invo->id == C_wq || bookWasChanged(curBook)) && do_write(invo) == FAIL)
 		 || before_quit_autocmds(curPor, false)
-		 || (onlyOnePortal() && check_changed_any(invo->forceit, false))
+		 || (onlyOnePortal() && haulCheckChanged_any(invo->forceit, false))
 	) {
 		not_exiting();
 	} else {
@@ -8031,7 +8026,7 @@ c_print(Invocation* invo) {
 	if (curBook->mem.flags & ML_EMPTY)
 		emsg(_(e_empty_buffer));
 	else {
-		for ( ;!gotInterruptG; ui_breakcheck()) {
+		for ( ;!gotInterruptG; uiBreakcheck()) {
 			print_line(invo->line1, invo->id == C_list || (invo->flags & EXFLAG_LIST));
 			if (++invo->line1 > invo->line2)
 				break;
@@ -8069,7 +8064,7 @@ pub void
 c_recover(Invocation* invo) {
 	//Set recoveryModeG right away to avoid the ATTENTION prompt.
 	recoveryModeG = true;
-	if (!check_changed(curBook, (p_awa ? CCGD_AW : 0)
+	if (!haulCheckChanged(curBook, (p_awa ? CCGD_AW : 0)
 				  | CCGD_MULTWIN
 				  | (invo->forceit ? CCGD_FORCEIT : 0)
 				  | CCGD_EXCMD)
@@ -8379,7 +8374,7 @@ c_tabs(Invocation*) {
 		eeSnprintf(ioBuffG, IOSIZE, _("Tab %d"), tabcount++);
 		msgOuttransDeco(ioBuffG, getDecoFlags(HILITE_OutputOfAutocmd));
 		uiOutFlush();       //output one line at a time
-		ui_breakcheck();
+		uiBreakcheck();
 
 		if (t  == curtab)
 			po = firstPor;
@@ -8399,7 +8394,7 @@ c_tabs(Invocation*) {
 				home_replace(po->book->currFileName, ioBuffG, IOSIZE, true);
 			msg_outtrans(ioBuffG);
 			uiOutFlush();       //output one line at a time
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 	}
 }
@@ -8807,7 +8802,7 @@ changedir_func(S new_dir, CdScopeKind scope){
 	//";cd" means: go to home directory.
 	if (*new_dir == ZERO) {
 		//use nameBuffG for home directory name
-		doExpandEnv(OUT nameBuffTextG, u8"$HOME");
+		haulExpandEnv(OUT nameBuffTextG, u8"$HOME");
 		new_dir = nameBuffG;
 	}
 	dir_differs = pdir == NULL || pathcmp(pdir, new_dir, -1) != 0;
@@ -8935,10 +8930,10 @@ doSleep(Long msec, Boole hide_cursor) {
 		ui_delay(wait_now, true);
 
 		if (has_any_channel())
-			ui_breakcheck_force(true);
+			uiBreakcheck_force(true);
 		else
-			ui_breakcheck();
-		//Process the clientserver messages that may have been received in the call to ui_breakcheck()
+			uiBreakcheck();
+		//Process the clientserver messages that may have been received in the call to uiBreakcheck()
 		//when the GUI is in use. This may occur when running a test case.
 		parse_queued_messages();
 
@@ -9028,7 +9023,7 @@ c_operators(Invocation* invo) {
 		beginline(BL_SOL | BL_FIX);
 	}
 
-	if (VIsual_active)
+	if (visIsActiveG)
 		whEndVisualMode();
 
 	switch (invo->id) {
@@ -9256,7 +9251,7 @@ c_redir(Invocation* invo) {
 			close_redir();
 
 			//Expand environment variables and "~/".
-			fname = doExpandEnvInMultiplePaths(arg);
+			fname = haulExpandEnvInMultiplePaths(arg);
 			if (!fname)
 				return;
 
@@ -9329,7 +9324,7 @@ redraw_cmd(int clear) {
 
 	whValidateCursor();
 	whUpdateTopline();
-	drawUpdateScreen(clear ? UPD_CLEAR : VIsual_active ? UPD_INVERTED : 0);
+	drawUpdateScreen(clear ? UPD_CLEAR : visIsActiveG ? UPD_INVERTED : 0);
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
 
 	//After drawing the statusline screen_attr may still be set.
@@ -9365,7 +9360,7 @@ c_redrawstatus(Invocation* invo) {
 	if ((stateG & MODE_COMMLINE) != 0)
 		redraw_statuslines();
 	else
-		drawUpdateScreen(VIsual_active ? UPD_INVERTED : 0);
+		drawUpdateScreen(visIsActiveG ? UPD_INVERTED : 0);
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
 	uiOutFlush();
 }
@@ -9588,7 +9583,7 @@ c_startinsert(Invocation* invo) {
 		curPor->cursWant = 0;       //avoid MAXCOL
 	}
 
-	if (VIsual_active)
+	if (visIsActiveG)
 		showmode();
 }
 
@@ -9902,7 +9897,7 @@ find_commline_var(S src, Unt *usedlen) {
 //Returns NULL if no match was found.   "usedlen" then still contains the
 //number of characters to skip.
 pub S
-evalVars(
+haulEvalVars(
 	OUT LineNr* lnump,      //line number for :e command, or NULL
 	OUT S* errorMsg,   //pointer to error message
 	S src,      //pointer into commandline
@@ -10169,7 +10164,7 @@ expand_sfile(S arg) {
 			Unt   len;
 			Unt   srclen;
 			//replace "<sfile>" with the sourced file name, and do ":" stuff
-			S repl = evalVars(
+			S repl = haulEvalVars(
 					null, OUT &errorMsg,
 					p, result, &srclen, NULL, true
 			);
@@ -10386,20 +10381,20 @@ ask_yesno(S str, int direct) {
 //}}}
 //{{{Environment variables
 
-//Call doExpandEnv() and store the result in an allocated string.
+//Call haulExpandEnv() and store the result in an allocated string.
 //This is not very memory efficient, this expects the result to be freed again soon.
 pub S
-doExpandEnvInMultiplePaths(S src) {
-	return doExpandEnvInFilePaths(src, false);
+haulExpandEnvInMultiplePaths(S src) {
+	return haulExpandEnvInFilePaths(src, false);
 }
 
-//Call doExpandEnv() and store the result in an allocated string.
+//Call haulExpandEnv() and store the result in an allocated string.
 //This is not very memory efficient, this expects the result to be freed again soon.
 //When "singleFileName", handle the string as one file name, only expand "~" at the start.
 pub S
-doExpandEnvInFilePaths(S src, Boole singleFileName) {
+haulExpandEnvInFilePaths(S src, Boole singleFileName) {
 	S p = alloc(MAXPATHL);
-	doExpandEnvVarsWithEscaped(OUT (Text){p, MAXPATHL}, src, singleFileName, NULL);
+	haulExpandEnvVarsWithEscaped(OUT (Text){p, MAXPATHL}, src, singleFileName, NULL);
 	return p;
 }
 
@@ -10408,18 +10403,18 @@ doExpandEnvInFilePaths(S src, Boole singleFileName) {
 //Skip over "\ ", "\~" and "\$".
 //If anything fails no expansion is done and dst equals src.
 pub Unt
-doExpandEnv(
+haulExpandEnv(
 	OUT Text dst, //where to put the result
 	NULLABLE S src  //input string e.g. "$HOME/eegl.hlp"
 ){
 	if (!src)
 		return 0;
-	return doExpandEnvVarsWithEscaped(OUT dst, src, false, NULL);
+	return haulExpandEnvVarsWithEscaped(OUT dst, src, false, NULL);
 }
 
 //Expand env vars. Return number of bytes written
 pub Unt
-doExpandEnvVarsWithEscaped(
+haulExpandEnvVarsWithEscaped(
 	OUT Text dst, //where to put the result. Length must be sufficient!
 	S srcArg,    //input string e.g. "$HOME/eegl.help"
 	Boole one,    //"srcp" is one file name
@@ -10478,9 +10473,10 @@ doExpandEnvVarsWithEscaped(
 					if (src[1] == '{')
 						++tail;
 					*var = ZERO;
-					var = eeglGetEnv(wr);
+					var = haulGetEnv(wr);
 				}
-			} ei ( src[1] == ZERO || src[1] == '/' || firstOccurrence(u8" ,\t\n", src[1]) != NULL) { //home directory
+			} ei ( src[1] == ZERO || src[1] == '/' || firstOccurrence(u8" ,\t\n", src[1]) != NULL) {
+				//home directory
 				var = homedir;
 				tail = src + 1;
 			}
@@ -10528,7 +10524,7 @@ doExpandEnvVarsWithEscaped(
 //"mustfree" is set to true when the returned string is allocated.  It must be
 //initialized to false by the caller.
 pub NULLABLE S
-eeglGetEnv(S name) {
+haulGetEnv(S name) {
 	S p = mch_getenv(name);
 	if (p && *p == ZERO)       //empty is the same as not set
 		p = NULL;
@@ -10537,21 +10533,21 @@ eeglGetEnv(S name) {
 
 //Remove environment variable "name" and take care of side effects.
 pub void
-eeUnsetenv(S var) {
+haulUnsetEnv(S var) {
 	unsetenv((char *)var);
 }
 
 //Set environment variable "name" and take care of side effects.
 pub void
-eeSetenv_ext(S name, S val) {
-	eeSetenv(name, val);
+haulSetEnv_ext(S name, S val) {
+	haulSetEnv(name, val);
 	if (caseInsensitiveCompare(name, "HOME") == 0)
 		init_homedir();
 }
 
 //Our portable version of setenv.
 pub void
-eeSetenv(S name, S val) {
+haulSetEnv(S name, S val) {
 	mch_setenv(name, val, 1);
 	//When setting $EEGLRUNTIME adjust the directory to find message
 	//translations to $EEGLRUNTIME/lang.
@@ -10566,8 +10562,8 @@ eeSetenv(S name, S val) {
 //{{{break checks
 
 //Check for CTRL-C pressed, but only once in a while.
-//Should be used instead of ui_breakcheck() for functions that check for
-//each line in the file.  Calling ui_breakcheck() each time takes too much
+//Should be used instead of uiBreakcheck() for functions that check for
+//each line in the file.  Calling uiBreakcheck() each time takes too much
 //time, because it can be a system call.
 
 #ifndef BREAKCHECK_SKIP
@@ -10580,7 +10576,7 @@ pub void
 line_breakcheck(void) {
 	if (++breakcheck_count >= BREAKCHECK_SKIP) {
 		breakcheck_count = 0;
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 }
 
@@ -10589,7 +10585,7 @@ pub void
 fast_breakcheck(void) {
 	if (++breakcheck_count >= BREAKCHECK_SKIP * 10) {
 		breakcheck_count = 0;
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 }
 
@@ -10598,7 +10594,7 @@ pub void
 veryfast_breakcheck(void) {
 	if (++breakcheck_count >= BREAKCHECK_SKIP * 100) {
 		breakcheck_count = 0;
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 }
 
@@ -10762,7 +10758,7 @@ u_check(int newhead_may_be_NULL) {
 //Save the current line for both the "u" and "U" command. Careful: may trigger autocommands that
 //reload the book. Return OK or FAIL.
 pub int
-u_save_cursor(void) {
+haulSaveCursor(void) {
 	return (u_save((LineNr)(curPor->cursor.lnum - 1), (LineNr)(curPor->cursor.lnum + 1)));
 }
 
@@ -12520,7 +12516,7 @@ u_undoredo(Boole undo) {
 				curBook->opEnd.lnum += newsize - oldsize;
 		}
 		if (oldsize > 0 || newsize > 0) {
-			doChangedLines(top + 1, 0, bot, newsize - oldsize);
+			haulChangedLines(top + 1, 0, bot, newsize - oldsize);
 		}
 
 		//Set the '[ mark.
@@ -12561,7 +12557,7 @@ u_undoredo(Boole undo) {
 	if (old_flags & UH_CHANGED)
 		changed();
 	else
-		doResetChangedFlag(curBook, true);
+		haulResetChangedFlag(curBook, true);
 
 	//restore marks from before undo/redo
 	for (i = 0; i < NMARKS; ++i) {
@@ -12685,8 +12681,8 @@ u_undo_end(
 	else
 		add_time(msgbuf, sizeof(msgbuf), uhp->uh_time);
 
-	if (VIsual_active)
-	  check_pos(curBook, &VIsual);
+	if (visIsActiveG)
+	  check_pos(curBook, &visStartG);
 
 	smsgDecoKeep(
 		 0, _("%ld %s; %s #%ld  %s"),
@@ -13101,7 +13097,7 @@ u_undoline(void) {
 	}
 	ml_replace_len(curBook->undo.lineLnum, curBook->undo.line.ul_line,
 					  curBook->undo.line.ul_len, true, false);
-	changed_bytes(curBook->undo.lineLnum, 0);
+	haulChangedBytes(curBook->undo.lineLnum, 0);
 	curBook->undo.line = oldp;
 
 	ColNr t = curBook->undo.lineCol;
@@ -13215,9 +13211,9 @@ change_warning(int col) {
 	static S w_readonly = u8"W10: Warning: Changing a readonly file";
 
 	if (curBook->didWarnReadonly
-			 || bookWasChanged(curBook)
-			 || autocmd_busy
-			 || curBook->o.modifiable)
+			|| bookWasChanged(curBook)
+			|| autocmd_busy
+			|| curBook->o.modifiable)
 		return;
 
 	++curBookLock;
@@ -13235,11 +13231,9 @@ change_warning(int col) {
 	msgPutsDeco(_(w_readonly), getDecoFlags(HILITE_WarningMsg) | MSG_HIST);
 	msg_clr_eos();
 	(void)msg_end();
-	if (msg_silent == 0 && !silentModeG
-	 && time_for_testing != 1
-	) {
-		 uiOutFlush();
-		 ui_delay(1002L, true); //give the user time to think about it
+	if (msg_silent == 0 && !silentModeG && time_for_testing != 1) {
+		uiOutFlush();
+		ui_delay(1002L, true); //give the user time to think about it
 	}
 	curBook->didWarnReadonly = true;
 	redrawCommlineG = false;   //don't redraw and erase the message
@@ -13249,7 +13243,7 @@ change_warning(int col) {
 
 //Call this function when something in the current book is changed.
 //
-//Most often called through changed_bytes() and doChangedLines(), which also
+//Most often called through haulChangedBytes() and haulChangedLines(), which also
 //mark the area of the display to be redrawn.
 //
 //Careful: may trigger autocommands that reload the book.
@@ -13294,7 +13288,7 @@ changed(void) {
 //      need to be updated
 private void
 check_status(Book* book) {
-	Portal   *po;
+	Portal* po;
 	FOR_ALL_PORTALS(po) {
 		if (po->book == book) {
 			po->statusLineNeedsRedraw = true;
@@ -13317,18 +13311,13 @@ private Long next_listener_id = 0;
 //Check if the change at "lnum" is above or overlaps with an existing
 //change. If above then flush changes and invoke listeners.
 private void
-checkRecordedChanges(
-	Book* book,
-	LineNr lnum,
-	LineNr lnume,
-	Long xtra
-) {
+checkRecordedChanges(Book* book, LineNr lnum, LineNr lnume, Long xtra) {
 	if (book->recordedChanges == NULL || xtra == 0)
 		return;
 
-	ListItem *li;
-	LineNr    prev_lnum;
-	LineNr    prev_lnume;
+	ListItem* li;
+	LineNr prev_lnum;
+	LineNr prev_lnume;
 
 	FOR_ALL_LIST_ITEMS(book->recordedChanges, li) {
 		prev_lnum = (LineNr)bagGetNumber( li->c.bag, tConst("lnum"));
@@ -13336,7 +13325,7 @@ checkRecordedChanges(
 		if (prev_lnum >= lnum || prev_lnum > lnume || prev_lnume >= lnum) {
 			 //the current change is going to make the line number in
 			 //the older change invalid, flush now
-			 doInvokeListenersOnChangedText(curBook);
+			 haulInvokeListenersOnChangedText(curBook);
 			 break;
 		}
 	}
@@ -13344,22 +13333,17 @@ checkRecordedChanges(
 
 //Record a change for listeners added with listener_add(). Always for the current book.
 private void
-may_record_change(
-	 LineNr   lnum,
-	 ColNr   col,
-	 LineNr   lnume,
-	 Long   xtra
-) {
-	Bag   *dict;
+may_record_change(LineNr lnum, ColNr col, LineNr lnume, Long xtra) {
+	Bag* dict;
 
-	if (curBook->listener == NULL)
+	if (!curBook->listener)
 		return;
 
 	//If the new change is going to change the line numbers in already listed
 	//changes, then flush.
 	checkRecordedChanges(curBook, lnum, lnume, xtra);
 
-	if (curBook->recordedChanges == NULL) {
+	if (!curBook->recordedChanges) {
 		curBook->recordedChanges = list_alloc();
 		++curBook->recordedChanges->refCount;
 		curBook->recordedChanges->lock = VAR_FIXED;
@@ -13394,8 +13378,8 @@ f_listener_add(Arr(Var) argVars, OUT Var* returnVar) {
 	if (argVars[1].tag != VAR_UNKNOWN) {
 		book = evGetBookArg(&argVars[1]);
 		if (book) {
-			 evFreeCallback(&callback);
-			 return;
+			evFreeCallback(&callback);
+			return;
 		}
 	}
 
@@ -13421,10 +13405,10 @@ f_listener_flush(Arr(Var) argVars, OUT Var*) {
 
 	if (argVars[0].tag != VAR_UNKNOWN) {
 		book = evGetBookArg(&argVars[0]);
-		if (book == NULL)
+		if (!book)
 			return;
 	}
-	doInvokeListenersOnChangedText(book);
+	haulInvokeListenersOnChangedText(book);
 }
 
 
@@ -13452,7 +13436,7 @@ f_listener_remove(Arr(Var) argVars, OUT Var* returnVar) {
 			next = lnr->next;
 			if (lnr->id == id) {
 				if (textlock > 0) {
-					//in doInvokeListenersOnChangedText(), clear ID and delete later
+					//in haulInvokeListenersOnChangedText(), clear ID and delete later
 					lnr->id = 0;
 					return;
 				}
@@ -13467,13 +13451,13 @@ f_listener_remove(Arr(Var) argVars, OUT Var* returnVar) {
 
 //Called before inserting a line above "lnum"/"lnum3" or deleting line "lnum" to "lnume".
 pub void
-may_doInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int added) {
+may_haulInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int added) {
 	checkRecordedChanges(book, lnum, lnume, added);
 }
 
 //Called when a sequence of changes is done: invoke listeners added with listener_add().
 pub void
-doInvokeListenersOnChangedText(Book* book) {
+haulInvokeListenersOnChangedText(Book* book) {
 	Listener* lnr;
 	Var returnVar;
 	Var argv[6];
@@ -13557,7 +13541,7 @@ remove_listeners(Book* book) {
 	book->listener = NULL;
 }
 
-//Common code for when a change was made. See doChangedLines() for the arguments.
+//Common code for when a change was made. See haulChangedLines() for the arguments.
 //Careful: may trigger autocommands that reload the book.
 private void
 changed_common(
@@ -13637,7 +13621,7 @@ changed_common(
 		curPor->changeListInd = curBook->changeListLen;
 	}
 
-	if (VIsual_active)
+	if (visIsActiveG)
 		check_visual_pos();
 
 	FOR_ALL_TAB_PORTALS(tp, po) {
@@ -13691,7 +13675,7 @@ changed_common(
 			if (po->cursor.lnum <= lnum) {
 				i = find_wl_entry(po, lnum);
 				if (i >= 0 && po->cursor.lnum > po->lines[i].bookLnum) {
-					 changed_line_abv_curs_po(po);
+					changed_line_abv_curs_po(po);
 				}
 			}
 			if (po->cursor.lnum > lnum)
@@ -13788,7 +13772,7 @@ changedOneline(Book* book, LineNr lnum) {
 //- invalidates cached values
 //Careful: may trigger autocommands that reload the book.
 pub void
-changed_bytes(LineNr lnum, ColNr col) {
+haulChangedBytes(LineNr lnum, ColNr col) {
 	changedOneline(curBook, lnum);
 	changed_common(lnum, col, lnum + 1, 0L);
 
@@ -13806,52 +13790,52 @@ changed_bytes(LineNr lnum, ColNr col) {
 	}
 }
 
-//Like changed_bytes() but also adjust text properties for "added" bytes.
+//Like haulChangedBytes() but also adjust text properties for "added" bytes.
 //When "added" is negative text was deleted.
 pub void
-inserted_bytes(LineNr lnum, ColNr col, int added) {
+haulInsertedBytes(LineNr lnum, ColNr col, int added) {
 	if (curBook->hasTextprop && added != 0)
 		adjustPropColumns(lnum, col, added, 0);
 
-	changed_bytes(lnum, col);
+	haulChangedBytes(lnum, col);
 }
 
 //Appended "count" lines below line "lnum" in the current book.
 //Must be called AFTER the change and after markAdjust().
 //Takes care of marking the book to be redrawn and sets the changed flag.
 pub void
-appended_lines(LineNr lnum, Long count) {
-	doChangedLines(lnum + 1, 0, lnum + 1, count);
+haulAppendedLines(LineNr lnum, Long count) {
+	haulChangedLines(lnum + 1, 0, lnum + 1, count);
 }
 
-//Like appended_lines(), but adjust marks first.
+//Like haulAppendedLines(), but adjust marks first.
 pub void
-appended_lines_mark(LineNr lnum, Long count) {
+haulAppendedLines_mark(LineNr lnum, Long count) {
 	markAdjust(lnum + 1, (LineNr)MAXLNUM, count, 0L, true);
-	doChangedLines(lnum + 1, 0, lnum + 1, count);
+	haulChangedLines(lnum + 1, 0, lnum + 1, count);
 }
 
 //Deleted "count" lines at line "lnum" in the current book.
 //Must be called AFTER the change and after markAdjust().
 //Take care of marking the book to be redrawn and sets the changed flag.
 pub void
-deleted_lines(LineNr lnum, Long count) {
-	doChangedLines(lnum, 0, lnum + count, -count);
+haulDeletedLines(LineNr lnum, Long count) {
+	haulChangedLines(lnum, 0, lnum + count, -count);
 }
 
-//Like deleted_lines(), but adjust marks first.
+//Like haulDeletedLines(), but adjust marks first.
 //Make sure the cursor is on a valid line before calling, a GUI callback may
 //be triggered to display the cursor.
 pub void
-deleted_lines_mark(LineNr lnum, Long count) {
+haulDeletedLines_mark(LineNr lnum, Long count) {
 	markAdjust(lnum, (LineNr)(lnum + count - 1), (Long)MAXLNUM, -count, true);
-	doChangedLines(lnum, 0, lnum + count, -count);
+	haulChangedLines(lnum, 0, lnum + count, -count);
 }
 
 //Mark the area to be redrawn after a change.
 //Consider also calling normInvalidateDisplayOfChangedBookLine().
 pub void
-doChangedLinesBook(
+haulChangedLinesBook(
 	Book* book,
 	LineNr lnum,    //first line with change
 	LineNr lnume,   //line below last changed line
@@ -13889,13 +13873,13 @@ doChangedLinesBook(
 //Takes care of calling changed() and updating b_mod_*.
 //Careful: may trigger autocommands that reload the book.
 pub void
-doChangedLines(
+haulChangedLines(
 	LineNr lnum,    //first line with change
 	ColNr col,      //column in first line with change
 	LineNr lnume,   //line below last changed line
 	Long xtra       //number of extra lines (negative when deleting)
 ){
-	doChangedLinesBook(curBook, lnum, lnume, xtra);
+	haulChangedLinesBook(curBook, lnum, lnume, xtra);
 
 	if (xtra == 0 && curPor->o.diff && !diff_internal()) {
 		//When the number of lines doesn't change then markAdjust() isn't
@@ -13906,7 +13890,7 @@ doChangedLines(
 				redrawPortLater(po, UPD_VALID);
 				LineNr poLnum = diffLnumPort(lnum, po);
 				if (poLnum > 0)
-					doChangedLinesBook(po->book, poLnum, lnume - lnum + poLnum, 0L);
+					haulChangedLinesBook(po->book, poLnum, lnume - lnum + poLnum, 0L);
 			}
 		}
 	}
@@ -13917,7 +13901,7 @@ doChangedLines(
 //Called when the changed flag must be reset for book "book". When "always_inc_changedtick" is
 //true b:changedtick is incremented also when the changed flag was off.
 pub void
-doResetChangedFlag(Book* book, int always_inc_changedtick) {
+haulResetChangedFlag(Book* book, int always_inc_changedtick) {
 	if (book->wasModified) {
 		book->wasModified = false;
 		ml_setflags(book);
@@ -13931,14 +13915,14 @@ doResetChangedFlag(Book* book, int always_inc_changedtick) {
 //Insert string "p" at the cursor position.  Stops at a ZERO.
 //Handles Replace mode and multi-byte characters.
 pub void
-ins_bytes(S p) {
-	ins_bytes_len(p, (int)STRLEN(p));
+haulInsertBytesAtCursor(S p) {
+	haulInsertBytesAtCursor_len(p, (int)STRLEN(p));
 }
 
 //Insert string "p" with length "len" at the cursor position.
 //Handle Replace mode and multi-byte characters.
 pub void
-ins_bytes_len(S p, int len) {
+haulInsertBytesAtCursor_len(S p, int len) {
 	int n;
 	for (int i = 0; i < len; i += n) {
 		//avoid reading past p[len]
@@ -13962,9 +13946,10 @@ insertOrReplaceChar(Unt c, Boole replace) {
 //Caller must have prepared for undo.
 //For multi-byte characters we get the whole character, the caller must convert bytes to char
 pub void
-insertChar(Unt c) {
+haulInsertChar(Unt c) {
 	insertOrReplaceChar(c, false);
 }
+
 
 //Replace a single character at the cursor position. Caller must have prepared for undo.
 //For multi-byte characters we get the whole character, the caller must convert bytes to char
@@ -14014,7 +13999,7 @@ opInsertCharBytes(S targetLine, int charlen, Boole replace) {
 	ml_replace(lnum, newp, false);
 
 	//mark the book as changed and prepare for displaying
-	changed_bytes(lnum, col);
+	haulChangedBytes(lnum, col);
 	if (curBook->hasTextprop && newCharLen != oldCharLen) {
 		adjustPropColumns(lnum, col, newCharLen - oldCharLen, 0);
 	}
@@ -14044,7 +14029,7 @@ ins_str(S s, Unt slen) {
 	MEMMOVE(newp + col, s, slen);
 	MEMMOVE(newp + col + slen, oldp + col, (Unt)(oldlen - col + 1));
 	ml_replace(lnum, newp, false);
-	inserted_bytes(lnum, col, (int)slen);
+	haulInsertedBytes(lnum, col, (int)slen);
 	curPor->cursor.col += (ColNr)slen;
 }
 
@@ -14158,7 +14143,7 @@ del_bytes(Long count, Boole fixpos_arg, int use_delcombine) { //'delcombine' opt
 	}
 
 	//mark the book as changed and prepare for displaying
-	inserted_bytes(lnum, col, -count);
+	haulInsertedBytes(lnum, col, -count);
 
 	return OK;
 }
@@ -14179,10 +14164,10 @@ doInsertLine(Byte dir) { //FORWARD or BACKWARD
 
 	(void)doSetIndent(newIndent, SIN_INSERT);
 
-	//Postpone calling doChangedLines(), because it would mess up folding with markers.
+	//Postpone calling haulChangedLines(), because it would mess up folding with markers.
 	markAdjust(curPor->cursor.lnum + 1, (LineNr)MAXLNUM, 1L, 0L, true);
 
-	doChangedLines(curPor->cursor.lnum, curPor->cursor.col, curPor->cursor.lnum + 1, 1L);
+	haulChangedLines(curPor->cursor.lnum, curPor->cursor.col, curPor->cursor.lnum + 1, 1L);
 	curPor->cursor.lnum = oldCursor.lnum + 1;
 	return OK;
 }
@@ -14330,7 +14315,7 @@ pub
 //the file, otherwise we just start replacing the next line.
 //
 //Caller must take care of undo.  Since MODE_VREPLACE may affect any number of lines however,
-//it may call u_save_cursor() again when starting to change a new line.
+//it may call haulSaveCursor() again when starting to change a new line.
 //"flags": OPENLINE_DELSPACES   delete spaces after cursor
 //     OPENLINE_DO_COM   format comments
 //     OPENLINE_KEEPTRAIL   keep trailing spaces
@@ -14854,7 +14839,7 @@ openLine(Unt flags, int second_line_indent){
 	old_cursor = curPor->cursor;
 	if (ml_append(curPor->cursor.lnum, transferText, (ColNr)transferLen, false) == FAIL)
 		goto theend;
-	//Postpone calling doChangedLines(), because it would mess up folding with markers.
+	//Postpone calling haulChangedLines(), because it would mess up folding with markers.
 	markAdjust(curPor->cursor.lnum + 1, (LineNr)MAXLNUM, 1L, 0L, true);
 	didAppend = true;
 	if (stateG & MODE_INSERT) {
@@ -14894,7 +14879,7 @@ openLine(Unt flags, int second_line_indent){
 		ml_replace(curPor->cursor.lnum, savedLine, false);
 		savedLine = NULL;
 		if (didAppend) {
-			 doChangedLines(
+			 haulChangedLines(
 				 curPor->cursor.lnum, curPor->cursor.col, curPor->cursor.lnum + 1, 1L
 			 );
 			 didAppend = false;
@@ -14910,7 +14895,7 @@ openLine(Unt flags, int second_line_indent){
 				 adjustPropColumns(curPor->cursor.lnum + 1, 0, -fewerColsOff, 0);
 			 }
 		} else {
-				changed_bytes(curPor->cursor.lnum, curPor->cursor.col);
+				haulChangedBytes(curPor->cursor.lnum, curPor->cursor.col);
 			}
 		}
 
@@ -14918,7 +14903,7 @@ openLine(Unt flags, int second_line_indent){
 		//have moved cursor, we must use old_cursor.
 		curPor->cursor.lnum = old_cursor.lnum + 1;
 	if (didAppend)
-		doChangedLines(curPor->cursor.lnum, 0, curPor->cursor.lnum, 1L);
+		haulChangedLines(curPor->cursor.lnum, 0, curPor->cursor.lnum, 1L);
 
 	curPor->cursor.col = newcol;
 	curPor->cursor.coladd = 0;
@@ -14946,7 +14931,7 @@ truncate_line(int fixpos) {
 	ml_replace(lnum, newp, false);
 
 	//mark the book as changed and prepare for displaying
-	inserted_bytes(lnum, curPor->cursor.col, -deleted);
+	haulInsertedBytes(lnum, curPor->cursor.col, -deleted);
 
 	//If "fixpos" is true we don't want to end up positioned at the ZERO.
 	if (fixpos && curPor->cursor.col > 0)
@@ -14980,13 +14965,13 @@ del_lines(Long nlines,   int undo) {
 			 break;
 	}
 
-	//Correct the cursor position before calling deleted_lines_mark(), it may
+	//Correct the cursor position before calling haulDeletedLines_mark(), it may
 	//trigger a callback to display the cursor.
 	curPor->cursor.col = 0;
 	check_cursor_lnum();
 
 	//adjust marks, mark the book as changed and prepare for displaying
-	deleted_lines_mark(first, n);
+	haulDeletedLines_mark(first, n);
 }
 
 //}}}
@@ -15108,7 +15093,7 @@ op_shift(Operator *oper, int curs_top, int amount) {
 		++curPor->cursor.lnum;
 	}
 
-	doChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
+	haulChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
 	if (oper->block_mode) {
 		curPor->cursor.lnum = oper->start.lnum;
 		curPor->cursor.col = block_col;
@@ -15185,14 +15170,14 @@ shift_line(
 	int left,         //true if shift is to the left
 	int round,         //true if new indent is to be to a tabstop
 	int amount,         //Number of shifts
-	Boole call_changed_bytes   //call changed_bytes()
+	Boole call_haulChangedBytes   //call haulChangedBytes()
 ){
 	Long sw_val = curBook->o.shiftWidth;
 
 	Long count = get_new_sw_indent(left, round, amount, sw_val);
 
 	//Set new indent
-	(void)doSetIndent(trim_to_int(count), call_changed_bytes ? SIN_CHANGED : 0);
+	(void)doSetIndent(trim_to_int(count), call_haulChangedBytes ? SIN_CHANGED : 0);
 }
 
 //Shift one line of the current block one shiftwidth right or left.
@@ -15364,7 +15349,7 @@ shift_block(Operator *oper, int amount) {
 		added = (int)(new_line_len - oldlen);
 	else
 		added = 0 - (int)(oldlen - new_line_len);
-	inserted_bytes(curPor->cursor.lnum, bd.textcol, added);
+	haulInsertedBytes(curPor->cursor.lnum, bd.textcol, added);
 	stateG = oldstate;
 	curPor->cursor.col = oldcol;
 }
@@ -15461,7 +15446,7 @@ block_insert(
 
 		if (b_insert)
 			//correct any text properties
-			inserted_bytes(lnum, startcol, (int)slen);
+			haulInsertedBytes(lnum, startcol, (int)slen);
 
 		if (lnum == oper->end.lnum) {
 			//Set "']" mark to the end of the block instead of the end of
@@ -15471,7 +15456,7 @@ block_insert(
 		}
 	} //for all lnum
 
-	doChangedLines(oper->start.lnum + 1, 0, oper->end.lnum + 1, 0L);
+	haulChangedLines(oper->start.lnum + 1, 0, oper->end.lnum + 1, 0L);
 
 	stateG = oldstate;
 }
@@ -15520,7 +15505,7 @@ op_delete(Operator* oper) {
 
 	//Nothing to delete, return here.   Do prepare undo, for op_change().
 	if (oper->empty)
-		return u_save_cursor();
+		return haulSaveCursor();
 
 	if (IMMUTABLE) {
 		emsg(_(e_cannot_make_changes_modifiable_is_off));
@@ -15638,7 +15623,7 @@ op_delete(Operator* oper) {
 		}
 
 		poRefreshCursorCol();
-		doChangedLines(curPor->cursor.lnum, curPor->cursor.col, oper->end.lnum + 1, 0L);
+		haulChangedLines(curPor->cursor.lnum, curPor->cursor.col, oper->end.lnum + 1, 0L);
 		oper->line_count = 0;       //no lines deleted
 	} ei (oper->motion_type == MLINE) {
 		if (oper->opTy == OP_CHANGE) {
@@ -15651,7 +15636,7 @@ op_delete(Operator* oper) {
 				del_lines((Long)(oper->line_count - 1), true);
 				curPor->cursor.lnum = lnum;
 			}
-			if (u_save_cursor() == FAIL)
+			if (haulSaveCursor() == FAIL)
 				return FAIL;
 			if (curBook->o.autoIndent)  {        //don't delete indent
 				beginline(BL_WHITE);       //cursor on first non-white
@@ -15673,7 +15658,7 @@ op_delete(Operator* oper) {
 
 			//For virtualedit: break the tabs that are partly included.
 			if (gchar_pos(&oper->start) == '\t') {
-				if (u_save_cursor() == FAIL)   //save first line for undo
+				if (haulSaveCursor() == FAIL)   //save first line for undo
 					return FAIL;
 				if (oper->line_count == 1)
 					endcol = doGetCursorPos2(oper->end.col, oper->end.coladd);
@@ -15701,7 +15686,7 @@ op_delete(Operator* oper) {
 		}
 
 		if (oper->line_count == 1) {  //delete characters within one line
-			if (u_save_cursor() == FAIL)   //save line for undo
+			if (haulSaveCursor() == FAIL)   //save line for undo
 				return FAIL;
 
 			n = oper->end.col - oper->start.col + 1 - !oper->inclusive;
@@ -15724,7 +15709,7 @@ op_delete(Operator* oper) {
 				if (gchar_cursor() != ZERO)
 					curPor->cursor.coladd = 0;
 			}
-			(void)del_bytes((Long)n, !virtual_op,  oper->opTy == OP_DELETE && !oper->is_VIsual);
+			(void)del_bytes((Long)n, !virtual_op,  oper->opTy == OP_DELETE && !oper->isVisual);
 		} else {          //delete characters between lines
 			Pos   curpos;
 
@@ -15743,7 +15728,7 @@ op_delete(Operator* oper) {
 			 n = (oper->end.col + 1 - !oper->inclusive);
 			 curPor->cursor.col = 0;
 			 (void)del_bytes((Long)n, !virtual_op,
-					 oper->opTy == OP_DELETE && !oper->is_VIsual);
+					 oper->opTy == OP_DELETE && !oper->isVisual);
 			 curPor->cursor = curpos;   //restore curPor->cursor
 			 (void)doJoinLinesUnderCursor(2, false, false, false, false);
 		}
@@ -15896,7 +15881,7 @@ op_replace(Operator *oper, Unt c) {
 			ml_replace(curPor->cursor.lnum, newp, false);
 			if (after_p != NULL) {
 				ml_append(curPor->cursor.lnum++, after_p, 0, false);
-				appended_lines_mark(curPor->cursor.lnum, 1L);
+				haulAppendedLines_mark(curPor->cursor.lnum, 1L);
 				oper->end.lnum++;
 				eeglFree(after_p);
 			}
@@ -15976,7 +15961,7 @@ op_replace(Operator *oper, Unt c) {
 
 	curPor->cursor = oper->start;
 	check_cursor();
-	doChangedLines(oper->start.lnum, oper->start.col, oper->end.lnum + 1, 0L);
+	haulChangedLines(oper->start.lnum, oper->start.col, oper->end.lnum + 1, 0L);
 
 	if ((commModifierG.cmod_flags & CMOD_LOCKMARKS) == 0) {
 		//Set "'[" and "']" marks.
@@ -16007,7 +15992,7 @@ op_tilde(Operator* oper) {
 			didChange = didChange || one_change;
 		}
 		if (didChange)
-			doChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
+			haulChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
 	} else {               //not block mode
 		if (oper->motion_type == MLINE) {
 			oper->start.col = 0;
@@ -16030,11 +16015,11 @@ op_tilde(Operator* oper) {
 					break;
 			}
 		if (didChange) {
-			 doChangedLines(oper->start.lnum, oper->start.col, oper->end.lnum + 1, 0L);
+			 haulChangedLines(oper->start.lnum, oper->start.col, oper->end.lnum + 1, 0L);
 		}
 	}
 
-	if (!didChange && oper->is_VIsual)
+	if (!didChange && oper->isVisual)
 		//No change: need to remove the Visual selection
 		drawCurBookLater(UPD_INVERTED);
 
@@ -16099,7 +16084,7 @@ swapchar(Unt opTy, Pos* pos) {
 			curPor->cursor = *pos;
 			//don't use del_char(), it also removes composing chars
 			del_bytes(utf_ptr2len(ml_get_cursor()), false, false);
-			insertChar(nc);
+			haulInsertChar(nc);
 			curPor->cursor = sp;
 		} else
 			pbyte(*pos, nc);
@@ -16125,7 +16110,7 @@ op_insert(Operator* oper, Long count1) {
 
 	if (oper->block_mode) {
 		if (curPor->cursor.coladd > 0) {
-			if (u_save_cursor() == FAIL)
+			if (haulSaveCursor() == FAIL)
 				return;
 
 			doColAdvance_force(oper->opTy == OP_APPEND ? oper->end_vcol + 1 : doGetCursorPos());
@@ -16151,10 +16136,10 @@ op_insert(Operator* oper, Long count1) {
 			}
 			if (bd.is_short && !bd.is_MAX) {
 				//First line was too short, make it longer and adjust the values in "bd".
-				if (u_save_cursor() == FAIL)
+				if (haulSaveCursor() == FAIL)
 					return;
 				for (int i = 0; i < bd.endspaces; ++i)
-					insertChar(' ');
+					haulInsertChar(' ');
 				bd.textlen += bd.endspaces;
 			}
 		} else {
@@ -16314,7 +16299,7 @@ op_change(Operator *oper) {
 
 	//First delete the text in the region. In an empty book only need to save for undo
 	if (curBook->mem.flags & ML_EMPTY) {
-		if (u_save_cursor() == FAIL)
+		if (haulSaveCursor() == FAIL)
 			return false;
 	} ei (op_delete(oper) == FAIL)
 		return false;
@@ -16392,7 +16377,7 @@ op_change(Operator *oper) {
 				}
 				check_cursor();
 
-				doChangedLines(oper->start.lnum + 1, 0, oper->end.lnum + 1, 0L);
+				haulChangedLines(oper->start.lnum + 1, 0, oper->end.lnum + 1, 0L);
 			}
 			eeglFree(ins_text);
 		}
@@ -16761,7 +16746,7 @@ doJoinLinesUnderCursor(
 
 	//Only report the change in the first line here, del_lines() will report
 	//the deleted line.
-	doChangedLines(curPor->cursor.lnum, currsize, curPor->cursor.lnum + 1, 0L);
+	haulChangedLines(curPor->cursor.lnum, currsize, curPor->cursor.lnum + 1, 0L);
 	//Delete following lines. To do this we move the cursor there
 	//briefly, and then move it back. After del_lines() the cursor may
 	//have moved up (last line deleted), so the current lnum is kept in t.
@@ -16989,14 +16974,14 @@ op_addsub(
 	int change_cnt = 0;
 	LineNr amount = prenum1;
 
-	if (!VIsual_active) {
+	if (!visIsActiveG) {
 		pos = curPor->cursor;
-		if (u_save_cursor() == FAIL) {
+		if (haulSaveCursor() == FAIL) {
 			return;
 		}
 		change_cnt = addSubtractImpl(oper->opTy, &pos, 0, amount);
 		if (change_cnt)
-			doChangedLines(pos.lnum, 0, pos.lnum + 1, 0L);
+			haulChangedLines(pos.lnum, 0, pos.lnum + 1, 0L);
 	} else {
 		int   one_change;
 		int   length;
@@ -17045,9 +17030,9 @@ op_addsub(
 		}
 
 		if (change_cnt)
-			doChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
+			haulChangedLines(oper->start.lnum, 0, oper->end.lnum + 1, 0L);
 
-		if (!change_cnt && oper->is_VIsual)
+		if (!change_cnt && oper->isVisual)
 			//No change: need to remove the Visual selection
 			drawCurBookLater(UPD_INVERTED);
 
@@ -17080,7 +17065,7 @@ addSubtractImpl(
 	int      subtract;
 	int      negative = false;
 	int      was_positive = true;
-	int      visual = VIsual_active;
+	int      visual = visIsActiveG;
 	int      didChange = false;
 	Pos   save_cursor = curPor->cursor;
 	int      maxlen = 0;
@@ -17102,7 +17087,7 @@ addSubtractImpl(
 		goto theend;
 
 	//First check if we are on a hexadecimal number, after the "0x".
-	if (!VIsual_active) {
+	if (!visIsActiveG) {
 		while (col > 0 && eeIsXDigit(ptr[col])) {
 			--col;
 			col -= mb_head_off(ptr, ptr + col);
@@ -17180,7 +17165,7 @@ addSubtractImpl(
 			startpos = curPor->cursor;
 		didChange = true;
 		(void)del_char(false);
-		insertChar(firstdigit);
+		haulInsertChar(firstdigit);
 		endpos = curPor->cursor;
 		curPor->cursor.col = col;
 	} else {
@@ -17192,7 +17177,7 @@ addSubtractImpl(
 		int i;
 
 		//get the number value (unsigned)
-		if (visual && VIsual_mode != 'V')
+		if (visual && visModeG != 'V')
 			 maxlen = (curBook->visual.vi_curswant == MAXCOL ? linelen - col : length);
 
 		Boole overflow = false;
@@ -17450,17 +17435,17 @@ cursor_pos_info(Bag* dict) {
 	} else {
 		eol_size = 1;
 
-		if (VIsual_active) {
-			if (LT_POS(VIsual, curPor->cursor)) {
-				min_pos = VIsual;
+		if (visIsActiveG) {
+			if (LT_POS(visStartG, curPor->cursor)) {
+				min_pos = visStartG;
 				max_pos = curPor->cursor;
 			} else {
 				min_pos = curPor->cursor;
-				max_pos = VIsual;
+				max_pos = visStartG;
 			}
 
-			if (VIsual_mode == Ctrl_V) {
-				oparg.is_VIsual = 1;
+			if (visModeG == Ctrl_V) {
+				oparg.isVisual = 1;
 				oparg.block_mode = true;
 				oparg.opTy = OP_NOP;
 				bookGetLeftRightVcols(curPor, &min_pos, &max_pos, &oparg.start_vcol, &oparg.end_vcol);
@@ -17479,37 +17464,37 @@ cursor_pos_info(Bag* dict) {
 		for (lnum = 1; lnum <= curBook->mem.lineCount; ++lnum) {
 			//Check for a CTRL-C every 100000 characters.
 			if (byte_count > last_check) {
-				ui_breakcheck();
+				uiBreakcheck();
 				if (gotInterruptG)
 					return;
 				last_check = byte_count + 100000L;
 			}
 
-			//Do extra processing for VIsual mode.
-			if (VIsual_active && lnum >= min_pos.lnum && lnum <= max_pos.lnum) {
+			//Do extra processing for Visual mode.
+			if (visIsActiveG && lnum >= min_pos.lnum && lnum <= max_pos.lnum) {
 				S s = NULL;
 				Long len = 0L;
 
-				switch (VIsual_mode) {
-				case Ctrl_V:
+				switch (visModeG) {
+				case VIS_CTRL_V:
 					virtual_op = virtual_active();
 					block_prep(&oparg, OUT &bd, lnum, false);
 					virtual_op = MAYBE;
 					s = bd.textstart;
 					len = (Long)bd.textlen;
 					break;
-				case 'V':
+				case VIS_LINE:
 					s = ml_get(lnum);
 					len = MAXCOL;
 					break;
-				case 'v': {
+				case VIS_V: {
 					ColNr start_col = (lnum == min_pos.lnum) ? min_pos.col : 0;
 					ColNr end_col = (lnum == max_pos.lnum) ? max_pos.col - start_col + 1 : MAXCOL;
-
 					s = ml_get(lnum) + start_col;
 					len = end_col;
+					break;
 				}
-				break;
+				case VIS_NULL: break;
 				}
 				if (s) {
 					byte_count_cursor += line_count_info(s, &word_count_cursor,
@@ -17534,8 +17519,8 @@ cursor_pos_info(Bag* dict) {
 		}
 
 		if (!dict) {
-			if (VIsual_active) {
-				if (VIsual_mode == Ctrl_V && curPor->cursWant < MAXCOL) {
+			if (visIsActiveG) {
+				if (visModeG == VIS_CTRL_V && curPor->cursWant < MAXCOL) {
 					 bookGetLeftRightVcols(curPor, &min_pos, &max_pos, &min_pos.col, &max_pos.col);
 					 eeSnprintf(buf1, sizeof(buf1), _("%ld Cols; "),
 						 (Long)(oparg.end_vcol - oparg.start_vcol + 1));
@@ -17606,9 +17591,9 @@ cursor_pos_info(Bag* dict) {
 		bagAddNumber(dict, u8"words", word_count);
 		bagAddNumber(dict, u8"chars", char_count);
 		bagAddNumber(dict, u8"bytes", byte_count);
-		bagAddNumber(dict, VIsual_active ? u8"visual_bytes" : u8"cursor_bytes", byte_count_cursor);
-		bagAddNumber(dict, VIsual_active ? u8"visual_chars" : u8"cursor_chars", char_count_cursor);
-		bagAddNumber(dict, VIsual_active ? u8"visual_words" : u8"cursor_words", word_count_cursor);
+		bagAddNumber(dict, visIsActiveG ? u8"visual_bytes" : u8"cursor_bytes", byte_count_cursor);
+		bagAddNumber(dict, visIsActiveG ? u8"visual_chars" : u8"cursor_chars", char_count_cursor);
+		bagAddNumber(dict, visIsActiveG ? u8"visual_words" : u8"cursor_words", word_count_cursor);
 	}
 }
 
@@ -17616,7 +17601,7 @@ cursor_pos_info(Bag* dict) {
 private void
 op_colon(Operator *oper) {
 	stuffcharReadbuff(':');
-	if (oper->is_VIsual)
+	if (oper->isVisual)
 		stuffReadbuff(u8"'<,'>");
 	else {
 		//Make the range look nice, so it can be repeated.
@@ -17733,10 +17718,10 @@ op_function(Operator* oper) {
 
 //Calculate start/end virtual columns for operating in block mode.
 private void
-get_op_vcol(Operator* oper, ColNr redo_VIsual_vcol, int initial) { //adjust position for selectmode
+get_op_vcol(Operator* oper, ColNr redo_visStartG_vcol, int initial) { //adjust position for selectmode
 	ColNr start, end;
 
-	if (VIsual_mode != Ctrl_V || (!initial && oper->end.col < (int)curPor->width))
+	if (visModeG != VIS_CTRL_V || (!initial && oper->end.col < (int)curPor->width))
 		return;
 
 	oper->block_mode = true;
@@ -17772,7 +17757,7 @@ get_op_vcol(Operator* oper, ColNr redo_VIsual_vcol, int initial) { //adjust posi
 				oper->end_vcol = end;
 		}
 	} ei (isRedoVisualBusy)
-		oper->end_vcol = oper->start_vcol + redo_VIsual_vcol - 1;
+		oper->end_vcol = oper->start_vcol + redo_visStartG_vcol - 1;
 	//Correct oper->end.col and oper->start.col to be the
 	//upper-left and lower-right corner of the block area.
 	//
@@ -17809,14 +17794,14 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 	int restart_edit_save;
 
 	//The visual area is remembered for redo
-	static RedoVisual redo_VIsual = {ZERO, 0, 0, 0,0};
+	static RedoVisual redo_visStartG = {ZERO, 0, 0, 0,0};
 
 	old_cursor = curPor->cursor;
 
 	//If an operation is pending, handle it...
-	if ((finish_op || VIsual_active) && oper->opTy != OP_NOP) {
+	if ((finish_op || visIsActiveG) && oper->opTy != OP_NOP) {
 		//Avoid a problem with unwanted linebreaks in block mode.
-		oper->is_VIsual = VIsual_active;
+		oper->isVisual = visIsActiveG;
 		if (oper->motion_force == 'V')
 			oper->motion_type = MLINE;
 		ei (oper->motion_force == 'v') {
@@ -17830,19 +17815,19 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			oper->motion_type = MCHAR;
 		} ei (oper->motion_force == Ctrl_V) {
 			//Change line- or characterwise motion into Visual block mode.
-			if (!VIsual_active) {
-				VIsual_active = true;
-				VIsual = oper->start;
+			if (!visIsActiveG) {
+				visIsActiveG = true;
+				visStartG = oper->start;
 			}
-			VIsual_mode = Ctrl_V;
-			VIsual_reselect = false;
+			visModeG = VIS_CTRL_V;
+			visReselectG = false;
 		}
 
 		//Never redo yank. Never redo "zf" (define fold).
 		if (oper->opTy != OP_YANK
-			&& ((!VIsual_active || oper->motion_force)
+			&& ((!visIsActiveG || oper->motion_force)
 				 //Also redo Operator-pending Visual mode mappings
-				 || (VIsual_active && isCommandModeChar(aArg) && oper->opTy != OP_COLON))
+				 || (visIsActiveG && isCommandModeChar(aArg) && oper->opTy != OP_COLON))
 			&& aArg->cmdchar != 'D'
 			&& oper->opTy != OP_FOLD
 			&& oper->opTy != OP_FOLDOPEN
@@ -17877,42 +17862,42 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 
 		if (isRedoVisualBusy) {
 			//Redo of an operation on a Visual area. Use the same size from
-			//redo_VIsual.lineCount and redo_VIsual.vcol.
+			//redo_visStartG.lineCount and redo_visStartG.vcol.
 			oper->start = curPor->cursor;
-			curPor->cursor.lnum += redo_VIsual.lineCount - 1;
+			curPor->cursor.lnum += redo_visStartG.lineCount - 1;
 			if (curPor->cursor.lnum > curBook->mem.lineCount)
 				curPor->cursor.lnum = curBook->mem.lineCount;
-			VIsual_mode = redo_VIsual.mode;
-			if (redo_VIsual.vcol == MAXCOL || VIsual_mode == 'v') {
-				if (VIsual_mode == 'v') {
-					if (redo_VIsual.lineCount <= 1) {
+			visModeG = redo_visStartG.mode;
+			if (redo_visStartG.vcol == MAXCOL || visModeG == VIS_V) {
+				if (visModeG == VIS_V) {
+					if (redo_visStartG.lineCount <= 1) {
 						validate_virtcol();
-						curPor->cursWant = curPor->virtCol + redo_VIsual.vcol - 1;
+						curPor->cursWant = curPor->virtCol + redo_visStartG.vcol - 1;
 					} else
-						curPor->cursWant = redo_VIsual.vcol;
+						curPor->cursWant = redo_visStartG.vcol;
 				} else {
 					curPor->cursWant = MAXCOL;
 				}
 				doColAdvance(curPor->cursWant);
 			}
-			aArg->count0 = redo_VIsual.count;
-			if (redo_VIsual.count != 0)
-				aArg->count1 = redo_VIsual.count;
+			aArg->count0 = redo_visStartG.count;
+			if (redo_visStartG.count != 0)
+				aArg->count1 = redo_visStartG.count;
 			else
 				aArg->count1 = 1;
-		} ei (VIsual_active) {
+		} ei (visIsActiveG) {
 			if (!clipbYank) {
-				//Save the current VIsual area for '< and '> marks, and "gv"
-				curBook->visual.vi_start = VIsual;
+				//Save the current visual area for '< and '> marks, and "gv"
+				curBook->visual.vi_start = visStartG;
 				curBook->visual.vi_end = curPor->cursor;
-				curBook->visual.vi_mode = VIsual_mode;
+				curBook->visual.vi_mode = visModeG;
 				whRestoreVisualMode();
 				curBook->visual.vi_curswant = curPor->cursWant;
-				curBook->visual.kind = VIsual_mode;
+				curBook->visual.kind = visModeG;
 			}
 
-			oper->start = VIsual;
-			if (VIsual_mode == 'V') {
+			oper->start = visStartG;
+			if (visModeG == 'V') {
 				oper->start.col = 0;
 				oper->start.coladd = 0;
 			}
@@ -17922,7 +17907,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		//to the end of the operated text. cursor is equal to oper->start.
 		if (LT_POS(oper->start, curPor->cursor)) {
 			//Include folded lines completely.
-			if (!VIsual_active) {
+			if (!visIsActiveG) {
 				if (getFolds(oper->start.lnum, OUT &oper->start.lnum, NULL))
 					oper->start.col = 0;
 				if ((curPor->cursor.col > 0 || oper->inclusive || oper->motion_type == MLINE)
@@ -17941,7 +17926,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			curPor->cacheState &= ~VALID_VIRTCOL;
 		} else {
 			//Include folded lines completely.
-			if (!VIsual_active && oper->motion_type == MLINE) {
+			if (!visIsActiveG && oper->motion_type == MLINE) {
 				if (getFolds(curPor->cursor.lnum, OUT &curPor->cursor.lnum, NULL))
 					curPor->cursor.col = 0;
 				if (getFolds(oper->start.lnum, NULL, OUT &oper->start.lnum))
@@ -17955,34 +17940,34 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		check_pos(curPor->book, &oper->end);
 		oper->line_count = oper->end.lnum - oper->start.lnum + 1;
 
-		//Set "virtual_op" before resetting VIsual_active.
+		//Set "virtual_op" before resetting visIsActiveG.
 		virtual_op = virtual_active();
 
-		if (VIsual_active || isRedoVisualBusy) {
-			get_op_vcol(oper, redo_VIsual.vcol, true);
+		if (visIsActiveG || isRedoVisualBusy) {
+			get_op_vcol(oper, redo_visStartG.vcol, true);
 
 			if (!isRedoVisualBusy && !clipbYank) {
 				//Prepare to reselect and redo Visual: this is based on the size of the Visual text
-				resel_VIsual_mode = VIsual_mode;
+				visModeReselG = visModeG;
 				if (curPor->cursWant == MAXCOL)
-					 resel_VIsual_vcol = MAXCOL;
+					 visReselVcolG = MAXCOL;
 				else {
-					if (VIsual_mode != Ctrl_V) {
+					if (visModeG != Ctrl_V) {
 						bookGetVirtualColInVirtualMode(
 							curPor, &(oper->end), NULL, NULL, &oper->end_vcol
 						);
 					}
-					if (VIsual_mode == Ctrl_V || oper->line_count <= 1) {
-						if (VIsual_mode != Ctrl_V) {
+					if (visModeG == Ctrl_V || oper->line_count <= 1) {
+						if (visModeG != Ctrl_V) {
 							bookGetVirtualColInVirtualMode(
 								 curPor, &(oper->start), &oper->start_vcol, NULL, NULL
 							);
 						}
-						resel_VIsual_vcol = oper->end_vcol - oper->start_vcol + 1;
+						visReselVcolG = oper->end_vcol - oper->start_vcol + 1;
 					} else
-						resel_VIsual_vcol = oper->end_vcol;
+						visReselVcolG = oper->end_vcol;
 				}
-				resel_VIsual_line_count = oper->line_count;
+				visReselLineCountG = oper->line_count;
 			}
 
 			//can't redo yank and ":"
@@ -18024,11 +18009,11 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 						prep_redo(oper->regname, 0L, ZERO, 'v', opchar, extra_opchar, nchar);
 				}
 				if (!isRedoVisualBusy) {
-					redo_VIsual.mode = resel_VIsual_mode;
-					redo_VIsual.vcol = resel_VIsual_vcol;
-					redo_VIsual.lineCount = resel_VIsual_line_count;
-					redo_VIsual.count = aArg->count0;
-					redo_VIsual.extraArg = aArg->arg;
+					redo_visStartG.mode = visModeReselG;
+					redo_visStartG.vcol = visReselVcolG;
+					redo_visStartG.lineCount = visReselLineCountG;
+					redo_visStartG.count = aArg->count0;
+					redo_visStartG.extraArg = aArg->arg;
 				}
 			}
 
@@ -18037,11 +18022,11 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			//false.  This makes "d}P" and "v}dP" work the same.
 			if (oper->motion_force == ZERO || oper->motion_type == MLINE)
 				oper->inclusive = true;
-			if (VIsual_mode == 'V')
+			if (visModeG == 'V')
 				oper->motion_type = MLINE;
 			else {
 				oper->motion_type = MCHAR;
-				if (VIsual_mode != Ctrl_V && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
+				if (visModeG != Ctrl_V && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
 					oper->inclusive = false;
 					//Try to include the newline, unless it's an operator that works on lines only.
 					if (!op_on_lines(oper->opTy) && oper->end.lnum < curBook->mem.lineCount) {
@@ -18059,7 +18044,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			//is redrawn. With OP_YANK and sometimes with OP_COLON and OP_FILTER there is
 			//no screen redraw, so it is done here to remove the inverted part.
 			if (!clipbYank) {
-				VIsual_active = false;
+				visIsActiveG = false;
 				setmouse();
 				mouseDraggingG = 0;
 				may_clear_cmdline();
@@ -18092,7 +18077,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 
 		//Force a redraw when operating on an empty Visual region, when
 		//@modifiable is off or creating a fold.
-		if (oper->is_VIsual && (oper->empty || !curBook->o.modifiable || oper->opTy == OP_FOLD)) {
+		if (oper->isVisual && (oper->empty || !curBook->o.modifiable || oper->opTy == OP_FOLD)) {
 			 drawCurBookLater(UPD_INVERTED);
 		}
 
@@ -18104,7 +18089,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			&& oper->inclusive == false
 			&& !(aArg->retval & CA_NO_ADJ_OP_END)
 			&& oper->end.col == 0
-			&& (!oper->is_VIsual)
+			&& (!oper->isVisual)
 			&& !oper->block_mode
 			&& oper->line_count > 1
 		) {
@@ -18126,7 +18111,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		switch (oper->opTy) {
 		case OP_LSHIFT:
 		case OP_RSHIFT:
-			op_shift(oper, true, oper->is_VIsual ? (int)aArg->count1 : 1);
+			op_shift(oper, true, oper->isVisual ? (int)aArg->count1 : 1);
 			whAutoFormat(false, true);
 			break;
 
@@ -18146,10 +18131,10 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 
 		case OP_DELETE:
 		case OP_CUT:
-			VIsual_reselect = false;       //don't reselect now
+			visReselectG = false;       //don't reselect now
 			(void)op_delete(oper);
 			//save cursor line for undo if it wasn't saved yet
-			if (oper->motion_type == MLINE && has_format_option(FO_AUTO) && u_save_cursor() == OK)
+			if (oper->motion_type == MLINE && has_format_option(FO_AUTO) && haulSaveCursor() == OK)
 				whAutoFormat(false, true);
 			break;
 
@@ -18160,7 +18145,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			break;
 
 		case OP_CHANGE:
-			VIsual_reselect = false;       //don't reselect now
+			visReselectG = false;       //don't reselect now
 			//This is a new edit command, not a restart.  Need to
 			//remember it to make 'insertmode' work with mappings for
 			//Visual mode.  But do this only once and not when typed and 'insertmode' isn't set.
@@ -18215,20 +18200,20 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			break;
 
 		case OP_FUNCTION: {
-			RedoVisual save_redo_VIsual = redo_VIsual;
+			RedoVisual save_redo_visStartG = redo_visStartG;
 
 			//call 'operatorfunc'
 			op_function(oper);
 
 			//Restore the info for redoing Visual mode, the function may
 			//invoke another operator and unintentionally change it.
-			redo_VIsual = save_redo_VIsual;
+			redo_visStartG = save_redo_visStartG;
 			break;
 		}
 
 		case OP_INSERT:
 		case OP_APPEND:
-			VIsual_reselect = false;   //don't reselect now
+			visReselectG = false;   //don't reselect now
 			//This is a new edit command, not a restart.  Need to
 			//remember it to make 'insertmode' work with mappings for
 			//Visual mode.  But do this only once.
@@ -18249,12 +18234,12 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			break;
 
 		case OP_REPLACE:
-			VIsual_reselect = false;   //don't reselect now
+			visReselectG = false;   //don't reselect now
 			op_replace(oper, aArg->nchar);
 			break;
 
 		case OP_FOLD:
-			VIsual_reselect = false;   //don't reselect now
+			visReselectG = false;   //don't reselect now
 			foldCreate(oper->start.lnum, oper->end.lnum);
 			break;
 
@@ -18262,26 +18247,26 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		case OP_FOLDOPENREC:
 		case OP_FOLDCLOSE:
 		case OP_FOLDCLOSEREC:
-			VIsual_reselect = false;   //don't reselect now
+			visReselectG = false;   //don't reselect now
 			opFoldRange(
 				oper->start.lnum, oper->end.lnum,
 				oper->opTy == OP_FOLDOPEN || oper->opTy == OP_FOLDOPENREC,
 				oper->opTy == OP_FOLDOPENREC || oper->opTy == OP_FOLDCLOSEREC,
-				oper->is_VIsual
+				oper->isVisual
 			);
 			break;
 
 		case OP_FOLDDEL:
 		case OP_FOLDDELREC:
-			VIsual_reselect = false;   //don't reselect now
+			visReselectG = false;   //don't reselect now
 			deleteFold(oper->start.lnum, oper->end.lnum,
-						 oper->opTy == OP_FOLDDELREC, oper->is_VIsual);
+						 oper->opTy == OP_FOLDDELREC, oper->isVisual);
 			break;
 		case OP_ADD:
 		case OP_SUB:
-			VIsual_active = true;
-			op_addsub(oper, aArg->count1, redo_VIsual.extraArg);
-			VIsual_active = false;
+			visIsActiveG = true;
+			op_addsub(oper, aArg->count1, redo_visStartG.extraArg);
+			visIsActiveG = false;
 			poRefreshCursorCol();
 			break;
 		default:
@@ -18330,7 +18315,7 @@ op_format(Operator* oper, int keep_cursor){ //keep cursor on same text char
 		return;
 	curPor->cursor = oper->start;
 
-	if (oper->is_VIsual)
+	if (oper->isVisual)
 		//When there is no change: need to remove the Visual selection
 		drawCurBookLater(UPD_INVERTED);
 
@@ -18366,7 +18351,7 @@ op_format(Operator* oper, int keep_cursor){ //keep cursor on same text char
 		check_cursor();
 	}
 
-	if (oper->is_VIsual) {
+	if (oper->isVisual) {
 		Portal* po;
 		FOR_ALL_PORTALS(po) {
 			if (po->prevVisualEnd != 0) {
@@ -18384,7 +18369,7 @@ op_format(Operator* oper, int keep_cursor){ //keep cursor on same text char
 //Implementation of the format operator 'gq' for when using @formatexpr
 private void
 op_formatexpr(Operator* oper) {
-	if (oper->is_VIsual)
+	if (oper->isVisual)
 		//When there is no change: need to remove the Visual selection
 		drawCurBookLater(UPD_INVERTED);
 
@@ -18458,7 +18443,7 @@ doColAdvance2(
 	int csize = 0;
 	int head = 0;
 
-	Boole one_more = ((stateG & MODE_INSERT) != 0) || restart_edit != ZERO || (VIsual_active);
+	Boole one_more = ((stateG & MODE_INSERT) != 0) || restart_edit != ZERO || (visIsActiveG);
 	S line = memGetLine(curBook, pos->lnum, false);
 	int linelen = memGetBookLen(curBook, pos->lnum);
 
@@ -18466,7 +18451,7 @@ doColAdvance2(
 		idx = linelen - 1 + one_more;
 		col = wcol;
 
-		if ((addspaces || finetune) && !VIsual_active) {
+		if ((addspaces || finetune) && !visIsActiveG) {
 			curPor->cursWant = linetabsize(curPor, pos->lnum) + one_more;
 			if (curPor->cursWant > 0)
 				 --curPor->cursWant;
@@ -18539,7 +18524,7 @@ doColAdvance2(
 				newline[idx + correct] = ZERO;
 
 				ml_replace(pos->lnum, newline, false);
-				changed_bytes(pos->lnum, (ColNr)idx);
+				haulChangedBytes(pos->lnum, (ColNr)idx);
 				idx += correct;
 				col = wcol;
 			} else {
@@ -18565,7 +18550,7 @@ doColAdvance2(
 				newline[linelen + csize - 1] = ZERO;
 
 				ml_replace(pos->lnum, newline, false);
-				changed_bytes(pos->lnum, idx);
+				haulChangedBytes(pos->lnum, idx);
 				idx += (csize - 1 + correct);
 				col += correct;
 			}
@@ -18780,7 +18765,7 @@ get_indent_str(S ptr, int ts) {//if true, count a tab as ^I
 //Set the indent of the current line. Leave the cursor on the first non-blank in the line.
 //Size is measured in spaces. Caller must take care of undo.
 //"flags":
-// SIN_CHANGED:   call changed_bytes() if the line was changed.
+// SIN_CHANGED:   call haulChangedBytes() if the line was changed.
 // SIN_INSERT:   insert the indent in front of the line.
 // SIN_UNDO:   save line for undo before changing it.
 //Return true if the line was changed.
@@ -18859,7 +18844,7 @@ doSetIndent(int size, Unt flags){
 		//this may free "newline"
 		ml_replace(curPor->cursor.lnum, newline, false);
 		if ((flags & SIN_CHANGED) != 0)
-			changed_bytes(curPor->cursor.lnum, 0);
+			haulChangedBytes(curPor->cursor.lnum, 0);
 
 		//Correct saved cursor position if it is in this line.
 		if (saved_cursor.lnum == curPor->cursor.lnum) {
@@ -18941,7 +18926,7 @@ inindent(int extra) {
 
 //op_reindent - handle reindenting a block of lines.
 pub void
-op_reindent(Operator *oper, int (*how)(void)) {
+op_reindent(Operator* oper, int (*how)(void)) {
 	Long   i = 0;
 	Byte   *l;
 	int amount;
@@ -18975,7 +18960,7 @@ op_reindent(Operator *oper, int (*how)(void)) {
 				amount = how();       //get the indent for this line
 
 			if (amount >= 0 && doSetIndent(amount, 0)) {
-				//did change the indent, call doChangedLines() later
+				//did change the indent, call haulChangedLines() later
 				if (first_changed == 0)
 					first_changed = curPor->cursor.lnum;
 				last_changed = curPor->cursor.lnum;
@@ -18993,10 +18978,10 @@ op_reindent(Operator *oper, int (*how)(void)) {
 	//highlighting was present, need to continue until the last line.  When
 	//there is no change still need to remove the Visual highlighting.
 	if (last_changed != 0)
-		doChangedLines(
-			first_changed, 0, oper->is_VIsual ? start_lnum + oper->line_count : last_changed + 1, 0L
+		haulChangedLines(
+			first_changed, 0, oper->isVisual ? start_lnum + oper->line_count : last_changed + 1, 0L
 		);
-	ei (oper->is_VIsual)
+	ei (oper->isVisual)
 		drawCurBookLater(UPD_INVERTED);
 
 	i = oper->line_count - (i + 1);
@@ -19096,7 +19081,7 @@ opChangeIndent(
 	int type,
 	int amount,
 	int round,
-	Boole call_changed_bytes //call changed_bytes()
+	Boole call_haulChangedBytes //call haulChangedBytes()
 ){
 	int last_vcol;
 	int i;
@@ -19122,10 +19107,10 @@ opChangeIndent(
 
 	//Set the new indent.  The cursor will be put on the first non-blank.
 	if (type == INDENT_SET)
-		(void)doSetIndent(amount, call_changed_bytes ? SIN_CHANGED : 0);
+		(void)doSetIndent(amount, call_haulChangedBytes ? SIN_CHANGED : 0);
 	else {
 		int save_State = stateG;
-		shift_line(type == INDENT_DEC, round, 1, call_changed_bytes);
+		shift_line(type == INDENT_DEC, round, 1, call_haulChangedBytes);
 		stateG = save_State;
 	}
 	insstart_less -= curPor->cursor.col;
@@ -19363,7 +19348,7 @@ c_retab(Invocation *eap) {
 	if (curBook->o.shiftWidth != new_ts)
 		drawCurBookLater(UPD_NOT_VALID);
 	if (first_line != 0)
-		doChangedLines(first_line, 0, last_line + 1, 0L);
+		haulChangedLines(first_line, 0, last_line + 1, 0L);
 
 	curPor->o.list = save_list;   //restore 'list'
 

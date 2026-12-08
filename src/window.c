@@ -9,10 +9,10 @@
 #include "h/book.h"
 #include "h/location.h"
 #include "h/window.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/input.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -532,7 +532,7 @@ do_execreg(
 		if (p != NULL) {
 			 // When in Visual mode "'<,'>" will be prepended to the command.
 			 // Remove it when it's already there.
-			 if (VIsual_active && STRNCMP(p, "'<,'>", 5) == 0)
+			 if (visIsActiveG && STRNCMP(p, "'<,'>", 5) == 0)
 			retval = put_in_typeBufG(p + 5, true, true, silent);
 			 else
 			retval = put_in_typeBufG(p, true, true, silent);
@@ -669,7 +669,7 @@ insert_reg(Unt regname, int literally_arg) {  // insert literally, not as if typ
 	// It is possible to get into an endless loop by having CTRL-R a in
 	// register a and then, in insert mode, doing CTRL-R a.
 	// If you hit CTRL-C, the loop will be broken here.
-	ui_breakcheck();
+	uiBreakcheck();
 	if (gotInterruptG)
 		return FAIL;
 
@@ -827,7 +827,7 @@ cmdline_paste_reg(
 
 		// Check for CTRL-C, in case someone tries to paste a few thousand
 		// lines and gets bored.
-		ui_breakcheck();
+		uiBreakcheck();
 		if (gotInterruptG)
 			 return FAIL;
 	}
@@ -961,7 +961,7 @@ op_yank(Operator *opArg, int deleting, Boole mess) { //:op_yank
 	if (     opArg->motion_type == MCHAR
 			&& opArg->start.col == 0
 			&& !opArg->inclusive
-			&& !opArg->is_VIsual
+			&& !opArg->isVisual
 			&& !opArg->block_mode
 			&& opArg->end.col == 0
 			&& yanklines > 1
@@ -1211,8 +1211,8 @@ do_put(
 	// Using inserted text works differently, because the register includes
 	// special characters (newlines, etc.).
 	if (regname == '.') {
-		if (VIsual_active)
-			 stuffcharReadbuff(VIsual_mode);
+		if (visIsActiveG)
+			 stuffcharReadbuff(visModeG);
 		(void)stuff_inserted((dir == FORWARD ? (count == -1 ? 'o' : 'a') :
 						 (count == -1 ? 'O' : 'i')), count, false);
 		// Putting the text is done later, so can't really move the cursor to
@@ -1296,7 +1296,7 @@ do_put(
 	if (y_type == MLINE) {
 		if ((flags & PUT_LINE_SPLIT) != 0) {
 			// "p" or "P" in Visual mode: split the lines to put the text in between.
-			if (u_save_cursor() == FAIL)
+			if (haulSaveCursor() == FAIL)
 				goto end;
 			S p = ml_get_cursor();
 			S p_orig = p;
@@ -1363,7 +1363,7 @@ do_put(
 		else
 			 curPor->cursor.lnum = lnum;
 		curBook->opStart = curPor->cursor;   // for markAdjust()
-	} ei (u_save_cursor() == FAIL)
+	} ei (haulSaveCursor() == FAIL)
 		goto end;
 
 	lnum = curPor->cursor.lnum;
@@ -1501,7 +1501,7 @@ do_put(
 				curPor->cursor.col += bd.startspaces;
 		}
 
-		doChangedLines(lnum, 0, curPor->cursor.lnum, nr_lines);
+		haulChangedLines(lnum, 0, curPor->cursor.lnum, nr_lines);
 
 		// Set '[ mark.
 		curBook->opStart = curPor->cursor;
@@ -1554,7 +1554,7 @@ do_put(
 			LineNr   start_lnum = lnum;
 			int      first_byte_off = 0;
 
-			if (VIsual_active) {
+			if (visIsActiveG) {
 				end_lnum = curBook->visual.vi_end.lnum;
 				if (end_lnum < curBook->visual.vi_start.lnum)
 					end_lnum = curBook->visual.vi_start.lnum;
@@ -1571,7 +1571,7 @@ do_put(
 			}
 
 			if (count == 0 || yanklen == 0) {
-				if (VIsual_active)
+				if (visIsActiveG)
 					 lnum = end_lnum;
 			} ei (count > INT_MAX / yanklen)
 				// multiplication overflow
@@ -1589,7 +1589,7 @@ do_put(
 						else
 						   col = MAXCOL;
 					}
-					if (VIsual_active && col > oldlen) {
+					if (visIsActiveG && col > oldlen) {
 						lnum++;
 						continue;
 					}
@@ -1608,7 +1608,7 @@ do_put(
 					// Note: this may free "newp"
 					ml_replace(lnum, newp, false);
 
-					inserted_bytes(lnum, col, totlen);
+					haulInsertedBytes(lnum, col, totlen);
 
 					// Place cursor on last putted char.
 					if (lnum == curPor->cursor.lnum) {
@@ -1617,11 +1617,11 @@ do_put(
 						invalidate_botline();
 						curPor->cursor.col += (ColNr)(totlen - 1);
 					}
-					if (VIsual_active)
+					if (visIsActiveG)
 						lnum++;
-				} while (VIsual_active && lnum <= end_lnum);
+				} while (visIsActiveG && lnum <= end_lnum);
 
-				if (VIsual_active) // reset lnum to the last visual line
+				if (visIsActiveG) // reset lnum to the last visual line
 					lnum--;
 			}
 
@@ -1722,13 +1722,13 @@ do_put(
 
 			// note changed text for displaying and folding
 			if (y_type == MCHAR)
-				doChangedLines(curPor->cursor.lnum, col, curPor->cursor.lnum + 1, nr_lines);
+				haulChangedLines(curPor->cursor.lnum, col, curPor->cursor.lnum + 1, nr_lines);
 			else
-				doChangedLines(curBook->opStart.lnum, 0, curBook->opStart.lnum, nr_lines);
+				haulChangedLines(curBook->opStart.lnum, 0, curBook->opStart.lnum, nr_lines);
 			if (y_current_used != NULL && (y_current_used != y_current
 						     || y_current->y_array != y_array)
 			) {
-				//Something invoked through doChangedLines() has changed the
+				//Something invoked through haulChangedLines() has changed the
 				//yank buffer, e.g. a GUI clipboard callback.
 				emsg(_(e_yank_register_changed_while_using_it));
 				goto end;
@@ -1795,7 +1795,7 @@ end:
 	if (regname == '=')
 		eeglFree(y_array);
 
-	 VIsual_active = false;
+	 visIsActiveG = false;
 
 	 // If the cursor is past the end of the line put it at the end.
 	 doAdjustCursorEol();
@@ -1908,7 +1908,7 @@ c_display(Invocation* invo) {
 					msgPutsDeco(u8"^J", flags);
 				uiOutFlush();          // show one line at a time
 			 }
-			 ui_breakcheck();
+			 uiBreakcheck();
 		}
 	}
 
@@ -1980,7 +1980,7 @@ dis_msg(
 		msgTranslatedSlice((Text){p, l});
 		p += l;
 	}
-	ui_breakcheck();
+	uiBreakcheck();
 }
 
 // Put a string into a register.  When the register is not empty, the string is appended.
@@ -2441,8 +2441,8 @@ copyToClipboard() {
 	int old_set_curswant = curPor->setCursWant;
 	Pos old_op_start = curBook->opStart;
 	Pos old_op_end = curBook->opEnd;
-	Pos old_visual = VIsual;
-	int old_visual_mode = VIsual_mode;
+	Pos old_visual = visStartG;
+	VisMode old_visual_mode = visModeG;
 
 	Operator oa;
 	doClearOpArg(&oa);
@@ -2466,8 +2466,8 @@ copyToClipboard() {
 	curPor->setCursWant = old_set_curswant;
 	curBook->opStart = old_op_start;
 	curBook->opEnd = old_op_end;
-	VIsual = old_visual;
-	VIsual_mode = old_visual_mode;
+	visStartG = old_visual;
+	visModeG = old_visual_mode;
 
 	unblock_autocmds();
 }

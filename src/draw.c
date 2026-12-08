@@ -9,12 +9,12 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/do.h"
 #define AVOID_DUPLICATION
 #include "h/draw.h"
 #undef AVOID_DUPLICATION
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -2827,7 +2827,7 @@ showmode(void) {
 	do_mode = p_smd && msg_silent == 0
 		 && ((stateG & MODE_INSERT)
 				|| restart_edit != ZERO
-				|| VIsual_active);
+				|| visIsActiveG);
 	if (do_mode || reg_recording != 0) {
 		if (skip_showmode())
 			 return 0;      //show mode later
@@ -2879,10 +2879,10 @@ showmode(void) {
 				ei (restart_edit == 'R')
 					msgPutsDeco(_(" (replace)"), flags);
 
-				if (VIsual_active) {
+				if (visIsActiveG) {
 					S p;
 					//Don't concatenate separate words to avoid translation problems.
-					switch ((VIsual_mode == Ctrl_V) * 2 + (VIsual_mode == 'V')) {
+					switch ((visModeG == Ctrl_V) * 2 + (visModeG == 'V')) {
 					case 0:   p = N_(" VISUAL"); break;
 					case 1:   p = N_(" VISUAL LINE"); break;
 					case 2:   p = N_(" VISUAL BLOCK"); break;
@@ -2918,7 +2918,7 @@ showmode(void) {
 	}
 
 	//In Visual mode the size of the selected area must be redrawn.
-	if (VIsual_active)
+	if (visIsActiveG)
 	clear_showcmd();
 
 	redrawCommlineG = false;
@@ -3274,7 +3274,7 @@ check_chars_options(S newVal) {
 //check_cursor() to move the cursor into the visible part of the portal, and
 //call redraw_later(UPD_VALID) to have the portal displayed by drawUpdateScreen() later.
 //
-//Commands that change text in the buffer must call changed_bytes() or doChangedLines() to mark the
+//Commands that change text in the buffer must call haulChangedBytes() or haulChangedLines() to mark the
 //area that changed and will require updating later. The main loop will call drawUpdateScreen(),
 //which will update each portal that shows the changed buffer. This assumes text above the change
 //can remain displayed as it is.  Text after the change may need updating for scrolling, folding
@@ -3329,7 +3329,7 @@ drawUpdateScreen(Unt type_arg) {
 	//Before updating the screen, notify any listeners of changed text.
 	Book* book;
 	FOR_ALL_BOOKS(book)
-		doInvokeListenersOnChangedText(book);
+		haulInvokeListenersOnChangedText(book);
 	}
 
 	//May have postponed updating diffs.
@@ -3434,9 +3434,9 @@ drawUpdateScreen(Unt type_arg) {
 				)
 				 || (
 					type == UPD_INVERTED
-					&& VIsual_active
+					&& visIsActiveG
 					&& curPor->prevVisualEnd == curPor->cursor.lnum
-					&& curPor->prevVisualMode == VIsual_mode
+					&& curPor->prevVisualMode == visModeG
 					&& (curPor->cacheState & VALID_VIRTCOL)
 					&& curPor->oldCursWant == curPor->cursWant
 				)
@@ -3836,25 +3836,25 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 
 	//6. set hiliting for the Visual area an other text.
 	//If all folded lines are in the Visual area, hilite the line.
-	if (VIsual_active && po->book == curPor->book) {
-		if (LTOREQ_POS(curPor->cursor, VIsual)) {
+	if (visIsActiveG && po->book == curPor->book) {
+		if (LTOREQ_POS(curPor->cursor, visStartG)) {
 			//Visual is after curPor->cursor
 			top = &curPor->cursor;
-			bot = &VIsual;
+			bot = &visStartG;
 		} else {
 			//Visual is before curPor->cursor
-			top = &VIsual;
+			top = &visStartG;
 			bot = &curPor->cursor;
 		}
 		if (lnum >= top->lnum
 			&& lnume <= bot->lnum
-			&& (VIsual_mode != 'v'
+			&& (visModeG != 'v'
 				 || ((lnum > top->lnum || (lnum == top->lnum && top->col == 0))
 						&& (lnume < bot->lnum
 						    || (lnume == bot->lnum && (bot->col) >= memGetBookLen(po->book, lnume))))
 				)
 		) {
-			if (VIsual_mode == Ctrl_V) {
+			if (visModeG == Ctrl_V) {
 				//Visual block mode: hilite the chars part of the block
 				if (po->oldCursorFcol + txtcol < (ColNr)po->width) {
 					if (po->oldCursorLcol != MAXCOL && po->oldCursorLcol + txtcol < (ColNr)po->width)
@@ -4611,20 +4611,20 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	}
 
 	//check if we are updating or removing the inverted part
-	if ((VIsual_active && book == curPor->book)
+	if ((visIsActiveG && book == curPor->book)
 		 || (po->prevVisualEnd != 0 && type != UPD_NOT_VALID)
 	) {
 		LineNr from, to;
 
-		if (VIsual_active) {
-			if (VIsual_mode != po->prevVisualMode || type == UPD_INVERTED_ALL) {
+		if (visIsActiveG) {
+			if (visModeG != po->prevVisualMode || type == UPD_INVERTED_ALL) {
 				//If the type of Visual selection changed, redraw the whole
 				//selection. Also when the ownership of the X selection is gained or lost.
-				if (curPor->cursor.lnum < VIsual.lnum) {
+				if (curPor->cursor.lnum < visStartG.lnum) {
 					from = curPor->cursor.lnum;
-					to = VIsual.lnum;
+					to = visStartG.lnum;
 				} else {
-					from = VIsual.lnum;
+					from = visStartG.lnum;
 					to = curPor->cursor.lnum;
 				}
 				//redraw more when the cursor moved as well
@@ -4649,33 +4649,33 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 						from = to;
 				}
 
-				if (VIsual.lnum != po->oldVisualLnum || VIsual.col != po->oldVisualCol) {
+				if (visStartG.lnum != po->oldVisualLnum || visStartG.col != po->oldVisualCol) {
 					if (po->oldVisualLnum < from && po->oldVisualLnum != 0)
 						from = po->oldVisualLnum;
 					if (po->oldVisualLnum > to)
 						to = po->oldVisualLnum;
-					if (VIsual.lnum < from)
-						from = VIsual.lnum;
-					if (VIsual.lnum > to)
-						to = VIsual.lnum;
+					if (visStartG.lnum < from)
+						from = visStartG.lnum;
+					if (visStartG.lnum > to)
+						to = visStartG.lnum;
 				}
 			}
 
 			//If in block mode and changed column or curPor->cursWant: update all lines.
 			//First compute the actual start and end column.
-			if (VIsual_mode == Ctrl_V) {
+			if (visModeG == Ctrl_V) {
 				ColNr fromc, toc;
-				bookGetLeftRightVcols(po, &VIsual, &curPor->cursor, OUT &fromc, OUT &toc);
+				bookGetLeftRightVcols(po, &visStartG, &curPor->cursor, OUT &fromc, OUT &toc);
 				++toc;
 				if (curPor->cursWant == MAXCOL) {
-					int cursor_above = curPor->cursor.lnum < VIsual.lnum;
+					int cursor_above = curPor->cursor.lnum < visStartG.lnum;
 
 					//Need to find the longest line.
 					toc = 0;
 					Pos pos;
 					pos.coladd = 0;
 					for (pos.lnum = curPor->cursor.lnum;
-						  cursor_above ? pos.lnum <= VIsual.lnum : pos.lnum >= VIsual.lnum;
+						  cursor_above ? pos.lnum <= visStartG.lnum : pos.lnum >= visStartG.lnum;
 						  pos.lnum += cursor_above ? 1 : -1
 					) {
 						pos.col = (int)memGetBookLen(po->book, pos.lnum);
@@ -4688,10 +4688,10 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 				}
 
 				if (fromc != po->oldCursorFcol || toc != po->oldCursorLcol) {
-					if (from > VIsual.lnum)
-						from = VIsual.lnum;
-					if (to < VIsual.lnum)
-						to = VIsual.lnum;
+					if (from > visStartG.lnum)
+						from = visStartG.lnum;
+					if (to < visStartG.lnum)
+						to = visStartG.lnum;
 				}
 				po->oldCursorFcol = fromc;
 				po->oldCursorLcol = toc;
@@ -4756,11 +4756,11 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		}
 	}
 
-	if (VIsual_active && book == curPor->book) {
-		po->prevVisualMode = VIsual_mode;
+	if (visIsActiveG && book == curPor->book) {
+		po->prevVisualMode = visModeG;
 		po->prevVisualEnd = curPor->cursor.lnum;
-		po->oldVisualLnum = VIsual.lnum;
-		po->oldVisualCol = VIsual.col;
+		po->oldVisualLnum = visStartG.lnum;
+		po->oldVisualCol = visStartG.col;
 		po->oldCursWant = curPor->cursWant;
 	} else {
 		po->prevVisualMode = 0;
@@ -5353,15 +5353,15 @@ drawLineContent(
 		//needed when a '$' was displayed for 'list'.
 		if (listCharsG.eol == sc->listCharEndOfLine
 			 && ((sc->areaDeco.hiId != HILITE_NULL && m->vcol == m->fromcol
-						 && (VIsual_mode != Ctrl_V
-						      || c->lnum == VIsual.lnum
-						      || c->lnum == curPor->cursor.lnum)
-						 && currSymb == ZERO
+						&& (visModeG != Ctrl_V
+								|| c->lnum == visStartG.lnum
+								|| c->lnum == curPor->cursor.lnum)
+						&& currSymb == ZERO
 				  )
 				  //hilite @hlsearch match at end of line
 				  || (prevcol_hl_flag
 						&& !(port->o.cursorLine && c->lnum == port->cursor.lnum
-							&& !(port == curPor && VIsual_active))
+							&& !(port == curPor && visIsActiveG))
 						&& m->diff_hlf == 0
 						&& sc->didLineDeco <= 1
 					  )
@@ -5490,12 +5490,12 @@ drawLineContent(
 	//so far. If there is no more to display it is caught above.
 	if ((m->col >= (int)port->width)
 			&& (m->state != DRAWING_TEXT
-			 || *m->ptr != ZERO
-			 || m->filler_todo > 0
-			 || sc->textPropAbove
-			 || m->textPropNext <= c->lastTextpropTextInd
-			 || (port->o.list && listCharsG.eol != ZERO && sc->listCharEndOfLine != UNT)
-			 || (m->extraBytes.len != 0 && (m->c_extra != ZERO || m->extraBytes.c[0] != ZERO)))
+				|| *m->ptr != ZERO
+				|| m->filler_todo > 0
+				|| sc->textPropAbove
+				|| m->textPropNext <= c->lastTextpropTextInd
+				|| (port->o.list && listCharsG.eol != ZERO && sc->listCharEndOfLine != UNT)
+				|| (m->extraBytes.len != 0 && (m->c_extra != ZERO || m->extraBytes.c[0] != ZERO)))
 	){
 		smoothFlushScreenLine(port, m, true);
 		++m->row;
@@ -5515,9 +5515,9 @@ drawLineContent(
 		}
 
 		if (screenCursRowG == m->screen_row - 1
-			  && m->filler_todo <= 0
-			  && !sc->textPropAbove
-			  && port->width == visibleColsG
+			&& m->filler_todo <= 0
+			&& !sc->textPropAbove
+			&& port->width == visibleColsG
 		) {
 			//Remember that the line wraps, used for modeless copy.
 			lineWrapsP[m->screen_row - 1] = true;
@@ -5961,7 +5961,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		if (port->o.list
 			&& ((((currSymb == 160 && multibLength == 1)
 					|| (sc->mb_utf8 && ((sc->multiByte == 160 && multibLength == 2)
-						   || (sc->multiByte == 0x202f && multibLength == 3)))
+							|| (sc->multiByte == 0x202f && multibLength == 3)))
 				  )
 				  && listCharsG.nbsp
 				 )
@@ -6018,8 +6018,8 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			sc->mb_utf8 = false;   //don't draw as UTF-8
 			if (port->o.list) {
 				currSymb = (m->extraBytes.len == 0 && listCharsG.tab3)
-						      ? listCharsG.tab3
-						      : listCharsG.tab1;
+								? listCharsG.tab3
+								: listCharsG.tab1;
 				m->c_extra = listCharsG.tab2;
 				m->c_final = listCharsG.tab3;
 				sc->numDecoCells = tab_len + 1;
@@ -6040,7 +6040,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			&& (port->o.list
 				 || ((m->fromcol >= 0 || c->fromcol_prev >= 0)
 						&& m->tocol > m->vcol
-						&& VIsual_mode != Ctrl_V
+						&& visModeG != Ctrl_V
 						&& (m->col < (int)port->width)
 						&& !(c->noInvertCursor
 							&& c->lnum == port->cursor.lnum
@@ -6054,8 +6054,8 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			if (m->diff_hlf == 0 && m->lineDeco.hiId == HILITE_NULL) {
 				//In virtualedit, visual selections may extend beyond end of line.
 				if ((c->areaHiliting && virtual_active()
-						    && m->tocol != MAXCOL
-						    && m->vcol < m->tocol)
+							&& m->tocol != MAXCOL
+							&& m->vcol < m->tocol)
 				) {
 					m->extraBytes.len = 0;
 				} else {
@@ -6099,8 +6099,8 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 					m->extraDeco = getFullDecoration(HILITE_MetaSpecialKeys);
 			}
 			sc->mb_utf8 = false;   //don't draw as UTF-8
-		} ei (VIsual_active
-			 && (VIsual_mode == Ctrl_V || VIsual_mode == 'v')
+		} ei (visIsActiveG
+			 && (visModeG == Ctrl_V || visModeG == 'v')
 			 && virtual_active()
 			 && m->tocol != MAXCOL
 			 && m->vcol < m->tocol
@@ -6278,8 +6278,8 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			if (m->vcol == m->fromcol
 					 || (m->vcol + 1 == m->fromcol
 						   && ((m->extraBytes.len == 0 && mb_ptr2cells(m->ptr) > 1)
-						       || (m->extraBytes.len > 0 && mb_ptr2cells(m->extraBytes.c) > 1)
-						      )
+									 || (m->extraBytes.len > 0 && mb_ptr2cells(m->extraBytes.c) > 1)
+									)
 						 )
 					 || ((int)sc.vcol_prev == c->fromcol_prev
 						   && sc.vcol_prev < m->vcol //not at margin
@@ -6303,7 +6303,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 
 				//Check if ComplMatchIns hilite is needed.
 				if ((stateG & MODE_INSERT) && ins_compl_win_active(port)
-						 && (c->inCurLine || ins_compl_lnum_in_range(c->lnum))
+						&& (c->inCurLine || ins_compl_lnum_in_range(c->lnum))
 				){
 					Decoration insMatchDeco = getDecorationIfColumnIsWithinCompletion(
 						c->lnum, (int)(m->ptr - m->line)
@@ -6468,21 +6468,21 @@ drawLineOnScreen(
 
 	if (drawingOnlyNumberCol == 0) { //normal line, with content
 		//handle Visual active in this portal
-		if (VIsual_active && port->book == curPor->book) {
+		if (visIsActiveG && port->book == curPor->book) {
 			Pos* top;
 			Pos* bot;
-			if (LTOREQ_POS(curPor->cursor, VIsual)) {
+			if (LTOREQ_POS(curPor->cursor, visStartG)) {
 				//Visual is after curPor->cursor
 				top = &curPor->cursor;
-				bot = &VIsual;
+				bot = &visStartG;
 			} else {
 				//Visual is before curPor->cursor
-				top = &VIsual;
+				top = &visStartG;
 				bot = &curPor->cursor;
 			}
 
 			c.isLineVisible = (lnum >= top->lnum && lnum <= bot->lnum);
-			if (VIsual_mode == Ctrl_V) {
+			if (visModeG == Ctrl_V) {
 				//block mode
 				if (c.isLineVisible) {
 					m.fromcol = port->oldCursorFcol;
@@ -6493,7 +6493,7 @@ drawLineOnScreen(
 				if (lnum > top->lnum && lnum <= bot->lnum)
 					m.fromcol = 0;
 				ei (lnum == top->lnum) {
-					if (VIsual_mode == 'V')   //linewise
+					if (visModeG == 'V')   //linewise
 						m.fromcol = 0;
 					else {
 						bookGetVirtualColInVirtualMode(port, top, (ColNr *)&m.fromcol, NULL, NULL);
@@ -6501,7 +6501,7 @@ drawLineOnScreen(
 						   m.tocol = m.fromcol + 1;
 					}
 				}
-				if (VIsual_mode != 'V' && lnum == bot->lnum) {
+				if (visModeG != 'V' && lnum == bot->lnum) {
 					if (bot->col == MAXCOL)
 						m.tocol = MAXCOL;
 					else {
@@ -6705,7 +6705,7 @@ drawLineOnScreen(
 		//- the visual mode is active,
 		//the end of the line may be before the start of the displayed part.
 		if (m.vcol < m.bufferLen
-				&& (virtual_active() || (VIsual_active && port->book == curPor->book))
+				&& (virtual_active() || (visIsActiveG && port->book == curPor->book))
 		)
 			m.vcol = m.bufferLen;
 
@@ -6759,7 +6759,7 @@ drawLineOnScreen(
 	if (port->o.cursorLine && lnum == port->cursor.lnum) {
 		//Do not show the cursor line in the text when Visual mode is active,
 		//because it's not clear what is selected then.
-		if (!(port == curPor && VIsual_active)) {
+		if (!(port == curPor && visIsActiveG)) {
 			applyCursorlineHilite(&m);
 			c.areaHiliting = true;
 		}

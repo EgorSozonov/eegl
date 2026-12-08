@@ -9,9 +9,9 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/eval.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.time.h"
@@ -1434,7 +1434,7 @@ c_options(Invocation*) {
 	int multi_mods = 0;
 	(void)add_win_cmd_modifiers(buf, &commModifierG, &multi_mods);
 
-	eeSetenv(u8"OPTWIN_CMD", buf);
+	haulSetEnv(u8"OPTWIN_CMD", buf);
 	cmd_source((S)SYS_OPTWIN_FILE, NULL);
 }
 
@@ -1574,7 +1574,7 @@ scriptRunFileInternal(S fname, OUT int* ret_sid, Invocation* invo, Boole clearva
 		if (!fname_exp)
 			return FAIL;
 	} else {
-		fname_not_fixed = doExpandEnvInMultiplePaths(fname);
+		fname_not_fixed = haulExpandEnvInMultiplePaths(fname);
 		if (!fname_not_fixed)
 			goto theend;
 		fname_exp = fiExpandAndCopy(fname_not_fixed, true);
@@ -1786,7 +1786,7 @@ c_scriptnames(Invocation* invo) {
 			if (invo->addrCount > 0)
 				invo->arg = SCRIPT_ITEM(invo->line2)->sn_name;
 			else {
-				doExpandEnv(OUT nameBuffTextG, invo->arg);
+				haulExpandEnv(OUT nameBuffTextG, invo->arg);
 				invo->arg = nameBuffG;
 			}
 			do_exedit(invo, NULL);
@@ -1814,7 +1814,7 @@ c_scriptnames(Invocation* invo) {
 				msg_putchar('\n');
 				msg_outtrans(ioBuffG);
 				uiOutFlush();       //output one line at a time
-				ui_breakcheck();
+				uiBreakcheck();
 			}
 		}
 	}
@@ -2908,10 +2908,10 @@ dbg_parsearg(S arg, ArrayList* gap){ //either &dbg_breakp or &prof_ga
 	} else {
 		//Expand the file name in the same way as scriptRunFile().  This means
 		//doing it twice, so that $DIR/file gets expanded when $DIR is "~/dir".
-		q = doExpandEnvInMultiplePaths(p);
+		q = haulExpandEnvInMultiplePaths(p);
 		if (!q)
 			 return FAIL;
-		p = doExpandEnvInMultiplePaths(q);
+		p = haulExpandEnvInMultiplePaths(q);
 		eeglFree(q);
 		if (p == NULL)
 			return FAIL;
@@ -4120,7 +4120,7 @@ showmatches_oneline(
 				//Expansion was done before and special characters
 				//were escaped, need to halve backslashes.  Also
 				//$HOME has been replaced with ~/.
-				exp_path = doExpandEnvInFilePaths(matches->c[j], true);
+				exp_path = haulExpandEnvInFilePaths(matches->c[j], true);
 				path = exp_path != NULL ? exp_path : matches->c[j];
 				halved_slash = backslash_halve_save(path);
 				isdir = mch_isdir(halved_slash != NULL ? halved_slash : matches->c[j]);
@@ -6071,7 +6071,7 @@ expandShellCommand(
 	else {
 		//For an absolute name we don't use $PATH.
 		if (strIsRelative(pat))
-			path = eeglGetEnv(u8"PATH");
+			path = haulGetEnv(u8"PATH");
 		if (!path)
 			path = u8"";
 	}
@@ -11411,7 +11411,7 @@ uc_list(S name, Unt name_len) {
 			if (p_verbose > 0)
 				lastSetMsg(comm->uc_scriptCtx);
 			uiOutFlush();
-			ui_breakcheck();
+			uiBreakcheck();
 			if (gotInterruptG)
 				break;
 		}
@@ -15322,7 +15322,7 @@ listOneFunction(Invocation* invo, S name, S p, Boole is_global) {
 			break;
 		msg_prt_line(FUNCLINE(fp, j), false);
 		uiOutFlush();   //show a line at a time
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 
 	if (!gotInterruptG) {
@@ -17334,7 +17334,7 @@ do_autocmd(S arg_in, int forceit) {
 
 	//Expand environment variables in the pattern.
 	if (firstOccurrence(pat, '$') != NULL || firstOccurrence(pat, '~') != NULL) {
-		envpat = doExpandEnvInMultiplePaths(pat);
+		envpat = haulExpandEnvInMultiplePaths(pat);
 		if (envpat)
 			pat = envpat;
 	}
@@ -17678,11 +17678,11 @@ do_doautocmd(
 	return aborting() ? FAIL : OK;
 }
 
-//":doautoall": execute autocommands for each loaded buffer.
+//";doautoall": execute autocommands for each loaded book.
 pub void
 c_doautoall(Invocation* invo) {
-	int      retval = OK;
-	AutocommSave   aco;
+	int retval = OK;
+	AutocommSave aco;
 	Book* book;
 	BookRef   bufref;
 	S arg = invo->arg;
@@ -17813,10 +17813,10 @@ auCommPrepareBook(
 	aco->new_curPor_id = curPor->id;
 	bookStoreInRef(OUT &aco->newCurBook, curBook);
 
-	aco->save_VIsual_active = VIsual_active;
+	aco->saveVisual = visIsActiveG;
 	if (!same_buffer)
 		//disable the Visual area, position may be invalid in another buffer
-		VIsual_active = false;
+		visIsActiveG = false;
 }
 
 //Cleanup after executing autocommands for a (hidden) buffer.
@@ -17892,7 +17892,7 @@ auCommRestoreBook(AutocommSave* aco)  {    //structure holding saved values
 		globaldir = aco->globaldir;
 
 		//the book contents may have changed
-		VIsual_active = aco->save_VIsual_active;
+		visIsActiveG = aco->saveVisual;
 		check_cursor();
 		if (curPor->topLine > curBook->mem.lineCount) {
 			curPor->topLine = curBook->mem.lineCount;
@@ -17922,15 +17922,15 @@ auCommRestoreBook(AutocommSave* aco)  {    //structure holding saved values
 
 			//In case the autocommand moves the cursor to a position that
 			//does not exist in curBook.
-			VIsual_active = aco->save_VIsual_active;
+			visIsActiveG = aco->saveVisual;
 			check_cursor();
 		}
 	}
 
-	VIsual_active = aco->save_VIsual_active;
+	visIsActiveG = aco->saveVisual;
 	check_cursor();       //just in case lines got deleted
-	if (VIsual_active)
-		check_pos(curBook, &VIsual);
+	if (visIsActiveG)
+		check_pos(curBook, &visStartG);
 }
 
 private int   autocmd_nested = false;

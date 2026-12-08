@@ -337,10 +337,10 @@ BASIC_SRC_NO_DIR = \
    book.c \
    data.c \
    diff.c \
-   do.c \
    draw.c \
    eval.c \
    fileio.c \
+   haul.c \
    input.c \
    location.c \
    message.c \
@@ -372,10 +372,10 @@ ALL_OBJ = \
  $(OBJDIR)/book.o \
  $(OBJDIR)/data.o \
  $(OBJDIR)/diff.o \
- $(OBJDIR)/do.o \
  $(OBJDIR)/draw.o \
  $(OBJDIR)/eval.o \
  $(OBJDIR)/fileio.o \
+ $(OBJDIR)/haul.o \
  $(OBJDIR)/input.o \
  $(OBJDIR)/location.o \
  $(OBJDIR)/motor.o \
@@ -977,13 +977,13 @@ $(OBJDIR)/book.o: src/book.c src/eegl.h
 $(OBJDIR)/data.o: src/data.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/diff.o: src/diff.c src/eegl.h src/commands.h
-$(OBJDIR)/do.o: src/do.c src/eegl.h \
- src/commands.h
 $(OBJDIR)/draw.o: src/draw.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/eval.o: src/eval.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/fileio.o: src/fileio.c src/eegl.h \
+ src/commands.h
+$(OBJDIR)/haul.o: src/haul.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/input.o: src/input.c src/eegl.h \
  src/commands.h

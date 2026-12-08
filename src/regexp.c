@@ -13,8 +13,8 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/input.h"
-#include "h/do.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -1419,18 +1419,18 @@ reg_match_visual(void) {
 	ColNr curswant;
 
 	//Check if the book is the current book and not using a string.
-	if (exe.book != curBook || VIsual.lnum == 0 || !REG_MULTI)
+	if (exe.book != curBook || visStartG.lnum == 0 || !REG_MULTI)
 		return false;
 
-	if (VIsual_active) {
-		if (LT_POS(VIsual, wp->cursor)) {
-			top = VIsual;
+	if (visIsActiveG) {
+		if (LT_POS(visStartG, wp->cursor)) {
+			top = visStartG;
 			bot = wp->cursor;
 		} else {
 			top = wp->cursor;
-			bot = VIsual;
+			bot = visStartG;
 		}
-		mode = VIsual_mode;
+		mode = visModeG;
 		curswant = wp->cursWant;
 	} else {
 		if (LT_POS(curBook->visual.vi_start, curBook->visual.vi_end)) {
@@ -1746,8 +1746,7 @@ cstrchr(Byte *s, int c) {
 		return firstOccurrence(s, c);
 
 	//tolower() and toupper() can be slow, comparing twice should be a lot
-	//faster (esp. when using MS Visual C++!).
-	//For UTF-8 need to use folded case.
+	//faster. For UTF-8 need to use folded case.
 	if (c > 0x80) {
 		cc = utf_fold(c);
 		lc = cc;
@@ -2683,53 +2682,53 @@ enum {
 	 ZCLOSE9,
 
 	 //FIRST_NL
-	 ANY,      //Match any one character.
-	 IDENT,    //Match identifier char
-	 SIDENT,   //Match identifier char but no digit
-	 KWORD,    //Match keyword char
-	 SKWORD,   //Match word char but no digit
-	 FNAME,    //Match file name char
-	 SFNAME,   //Match file name char but no digit
-	 PRINT,    //Match printable char
-	 SPRINT,   //Match printable char but no digit
-	 WHITE,    //Match whitespace char
-	 NWHITE,   //Match non-whitespace char
-	 DIGIT,    //Match digit char
-	 NDIGIT,   //Match non-digit char
-	 HEX,      //Match hex char
-	 NHEX,     //Match non-hex char
-	 WORD,     //Match word char
-	 NWORD,    //Match non-word char
-	 HEAD,     //Match head char
-	 NHEAD,    //Match non-head char
-	 ALPHA,    //Match alpha char
-	 NALPHA,   //Match non-alpha char
-	 LOWER,    //Match lowercase char
-	 NLOWER,   //Match non-lowercase char
-	 UPPER,      //  Match uppercase char
-	 NUPPER,      //  Match non-uppercase char
-	 LOWER_IC,   //  Match [a-z]
-	 NLOWER_IC,   //  Match [^a-z]
-	 UPPER_IC,   //  Match [A-Z]
-	 NUPPER_IC,   //  Match [^A-Z]
+	 ANY,       //Match any one character.
+	 IDENT,     //Match identifier char
+	 SIDENT,    //Match identifier char but no digit
+	 KWORD,     //Match keyword char
+	 SKWORD,    //Match word char but no digit
+	 FNAME,     //Match file name char
+	 SFNAME,    //Match file name char but no digit
+	 PRINT,     //Match printable char
+	 SPRINT,    //Match printable char but no digit
+	 WHITE,     //Match whitespace char
+	 NWHITE,    //Match non-whitespace char
+	 DIGIT,     //Match digit char
+	 NDIGIT,    //Match non-digit char
+	 HEX,       //Match hex char
+	 NHEX,      //Match non-hex char
+	 WORD,      //Match word char
+	 NWORD,     //Match non-word char
+	 HEAD,      //Match head char
+	 NHEAD,     //Match non-head char
+	 ALPHA,     //Match alpha char
+	 NALPHA,    //Match non-alpha char
+	 LOWER,     //Match lowercase char
+	 NLOWER,    //Match non-lowercase char
+	 UPPER,     //  Match uppercase char
+	 NUPPER,    //  Match non-uppercase char
+	 LOWER_IC,  //  Match [a-z]
+	 NLOWER_IC, //  Match [^a-z]
+	 UPPER_IC,  //  Match [A-Z]
+	 NUPPER_IC, //  Match [^A-Z]
 
 	 FIRST_NL = ANY + ADD_NL,
 	 LAST_NL = NUPPER_IC + ADD_NL,
 
-	 CURSOR,      //  Match cursor pos
+	 CURSOR,    //  Match cursor pos
 	 LNUM,      //  Match line number
 	 LNUM_GT,   //  Match > line number
 	 LNUM_LT,   //  Match < line number
-	 COL,      //  Match cursor column
-	 COL_GT,      //  Match > cursor column
-	 COL_LT,      //  Match < cursor column
+	 COL,       //  Match cursor column
+	 COL_GT,    //  Match > cursor column
+	 COL_LT,    //  Match < cursor column
 	 VCOL,      //  Match cursor virtual column
 	 VCOL_GT,   //  Match > cursor virtual column
 	 VCOL_LT,   //  Match < cursor virtual column
 	 MARK,      //  Match mark
 	 MARK_GT,   //  Match > mark
 	 MARK_LT,   //  Match < mark
-	 VISUAL,      //  Match Visual area
+	 VISUAL,    //  Match Visual area
 
 	 //Character classes [:alnum:] etc
 	 CLASS_ALNUM,

@@ -9,10 +9,10 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
+#include "h/haul.h"
 #include "h/location.h"
 #include "h/message.h"
 #include "h/motor.h"
@@ -606,7 +606,7 @@ doPortal(int nchar, Long prenum, Unt xchar) { //extra char from ";wincmd gx" or 
 	case Ctrl_S:
 	case 's':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		//When splitting the location portal open a new book in it,
 		//don't replicate the location book.
 		if (isLocationListBook(curBook))
@@ -618,7 +618,7 @@ doPortal(int nchar, Long prenum, Unt xchar) { //extra char from ";wincmd gx" or 
 	case Ctrl_V:
 	case 'v':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		//When splitting the location portal open a new book in it,
 		//don't replicate the location book.
 		if (isLocationListBook(curBook))
@@ -630,7 +630,7 @@ doPortal(int nchar, Long prenum, Unt xchar) { //extra char from ";wincmd gx" or 
 	case Ctrl_HAT:
 	case '^':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 
 		if (bookFindFileByBookNr(prenum == 0 ? curPor->altFnum : prenum) == NULL) {
 			if (prenum == 0)
@@ -650,7 +650,7 @@ doPortal(int nchar, Long prenum, Unt xchar) { //extra char from ";wincmd gx" or 
 	case Ctrl_N:
 	case 'n':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 newPortal:
 		if (prenum)
 			 //portal height
@@ -666,7 +666,7 @@ newPortal:
 	//quit current portal
 	case Ctrl_Q:
 	case 'q':
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		cmd_with_count(u8"quit", cbuf, sizeof(cbuf), prenum);
 		executeCommLine(cbuf);
 		break;
@@ -674,7 +674,7 @@ newPortal:
 	//close current portal
 	case Ctrl_C:
 	case 'c':
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		cmd_with_count(u8"close", cbuf, sizeof(cbuf), prenum);
 		executeCommLine(cbuf);
 		break;
@@ -683,7 +683,7 @@ newPortal:
 	case Ctrl_Z:
 	case 'z':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		executeCommLine(u8"pclose");
 		break;
 
@@ -703,7 +703,7 @@ newPortal:
 	case Ctrl_O:
 	case 'o':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		cmd_with_count(u8"only", cbuf, sizeof(cbuf), prenum);
 		executeCommLine(cbuf);
 		break;
@@ -827,14 +827,14 @@ newPortal:
 	 case Ctrl_R:
 	 case 'r':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		rotatePortals(false, (int)prenum1);    //downwards
 		break;
 
 	//rotate portals upwards
 	case 'R':
 		CHECK_COMMPORT;
-		reset_VIsual_and_resel();   //stop Visual mode
+		whResetVisualAndReselection();   //stop Visual mode
 		rotatePortals(true, (int)prenum1);       //upwards
 		break;
 
@@ -1863,8 +1863,8 @@ exchangePortal(long prenum) {
 	computePosPortal();      //recompute portal positions
 
 	if (po->book != curBook)
-		reset_VIsual_and_resel();
-	ei (VIsual_active)
+		whResetVisualAndReselection();
+	ei (visIsActiveG)
 		po->cursor = curPor->cursor;
 
 	enterPortal(po, true);
@@ -2552,7 +2552,7 @@ closePortal(Portal* port, int free_buf) {
 		//Be careful: If autocommands delete the portal or cause this portal
 		//to be the last one left, return now.
 		if (po->book != curBook) {
-			reset_VIsual_and_resel();   //stop Visual mode
+			whResetVisualAndReselection();   //stop Visual mode
 
 			isOtherBook = true;
 			if (!portalIsValid(port))
@@ -4139,7 +4139,7 @@ private int
 leaveTab(NULLABLE Book   *newCurBook, int      trigger_leave_autocmds) {
 	Tab   *t = curtab;
 	leavingPortal(curPor);
-	reset_VIsual_and_resel();   //stop Visual mode
+	whResetVisualAndReselection();   //stop Visual mode
 	if (trigger_leave_autocmds) {
 	if (newCurBook != curBook) {
 		applyAutocomms(EVENT_BUFLEAVE, NULL, NULL, false, curBook);
@@ -4389,8 +4389,8 @@ gotoPortal(Portal* po) {
 
 	if (po->book != curBook)
 		//careful: triggers ModeChanged autocommand
-		reset_VIsual_and_resel();
-	ei (VIsual_active)
+		whResetVisualAndReselection();
+	ei (visIsActiveG)
 		po->cursor = curPor->cursor;
 
 	 //autocommand may have made po invalid
@@ -5504,7 +5504,7 @@ checkCursorColPort(Portal* po) {
 		//- in Insert mode or restarting Insert mode
 		//- in Visual mode and 'selection' isn't "old"
 		//- 'virtualedit' is set
-		if ((stateG & MODE_INSERT) || restart_edit || VIsual_active || virtual_active())
+		if ((stateG & MODE_INSERT) || restart_edit || visIsActiveG || virtual_active())
 			po->cursor.col = len;
 		else {
 			po->cursor.col = len - 1;
@@ -5525,20 +5525,20 @@ check_cursor(void) {
 	poRefreshCursorCol();
 }
 
-//Check if VIsual position is valid, correct it if not.
+//Check if visStartG position is valid, correct it if not.
 //Can be called when in Visual mode and a change has been made.
 pub void
 check_visual_pos(void) {
-	if (VIsual.lnum > curBook->mem.lineCount) {
-		VIsual.lnum = curBook->mem.lineCount;
-		VIsual.col = 0;
-		VIsual.coladd = 0;
+	if (visStartG.lnum > curBook->mem.lineCount) {
+		visStartG.lnum = curBook->mem.lineCount;
+		visStartG.col = 0;
+		visStartG.coladd = 0;
 	} else {
-		int len = ml_get_len(VIsual.lnum);
+		int len = ml_get_len(visStartG.lnum);
 
-		if (VIsual.col > len) {
-			 VIsual.col = len;
-			 VIsual.coladd = 0;
+		if (visStartG.col > len) {
+			visStartG.col = len;
+			visStartG.coladd = 0;
 		}
 	}
 }
@@ -5547,7 +5547,7 @@ check_visual_pos(void) {
 //Allow it when in Visual mode and 'selection' is not "old".
 pub void
 adjust_cursor_col(void) {
-	if (curPor->cursor.col > 0 && !VIsual_active
+	if (curPor->cursor.col > 0 && !visIsActiveG
 			 && gchar_cursor() == ZERO
 	) {
 		--curPor->cursor.col;
@@ -6771,8 +6771,8 @@ f_win_execute(Arr(Var) argvars, Var* returnVar) {
 
 	//In case the command moved the cursor or changed the Visual area, check it is valid.
 	check_cursor();
-	if (VIsual_active)
-		check_pos(curBook, &VIsual);
+	if (visIsActiveG)
+		check_pos(curBook, &visStartG);
 }
 
 pub void
@@ -6810,7 +6810,7 @@ f_gotoPortalid(Arr(Var) argvars, Var* returnVar) {
 	FOR_ALL_TAB_PORTALS(t, po)
 	if (po->id == id) {
 		 //When jumping to another book, stop Visual mode.
-		 if (VIsual_active && po->book != curBook) {
+		 if (visIsActiveG && po->book != curBook) {
 				whEndVisualMode();
 		 }
 		 goto_tab_port(t, po);
@@ -7118,8 +7118,8 @@ portSwitchNoblock(
 		switchPort->samePortal = true;
 	else {
 		//Disable Visual selection, because redrawing may fail.
-		switchPort->isVisualActive = VIsual_active;
-		VIsual_active = false;
+		switchPort->isVisualActive = visIsActiveG;
+		visIsActiveG = false;
 	}
 
 	if (t) {
@@ -7163,7 +7163,7 @@ portRestoreNoblock(
 	}
 
 	if (!switchPort->samePortal)
-		VIsual_active = switchPort->isVisualActive;
+		visIsActiveG = switchPort->isVisualActive;
 
 	if (portalIsValid(switchPort->curPor)) {
 		curPor = switchPort->curPor;
@@ -7697,7 +7697,7 @@ deleteFold(LineNr start, LineNr end, int recursive, int had_visual){ //is Visual
 		poRefreshCursorCol();
 
 	if (last_lnum > 0)
-		doChangedLines(first_lnum, (ColNr)0, last_lnum, 0L);
+		haulChangedLines(first_lnum, (ColNr)0, last_lnum, 0L);
 }
 
 //Remove all folding for portal "po".
@@ -7885,16 +7885,17 @@ find_wl_entry(Portal* po, LineNr lnum) {
 //Adjust the Visual area to include any fold at the start or end completely.
 pub void
 foldAdjustVisual(void) {
-	if (!VIsual_active || !hasAnyFolding(curPor))
+	if (!visIsActiveG || !hasAnyFolding(curPor))
 		return;
 
-	Pos   *start, *end;
-	if (LTOREQ_POS(VIsual, curPor->cursor)) {
-		start = &VIsual;
+	Pos* start;
+	Pos* end;
+	if (LTOREQ_POS(visStartG, curPor->cursor)) {
+		start = &visStartG;
 		end = &curPor->cursor;
 	} else {
 		start = &curPor->cursor;
-		end = &VIsual;
+		end = &visStartG;
 	}
 	if (getFolds(start->lnum, &start->lnum, NULL))
 		start->col = 0;
@@ -8435,7 +8436,7 @@ foldCreateMarkers(LineNr start, LineNr end) {
 
 	//Update both changes here, to avoid all folds after the start are
 	//changed when the start marker is inserted and the end isn't.
-	doChangedLines(start, (ColNr)0, end, 0L);
+	haulChangedLines(start, (ColNr)0, end, 0L);
 }
 
 //Add "marker[markerlen]" in 'commentstring' to line "lnum".
@@ -14772,20 +14773,20 @@ find_word_under_cursor(
 		int len;
 		Pos* spos = NULL, *epos = NULL;
 
-		if (VIsual_active) {
-			if (LT_POS(VIsual, curPor->cursor)) {
-				spos = &VIsual;
+		if (visIsActiveG) {
+			if (LT_POS(visStartG, curPor->cursor)) {
+				spos = &visStartG;
 				epos = &curPor->cursor;
 			} else {
 				spos = &curPor->cursor;
-				epos = &VIsual;
+				epos = &visStartG;
 			}
 		}
 
 		col = vcol2col(po, lnum, col, NULL);
 		scol = col;
 
-		if (VIsual_active
+		if (visIsActiveG
 			&& po->book == curPor->book
 			&& (lnum == spos->lnum
 				 ? col >= spos->col
@@ -14799,7 +14800,7 @@ find_word_under_cursor(
 			if (spos->lnum != epos->lnum || spos->col == epos->col)
 				return FAIL;
 
-			lbuf = memGetLine(curPor->book, VIsual.lnum, false);
+			lbuf = memGetLine(curPor->book, visStartG.lnum, false);
 			len = epos->col - spos->col;
 			len += utfCharLen(lbuf + epos->col);
 			lbuf = copySubstr(lbuf + spos->col, len);

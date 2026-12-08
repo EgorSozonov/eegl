@@ -22,9 +22,9 @@
 #undef AVOID_DUPLICATION
 #include "h/data.h"
 #include "h/diff.h"
-#include "h/do.h"
 #include "h/draw.h"
 #include "h/eval.h"
+#include "h/haul.h"
 #include "h/input.h"
 #include "h/message.h"
 #include "h/fileio.h"
@@ -1179,7 +1179,7 @@ ml_recover(Boole checkext) {
 
 	//If .swp file name given directly, use name from swap file for book.
 	if (directly) {
-		doExpandEnv(OUT nameBuffTextG, b0p->b0_fname);
+		haulExpandEnv(OUT nameBuffTextG, b0p->b0_fname);
 		if (setfname(curBook, nameBuffG, NULL, true) == FAIL)
 			goto theend;
 	}
@@ -1221,7 +1221,7 @@ ml_recover(Boole checkext) {
 		);
 	}
 
-	doResetChangedFlag(curBook, true);
+	haulResetChangedFlag(curBook, true);
 
 	BlockId bnum = 1;      //start with block 1
 	int pageCount = 1;   //which is 1 page
@@ -2328,7 +2328,7 @@ appendFlush(
 
 	//When inserting above recorded changes: flush the changes before changing
 	//the text.  Then flush the cached line, it may become invalid.
-	may_doInvokeListenersOnChangedText(book, lnum + 1, lnum + 1, 1);
+	may_haulInvokeListenersOnChangedText(book, lnum + 1, lnum + 1, 1);
 	if (book->mem.ml_line_lnum != 0)
 		flushLine(book);
 	return insertLineText(book, lnum, newContent, len, flags);
@@ -2341,7 +2341,7 @@ appendFlush(
 //"newfile": true when starting to edit a new file, meaning that oldLnum will be set for
 //recovery.
 //
-//Check: The caller of this function should probably also call appended_lines().
+//Check: The caller of this function should probably also call haulAppendedLines().
 //return FAIL for failure, OK otherwise
 pub int
 ml_append(
@@ -2395,7 +2395,7 @@ memAppendBook(
 //If "copy" is true, make a copy of the line, otherwise the line has been copied to allocated
 //memory already. If "copy" is false the "line" may be freed to add text properties! Do not use
 //it after calling ml_replace().
-//Check: The caller of this function should probably also call doChangedLines(), unless
+//Check: The caller of this function should probably also call haulChangedLines(), unless
 //drawUpdateScreen(UPD_NOT_VALID) is used.
 //return FAIL for failure, OK otherwise
 pub int
@@ -2713,7 +2713,7 @@ theend:
 //When "message" is true may give a "No lines in book" message.
 //
 //Check: The caller of this function should probably also call
-//deleted_lines() after this.
+//haulDeletedLines() after this.
 //
 //return FAIL for failure, OK otherwise
 pub int
@@ -2723,7 +2723,7 @@ ml_delete(LineNr lnum) {
 
 //Delete line "lnum" in the current book. When "message" is true may give a
 //"No lines in book" message.
-//Check: The caller of this function should probably also call deleted_lines() after this.
+//Check: The caller of this function should probably also call haulDeletedLines() after this.
 //
 //return FAIL for failure, OK otherwise
 pub int
@@ -2733,7 +2733,7 @@ ml_deleteBufLine(Book* book, LineNr lnum) {
 		return FAIL;
 
 	//When inserting above recorded changes: flush the changes before changing the text.
-	may_doInvokeListenersOnChangedText(book, lnum, lnum + 1, -1);
+	may_haulInvokeListenersOnChangedText(book, lnum, lnum + 1, -1);
 
 	return deleteLine(book, lnum, 0);
 }
@@ -2746,7 +2746,7 @@ ml_delete_flags(LineNr lnum, int flags) {
 		return FAIL;
 
 	//When inserting above recorded changes: flush the changes before changing the text.
-	may_doInvokeListenersOnChangedText(curBook, lnum, lnum + 1, -1);
+	may_haulInvokeListenersOnChangedText(curBook, lnum, lnum + 1, -1);
 
 	return deleteLine(curBook, lnum, flags);
 }
@@ -3290,7 +3290,7 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 						) {
 						   //Symlinks may point to the same file even
 						   //when the name differs, need to check the inode too.
-						   doExpandEnv(OUT nameBuffTextG, b0.b0_fname);
+						   haulExpandEnv(OUT nameBuffTextG, b0.b0_fname);
 						   if (compareFnameWithInode(
 						         book->fullFileName, nameBuffG, charToLong(b0.b0_ino)
 						      )
@@ -3299,7 +3299,7 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 						}
 					} else {
 						//The name in the swap file may be "~user/path/file".  Expand it first.
-						doExpandEnv(OUT nameBuffTextG, b0.b0_fname);
+						haulExpandEnv(OUT nameBuffTextG, b0.b0_fname);
 						if (compareFnameWithInode(book->fullFileName, nameBuffG, charToLong(b0.b0_ino)))
 						   differ = true;
 					}
@@ -4425,7 +4425,7 @@ mf_sync(MemFile* mfp, Unt flags) {
 				if (ui_char_avail())
 					break;
 			} else
-				ui_breakcheck();
+				uiBreakcheck();
 			if (gotInterruptG)
 				break;
 		}
@@ -5089,8 +5089,8 @@ prepareChangeInOtherBook(ChangeOtherBook *cob, Book* book) {
 
 	//Set "curBook" to the book being changed.  Then make sure there is a
 	//portal for it to handle any side effects.
-	cob->visualActiveSaved = VIsual_active;
-	VIsual_active = false;
+	cob->visualActiveSaved = visIsActiveG;
+	visIsActiveG = false;
 	cob->curPorSave = curPor;
 	curBook = book;
 	findPortalIntoCurBook();  //simplest: find existing portal into "book"
@@ -5113,7 +5113,7 @@ restoreChangeInOtherBook(ChangeOtherBook* cob) {
 		curPor = cob->curPorSave;
 		curBook = curPor->book;
 	}
-	VIsual_active = cob->visualActiveSaved;
+	visIsActiveG = cob->visualActiveSaved;
 }
 
 //Set line or list of 'em in book "book" to "lines". Any type is allowed and converted to a string
@@ -5192,7 +5192,7 @@ updateLinesFromVars(
 			if (u_savesub(lnum) == OK && ml_replace_len(
 					lnum, line, (ColNr)STRLEN(line) + 1, true, true) == OK
 			) {
-				changed_bytes(lnum, 0);
+				haulChangedBytes(lnum, 0);
 				if (isCurBook && lnum == curPor->cursor.lnum)
 					poRefreshCursorCol();
 				returnVar->number = OK;
@@ -5214,7 +5214,7 @@ updateLinesFromVars(
 		Portal* po;
 		Tab* t;
 
-		appended_lines_mark(appendLnum, added);
+		haulAppendedLines_mark(appendLnum, added);
 
 		//Only adjust the cursor for books other than the current, unless it is the current portal.
 		//For curBook and other portals it has been done in markAdjust().
@@ -5417,7 +5417,7 @@ f_deletebufline(Var *argvars, OUT Var* returnVar) {
 		}
 	}
 	poRefreshCursorCol();
-	deleted_lines_mark(first, count);
+	haulDeletedLines_mark(first, count);
 	returnVar->number = 0; //OK
 
 cleanup:
@@ -6384,8 +6384,8 @@ getvcol(
 			&& (stateG & MODE_NORMAL)
 			&& !po->o.list
 			&& !virtual_active()
-			&& !(VIsual_active
-					&& LTOREQ_POS(*pos, VIsual))
+			&& !(visIsActiveG
+					&& LTOREQ_POS(*pos, visStartG))
 			)
 			 *cursor = vcol + incr - 1;       //cursor at end
 		else {
@@ -6808,7 +6808,7 @@ readBook(
 		if (!CURBOOK_EMPTY())
 			changed();
 		ei (retval == OK)
-			doResetChangedFlag(curBook, true);
+			haulResetChangedFlag(curBook, true);
 	}
 	return retval;
 }
@@ -6931,7 +6931,7 @@ bookOpenFromInvo(
 	if (curBook->modifiedWasSet) {   //autocmd did ":set modified"
 		changed();
 	} ei (retval == OK && !read_stdin && !read_fifo) {
-		doResetChangedFlag(curBook, true);
+		haulResetChangedFlag(curBook, true);
 	}
 
 	//Set last_changedtick to avoid triggering a TextChanged autocommand right
@@ -7177,7 +7177,7 @@ bookClose(
 		del_buf = true;
 
 	//When closing the current book stop Visual mode before freeing anything.
-	if (book == curBook && VIsual_active
+	if (book == curBook && visIsActiveG
 #if defined(EXITFREE)
 		 && !entered_free_all_mem
 #endif
@@ -7272,7 +7272,7 @@ bookClose(
 pub void
 buf_clear_file(Book* book){
 	book->mem.lineCount = 1;
-	doResetChangedFlag(book, true);
+	haulResetChangedFlag(book, true);
 	book->startEof = false;
 	book->startEol = true;
 	book->mem.mfile = NULL;
@@ -7732,7 +7732,7 @@ bookDo(
 		}
 
 		//When closing the current book stop Visual mode.
-		if (book == curBook && VIsual_active)
+		if (book == curBook && visIsActiveG)
 			whEndVisualMode();
 
 		//If deleting the last (listed) book, make it empty. The last (listed) book cannot be unloaded
@@ -7915,7 +7915,7 @@ do_bufdel(
 		} else   //addrCount == 1
 			bnr = end_bnr;
 
-		for ( ;!gotInterruptG; ui_breakcheck()) {
+		for ( ;!gotInterruptG; uiBreakcheck()) {
 			//Delete the current book last, otherwise when the current book is deleted, the next
 			//book becomes the current one and will be loaded, which may then also be deleted, etc.
 			if (bnr == curBook->fiNum)
@@ -7994,7 +7994,7 @@ bookSetCurBook(Book* book, int action) {
 	bookSetPosInPort(curBook, curPor, curPor->cursor.lnum, curPor->cursor.col, true);
 
 	//Don't restart Select mode after switching to another book.
-	VIsual_reselect = false;
+	visReselectG = false;
 
 	//closePortalsInto() or applyAutocomms() may change curBook and wipe out "book"
 	Book* prevBook = curBook;
@@ -8055,7 +8055,7 @@ bookSetCurBook(Book* book, int action) {
 private void
 enterBook(Book* book){
 	//when closing the current book, stop Visual mode
-	if (VIsual_active
+	if (visIsActiveG
 #if defined(EXITFREE)
 		 && !entered_free_all_mem
 #endif
@@ -9032,7 +9032,7 @@ bookListFiles(Invocation* invo) {
 				 _("line %ld"), book == curBook ? curPor->cursor.lnum : (long)findLnum(book));
 		msg_outtrans(ioBuffG);
 		uiOutFlush();       //output one line at a time
-		ui_breakcheck();
+		uiBreakcheck();
 	}
 
 	if (booklistData)
@@ -9350,7 +9350,7 @@ bookRenderStatusLine(
 	int maxwidth
 ){
 	S s;
-	int save_VIsual_active;
+	int save_visIsActiveG;
 	long l;
 	int prevchar_isflag;
 	int prevchar_isitem;
@@ -9707,18 +9707,18 @@ bookRenderStatusLine(
 
 			Book* curBookSaved = curBook;
 			Portal* save_curPor = curPor;
-			save_VIsual_active = VIsual_active;
+			save_visIsActiveG = visIsActiveG;
 			curPor = po;
 			curBook = po->book;
 			//Visual mode is only valid in the current portal.
 			if (curPor != save_curPor)
-				VIsual_active = false;
+				visIsActiveG = false;
 
 			str = eval_to_string_safe(p, false);
 
 			curPor = save_curPor;
 			curBook = curBookSaved;
-			VIsual_active = save_VIsual_active;
+			visIsActiveG = save_visIsActiveG;
 			unletImpl(u8"g:actual_curbuf", true);
 			unletImpl(u8"g:actual_curPor", true);
 
@@ -10211,9 +10211,9 @@ c_bookAll(Invocation* invo) {
 	else
 		all = true;
 
-	//Stop Visual mode, the cursor and "VIsual" may very well be invalid after
+	//Stop Visual mode, the cursor and visStartG may very well be invalid after
 	//switching to another book.
-	reset_VIsual_and_resel();
+	whResetVisualAndReselection();
 
 	setpcmark();
 
@@ -10322,7 +10322,7 @@ c_bookAll(Invocation* invo) {
 				handle_swap_exists(NULL);
 		}
 
-		ui_breakcheck();
+		uiBreakcheck();
 		if (gotInterruptG) {
 			(void)vgetc();   //only break the file loading, not the rest
 			break;
@@ -10767,7 +10767,7 @@ bookStartEditingFile(
 				 || (curBook->countPortals == 1
 				&& !(flags & (ECMD_HIDE | ECMD_ADDBUF | ECMD_ALTBUF)))
 		 )
-		 && check_changed(
+		 && haulCheckChanged(
 				 curBook, (p_awa ? CCGD_AW : 0)
 				 | (sameFile ? CCGD_MULTWIN : 0)
 				 | ((flags & ECMD_FORCEIT) ? CCGD_FORCEIT : 0)
@@ -12169,7 +12169,7 @@ endOfName:
 						      errmsg = (S)_(e_cant_write_to_backup_file_add_bang_to_override);
 						      break;
 						   }
-						   ui_breakcheck();
+						   uiBreakcheck();
 						   if (gotInterruptG) {
 						      errmsg = (S)_(e_interrupted);
 						      break;
@@ -12446,7 +12446,7 @@ endOfName:
 			s = buffer;
 			len = 0;
 
-			ui_breakcheck();
+			uiBreakcheck();
 			if (gotInterruptG) {
 				end = 0;      //Interrupted, break loop
 				break;
@@ -12590,8 +12590,8 @@ endOfName:
 	//When written everything correctly: reset 'modified'.  Unless not
 	//writing to the original file and '+' is not in 'cpoptions'.
 	if (reset_changed && whole && !append && overwriting) {
-		doResetChangedFlag(book, false);
-		//b:changedtick may be incremented in doResetChangedFlag() but that should not
+		haulResetChangedFlag(book, false);
+		//b:changedtick may be incremented in haulResetChangedFlag() but that should not
 		//trigger a TextChanged event.
 		if (book->lastChangeTick + 1 == CHANGEDTICK(book))
 			book->lastChangeTick = CHANGEDTICK(book);
@@ -12808,7 +12808,7 @@ alist_set(
 			}
 
 			arglistIngest(al, files->c[i], useCurBook ? 2 : 1);
-			ui_breakcheck();
+			uiBreakcheck();
 		}
 		eeglFree(files);
 	}
@@ -13246,7 +13246,7 @@ do_argfile(Invocation* invo, int argn){
 		sameFile = fNameMatchesCurBook(p);
 		eeglFree(p);
 		if (sameFile
-			&& check_changed(curBook, CCGD_AW
+			&& haulCheckChanged(curBook, CCGD_AW
 				| (sameFile ? CCGD_MULTWIN : 0)
 				| (invo->forceit ? CCGD_FORCEIT : 0)
 				| CCGD_EXCMD)
@@ -13574,7 +13574,7 @@ openPortalsIntoFiles(ArgAllState *aall, int count) {
 				++autocmd_no_leave;
 			aall->use_firstPor = false;
 		}
-		ui_breakcheck();
+		uiBreakcheck();
 
 		//When ":tab" was used open a new tab for a new portal repeatedly.
 		if (aall->had_tab > 0)
@@ -13622,9 +13622,9 @@ openAllArgs(
 
 	Tab *new_lu_tp = curtab;
 
-	//Stop Visual mode, the cursor and "VIsual" may very well be invalid after
+	//Stop Visual mode, the cursor and visStartG may very well be invalid after
 	//switching to another book.
-	reset_VIsual_and_resel();
+	whResetVisualAndReselection();
 
 	//Try closing all portals that are not in the argument list. Also close portals that are not
 	//full width; When 'hidden' or "forceit" set the book becomes hidden. Portals that have a
@@ -14060,7 +14060,7 @@ addProp(OUT Book* book, Prop prop) {
 	}
 
 	normInvalidateDisplayOfChangedBookLine(book);
-	doChangedLinesBook(book, prop.startLnum, prop.endLnum + 1, 0);
+	haulChangedLinesBook(book, prop.startLnum, prop.endLnum + 1, 0);
 	res = OK;
 
 theend:
@@ -15145,7 +15145,7 @@ f_prop_remove(Arr(Var) argvars, OUT Var* returnVar) {
 
 	if (first_changed > 0) {
 		normInvalidateDisplayOfChangedBookLine(book);
-		doChangedLinesBook(book, first_changed, last_changed + 1, 0);
+		haulChangedLinesBook(book, first_changed, last_changed + 1, 0);
 		drawBookLater(book, UPD_VALID);
 	}
 

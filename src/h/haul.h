@@ -71,17 +71,12 @@ void c_listDo(Invocation* invo);
 void c_compiler(Invocation* invo);
 void c_checktime(Invocation* invo);
 int autowrite(Book *book, int forceit);
-void doFlushAllBooks(void);
-Boole check_changed(Book* book, Unt flags);
+void haulFlushAllBooks(void);
+Boole haulCheckChanged(Book* book, Unt flags);
 void dialog_changed(Book* book, int checkall);
-int check_changed_any(Boole checkOnlyHidden, Boole unload);
+int haulCheckChanged_any(Boole checkOnlyHidden, Boole unload);
 int check_fname(void);
-int bookWrite_all(Book* book, Boole forceit);
 int executeCommLine(S cmd);
-S getline_peek(
-	LineGetter fgetline,
-	void* cookie      //argument for fgetline()
-);
 int doCommand(
 	S commline,
 	LineGetter fgetline,
@@ -235,7 +230,7 @@ void c_pbuffer(Invocation* invo);
 void c_stag(Invocation* invo);
 void c_tag(Invocation* invo);
 int find_commline_var(S src, Unt *usedlen);
-S evalVars(
+S haulEvalVars(
 	OUT LineNr* lnump,      //line number for :e command, or NULL
 	OUT S* errorMsg,   //pointer to error message
 	S src,      //pointer into commandline
@@ -257,26 +252,26 @@ void set_pressedreturn(int val);
 int commandFlagNoSpacesInExtra();
 int commandFlagExpandWildcards();
 Unt ask_yesno(S str, int direct);
-S doExpandEnvInMultiplePaths(S src);
-S doExpandEnvInFilePaths(S src, Boole singleFileName);
-Unt doExpandEnv(
+S haulExpandEnvInMultiplePaths(S src);
+S haulExpandEnvInFilePaths(S src, Boole singleFileName);
+Unt haulExpandEnv(
 	OUT Text dst, //where to put the result
 	NULLABLE S src  //input string e.g. "$HOME/eegl.hlp"
 );
-Unt doExpandEnvVarsWithEscaped(
+Unt haulExpandEnvVarsWithEscaped(
 	OUT Text dst, //where to put the result. Length must be sufficient!
 	S srcArg,    //input string e.g. "$HOME/eegl.help"
 	Boole one,    //"srcp" is one file name
 	S startstr   //start again after this (can be NULL)
 );
-NULLABLE S eeglGetEnv(S name);
-void eeUnsetenv(S var);
-void eeSetenv_ext(S name, S val);
-void eeSetenv(S name, S val);
+NULLABLE S haulGetEnv(S name);
+void haulUnsetEnv(S var);
+void haulSetEnv_ext(S name, S val);
+void haulSetEnv(S name, S val);
 void line_breakcheck(void);
 void fast_breakcheck(void);
 void veryfast_breakcheck(void);
-int u_save_cursor(void);
+int haulSaveCursor(void);
 int u_save(LineNr top, LineNr bot);
 int u_savesub(LineNr lnum);
 int u_savedel(LineNr lnum, Long nlines);
@@ -307,31 +302,31 @@ int trim_to_int(Long x);
 void f_listener_add(Arr(Var) argVars, OUT Var* returnVar);
 void f_listener_flush(Arr(Var) argVars, OUT Var*);
 void f_listener_remove(Arr(Var) argVars, OUT Var* returnVar);
-void may_doInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int added);
-void doInvokeListenersOnChangedText(Book* book);
+void may_haulInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int added);
+void haulInvokeListenersOnChangedText(Book* book);
 void remove_listeners(Book* book);
-void changed_bytes(LineNr lnum, ColNr col);
-void inserted_bytes(LineNr lnum, ColNr col, int added);
-void appended_lines(LineNr lnum, Long count);
-void appended_lines_mark(LineNr lnum, Long count);
-void deleted_lines(LineNr lnum, Long count);
-void deleted_lines_mark(LineNr lnum, Long count);
-void doChangedLinesBook(
+void haulChangedBytes(LineNr lnum, ColNr col);
+void haulInsertedBytes(LineNr lnum, ColNr col, int added);
+void haulAppendedLines(LineNr lnum, Long count);
+void haulAppendedLines_mark(LineNr lnum, Long count);
+void haulDeletedLines(LineNr lnum, Long count);
+void haulDeletedLines_mark(LineNr lnum, Long count);
+void haulChangedLinesBook(
 	Book* book,
 	LineNr lnum,    //first line with change
 	LineNr lnume,   //line below last changed line
 	Long xtra       //number of extra lines (negative when deleting)
 );
-void doChangedLines(
+void haulChangedLines(
 	LineNr lnum,    //first line with change
 	ColNr col,      //column in first line with change
 	LineNr lnume,   //line below last changed line
 	Long xtra       //number of extra lines (negative when deleting)
 );
-void doResetChangedFlag(Book* book, int always_inc_changedtick);
-void ins_bytes(S p);
-void ins_bytes_len(S p, int len);
-void insertChar(Unt c);
+void haulResetChangedFlag(Book* book, int always_inc_changedtick);
+void haulInsertBytesAtCursor(S p);
+void haulInsertBytesAtCursor_len(S p, int len);
+void haulInsertChar(Unt c);
 void replaceChar(Unt c);
 void opInsertCharBytes(S targetLine, int charlen, Boole replace);
 void ins_str(S s, Unt slen);
@@ -352,7 +347,7 @@ void shift_line(
 	int left,         //true if shift is to the left
 	int round,         //true if new indent is to be to a tabstop
 	int amount,         //Number of shifts
-	Boole call_changed_bytes   //call changed_bytes()
+	Boole call_haulChangedBytes   //call haulChangedBytes()
 );
 Unt gchar_pos(Pos *pos);
 Unt gchar_cursor(void);
@@ -418,7 +413,7 @@ void opChangeIndent(
 	int type,
 	int amount,
 	int round,
-	Boole call_changed_bytes //call changed_bytes()
+	Boole call_haulChangedBytes //call haulChangedBytes()
 );
 void c_retab(Invocation *eap);
 int get_expr_indent(void);

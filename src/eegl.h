@@ -1182,6 +1182,13 @@ typedef enum {
 
 #define O_EXTRA    0
 
+typedef enum {
+	VIS_V,
+	VIS_CTRL_V,
+	VIS_LINE,
+	VIS_NULL
+} VisMode;
+
 //}}}
 
 //Allocate memory for one type and cast the returned pointer to have the
@@ -1896,11 +1903,11 @@ struct PortInfo {
 
 //Structure to store info about the Visual area.
 typedef struct {
-	Pos   vi_start;   //start pos of last VIsual
-	Pos   vi_end;      //end position of last VIsual
-	int      vi_mode;   //VIsual_mode of last VIsual
-	ColNr   vi_curswant;   //MAXCOL from w_curswant
-	int kind; //linewise, block or vertical visual mode?
+	Pos vi_start;   //start pos of last VIsual
+	Pos vi_end;      //end position of last Visual
+	VisMode vi_mode;   //Visual_mode of last Visual
+	ColNr vi_curswant;   //MAXCOL from w_curswant
+	VisMode kind; //linewise, block or vertical visual mode?
 } VisualInfo;
 
 //structures used for undo
@@ -3850,7 +3857,7 @@ typedef struct Operator {
 	int empty;      //op_start and op_end the same (only used by do_change())
 	Boole use_reg_one;   //true if delete uses reg 1 even when not linewise
 	Boole inclusive;   //true if char motion is inclusive (only valid when motion_type is MCHAR)
-	Boole is_VIsual;   //operator on Visual area
+	Boole isVisual;   //operator on Visual area
 	Boole block_mode;   //current operator is Visual block mode
 	ColNr start_vcol;   //start col for block mode operator
 	ColNr end_vcol;   //end col for block mode operator
@@ -3899,7 +3906,7 @@ typedef struct {
 	BookRef newCurBook;       //new curBook
 	S localdir;              //saved value of tp_localdir
 	S globaldir;             //saved value of globaldir
-	int save_VIsual_active;   //saved VIsual_active
+	Boole saveVisual;   //saved VIsual_active
 	int save_State;           //saved State
 	int save_prompt_insert;   //saved b_prompt_insert
 } AutocommSave;
@@ -4800,23 +4807,21 @@ EXTERN int allBookLock INIT(= 0);
 
 EXTERN Boole silentModeG INIT(= false); //set to true when "-s" commandline argument used for ex
 
-EXTERN Pos VIsual; //start position of active Visual selection
-EXTERN Boole VIsual_active INIT(= false);
-			   //whether Visual mode is active
+EXTERN Pos visStartG; //start position of active Visual selection
+EXTERN Boole visIsActiveG INIT(= false); //whether Visual mode is active
 EXTERN Boole VIsual_select_exclu_adj INIT(= false);
 			   //whether incremented cursor during exclusive selection
-EXTERN int VIsual_reselect;
-			   //whether to restart the selection after a
-			   //Select mode mapping or menu
+EXTERN Boole visReselectG; //whether to restart the selection after a
+										//Select mode mapping or menu
 
-EXTERN Unt VIsual_mode INIT(= 'v'); //type of Visual mode
+EXTERN VisMode visModeG INIT(= VIS_V); //submode of Visual mode
 
 EXTERN Boole isRedoVisualBusy INIT(= false); //true when redoing Visual
 
 //The Visual area is remembered for reselection.
-EXTERN int resel_VIsual_mode INIT(= ZERO);   //'v', 'V', or Ctrl-V
-EXTERN LineNr  resel_VIsual_line_count;   //number of lines
-EXTERN ColNr   resel_VIsual_vcol;      //nr of cols or end col
+EXTERN VisMode visModeReselG INIT(= VIS_NULL);
+EXTERN LineNr  visReselLineCountG;   //number of lines
+EXTERN ColNr   visReselVcolG;            //nr of cols or end col
 
 //When pasting text with the middle mouse button in visual mode with
 //restart_edit set, remember where it started so we can set Insstart.
