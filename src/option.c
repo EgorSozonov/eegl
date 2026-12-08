@@ -361,7 +361,6 @@ private int expand_set_tabclose(OptExpand* args, OUT ExpandMatch* matches);
 private S setTagcase(OptionChange* cha);
 private int expand_set_tagcase(OptExpand* args, OUT ExpandMatch* matches);
 private S setTerm(OptionChange* cha);
-private S did_set_termwinkey(OptionChange* cha);
 private S did_set_termwinsize(OptionChange* cha);
 private S setBufType(OptionChange* cha);
 private int expand_set_buftype(OptExpand* args, OUT ExpandMatch* matches);
@@ -3200,16 +3199,6 @@ setTerm(OptionChange* cha) {
 
 	//Screen colors may have changed.
 	redraw_later_clear();
-
-	return NULL;
-}
-
-private S
-did_set_termwinkey(OptionChange* cha) {
-	OptionRef ref = cha->ref;
-
-	if ((*ref.string)[0] != ZERO && stringToChar(*ref.string, true) == 0)
-		return e_invalid_argument;
 
 	return NULL;
 }

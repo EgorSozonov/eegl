@@ -1550,7 +1550,6 @@ EXTERN Boole   p_tbs; //@tag.bsearch
 #define TC_FOLLOWSCS   0x08
 #define TC_SMART       0x10
 EXTERN Boole p_tgst;  //@tag.stack
-EXTERN Long p_twsl;   //@termport.scroll
 EXTERN int p_tx;      //@textmode
 EXTERN Long p_tw;     //@textwidth
 EXTERN Boole p_timeout;//@timeout

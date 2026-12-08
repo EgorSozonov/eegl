@@ -8814,7 +8814,6 @@ private BuiltinFn globalFunctions[] = {
 	{u8"tanh",      1, 1, FEARG_1,           &f_tanh},
 	{u8"tempname",   0, 0, 0,            &f_tempname},
 //  {u8"term_getattr",   2, 2, FEARG_1,            TERM_FUNC(f_term_getattr)},
-	{u8"term_list",   0, 0, 0,         TERM_FUNC(f_term_list)},
 	{u8"terminalprops",   0, 0, 0,         &f_terminalprops},
 	{u8"test_alloc_fail",   3, 3, FEARG_1,       &f_test_alloc_fail},
 	{u8"test_autochdir",   0, 0, 0,           &f_test_autochdir},

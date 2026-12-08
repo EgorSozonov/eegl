@@ -280,6 +280,7 @@
 [-] @sidescroll, @sidescrolloff (meaningless without @wrap)
 [-] Vimvars
 [-] Terminal portals (just use Tmux in accordance with Unix filosofy)
+[-] @termport.size, @termport.scroll (p_twsl)
 [ ] s: variables
 [ ] need_highlight_changed?
 [-] p_wa (@writeany)

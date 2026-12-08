@@ -926,18 +926,14 @@ private void vterm_state_focus_out(VTermState *state);
 private int cursor_color_equal(S lhs_color, S rhs_color);
 private void cursor_color_copy(OUT S* to_color, S from_color);
 private S cursor_color_get(S color);
-private Boole parse_termwinsize(Portal *po, OUT Unt* rows, OUT Unt* cols);
-private void set_term_and_win_size(Terminal *term, JobOptions *opt);
 private void setup_job_options(JobOptions *opt, int rows, int cols);
 private Boole mch_check_messages(void);
 private void term_flush_messages(void);
 private void closeFailedTerminalBook(Book* book, Book* old_curBook);
 private S get_terminaloname(Expand*, int idx);
 private S get_termkill_name(Expand*, int idx);
-private void free_scrollback(Terminal* term);
 private ChannelFdKind get_tty_part(Terminal* term);
 private void term_forward_output(Terminal *term);
-private void term_write_job_output(Terminal* term, S msg_arg, Unt len_arg);
 private void position_cursor(Portal *po, VTermPos* pos);
 private void update_cursor(Terminal *term, int redraw);
 private int sendMouse(VTerm *vterm, int button, int pressed);
@@ -969,7 +965,6 @@ private int handle_movecursor(VTermPos pos, VTermPos, int visible, void *user);
 private int handle_settermprop(VTermProp prop, VTermValue* value, void* user);
 private void handleShellResize(void);
 private int handle_resize(int rows, int cols, void *user);
-private void limit_scrollback(Terminal *term, ArrayList* scrollback, int update_buffer);
 private int handle_pushline(int cols, Arr(ScreenCell) cells, void* user);
 private void handle_postponed_scrollback(Terminal *term);
 private int term_after_channel_closed(Terminal* term);
@@ -1098,20 +1093,20 @@ private int nameToModMask(Byte c);
 private int may_adjust_key_for_ctrl(int modifiers, Unt key);
 private Unt may_remove_shift_modifier(Unt modifiers, Unt key);
 private void initmaster(int f);
-private int resize_func(int check_only);
+private int windowResizer(int check_only);
 private int mch_inchar(
 	OUT S buf,
 	int maxlen,
 	long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt
 );
-private int inchar_loop(
+private int incharLoop(
 	OUT S buf,
 	int maxlen,
 	Long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt,
 	WaitFn wait_func,
-	int (*resize_func)(int check_only)
+	int (*resizeFn)(int check_only)
 );
 private int ui_wait_for_chars_or_timer(
 	Long wtime,
@@ -6553,8 +6548,6 @@ struct Terminal {
 #define TMODE_ONCE 1       //CTRL-\ CTRL-N used
 #define TMODE_LOOP 2       //CTRL-W N used
 
-//List of all active terminals.
-private Terminal *fstTermP = NULL;
 
 //Terminal active in terminal_loop().
 private Terminal *in_terminal_loop = NULL;
@@ -6562,14 +6555,8 @@ private Terminal *in_terminal_loop = NULL;
 #define MAX_ROW 999999       //used for dirtyRowEnd to update all rows
 #define KEY_BUF_LEN 200
 
-#define FOR_ALL_TERMS(term)   \
-	 for ((term) = fstTermP; (term) != NULL; (term) = (term)->next)
 
-
-private void handle_postponed_scrollback(Terminal *term);
-
-//The character that we know (or assume) that the terminal expects for the
-//backspace key.
+//The character that we know (or assume) that the terminal expects for the backspace key.
 private int term_backspace_char = BS;
 
 //Store the last set and the desired cursor properties, so that we only update
@@ -6600,75 +6587,6 @@ cursor_color_copy(OUT S* to_color, S from_color) {
 private S
 cursor_color_get(S color) {
 	return color ? color : u8"";
-}
-
-
-//Parse 'termwinsize' and set "rows" and "cols" for the terminal size in the current portal.
-//Set "rows" and/or "cols" to 0 when it should follow the portal size.
-//Return true if the size is the minimum size: "24*80".
-private Boole
-parse_termwinsize(Portal *po, OUT Unt* rows, OUT Unt* cols) {
-
-	*rows = 0;
-	*cols = 0;
-	if (*po->o.termWinSize == ZERO)
-		return false;
-
-	S p = firstOccurrence(po->o.termWinSize, 'x');
-
-	//Syntax of value was already checked when it's set.
-	Boole minsize = false;
-	if (!p) {
-		minsize = true;
-		p = firstOccurrence(po->o.termWinSize, '*');
-	}
-	*rows = atoi((char *)po->o.termWinSize);
-	*cols = atoi((char *)p + 1);
-	if (*rows > VTERM_MAX_ROWS)
-		*rows = VTERM_MAX_ROWS;
-	if (*cols > VTERM_MAX_COLS)
-		*cols = VTERM_MAX_COLS;
-	return minsize;
-}
-
-//Determine the terminal size from 'termwinsize' and the current portal.
-private void
-set_term_and_win_size(Terminal *term, JobOptions *opt) {
-
-	term->rows = curPor->height;
-	term->cols = curPor->width;
-
-	Unt rows, cols;
-	Boole minsize = parse_termwinsize(curPor, &rows, &cols);
-	if (minsize) {
-		if (term->rows < rows)
-			term->rows = rows;
-		if (term->cols < cols)
-			term->cols = cols;
-	}
-	if ((opt->set1 & JO2_TERM_ROWS))
-		term->rows = opt->jo_term_rows;
-	ei (rows != 0)
-		term->rows = rows;
-	if ((opt->set1 & JO2_TERM_COLS))
-	term->cols = opt->jo_term_cols;
-	 ei (cols != 0)
-	term->cols = cols;
-
-	if (!opt->jo_hidden) {
-		if (term->rows != (Unt)curPor->height)
-			portSetHeight(term->rows, curPor);
-		if (term->cols != (Unt)curPor->width)
-			portSetWidth(term->cols, curPor);
-
-		//Set 'winsize' now to avoid a resize at the next redraw.
-		if (!minsize && curPor->o.termWinSize) {
-			Byte buf[100];
-
-			eeSnprintf(buf, 100, "%dx%d", term->rows, term->cols);
-			optChangeAndReportError(u8"termwinsize", optStr(buf), SET_LOCAL);
-		}
-	}
 }
 
 //Initialize job options for a terminal job. Caller may overrule some of them.
@@ -6811,19 +6729,6 @@ expand_terminal_opt(S pat, Expand* xp, RegMatch* rmp, OUT ExpandMatch* matches) 
 	);
 }
 
-//Free the scrollback buffer for "term".
-private void
-free_scrollback(Terminal* term) {
-	int i;
-
-	for (i = 0; i < term->scrollback.len; ++i)
-		eeglFree(((ScrollbackLine *)term->scrollback.c + i)->sb_cells);
-	ga_clear(&term->scrollback);
-	for (i = 0; i < term->scrollbackPostponed.len; ++i)
-		eeglFree(((ScrollbackLine *)term->scrollbackPostponed.c + i)->sb_cells);
-	ga_clear(&term->scrollbackPostponed);
-}
-
 //Get the part that is connected to the tty. Normally this is PART_IN, but
 //when writing buffer lines to the job it can be another. This makes it possible to do
 //"1,5term vim -".
@@ -6849,34 +6754,6 @@ term_forward_output(Terminal *term) {
 
 	if (curlen > 0)
 		channel_send(motJobGetChannel(term->job), get_tty_part(term), buf, (int)curlen, NULL);
-}
-
-//Write job output "msg[len]" to the vterm.
-private void
-term_write_job_output(Terminal* term, S msg_arg, Unt len_arg) {
-	S msg = msg_arg;
-	Unt len = len_arg;
-	VTerm* vterm = term->vterm;
-	Unt prevlen = vterm_output_get_buffer_current(vterm);
-	Unt limit = p_twsl * term->cols * 3;
-
-	//Limit the length to @termwinscroll * cols * 3 bytes.  Keep the text at the end.
-	if (len > limit) {
-		S p = msg + len - limit;
-
-		p -= mb_head_off(msg, p);
-		len -= p - msg;
-		msg = p;
-	}
-
-	vterm_input_write(vterm, msg, len);
-
-	//flush vterm buffer when vterm responded to control sequence
-	if (prevlen != vterm_output_get_buffer_current(vterm))
-		term_forward_output(term);
-
-	//this invokes the damage callbacks
-	vterm_screen_flush_damage(vterm_obtain_screen(vterm));
 }
 
 private void
@@ -7414,28 +7291,6 @@ may_move_terminal_to_buffer(Terminal* term, int redraw) {
 	}
 }
 
-//Check if any terminal timer expired.  If so, copy text from the terminal to the buffer.
-//Return the time until the next timer will expire.
-pub int
-term_check_timers(int next_due_arg, ProfTime* now) {
-	Terminal* term;
-	int next_due = next_due_arg;
-
-	FOR_ALL_TERMS(term) {
-		if (term->timerSet && !term->isNormalMode) {
-			Long this_due = proftime_time_left(&term->timerDue, now);
-
-			if (this_due <= 1) {
-				term->timerSet = false;
-				may_move_terminal_to_buffer(term, false);
-			} ei (next_due == -1 || next_due > this_due)
-				next_due = this_due;
-		}
-	}
-
-	return next_due;
-}
-
 //When "normal_mode" is true set the terminal to Terminal-Normal mode, otherwise end it.
 private void
 set_terminal_mode(Terminal *term, int normal_mode) {
@@ -7766,49 +7621,12 @@ handle_resize(int rows, int cols, void *user) {
 	return 1;
 }
 
-//If the number of lines that are stored goes over 'termwinscroll' then delete the first 10%.
-//"scrollback" points to scrollback or scrollbackPostponed.
-//"update_buffer" is true when the buffer should be updated.
-private void
-limit_scrollback(Terminal *term, ArrayList* scrollback, int update_buffer) {
-	if (scrollback->len < p_twsl)
-		return;
-
-	int   todo = MAX(p_twsl / 10, scrollback->len - p_twsl);
-
-	for (int i = 0; i < todo; ++i) {
-		eeglFree(((ScrollbackLine *)scrollback->c + i)->sb_cells);
-		if (update_buffer)
-			ml_deleteBufLine(term->book, 1);
-	}
-
-	scrollback->len -= todo;
-	MEMMOVE(
-			scrollback->c, (ScrollbackLine *)scrollback->c + todo, sizeof(ScrollbackLine) * scrollback->len
-	);
-	if (update_buffer) {
-		Portal *curPor_save = curPor;
-		Portal *po = NULL;
-
-		term->scrollbackScrolled -= todo;
-
-		FOR_ALL_PORTALS(po) {
-			if (po->book == term->book) {
-				curPor = po;
-				check_cursor();
-				whUpdateTopline();
-			}
-		}
-		curPor = curPor_save;
-	}
-}
-
 //Handle a line that is pushed off the top of the screen.
 private int
 handle_pushline(int cols, Arr(ScreenCell) cells, void* user) {
-	Terminal   *term = (Terminal *)user;
+	Terminal* term = (Terminal *)user;
 	ArrayList* scrollback;
-	int      update_buffer;
+	Boole update_buffer;
 
 	if (term->isNormalMode) {
 		//In Terminal-Normal mode the user interacts with the buffer, thus we
@@ -7822,23 +7640,20 @@ handle_pushline(int cols, Arr(ScreenCell) cells, void* user) {
 		update_buffer = true;
 	}
 
-	limit_scrollback(term, scrollback, update_buffer);
-
 	if (ga_grow(scrollback, 1) == FAIL)
 		return 0;
 
 	CellDeco* p = NULL;
 	int len = 0;
-	int i;
 	int c;
 	int col;
 	S text;
-	ScrollbackLine   *line;
-	ArrayList   ga;
+	ScrollbackLine* line;
+	ArrayList ga;
 	CellDeco fillDeco = term->cellDeco;
 
 	//do not store empty cells at the end
-	for (i = 0; i < cols; ++i) {
+	for (int i = 0; i < cols; ++i) {
 		if (cells[i].chars[0] != 0)
 			len = i + 1;
 		else
@@ -7854,7 +7669,7 @@ handle_pushline(int cols, Arr(ScreenCell) cells, void* user) {
 				ga.len = 0;
 				break;
 			}
-			for (i = 0; (c = cells[col].chars[i]) > 0 || i == 0; ++i) {
+			for (int i = 0; (c = cells[col].chars[i]) > 0 || i == 0; ++i) {
 				ga.len += mb_char2bytes(c == ZERO ? ' ' : c, (S)ga.c + ga.len);
 			}
 			p[col] = cells[col].deco;
@@ -7910,10 +7725,10 @@ handle_postponed_scrollback(Terminal *term) {
 			break;
 		pp_line = (ScrollbackLine *)term->scrollbackPostponed.c + i;
 
-		S text = pp_line->sb_text;
-		if (text == NULL)
-			 text = u8"";
-		add_scrollback_line_to_buffer(term, text, (int)STRLEN(text));
+		S str = pp_line->sb_text;
+		if (!str)
+			str = u8"";
+		add_scrollback_line_to_buffer(term, str, (int)STRLEN(str));
 		eeglFree(pp_line->sb_text);
 
 		ScrollbackLine* line = (ScrollbackLine *)term->scrollback.c + term->scrollback.len;
@@ -7926,7 +7741,6 @@ handle_postponed_scrollback(Terminal *term) {
 	}
 
 	ga_clear(&term->scrollbackPostponed);
-	limit_scrollback(term, &term->scrollback, true);
 }
 
 private VTermScreenCallbacks screen_callbacks = {
@@ -7944,9 +7758,9 @@ private VTermScreenCallbacks screen_callbacks = {
 //is false. Returns true when a buffer was closed (list of terminals may have changed).
 private int
 term_after_channel_closed(Terminal* term) {
-	 //Unless in Terminal-Normal mode: clear the vterm.
+	//Unless in Terminal-Normal mode: clear the vterm.
 	if (!term->isNormalMode) {
-		int   fnum = term->book->fiNum;
+		int fnum = term->book->fiNum;
 
 		cleanup_vterm(term);
 
@@ -8002,67 +7816,6 @@ term_after_channel_closed(Terminal* term) {
 
 	drawBookAndStatusLater(term->book, UPD_NOT_VALID);
 	return false;
-}
-
-//Called when a channel is going to be closed, before invoking the close callback.
-pub void
-term_channel_closing(Channel* ch) {
-	for (Terminal* term = fstTermP; term; term = term->next) {
-		if (term->job == motChannelGetJob(ch) && !term->isChannelClosed)
-			term->isChannelClosing = true;
-	}
-}
-
-//Called when a channel has been closed. If this was a terminal portal's chan, then finish it up
-pub void
-term_channel_closed(Channel* ch) {
-	Terminal* term;
-	Terminal* next_term;
-	int did_one = false;
-
-	for (term = fstTermP; term; term = next_term) {
-		next_term = term->next;
-		if (term->job == motChannelGetJob(ch) && !term->isChannelClosed) {
-			term->isChannelClosed = true;
-			did_one = true;
-
-			EE_CLEAR(term->title);
-			EE_CLEAR(term->tl_status_text);
-
-			if (updatingScreenG) {
-				//Cannot open or close portals now.  Can happen when 'lazyredraw' is set.
-				term->isChannelRecentlyClosed = true;
-				continue;
-			}
-
-			if (term_after_channel_closed(term))
-				next_term = fstTermP;
-		}
-	}
-
-	if (did_one) {
-		redraw_statuslines();
-
-		//Need to break out of vgetc().
-		ins_char_typebuf(K_IGNORE, 0);
-		typebuf_was_filled = true;
-	}
-}
-
-//To be called after resetting updatingScreenG: handle any terminal where the channel was closed.
-pub void
-term_check_channel_closed_recently(void) {
-	Terminal* next_term;
-
-	for (Terminal* term = fstTermP; term; term = next_term) {
-		next_term = term->next;
-		if (term->isChannelRecentlyClosed) {
-			term->isChannelRecentlyClosed = false;
-			if (term_after_channel_closed(term))
-				//start over, the list may have changed
-				next_term = fstTermP;
-		}
-	}
 }
 
 //Fill one screen line from a line of the terminal. Advance "pos" to past the last column.
@@ -8381,20 +8134,6 @@ create_vterm(Terminal* term, int rows, int cols) {
 	return OK;
 }
 
-//Called when option 'liteTheme' was set, or when any hilite is changed.
-pub void
-term_update_colors_all(void) {
-	Terminal* term;
-
-	FOR_ALL_TERMS(term) {
-		if (!term->vterm)
-			continue;
-		vterm_state_set_default_colors(
-			vterm_obtain_state(term->vterm), term->cellDeco.fg, term->cellDeco.bg
-		);
-	}
-}
-
 //Return the text to show for the book name and status.
 pub S
 term_get_status_text(Terminal* term) {
@@ -8638,36 +8377,6 @@ get_row_number(Var *tv, Terminal *term) {
 	if (tv->tag == VAR_STRING && tv->string && STRCMP(tv->string, ".") == 0)
 		return term->cursorPos.row;
 	return (int)tv_get_number(tv) - 1;
-}
-
-//"term_list()" function
-pub void
-f_term_list(Arr(Var), Var* returnVar) {
-	if (!fstTermP)
-		return;
-
-	allocReturnList(returnVar);
-	List* l = returnVar->list;
-	Terminal* term;
-	FOR_ALL_TERMS(term) {
-		if (term->book && list_append_number(l, (Long)term->book->fiNum) == FAIL)
-			return;
-	}
-}
-
-//Called when a channel has sent all the lines to a terminal.
-//Send a CTRL-D to mark the end of the text.
-pub void
-term_send_eof(Channel* ch) {
-	Terminal* term;
-	FOR_ALL_TERMS(term) {
-		if (term->job == motChannelGetJob(ch)) {
-			if (term->tl_eof_chars != NULL) {
-				channel_send(ch, PART_IN, term->tl_eof_chars, (int)STRLEN(term->tl_eof_chars), NULL);
-				channel_send(ch, PART_IN, u8"\r", 1, NULL);
-			}
-		}
-	}
 }
 
 ///////////////////////////////////////
@@ -13365,7 +13074,6 @@ mch_isatty(int fd) {
 }
 
 //}}}
-
 //}}}
 //{{{ui proper
 
@@ -13409,15 +13117,15 @@ ui_inBytendo(S s, int len) {
 	ta_off = 0;
 }
 
-//Function passed to inchar_loop() to handle window resizing.
+//Function passed to incharLoop() to handle window resizing.
 //If "check_only" is true: Return whether there was a resize.
 //If "check_only" is false: Deal with the window resized.
 private int
-resize_func(int check_only) {
+windowResizer(int check_only) {
 	if (check_only)
 		return doResizeG;
 	while (doResizeG) {
-		lo("calling handleShellResize() in resize_func()");
+		lo("calling handleShellResize() in windowResizer()");
 		handleShellResize();
 	}
 	return false;
@@ -13435,7 +13143,7 @@ mch_inchar(
 	long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt
 ) {
-	return inchar_loop(OUT buf, maxlen, wtime, changeCnt, waitForChar, resize_func);
+	return incharLoop(OUT buf, maxlen, wtime, changeCnt, &waitForChar, &windowResizer);
 }
 
 //ui_inchar(): low level input function. Get characters from the keyboard.
@@ -13526,13 +13234,13 @@ ui_inchar(
 //If "wtime" == n wait a short time for characters.
 //If "wtime" == -1 wait forever for characters.
 private int
-inchar_loop(
+incharLoop(
 	OUT S buf,
 	int maxlen,
 	Long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt,
 	WaitFn wait_func,
-	int (*resize_func)(int check_only)
+	int (*resizeFn)(int check_only)
 ){
 	Boole interrupted = false;
 	int did_call_wait_func = false;
@@ -13546,8 +13254,8 @@ inchar_loop(
 	for (;;) {
 		//Check if portal changed size while we were busy, perhaps the ":set
 		//columns=99" command was used.
-		if (resize_func)
-			resize_func(false);
+		if (resizeFn)
+			resizeFn(false);
 
 		//Only process messages when waiting.
 		if (wtime != 0) {
@@ -13636,7 +13344,7 @@ inchar_loop(
 		//estimate the elapsed time
 		elapsed_time += wait_time;
 
-		if ((resize_func && resize_func(true))
+		if ((resizeFn && resizeFn(true))
 				|| interrupted
 				|| wait_time > 0
 				|| (wtime < 0 && !did_start_blocking)
@@ -13793,7 +13501,7 @@ ui_breakcheck_force(Boole force) {
 	if (save_updatingScreenG)
 		updatingScreenG = true;
 	else
-		drawAfterUpdatingScreen(false);
+		updatingScreenG = false;
 
 	recursive = false;
 }
@@ -14278,13 +13986,8 @@ mch_get_shellsize(void) {
 
 //The panel with the list of tabs on the left
 
-private int tpl_columns = 20;
+private int tpl_columns = 16;
 private int tabPanelAlignS = ALIGN_LEFT;
-
-private void do_by_tplmode(Unt tplmode, Unt col_start, Unt col_end,
-	OUT Unt* pcurtab_row, OUT Unt* tabNr);
-
-private int opt_scope = OPT_LOCAL;
 
 pub int
 uiValidateTabpanelopt(S new) {
@@ -14294,7 +13997,6 @@ uiValidateTabpanelopt(S new) {
 
 	Unt new_align = ALIGN_LEFT;
 	int new_columns = 20;
-	int new_is_vert = false;
 
 	S p = new;
 	while (p[0] != ZERO) {
@@ -14311,9 +14013,6 @@ uiValidateTabpanelopt(S new) {
 		} ei (STRNCMP(p, "columns:", 8) == 0 && ISDIGIT(p[8])) {
 			p += 8;
 			new_columns = parseLong(&p);
-		} ei (STRNCMP(p, "vert", 4) == 0) {
-			p += 4;
-			new_is_vert = true;
 		}
 
 		if (p[0] != ',' && p[0] != ZERO)
@@ -14323,7 +14022,6 @@ uiValidateTabpanelopt(S new) {
 	}
 	tabPanelAlignS = new_align;
 	tpl_columns = new_columns;
-	tpl_is_vert = new_is_vert;
 
 	portNewColumns();
 	return OK;
@@ -14360,8 +14058,8 @@ get_tabNr_on_tabpanel(void) {
 
 	Unt curtab_row = 0;
 	Unt tabNr = 0;
-	do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth, OUT &curtab_row, NULL);
-	do_by_tplmode(TPLMODE_GET_TAB_NR, 0, maxwidth, OUT &curtab_row, OUT &tabNr);
+	drawTabpanelPart(TPLMODE_GET_CURTAB_ROW, 0, maxwidth, OUT &curtab_row, NULL);
+	drawTabpanelPart(TPLMODE_GET_TAB_NR, 0, maxwidth, OUT &curtab_row, OUT &tabNr);
 
 	return tabNr;
 }

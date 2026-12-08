@@ -1,6 +1,6 @@
 //Automatically generated code by the `make indices` command.
 typedef struct {S name; Unt index;} NameIndex;
-static NameIndex const NAME_INDICES[178] = {
+static NameIndex const NAME_INDICES[175] = {
 {(Byte*)"autocomplete", 0},
 {(Byte*)"autocompletedelay", 1},
 {(Byte*)"autoindent", 131072},
@@ -132,7 +132,6 @@ static NameIndex const NAME_INDICES[178] = {
 {(Byte*)"showcmdloc", 72},
 {(Byte*)"showfulltag", 73},
 {(Byte*)"showmode", 74},
-{(Byte*)"showtabpanel", 75},
 {(Byte*)"signcolumn", 65551},
 {(Byte*)"smartcase", 76},
 {(Byte*)"smartindent", 131104},
@@ -145,18 +144,16 @@ static NameIndex const NAME_INDICES[178] = {
 {(Byte*)"swapfile", 131103},
 {(Byte*)"swapsync", 80},
 {(Byte*)"switchbook", 81},
-{(Byte*)"tab.panel", 83},
-{(Byte*)"tab.panelopt", 84},
 {(Byte*)"tabclose", 82},
+{(Byte*)"tabpanel", 83},
+{(Byte*)"tabpanel.opt", 84},
+{(Byte*)"tabpanel.show", 75},
 {(Byte*)"tag.bsearch", 85},
 {(Byte*)"tag.case", 131114},
 {(Byte*)"tag.stack", 86},
 {(Byte*)"tagfunc", 131085},
 {(Byte*)"tags", 131113},
 {(Byte*)"term", 87},
-{(Byte*)"termport.key", 65553},
-{(Byte*)"termport.scroll", 110},
-{(Byte*)"termport.size", 65554},
 {(Byte*)"textwidth", 131106},
 {(Byte*)"thesaurus", 131117},
 {(Byte*)"thesaurus.func", 131118},
@@ -201,14 +198,14 @@ static int const FIRST_LETTER_INDICES[27] = {
 121,
 122,
 124,
-144,
-163,
-167,
-169,
-178,
-178,
-178,
-178,
+143,
+160,
+164,
+166,
+175,
+175,
+175,
+175,
 };
 
-#define OPTION_COUNT 178
+#define OPTION_COUNT 175

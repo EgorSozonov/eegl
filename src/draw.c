@@ -479,13 +479,6 @@ private void fillRowsWithTwoCharsWithTailingArea(
 	Decoration deco,
 	Boole isRight
 );
-private void do_by_tplmode(
-	Unt tplmode,
-	Unt col_start,
-	Unt col_end,
-	OUT Unt* pcurtab_row,
-	OUT Unt* tabNr
-);
 private S startsWithPercentAndBang(Tabpanel* tapa);
 private Text keyName(HiKey kv, S s);
 private Text keyOf(HiKeyValue kv, S s);
@@ -3502,7 +3495,7 @@ drawUpdateScreen(Unt type_arg) {
 	//Display popup portals on top of the portals and command line.
 	update_popups(updatePortal);
 
-	drawAfterUpdatingScreen(true);
+	updatingScreenG = false;
 
 	//Clear or redraw the command line.  Done last, because scrolling may
 	//mess up the command line.
@@ -3660,13 +3653,6 @@ drawShowRuler(Boole always) {
 
 	if (needRedrawTabpanelG)
 		draw_tabpanel(uiGetIsTabpanelRight());
-}
-
-//To be called when "updatingScreenG" was set before and now the postponed side effects may happen
-pub void
-drawAfterUpdatingScreen(int) {
-	 updatingScreenG = false;
-	 term_check_channel_closed_recently();
 }
 
 //Update all portals into the current book.
@@ -6797,8 +6783,6 @@ drawLineOnScreen(
 //}}}
 //{{{tabpanel
 
-private int tpl_is_vert = false;
-
 private void
 drawTextLen_for_tabpanel(
 	Unt tplmode,
@@ -6979,27 +6963,22 @@ draw_tabpanel(Boole isRight) {
 	//Reset gotInterruptG to avoid bookRenderStatusLine() isn't evaluted.
 	gotInterruptG = false;
 
-	if (tpl_is_vert) {
-		if (isRight) {
-			//draw main contents in tabpanel
-			do_by_tplmode(
-				TPLMODE_GET_CURTAB_ROW, VERT_LEN, maxwidth - VERT_LEN, OUT &curtab_row, NULL
-			);
-			do_by_tplmode(TPLMODE_REDRAW, VERT_LEN, maxwidth, OUT &curtab_row, NULL);
-			//draw vert separator in tabpanel
-			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-				screen_putchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
-		} else {
-			//draw main contents in tabpanel
-			do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
-			do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
-			//draw vert separator in tabpanel
-			for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-				screen_putchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
-		}
+	if (isRight) {
+		//draw main contents in tabpanel
+		drawTabpanelPart(
+			TPLMODE_GET_CURTAB_ROW, VERT_LEN, maxwidth - VERT_LEN, OUT &curtab_row, NULL
+		);
+		drawTabpanelPart(TPLMODE_REDRAW, VERT_LEN, maxwidth, OUT &curtab_row, NULL);
+		//draw vert separator in tabpanel
+		for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
+			screen_putchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
 	} else {
-		do_by_tplmode(TPLMODE_GET_CURTAB_ROW, 0, maxwidth, OUT &curtab_row, NULL);
-		do_by_tplmode(TPLMODE_REDRAW, 0, maxwidth, OUT &curtab_row, NULL);
+		//draw main contents in tabpanel
+		drawTabpanelPart(TPLMODE_GET_CURTAB_ROW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
+		drawTabpanelPart(TPLMODE_REDRAW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
+		//draw vert separator in tabpanel
+		for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
+			screen_putchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
 	}
 
 	gotInterruptG |= saved_gotInterruptG;
@@ -7031,8 +7010,8 @@ fillRowsWithTwoCharsWithTailingArea(
 }
 
 //do something by tplmode for drawing tabpanel.
-private void
-do_by_tplmode(
+pub void
+drawTabpanelPart(
 	Unt tplmode,
 	Unt col_start,
 	Unt col_end,
@@ -7041,7 +7020,6 @@ do_by_tplmode(
 ){
 	Decoration fillerDeco = getFullDecoration(HILITE_TabpanelFill);
 	Unt col = col_start;
-	Unt row = 0;
 	Var v;
 	Tabpanel tapa;
 	tapa.maxrow = commlineRowG;
@@ -7057,6 +7035,7 @@ do_by_tplmode(
 	Tab* t = firstTabG;
 	Boole isRight = uiGetIsTabpanelRight();
 
+	Unt row;
 	for (row = 0; t; row++) {
 		if (tplmode != TPLMODE_GET_CURTAB_ROW && tapa.maxrow <= row - tapa.offsetrow)
 			break;

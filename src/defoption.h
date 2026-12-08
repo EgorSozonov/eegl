@@ -233,7 +233,7 @@ OPTION("scroll.opt", p_sbo, Unt, SCR_VER|SCR_JUMP, P_ONECOMMA|P_NODUP,
 OPTION("showcmdloc", p_sloc, Byte, SHOW_COMM_LAST, P_RSTAT, &did_set_showcmdloc, &expand_set_showcmdloc)
 OPTION("showfulltag", p_sft, Boole, false, 0, null, null)
 OPTION("showmode", p_smd, Boole, true, 0, null, null)
-OPTION("showtabpanel", p_stpl, Boole, true, P_RALL, &setShowTabpanel, NULL)
+OPTION("tabpanel.show", p_stpl, Boole, true, P_RALL, &setShowTabpanel, NULL)
 OPTION("smartcase", p_scs, Boole, false, 0, null, null)
 OPTION("split.below", p_sb, Boole, false, 0, null, null)
 OPTION("split.right", p_spr, Boole, false, 0, null, null)
@@ -241,8 +241,8 @@ OPTION("startofline", p_sol, Boole, false, 0, null, null)
 OPTION("swapsync", p_sws, Boole, false, 0, null, null)
 OPTION("switchbook", p_swb, Unt, 0, P_ONECOMMA|P_NODUP, &setSwitchbook, &expand_set_switchbook)
 OPTION("tabclose", p_tcl, Byte, 0, P_ONECOMMA|P_NODUP, &setTabClose, &expand_set_tabclose)
-OPTION("tab.panel",  p_tpl, S, null, P_RALL, null, null)
-OPTION("tab.panelopt",p_tplo, S, null, P_ONECOMMA|P_COLON|P_NODUP,
+OPTION("tabpanel",  p_tpl, S, null, P_RALL, null, null)
+OPTION("tabpanel.opt",p_tplo, S, null, P_ONECOMMA|P_COLON|P_NODUP,
    &did_set_tabpanelopt, &expand_set_tabpanelopt)
 OPTION("tag.bsearch", p_tbs, Boole, true, 0, null, null)
 OPTION("tag.stack", p_tgst, Boole, false, 0, null, null)
@@ -274,7 +274,6 @@ OPTION("listchars", p_lcs, S, "eol:$", P_RALL|P_ONECOMMA|P_NODUP,
 OPTION("fillchars", p_fcs, S, "vert:|,fold: ,lastline: ",
    P_RALL|P_ONECOMMA|P_NODUP, &setFillChars, &expand_set_chars_option)
 OPTION("undo.levels", p_ul, long, 128, 0, &did_set_undolevels, NULL)
-OPTION("termport.scroll", p_twsl, long, 10000, P_RBUF, &did_set_termwinscroll, null)
 
 #undef TYPEBASED_S
 #undef TYPEBASED_Boole
@@ -311,8 +310,6 @@ OPTION("statusline", statusLine, S,
       P_RSTAT, &did_set_statusline, NULL)
 OPTION("signcolumn", signColumn, Boole, false, P_RCLR, null, null)
 OPTION("scroll.off", scrollOff, long, 3, P_RALL, &setScrollOff, null)
-OPTION("termport.key", termWinKey, S, null, P_REDRAW_PORT, &did_set_termwinkey, null)
-OPTION("termport.size", termWinSize, S, null, P_REDRAW_PORT, &did_set_termwinsize, null)
 
 #undef TYPEBASED_S
 #undef TYPEBASED_Boole

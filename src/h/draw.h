@@ -217,7 +217,6 @@ S check_chars_options(S newVal);
 int drawUpdateScreen(Unt type_arg);
 void redrawPortalStatusLine(Portal* po, Boole ignore_pum);
 void drawShowRuler(Boole always);
-void drawAfterUpdatingScreen(int);
 void drawUpdateCurBook(Unt type);
 void redraw_after_callback(Boole call_drawUpdateScreen, Boole do_message);
 void redraw_later(int type);
@@ -243,6 +242,13 @@ int text_prop_position(
 	OUT int* numDecoCells //decoration cells, NULL if not used
 );
 void draw_tabpanel(Boole isRight);
+void drawTabpanelPart(
+	Unt tplmode,
+	Unt col_start,
+	Unt col_end,
+	OUT Unt* pcurtab_row,
+	OUT Unt* tabNr
+);
 void f_screenattr(Arr(Var) argvars, Var* returnVar);
 void f_screenchar(Arr(Var) argvars, Var* returnVar);
 void f_screenchars(Arr(Var) argvars, Var* returnVar);

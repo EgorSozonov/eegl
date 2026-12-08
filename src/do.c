@@ -9376,8 +9376,7 @@ c_redrawtabpanel(Invocation*) {
 	int save_isRedrawingDisabledG = isRedrawingDisabledG;
 	isRedrawingDisabledG = 0;
 
-
-	draw_tabpanel();
+	draw_tabpanel(uiGetIsTabpanelRight());
 
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
 	uiOutFlush();
@@ -13542,7 +13541,7 @@ doInvokeListenersOnChangedText(Book* book) {
 	if (save_updatingScreenG)
 		updatingScreenG = true;
 	else
-		drawAfterUpdatingScreen(true);
+		updatingScreenG = false;
 	recursive = false;
 }
 

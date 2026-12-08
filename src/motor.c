@@ -751,11 +751,11 @@ do_intro_line(int row, S mesg, int add_version){
 		drawText(vers, row, col + firstPor->windowCol, 0);
 }
 
-//":intro": clear screen, display intro screen and wait for return.
+//";intro": clear screen, display intro screen and wait for return.
 pub void
 c_intro(Invocation*){
 	screenclear();
-	draw_tabpanel();
+	draw_tabpanel(uiGetIsTabpanelRight());
 	intro_message(true);
 	wait_return(true);
 }
@@ -3234,9 +3234,6 @@ check_due_timer(void) {
 		} ei (next_due == -1 || next_due > this_due)
 			next_due = this_due;
 	}
-	//Some terminal portals may need their book updated.
-	next_due = term_check_timers(next_due, &now);
-
 	return current_id != lastTimerIdS ? 1 : next_due;
 }
 
@@ -4473,8 +4470,8 @@ channel_write_in(Channel* channel) {
 	int written = 0;
 	LineNr lnum;
 	for (lnum = intake->ch_buf_top;
-		  lnum <= intake->ch_buf_bot && lnum <= book->mem.lineCount;
-		  ++lnum
+		lnum <= intake->ch_buf_bot && lnum <= book->mem.lineCount;
+		++lnum
 	) {
 		if (!can_write_buf_line(channel))
 			break;
@@ -4489,10 +4486,6 @@ channel_write_in(Channel* channel) {
 
 	intake->ch_buf_top = lnum;
 	if (lnum > book->mem.lineCount || lnum > intake->ch_buf_bot) {
-		//Send CTRL-D to close stdin
-		if (channel->job)
-			term_send_eof(channel);
-
 		//Writing is done, no longer need the book.
 		intake->bookref.c = NULL;
 		ch_log(channel, "Finished writing all lines to channel");
@@ -5800,10 +5793,8 @@ channel_close(Channel *channel, int invoke_close_cb) {
 	 ch_close_part(channel, PART_ERR);
 
 	if (invoke_close_cb) {
-		ChannelFdKind   part;
+		ChannelFdKind part;
 
-		//let the terminal know it is closing to avoid getting stuck
-		term_channel_closing(channel);
 		//Invoke callbacks and flush buffers before the close callback.
 		if (channel->ch_close_cb.name != NULL)
 			ch_log(channel, "Invoking callbacks and flushing buffers before closing");
@@ -5849,8 +5840,6 @@ channel_close(Channel *channel, int invoke_close_cb) {
 			 --channel->refCount;
 		}
 	}
-
-	term_channel_closed(channel);
 }
 
 //Close the "in" part channel "channel".
