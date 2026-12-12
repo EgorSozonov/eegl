@@ -405,7 +405,7 @@ int get_indent_buf(Book* book, LineNr lnum);
 Boole doSetIndent(int size, Unt flags);
 int get_number_indent(LineNr lnum);
 int inindent(int extra);
-void op_reindent(Operator *oper, int (*how)(void));
+void op_reindent(Operator* oper, int (*how)(void));
 int preprocs_left(void);
 int may_do_si(void);
 void doTrySmartIndent(int c);

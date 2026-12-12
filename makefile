@@ -422,7 +422,7 @@ better: $(BETTERC) $(BASIC_HEADERS)
 # The normal command to compile a .c file to its .o file.
 # Without or with ALL_FLAGS.
 COMPILE = $(CC) -c $(ALL_FLAGS)
-CClink = $(CC)
+CClink ?= $(CC)
 
 #}}}
 

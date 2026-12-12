@@ -22,7 +22,7 @@
 #include <ctype.h>   //for islower()
 #include <stdlib.h>  //for atol()
 #include <sys/stat.h>
-#include <time.h> //for time()
+#include <time.h>    //for time()
 
 //{{{types
 

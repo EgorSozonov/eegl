@@ -5,7 +5,7 @@
 #define FSK_SIMPLIFY    0x08   //simplify <C-H> and <A-x>
 #define FSK_FROM_PART   0x10   //left-hand-side of mapping
 STRUCT(VTermLineInfo);
-int WCWIDTH_FUNCTION(uint32_t ucs);
+int WCWIDTH_FUNCTION(Unt ucs);
 int IS_COMBINING_FUNCTION(Unt codepoint);
 int GET_SPECIAL_PTY_TYPE_FUNCTION(void);
 extern char *UP, *BC, PC;
@@ -49,7 +49,6 @@ void term_set_winsize(int height, int width);
 void termApplyFgColor(Byte n);
 void termApplyBgColor(Byte n);
 void termApplyUnderColor(Byte n);
-int get_bytes_from_buf(S buffer, S bytes, int num_bytes);
 void check_shellsize(void);
 void clampScreenSize(void);
 void win_new_shellsize(void);
@@ -87,7 +86,6 @@ Unt decode_modifiers(int n);
 int termTryParseTermcode(int max_offset, NULLABLE OUT Text buffer, OUT int* bufLen);
 void get_stty(void);
 int get_tty_info(int fd, TtyInfo* info);
-void mch_termSetMode(TermInputMode tmode);
 void check_mouse_termcode(void);
 S replace_termcodes(
 	S from,
@@ -102,8 +100,6 @@ void show_termcodes(Unt flags);
 S get_special_key_name(Unt c, int modifiers);
 int get_special_key_code(S name);
 int show_one_termcode(S name, S code, int printit);
-void ansi_color2rgb(int nr, OUT Byte *r, OUT Byte *g, OUT Byte *b, OUT Byte *ansi_idx);
-void cterm_color2rgb(int nr, Byte* r, Byte* g, Byte* b, Byte* ansi_idx);
 int term_replace_keycodes(S ta_buf, int ta_len, int len_arg);
 int termFindSpecialKey(
 	OUT Byte** srcp,
@@ -111,7 +107,7 @@ int termFindSpecialKey(
 	Unt flags,      //FSK_ values
 	OUT Boole* didSimplify //found <C-H> or <A-x>
 );
-int termFindSpecialKey_in_table(int c);
+int termFindSpecialKey_in_table(Unt c);
 int special_to_buf(Unt key, Unt modifiers, int escape_ks, OUT S dst);
 int trans_special(
 	OUT Byte** srcp,
@@ -125,12 +121,7 @@ int openpty(char **ttyn);
 int mch_isatty(int fd);
 void ui_write(S s, int len, int console);
 void ui_inBytendo(S s, int len);
-int ui_inchar(
-	OUT S buf,
-	int maxlen,
-	long wtime,       //don't use "time", MIPS cannot handle it
-	int changeCnt
-);
+int ui_inchar(OUT S buf, int maxlen, Long wtime, int changeCnt);
 Boole waitForChar(long msec, OUT Boole* interrupted, Boole ignore_input);
 int ui_char_avail(void);
 void ui_delay(Long msec_arg, Boole ignoreinput);

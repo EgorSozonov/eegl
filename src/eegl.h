@@ -4400,7 +4400,6 @@ typedef enum {
 //- there should be an option for each code in option.c
 //- there should be code in term.c to obtain the value from the termcap
 
-
 typedef enum {
 	TMODE_COOK,     //terminal mode for external commands
 	TMODE_SLEEP,    //terminal mode for sleeping (cooked but no echo)
