@@ -156,7 +156,7 @@ private int nv_K_getcmd(
 	S kp,
 	int kp_help,
 	int kp_ex,
-	Byte** ptr_arg,
+	OUT S* ptr_arg,
 	int n,
 	S buffer,
 	Unt bufsize,
@@ -291,7 +291,7 @@ private void getMapArg(Var* argvars, Var* returnVar, int exact);
 private int getMapModeString(S mode_string, int abbr);
 private void setEntry(int from, int to);
 private void mappingImpl(Invocation* invo, Boole isabbrev);
-private int char_before_cursor(void);
+private Unt char_before_cursor(void);
 private void redrawInInsertMode(Boole ready);
 private void insertStartVisualBlockMode(void);
 private int decodeModifyOtherKeys(int c);
@@ -310,13 +310,12 @@ private Boole echeck_abbr(Unt c);
 private void insertRegisterContents(void);
 private void ins_ctrl_g(void);
 private void ins_ctrl_hat(void);
-private int ins_esc(long* count, int commChar, int nomove);
-private int ins_start_select(int c);
+private int ins_esc(Long* count, int commChar, int nomove);
 private void ins_ctrl_o(void);
 private void ins_shift(Unt c, int lastc);
 private void ins_del(void);
 private void ins_bs_one(void);
-private int ins_bs(int c, int mode, int* inserted_space_p);
+private int ins_bs(int c, int mode, OUT Boole* inserted_space_p);
 private void ins_left(void);
 private void ins_home(Unt c);
 private void ins_end(Unt c);
@@ -372,7 +371,7 @@ private Unt addMatchToList(
 	Unt flags_arg,
 	Boole adup,          //accept duplicate match
 	Arr(Decoration) userDecos,           //user abbreviation/kind decorations
-	int      score
+	int score
 );
 private int ins_compl_equal(InsertCompletion *match, S str, int len);
 private void ins_compl_insert_bytes(S p, int len);
@@ -2207,7 +2206,7 @@ getcount:
 		}
 		if (*ctrl_w) {
 			++no_mapping;
-			++allow_keys;      //no mapping for nchar, but keys
+			++allowKeysG;      //no mapping for nchar, but keys
 		}
 		++isZeroJustANumberG;      //don't map zero here
 		c = plain_vgetc();
@@ -2215,7 +2214,7 @@ getcount:
 		--isZeroJustANumberG;
 		if (*ctrl_w) {
 			--no_mapping;
-			--allow_keys;
+			--allowKeysG;
 		}
 		*need_flushbuf |= add_to_showcmd(c);
 	}
@@ -2226,11 +2225,11 @@ getcount:
 		aArg->opcount = aArg->count0;   //remember first count
 		aArg->count0 = 0;
 		++no_mapping;
-		++allow_keys;      //no mapping for nchar, but keys
+		++allowKeysG;      //no mapping for nchar, but keys
 		c = plain_vgetc();      //get next character
 		LANGMAP_ADJUST(c, true);
 		--no_mapping;
-		--allow_keys;
+		--allowKeysG;
 		*need_flushbuf |= add_to_showcmd(c);
 		goto getcount;      //jump back
 	}
@@ -2295,7 +2294,7 @@ getMoreChars(
 	int lang;      //getting a text character
 
 	++no_mapping;
-	++allow_keys;      //no mapping for nchar, but allow key codes
+	++allowKeysG;      //no mapping for nchar, but allow key codes
 	//Don't generate a CursorHold event here, most actions can't handle
 	//it, e.g., nv_replace(), nv_csearch().
 	did_cursorhold = true;
@@ -2319,7 +2318,7 @@ getMoreChars(
 		if (lang && curBook->o.b_p_iminsert == B_IMODE_LMAP) {
 			//Allow mappings defined with ";lmap".
 			--no_mapping;
-			--allow_keys;
+			--allowKeysG;
 			stateG = MODE_LANGMAP;
 			langmap_active = true;
 		}
@@ -2328,7 +2327,7 @@ getMoreChars(
 		if (langmap_active) {
 			//Undo the decrement done above
 			++no_mapping;
-			++allow_keys;
+			++allowKeysG;
 			stateG = MODE_NORMAL_BUSY;
 		}
 		stateG = MODE_NORMAL_BUSY;
@@ -2396,7 +2395,7 @@ getMoreChars(
 		}
 	}
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 
 	return idx;
 }
@@ -3958,11 +3957,11 @@ nv_z_get_count(ActionArg* aArg, Unt* nchar_arg) {
 
 	for (;;) {
 		++no_mapping;
-		++allow_keys;   //no mapping for nchar, but allow key codes
+		++allowKeysG;   //no mapping for nchar, but allow key codes
 		nchar = plain_vgetc();
 		LANGMAP_ADJUST(nchar, true);
 		--no_mapping;
-		--allow_keys;
+		--allowKeysG;
 		(void)add_to_showcmd(nchar);
 
 		if (nchar == K_DEL || nchar == K_KDEL)
@@ -4387,7 +4386,7 @@ nv_K_getcmd(
 	S kp,
 	int kp_help,
 	int kp_ex,
-	Byte** ptr_arg,
+	OUT S* ptr_arg,
 	int n,
 	S buffer,
 	Unt bufsize,
@@ -11845,7 +11844,7 @@ private Boole update_insertStartOrigS = true; //set insertStartOrigG to insertSt
 private Text lastInsertP = {null, 0}; //text of the previous insert, K_SPECIAL and CSI are escaped
 private int last_insert_skip; //nr of chars in front of previous insert
 private int new_insert_skip;  //nr of chars in front of current insert
-private int did_restart_edit; //"restart_edit" when calling edit()
+private int didRestartEditP; //"restart_edit" when calling edit()
 
 private int canIndentExprP; //may do expression-based indenting on this line
 
@@ -11858,10 +11857,10 @@ private int   dont_sync_undo = false;   //CTRL-G U prevents syncing undo for
 //{{{Editing. Actual input character handling in Insert mode
 
 //Return the character immediately before the cursor.
-private int
+private Unt
 char_before_cursor(void) {
 	if (curPor->cursor.col == 0)
-		return -1;
+		return UNT;
 
 	S line = ml_get_curline();
 
@@ -11890,7 +11889,8 @@ init_prompt(int cmdchar_todo) {
 
 	//Insert always starts after the prompt, allow editing text after it.
 	if (insertStartOrigG.lnum != curPor->cursor.lnum
-					|| insertStartOrigG.col != (int)STRLEN(prompt))
+					|| insertStartOrigG.col != (int)STRLEN(prompt)
+	)
 		set_insstart(curPor->cursor.lnum, (int)STRLEN(prompt));
 
 	if (cmdchar_todo == 'A')
@@ -11916,7 +11916,7 @@ init_prompt(int cmdchar_todo) {
 //
 //Return true if a CTRL-O command caused the return (insert mode pending).
 pub int
-edit(Unt commChar, int startln, long count){
+edit(Unt commChar, Boole startln, Long count){
 						 //if set, insert at start of line
 	Unt c = 0;
 	S ptr;
@@ -11925,14 +11925,14 @@ edit(Unt commChar, int startln, long count){
 	static LineNr o_lnum = 0;
 	int i;
 	int did_backspace = true;       //previous char was backspace
-	LineNr   old_topline = 0;       //topline before insertion
+	LineNr old_topline = 0;       //topline before insertion
 	int old_topfill = -1;
-	int inserted_space = false;     //just inserted a space
-	int nomove = false;          //don't move cursor on return
+	Boole inserted_space = false;     //just inserted a space
+	Boole nomove = false;          //don't move cursor on return
 	int commChar_todo = commChar;
 
 	//Remember whether editing was restarted after CTRL-O.
-	did_restart_edit = restart_edit;
+	didRestartEditP = restart_edit;
 
 	//sleep before redrawing, needed for "CTRL-O :" that results in an error message
 	drawCheckShouldBeDelay(true);
@@ -12066,7 +12066,7 @@ edit(Unt commChar, int startln, long count){
 	where_paste_started.lnum = 0;
 	canIndentExprP = true;
 	//The cursor line is not in a closed fold
-	if (did_restart_edit == 0)
+	if (didRestartEditP == 0)
 		foldOpenCursor();
 
 	//If 'showmode' is set, show the current (insert/replace/..) mode.
@@ -12076,7 +12076,7 @@ edit(Unt commChar, int startln, long count){
 	if (p_smd && msg_silent == 0)
 		i = showmode();
 
-	if (did_restart_edit == 0)
+	if (didRestartEditP == 0)
 		change_warning(i == 0 ? 0 : i + 1);
 
 	 ui_cursor_shape();      //may show different cursor shape
@@ -12282,10 +12282,10 @@ edit(Unt commChar, int startln, long count){
 			//may need to redraw when no more chars available now
 			redrawInInsertMode(false);
 			++no_mapping;
-			++allow_keys;
+			++allowKeysG;
 			c = plain_vgetc();
 			--no_mapping;
-			--allow_keys;
+			--allowKeysG;
 			if (c != Ctrl_N && c != Ctrl_G && c != Ctrl_O) {
 				//it's something else
 				vungetc(c);
@@ -12308,11 +12308,6 @@ edit(Unt commChar, int startln, long count){
 			c = Ctrl_V;   //pretend CTRL-V is last typed character
 			continue;
 		}
-
-		//If @keymodel contains "startsel", may start selection.  If it
-		//does, a CTRL-O and c will be stuffed, we need to get these characters.
-		if (ins_start_select(c))
-			continue;
 
 		//The big switch to handle a character in insert mode.
 		switch (c) {
@@ -13390,7 +13385,7 @@ stop_insert(
 	//otherwise CTRL-O w and then <Left> will clear "lastInsertP".
 	Text inserted = get_inserted();
 	int added = inserted.c ? (int)inserted.len - new_insert_skip : 0;
-	if (did_restart_edit == 0 || added > 0) {
+	if (didRestartEditP == 0 || added > 0) {
 		eeglFree(lastInsertP.c);
 		lastInsertP = inserted;             //structure copy
 		last_insert_skip = added < 0 ? 0 : new_insert_skip;
@@ -13863,7 +13858,7 @@ insertRegisterContents(void) {
 
 	//Don't map the register name. This also prevents the mode message to be deleted when ESC is hit
 	++no_mapping;
-	++allow_keys;
+	++allowKeysG;
 	regname = plain_vgetc();
 	LANGMAP_ADJUST(regname, true);
 	if (regname == Ctrl_R || regname == Ctrl_O || regname == Ctrl_P)    {
@@ -13874,7 +13869,7 @@ insertRegisterContents(void) {
 		LANGMAP_ADJUST(regname, true);
 	}
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 
 	//Don't call u_sync() while typing the expression or giving an error
 	//message for it. Only call it explicitly.
@@ -13934,10 +13929,10 @@ ins_ctrl_g(void) {
 
 	//Don't map the second key. This also prevents the mode message to be deleted when ESC is hit.
 	++no_mapping;
-	++allow_keys;
+	++allowKeysG;
 	int c = plain_vgetc();
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 	switch (c) {
 	//CTRL-G k and CTRL-G <Up>: cursor up to insertStartG.col
 	case K_UP:
@@ -13995,7 +13990,7 @@ ins_ctrl_hat(void) {
 //Handle ESC in insert mode.
 //Return true when leaving insert mode, false when going to repeat the insert.
 private int
-ins_esc(long* count, int commChar, int nomove) {      //don't move cursor
+ins_esc(Long* count, int commChar, int nomove) {      //don't move cursor
 	static int   disabled_redraw = false;
 
 	check_spell_redraw();
@@ -14078,44 +14073,6 @@ ins_esc(long* count, int commChar, int nomove) {      //don't move cursor
 	return true;       //exit Insert mode
 }
 
-//If @keymodel contains "startsel", may start selection.
-//Return true when a CTRL-O and other keys stuffed.
-private int
-ins_start_select(int c) {
-	if (!km_startsel)
-		return false;
-	switch (c) {
-	case K_KHOME:
-	case K_KEND:
-	case K_PAGEUP:
-	case K_KPAGEUP:
-	case K_PAGEDOWN:
-	case K_KPAGEDOWN:
-		if (!(modMaskG & MOD_MASK_SHIFT))
-			break;
-		//FALLTHROUGH
-	case K_S_LEFT:
-	case K_S_RIGHT:
-	case K_S_UP:
-	case K_S_DOWN:
-	case K_S_END:
-	case K_S_HOME:
-		//Start selection right away, the cursor can move with CTRL-O when beyond the end of the line
-		start_selection();
-
-		//Execute the key in (insert) Select mode.
-		stuffcharReadbuff(Ctrl_O);
-		if (modMaskG) {
-			Byte buf[4] = {K_SPECIAL, KS_MODIFIER, modMaskG, ZERO};
-			stuffReadbuffLen(buf, 3L);
-		}
-		stuffcharReadbuff(c);
-		return true;
-	}
-	return false;
-}
-
-
 //Pressed CTRL-O in Insert mode.
 private void
 ins_ctrl_o(void) {
@@ -14185,13 +14142,13 @@ ins_bs_one(void) {
 //Handle Backspace, delete-word and delete-line in Insert mode.
 //Return true when backspace was actually used.
 private int
-ins_bs(int c, int mode, int* inserted_space_p) {
+ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 	LineNr lnum;
 	int cc;
 	int temp = 0;       //init for GCC
 	ColNr save_col;
 	ColNr mincol;
-	int did_backspace = false;
+	Boole did_backspace = false;
 	Unt cpc[MAX_COMBINED_SYMBOLS];       //composing characters
 	int call_fix_indent = false;
 
@@ -14294,16 +14251,13 @@ ins_bs(int c, int mode, int* inserted_space_p) {
 			ColNr want_vcol;
 			S line;
 			S ptr;
-			S cursor_ptr;
-			S space_ptr;
-			ColNr   space_vcol = 0;
-			int      prev_space = false;
-			ColNr   want_col;
+			ColNr space_vcol = 0;
+			int prev_space = false;
 
 			*inserted_space_p = false;
 
-			space_ptr = ptr = line = ml_get_curline();
-			cursor_ptr = line + curPor->cursor.col;
+			S space_ptr = ptr = line = ml_get_curline();
+			S cursor_ptr = line + curPor->cursor.col;
 
 			//Compute virtual column of cursor position, and find the last
 			//whitespace before cursor that is preceded by non-whitespace.
@@ -14334,7 +14288,7 @@ ins_bs(int c, int mode, int* inserted_space_p) {
 				space_vcol += size;
 				MB_PTR_ADV(space_ptr);
 			}
-			want_col = space_ptr - line;
+			ColNr want_col = space_ptr - line;
 
 			//Delete characters until we are at or before want_col.
 			while (curPor->cursor.col > want_col)
@@ -14344,7 +14298,7 @@ ins_bs(int c, int mode, int* inserted_space_p) {
 			for (; space_vcol < want_vcol; space_vcol++) {
 				//Remember the first char we inserted
 				if (curPor->cursor.lnum == insertStartOrigG.lnum
-						   && curPor->cursor.col < insertStartOrigG.col
+						&& curPor->cursor.col < insertStartOrigG.col
 				)
 					insertStartOrigG.col = curPor->cursor.col;
 				ins_str(u8" ", 1);
@@ -14422,13 +14376,13 @@ whBracketedPaste(PasteMode mode, int drop) {
 	int idx = 0;
 	S end = find_termcode(u8"PE");
 	int ret_char = -1;
-	int save_allow_keys = allow_keys;
+	int save_allowKeysG = allowKeysG;
 
 	//If the end code is too long we can't detect it, read everything.
 	if (end && STRLEN(end) >= NUMBUFLEN)
 		end = null;
 	++no_mapping;
-	allow_keys = 0;
+	allowKeysG = 0;
 
 	for (;;) {
 		//When the end is not defined read everything there is.
@@ -14479,7 +14433,7 @@ whBracketedPaste(PasteMode mode, int drop) {
 	}
 
 	--no_mapping;
-	allow_keys = save_allow_keys;
+	allowKeysG = save_allowKeysG;
 
 	return ret_char;
 }
@@ -15565,7 +15519,7 @@ addMatchToList(
 	Unt flags_arg,
 	Boole adup,          //accept duplicate match
 	Arr(Decoration) userDecos,           //user abbreviation/kind decorations
-	int      score
+	int score
 ) {
 	InsertCompletion   *match, *current, *prev;
 	Unt dir = (cdir == 0 ? compl_direction : cdir);

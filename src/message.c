@@ -1614,7 +1614,7 @@ wait_return(Boole redraw) {
 
 				//Don't do mappings here, we put the character back in the typeahead buffer.
 				++no_mapping;
-				++allow_keys;
+				++allowKeysG;
 
 				//Temporarily disable Recording. If Recording is active, the
 				//character will be recorded later, since it will be added to
@@ -1627,7 +1627,7 @@ wait_return(Boole redraw) {
 				if (had_gotInterruptG && !global_busy)
 					gotInterruptG = false;
 				--no_mapping;
-				--allow_keys;
+				--allowKeysG;
 				reg_recording = save_reg_recording;
 				scriptout = save_scriptout;
 
@@ -1818,9 +1818,9 @@ do_dialog(
 	int ex_cmd       //when true pressing : accepts default and starts a Command
 ){
 	int retval = 0;
-	Byte   *hotkeys;
+	Byte* hotkeys;
 	int i;
-	TermInputMode   save_tmode;
+	TermInputMode save_tmode;
 
 	//Don't output anything in silent mode ("ex -s")
 	if (silentModeG)
@@ -1832,7 +1832,7 @@ do_dialog(
 	setmouse();
 
 	//Ensure raw mode here.
-	save_tmode = cur_tmode;
+	save_tmode = termInputModeG;
 	termSetMode(TMODE_RAW);
 
 	//Since we wait for a keypress, don't make the user press RETURN as well afterwards

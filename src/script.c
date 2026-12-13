@@ -8153,10 +8153,10 @@ cmdline_init(void) {
 private int
 cmdline_handle_ctrl_bsl(int c, int *gotesc) {
 	++no_mapping;
-	++allow_keys;
+	++allowKeysG;
 	c = plain_vgetc();
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 
 	//CTRL-\ e doesn't work when obtaining an expression, unless it is in a mapping.
 	if (c != Ctrl_N && c != Ctrl_G && (c != 'e'
@@ -8427,7 +8427,7 @@ cmdline_insert_reg(int *gotesc) {
 	int save_new_cmdpos = new_cmdpos;
 	scrPutCharOnCommline('"', true);
 	++no_mapping;
-	++allow_keys;
+	++allowKeysG;
 	int c = plain_vgetc();    //CTRL-R <char>
 	int i = c;
 	if (i == Ctrl_O)
@@ -8436,7 +8436,7 @@ cmdline_insert_reg(int *gotesc) {
 		c = plain_vgetc();   //CTRL-R CTRL-R <char>
 	 extraCharP = ZERO;
 	 --no_mapping;
-	 --allow_keys;
+	 --allowKeysG;
 	//Insert the result of an expression.
 	new_cmdpos = -1;
 	if (c == '=') {

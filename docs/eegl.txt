@@ -225,6 +225,12 @@ window.c:do_put => window.c:clip_get_selection => window.c:clip_wl_request_selec
 //Termcodes in response from the emulator
 termTryParseTermcode
 
+//Terminal: raw or cooked mode?
+termInputModeG or mchTermInputModeG
+
+//Terminal: is alternative screen on?
+isAlternateScreenG
+
 
 //// ideas
 //////////

@@ -61,8 +61,8 @@ void readLongNumber(
 	Boole strict,   //check strictly
 	Boole* overflow  //when not NULL set to true for overflow
 );
-int hex2nr(int c);
-int hexhex2nr(S p);
+Unt hex2nr(Unt c);
+Unt hexhex2nr(S p);
 int rem_backslash(S filename);
 void backslash_halve(S p);
 S backslash_halve_save(S p);
@@ -74,7 +74,6 @@ Boole utfNeedTruncate(S p, int size);
 Unt utf_ptr2len_len(Byte const* p, int size);
 Unt mb_char2len(Unt c);
 int mb_char2bytes(Unt c, S buf);
-int utf_iscomposing_uint(Unt c);
 Boole utf_islower(Unt a);
 Unt utf_tolower(Unt a);
 Boole utf_isupper(Unt a);

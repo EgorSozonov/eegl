@@ -5,8 +5,6 @@
 #define FSK_SIMPLIFY    0x08   //simplify <C-H> and <A-x>
 #define FSK_FROM_PART   0x10   //left-hand-side of mapping
 STRUCT(VTermLineInfo);
-int WCWIDTH_FUNCTION(Unt ucs);
-int IS_COMBINING_FUNCTION(Unt codepoint);
 int GET_SPECIAL_PTY_TYPE_FUNCTION(void);
 extern char *UP, *BC, PC;
 char *ptsname(int);
@@ -100,7 +98,6 @@ void show_termcodes(Unt flags);
 S get_special_key_name(Unt c, int modifiers);
 int get_special_key_code(S name);
 int show_one_termcode(S name, S code, int printit);
-int term_replace_keycodes(S ta_buf, int ta_len, int len_arg);
 int termFindSpecialKey(
 	OUT Byte** srcp,
 	OUT Unt* modp,

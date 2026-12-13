@@ -283,11 +283,11 @@ private int insertLineText(
 	Unt flags      //ML_APPEND_ flags
 );
 private int appendFlush(
-	Book   *book,
-	LineNr   lnum,      //append after this line (can be 0)
+	Book* book,
+	LineNr lnum,      //append after this line (can be 0)
 	Arr(Byte) newContent,   //text of the new line
-	ColNr   len,      //length of line, including ZERO, or 0
-	int      flags      //ML_APPEND_ flags
+	ColNr len,      //length of line, including ZERO, or 0
+	Unt flags      //ML_APPEND_ flags
 );
 private void adjustTextPropsForDeletion(
 	Book* book,
@@ -297,17 +297,17 @@ private void adjustTextPropsForDeletion(
 	int above
 );
 private int deleteLine(Book* book, LineNr lnum, int flags);
-private void flushLine(Book *book);
+private void flushLine(Book* book);
 private BlockHeader * newDataBlock(MemFile *mfp, int negative, int pageCount);
-private BlockHeader * ml_new_ptr(MemFile *mfp);
-private BlockHeader * ml_find_line(Book *book, LineNr lnum, int action);
+private BlockHeader * ml_new_ptr(MemFile* mfp);
+private BlockHeader * ml_find_line(Book* book, LineNr lnum, int action);
 private int ml_add_stack(Book* book);
 private void fixBlockStack(Book* book, int count);
 private void attention_message(Book* book, S swapName);
 private SeaChoice do_swapexists(Book* book);
 private S findSwapName(Book* book, S old_fname);
 private int b0_magic_wrong(Block0* b0p);
-private int compareFnameWithInode(S fname_c, S nameFromSwap, long ino_block0);
+private int compareFnameWithInode(S fname_c, S nameFromSwap, Long ino_block0);
 private void longToChar(long n, S s);
 private long charToLong(S s);
 private void updateChunk(Book* book, LineNr line, Long len, int updtype);
@@ -1829,13 +1829,13 @@ addTextPropsForAppend(
 	OUT int* len,
 	OUT Byte** tofree
 ){
-	int      round;
-	int      newPropCount = 0;
-	int      count;
-	int      n;
-	int      newLen = 0;
+	int round;
+	int newPropCount = 0;
+	int count;
+	int n;
+	int newLen = 0;
 	Arr(Byte) newLineContent = NULL;
-	TextProp   prop;
+	TextProp prop;
 
 	//Make two rounds:
 	//1. calculate the extra space needed
@@ -1865,9 +1865,9 @@ addTextPropsForAppend(
 					prop.col = 1;
 					prop.len = *len;  //not exactly the right length
 					MEMMOVE(
-					  newLineContent + *len + newPropCount * sizeof(TextProp),
-					  &prop,
-					  sizeof(TextProp)
+						newLineContent + *len + newPropCount * sizeof(TextProp),
+						&prop,
+						sizeof(TextProp)
 					);
 				}
 				++newPropCount;
@@ -1894,11 +1894,7 @@ insertLineText(
 	int lineCount;   //number of indexes in current block
 	int offset;
 	int from, to;
-	int neededSpace; //space needed for new line
-	int page_size;
 	int pageCount;
-	int oldLineInd;   //index for lnum in data block
-	BlockHeader* hdr;
 	PointerBlock* pp;
 	InfoPtr* ip;
 	Byte* tofree = NULL;
@@ -1926,18 +1922,20 @@ insertLineText(
 		addTextPropsForAppend(book, lnum, OUT &newContent, OUT &len, OUT &tofree);
 	}
 
-	neededSpace = len + INDEX_SIZE;   //space needed for text + index
+	int neededSpace = len + INDEX_SIZE;   //space needed for text + index
 
 	MemFile* mfp = book->mem.mfile;
-	page_size = mfp->pageSize;
+	int page_size = mfp->pageSize;
 
 	//Find the data block containing the previous line. This also fills the stack with the blocks
 	//from the root to the data block, and releases any locked block.
+	BlockHeader* hdr;
 	if ((hdr = ml_find_line(book, lnum == 0 ? (LineNr)1 : lnum, ML_INSERT)) == NULL)
 		goto theend;
 
 	book->mem.flags &= ~ML_EMPTY;
 
+	int oldLineInd;   //index for lnum in data block
 	if (lnum == 0) {   //got line one instead, correct oldLineInd
 		oldLineInd = -1; //careful, it is negative!
 	} else {
@@ -2024,17 +2022,17 @@ insertLineText(
 		BlockHeader* leftHeader;
 		BlockHeader* rightHeader;
 		BlockHeader* newBlock;
-		int       lines_moved;
-		int       data_moved = 0;       //init to shut up gcc
-		int       total_moved = 0;       //init to shut up gcc
-		DataBlock    *rightBlock, *leftBlock;
-		int       stack_idx;
-		int       in_left;
-		int       lineadd;
-		BlockId   bnum_left, bnum_right;
-		LineNr    lnum_left, lnum_right;
-		int       idx;
-		PointerBlock       *pp_new;
+		int lines_moved;
+		int data_moved = 0;       //init to shut up gcc
+		int total_moved = 0;      //init to shut up gcc
+		DataBlock *rightBlock, *leftBlock;
+		int stack_idx;
+		int in_left;
+		int lineadd;
+		BlockId bnum_left, bnum_right;
+		LineNr lnum_left, lnum_right;
+		int idx;
+		PointerBlock* pp_new;
 
 		//There is not enough room, we have to create a new data block and copy some lines into it.
 		//Then we have to insert an entry in the pointer block. If this pointer block also is full,
@@ -2117,9 +2115,7 @@ insertLineText(
 			leftBlock->startByte += data_moved;
 			leftBlock->freeSpace += total_moved;
 
-			/*
-			 * update indexes in the new block
-			 */
+			//update indexes in the new block
 			for (to = lineCount_right, from = newLineInd; from < lineCount_left; ++from, ++to) {
 				rightBlock->c[to] = block->c[from] + offset;
 			}
@@ -2313,11 +2309,11 @@ theend:
 //Flush any pending change and call insertLineText()
 private int
 appendFlush(
-	Book   *book,
-	LineNr   lnum,      //append after this line (can be 0)
+	Book* book,
+	LineNr lnum,      //append after this line (can be 0)
 	Arr(Byte) newContent,   //text of the new line
-	ColNr   len,      //length of line, including ZERO, or 0
-	int      flags      //ML_APPEND_ flags
+	ColNr len,      //length of line, including ZERO, or 0
+	Unt flags      //ML_APPEND_ flags
 ){
 	if (lnum > book->mem.lineCount)
 		return FAIL;  //lnum out of range
@@ -2348,13 +2344,15 @@ ml_append(
 	LineNr lnum, //append after this line (can be 0)
 	S newContent, //text of the new line
 	ColNr len, //number of bytes to copy, or if 0 - will be replaced by strlen(newContent),
-	int   newfile //flag, see above
+	int newfile //flag, see above
 ){
 	if (len == 0) {
-		if (newContent == NULL) {
+		if (!newContent) {
 			return ml_append_flags(lnum, newContent, 1, newfile ? ML_APPEND_NEW : 0);
 		} else {
-			return ml_append_flags(lnum, newContent, STRLEN(newContent) + 1, newfile ? ML_APPEND_NEW : 0);
+			return ml_append_flags(
+					lnum, newContent, STRLEN(newContent) + 1, newfile ? ML_APPEND_NEW : 0
+			);
 		}
 	} else {
 		return ml_append_flags(lnum, newContent, len + 1, newfile ? ML_APPEND_NEW : 0);
@@ -2363,10 +2361,10 @@ ml_append(
 
 pub int
 ml_append_flags(
-	LineNr   lnum,      //append after this line (can be 0)
+	LineNr lnum,      //append after this line (can be 0)
 	S newContent,      //text of the new line
-	ColNr   len,        //length of new line, including ZERO, or 0
-	Unt      flags      //ML_APPEND_ values
+	ColNr len,        //length of new line, including ZERO, or 0
+	Unt flags      //ML_APPEND_ values
 ){
 	//When starting up, we might still need to create the memfile
 	if (curBook->mem.mfile == NULL && bookOpenFromInvo(false, NULL, 0) == FAIL)
@@ -2385,7 +2383,7 @@ memAppendBook(
 	ColNr len,    //length of new line, including ZERO, or 0
 	int newfile  //flag, see above
 ){
-	if (book->mem.mfile == NULL)
+	if (!book->mem.mfile)
 		return FAIL;
 	return appendFlush(book, lnum, line, len, newfile ? ML_APPEND_NEW : 0);
 }
@@ -2454,18 +2452,15 @@ ml_replace_len(
 		Unt   oldtextlen = STRLEN(curBook->mem.cachedLine) + 1;
 
 		if (oldtextlen < (Unt)curBook->mem.lineLen) {
-			Byte *newline;
 			Unt textproplen = curBook->mem.lineLen - oldtextlen;
 
 			//Need to copy over text properties, stored after the text.
-			newline = alloc(len + (int)textproplen);
-			if (newline != NULL) {
-				MEMMOVE(newline, line, len);
-				MEMMOVE(newline + len, curBook->mem.cachedLine + oldtextlen, textproplen);
-				eeglFree(line);
-				line = newline;
-				len += (ColNr)textproplen;
-			}
+			Byte* newline = alloc(len + (int)textproplen);
+			MEMMOVE(newline, line, len);
+			MEMMOVE(newline + len, curBook->mem.cachedLine + oldtextlen, textproplen);
+			eeglFree(line);
+			line = newline;
+			len += (ColNr)textproplen;
 		}
 	}
 
@@ -2492,25 +2487,22 @@ adjustTextPropsForDeletion(
 	int del_props_len,
 	int above
 ) {
-	int      did_get_line = false;
-	int      done_this;
-	TextProp   prop_del;
-	BlockHeader   *hdr;
+	int did_get_line = false;
+	BlockHeader* hdr;
 	DataBlock* block;
 	int idx;
-	int line_start;
-	long   line_size;
 	int this_props_len = 0;
 	S text;
-	Unt   textlen;
-	int      found;
+	Unt textlen;
+	Boole found;
 
 	for (int done_del = 0; done_del < del_props_len; done_del += sizeof(TextProp)) {
+		TextProp prop_del;
 		MEMMOVE(&prop_del, del_props + done_del, sizeof(TextProp));
-		if ((above && (prop_del.flags & TEXT_PROP_CONT_PREV)
-				 && !(prop_del.flags & TEXT_PROP_CONT_NEXT))
-			 || (!above && (prop_del.flags & TEXT_PROP_CONT_NEXT)
-				 && !(prop_del.flags & TEXT_PROP_CONT_PREV))
+		if ((above && (prop_del.flags & TEXT_PROP_CONT_PREV) != 0
+				 && (prop_del.flags & TEXT_PROP_CONT_NEXT) == 0)
+			 || (!above && (prop_del.flags & TEXT_PROP_CONT_NEXT) != 0
+				 && (prop_del.flags & TEXT_PROP_CONT_PREV) == 0)
 		){
 			if (!did_get_line) {
 				did_get_line = true;
@@ -2519,7 +2511,9 @@ adjustTextPropsForDeletion(
 
 				block = (DataBlock *)(hdr->bh_data);
 				idx = lnum - book->mem.lockedLow;
-				line_start = ((block->c[idx]) & c_MASK);
+				int line_start = ((block->c[idx]) & c_MASK);
+
+				Long line_size;
 				if (idx == 0)      //first line in block, text at the end
 					line_size = block->endByte - line_start;
 				else
@@ -2537,7 +2531,7 @@ adjustTextPropsForDeletion(
 			}
 
 			found = false;
-			for (done_this = 0; done_this < this_props_len; done_this += sizeof(TextProp)) {
+			for (int done_this = 0; done_this < this_props_len; done_this += sizeof(TextProp)) {
 				int flag = above ? TEXT_PROP_CONT_NEXT : TEXT_PROP_CONT_PREV;
 				TextProp  prop_this;
 
@@ -2571,14 +2565,10 @@ adjustTextPropsForDeletion(
 //return FAIL for failure, OK otherwise
 private int
 deleteLine(Book* book, LineNr lnum, int flags) {
-	BlockHeader* hdr;
-	DataBlock* block;
 	PointerBlock* pp;
 	InfoPtr* ip;
-	int count;       //number of entries in block
-	int idx;
 	int stack_idx;
-	long line_size;
+	Long line_size;
 	int i;
 	int ret = FAIL;
 	S textprop_save = NULL;
@@ -2606,13 +2596,15 @@ deleteLine(Book* book, LineNr lnum, int flags) {
 	if (!mfp)
 		return FAIL;
 
+	BlockHeader* hdr;
 	if ((hdr = ml_find_line(book, lnum, ML_DELETE)) == NULL)
 		return FAIL;
 
-	block = (DataBlock *)(hdr->bh_data);
+	DataBlock* block = (DataBlock *)(hdr->bh_data);
 	//compute line count before the delete
-	count = (long)(book->mem.lockedHigh) - (long)(book->mem.lockedLow) + 2;
-	idx = lnum - book->mem.lockedLow;
+	//number of entries in block
+	int count = (long)(book->mem.lockedHigh) - (long)(book->mem.lockedLow) + 2;
+	int idx = lnum - book->mem.lockedLow;
 
 	--book->mem.lineCount;
 
@@ -2740,7 +2732,7 @@ ml_deleteBufLine(Book* book, LineNr lnum) {
 
 //Like ml_delete() but using flags (see deleteLine()).
 pub int
-ml_delete_flags(LineNr lnum, int flags) {
+ml_delete_flags(LineNr lnum, Unt flags) {
 	flushLine(curBook);
 	if (lnum < 1 || lnum > curBook->mem.lineCount)
 		return FAIL;
@@ -2807,7 +2799,7 @@ ml_firstmarked(void) {
 //clear all DB_MARKED flags
 pub void
 ml_clearmarked(void) {
-	if (curBook->mem.mfile == NULL)       //nothing to do
+	if (!curBook->mem.mfile)       //nothing to do
 		return;
 
 	//The search starts with line lowest_marked.
@@ -2833,20 +2825,20 @@ ml_clearmarked(void) {
 
 //flush ml_line if necessary
 private void
-flushLine(Book *book) {
-	BlockHeader   *hdr;
-	DataBlock   *block;
-	LineNr   lnum;
+flushLine(Book* book) {
+	BlockHeader* hdr;
+	DataBlock* block;
+	LineNr lnum;
 	S new_line;
 	S old_line;
-	ColNr   new_len;
-	int      old_len;
-	int      extra;
-	int      idx;
-	int      start;
-	int      count;
-	int      i;
-	static int  entered = false;
+	ColNr new_len;
+	int old_len;
+	int extra;
+	int idx;
+	int start;
+	int count;
+	int i;
+	static Boole entered = false;
 
 	if (book->mem.ml_line_lnum == 0 || book->mem.mfile == NULL)
 		return;      //nothing to do
@@ -2862,7 +2854,7 @@ flushLine(Book *book) {
 		new_line = book->mem.cachedLine;
 
 		hdr = ml_find_line(book, lnum, ML_FIND);
-		if (hdr == NULL)
+		if (!hdr)
 			internalErrFmtMsg(e_cannot_find_line_nr, lnum);
 		else {
 			block = (DataBlock *)(hdr->bh_data);
@@ -2949,8 +2941,8 @@ newDataBlock(MemFile *mfp, int negative, int pageCount) {
 
 //create a new, empty, pointer block
 private BlockHeader *
-ml_new_ptr(MemFile *mfp) {
-	BlockHeader   *hdr;
+ml_new_ptr(MemFile* mfp) {
+	BlockHeader* hdr;
 	if ((hdr = mf_new(mfp, false, 1)) == NULL)
 		return NULL;
 
@@ -2976,18 +2968,18 @@ ml_new_ptr(MemFile *mfp) {
 //
 //return: NULL for failure, pointer to block header otherwise
 private BlockHeader *
-ml_find_line(Book *book, LineNr lnum, int action) {
-	DataBlock   *block;
-	PointerBlock   *pp;
+ml_find_line(Book* book, LineNr lnum, int action) {
+	DataBlock* block;
+	PointerBlock* pp;
 	InfoPtr* ip;
-	BlockHeader   *hdr;
-	LineNr   t;
-	BlockId   bnum, bnum2;
-	int      dirty;
-	LineNr   low, high;
-	int      top;
-	int      pageCount;
-	int      idx;
+	BlockHeader* hdr;
+	LineNr t;
+	BlockId bnum, bnum2;
+	int dirty;
+	LineNr low, high;
+	int top;
+	int pageCount;
+	int idx;
 
 	MemFile* mfp = book->mem.mfile;
 
@@ -3013,8 +3005,9 @@ ml_find_line(Book *book, LineNr lnum, int action) {
 			return (book->mem.locked);
 		}
 
-		mf_put(mfp, book->mem.locked, book->mem.flags & ML_LOCKED_DIRTY,
-						    book->mem.flags & ML_LOCKED_POS
+		mf_put(
+			mfp, book->mem.locked, book->mem.flags & ML_LOCKED_DIRTY,
+			book->mem.flags & ML_LOCKED_POS
 		);
 		book->mem.locked = NULL;
 
@@ -3129,7 +3122,8 @@ error_block:
 	mf_put(mfp, hdr, false, false);
 error_noblock:
 	//If action is ML_DELETE or ML_INSERT we have to correct the tree for the
-	//incremented/decremented line counts, because there won't be a line inserted/deleted after all
+	//incremented/decremented line counts, because there won't be a line inserted/deleted after
+	//all
 	if (action == ML_DELETE)
 		fixBlockStack(book, 1);
 	ei (action == ML_INSERT)
@@ -3275,8 +3269,8 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 		//Give an error message, unless recovering, no file name, we are viewing a help file or
 		//when the path of the file is different (happens when all .swp files are in one directory)
 		if (!recoveryModeG && buf_fname && !(book->flags & (BF_DUMMY | BF_NO_SEA))){
-			Block0   b0;
-			int      differ = false;
+			Block0 b0;
+			int differ = false;
 
 			//Try to read block 0 from the swap file to get the original file name (and inode number)
 			int fd = open((char *)fname, O_RDONLY | O_EXTRA, 0);
@@ -3285,23 +3279,27 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 					//If the swapfile has the same directory as the
 					//buffer don't compare the directory names, they can have a different mountpoint.
 					if (b0.b0_flags & B0_SAME_DIR) {
-						if (fnamecmp(fiGetShortFiName(book->fullFileName), fiGetShortFiName(b0.b0_fname)) != 0
-						    || !same_directory(fname, book->fullFileName)
+						if (fnamecmp(
+									fiGetShortFiName(book->fullFileName), fiGetShortFiName(b0.b0_fname)
+								) != 0
+							|| !same_directory(fname, book->fullFileName)
 						) {
-						   //Symlinks may point to the same file even
-						   //when the name differs, need to check the inode too.
-						   haulExpandEnv(OUT nameBuffTextG, b0.b0_fname);
-						   if (compareFnameWithInode(
-						         book->fullFileName, nameBuffG, charToLong(b0.b0_ino)
-						      )
-						   )
-						      differ = true;
+							//Symlinks may point to the same file even
+							//when the name differs, need to check the inode too.
+							haulExpandEnv(OUT nameBuffTextG, b0.b0_fname);
+							if (compareFnameWithInode(
+									book->fullFileName, nameBuffG, charToLong(b0.b0_ino)
+								)
+							)
+								differ = true;
 						}
 					} else {
-						//The name in the swap file may be "~user/path/file".  Expand it first.
+						//The name in the swap file may be "~user/path/file". Expand it first.
 						haulExpandEnv(OUT nameBuffTextG, b0.b0_fname);
-						if (compareFnameWithInode(book->fullFileName, nameBuffG, charToLong(b0.b0_ino)))
-						   differ = true;
+						if (
+							compareFnameWithInode(book->fullFileName, nameBuffG, charToLong(b0.b0_ino))
+						)
+							differ = true;
 					}
 				}
 				close(fd);
@@ -3326,8 +3324,9 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 				//the response, trigger it.  It may return 0 to ask the user anyway.
 				if (choice == SEA_CHOICE_NONE
 					 && swap_exists_action != SEA_NONE
-					 && has_autocmd(EVENT_SWAPEXISTS, buf_fname, book))
-				choice = do_swapexists(book);
+					 && has_autocmd(EVENT_SWAPEXISTS, buf_fname, book)
+				)
+					choice = do_swapexists(book);
 
 				if (choice == SEA_CHOICE_NONE && swap_exists_action == SEA_READONLY) {
 					//always open readonly.
@@ -3346,26 +3345,19 @@ findSwapName(Book* book, S old_fname) {   //don't give warning for this file nam
 				}
 
 				if (swap_exists_action != SEA_NONE && choice == SEA_CHOICE_NONE) {
-					Byte   *name;
-					int   dialog_result;
-					Unt  len = STRLEN(_("Swap file \""));
+					Unt len = STRLEN(_("Swap file \""));
 
-					name = alloc(STRLEN(fname) + len + STRLEN(_("\" already exists!")) + 5);
-					if (!name) {
-						STRCPY(name, _("Swap file \""));
-						home_replace(fname, name + len, 1000, true);
-						STRCAT(name, _("\" already exists!"));
-					}
-					dialog_result = do_dialog(
-						   EE_WARNING,
-						   (S)_("EEGL - ATTENTION"),
-						   name == NULL ?  (S)_("Swap file already exists!") : name,
-						   process_still_running
-						   ? (S)_("&Open Read-Only\n&Edit anyway\n&Recover\n&Quit\n&Abort") :
-						   (S)_(
-						      "&Open Read-Only\n&Edit anyway\n&Recover\n&Delete it\n&Quit\n&Abort"), 1,
-						      NULL, false
-						   );
+					S name = alloc(STRLEN(fname) + len + STRLEN(_("\" already exists!")) + 5);
+					int dialog_result = do_dialog(
+						EE_WARNING,
+						(S)_("EEGL - ATTENTION"),
+						name ? name : (S)_("Swap file already exists!"),
+						process_still_running
+						? (S)_("&Open Read-Only\n&Edit anyway\n&Recover\n&Quit\n&Abort") :
+						(S)_(
+							"&Open Read-Only\n&Edit anyway\n&Recover\n&Delete it\n&Quit\n&Abort"), 1,
+							NULL, false
+					);
 
 					if (process_still_running && dialog_result >= 4)
 						//compensate for missing "Delete it" button
@@ -3484,7 +3476,7 @@ b0_magic_wrong(Block0* b0p) {
 //Note that when the ino_t is 64 bits, only the last 32 will be used.  This
 //can't be changed without making the block 0 incompatible with 32 bit versions.
 private int
-compareFnameWithInode(S fname_c, S nameFromSwap, long ino_block0){
+compareFnameWithInode(S fname_c, S nameFromSwap, Long ino_block0){
 	FileStat st;
 	ino_t ino_c = 0;      //ino of current file
 	Byte buf_c[MAXPATHL]; //full path of fname_c
@@ -3542,11 +3534,11 @@ charToLong(S s) {
 //Set the flags in the first block of the swap file: file is modified or not: book->wasModified
 pub void
 ml_setflags(Book* book) {
-	BlockHeader* hdr;
-	Block0* b0p;
-
 	if (!book->mem.mfile)
 		return;
+
+	BlockHeader* hdr;
+	Block0* b0p;
 	for (hdr = book->mem.mfile->usedLast; hdr != NULL; hdr = hdr->bh_prev) {
 		if (hdr->bh_bnum == 0) {
 			b0p = (Block0 *)(hdr->bh_data);
@@ -3751,7 +3743,8 @@ updateChunk(Book* book, LineNr line, Long len, int updtype){
 			 MEMMOVE(book->mem.ml_chunksize + curix,
 				book->mem.ml_chunksize + curix + 1,
 				(book->mem.ml_usedchunks - curix) *
-				sizeof(MemChunkSize));
+				sizeof(MemChunkSize)
+			);
 		return;
 	}
 	ml_upd_lastbuf = book;
@@ -3789,9 +3782,9 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 	long size = 0;
 	int curix = 0;
 	while (curix < book->mem.ml_usedchunks - 1
-		 && ((lnum != 0
-			  && lnum >= curline + book->mem.ml_chunksize[curix].mlcs_numlines)
-				|| (offset != 0 && offset > size + book->mem.ml_chunksize[curix].mlcs_totalsize))
+		 && ((lnum != 0 && lnum >= curline + book->mem.ml_chunksize[curix].mlcs_numlines)
+				|| (offset != 0 && offset > size + book->mem.ml_chunksize[curix].mlcs_totalsize)
+			)
 	) {
 		curline += book->mem.ml_chunksize[curix].mlcs_numlines;
 		size += book->mem.ml_chunksize[curix].mlcs_totalsize;
@@ -3884,7 +3877,7 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 //Give information about an existing swap file. Return timestamp (0 when unknown).
 private Tyme
 swapfile_info(S fname) {
-	FileStat       st;
+	FileStat st;
 	Byte uname[B0_UNAME_SIZE];
 
 	//print the swap file date
@@ -3958,7 +3951,7 @@ swapfile_info(S fname) {
 //Go to byte in book with offset 'cnt'.
 pub void
 goto_byte(long cnt) {
-	long   boff = cnt;
+	Long boff = cnt;
 
 	flushLine(curBook);   //cached line may be dirty
 	setpcmark();
@@ -5434,9 +5427,6 @@ findLnum(Book* book) {
 //Return book options, variables and other attributes in a dictionary.
 private Bag *
 getBookInfo(Book* book) {
-	Tab* tp;
-	Portal* po;
-
 	Bag* bag = allocBag();
 	bagAddNumber(bag, u8"bufnr", book->fiNum);
 	bagAddString(bag, u8"name", book->fullFileName);
@@ -5454,6 +5444,9 @@ getBookInfo(Book* book) {
 
 	//List of portals displaying this book
 	List* portals = list_alloc();
+
+	Tab* tp;
+	Portal* po;
 	FOR_ALL_TAB_PORTALS(tp, po) {
 		if (po->book == book)
 			list_append_number(portals, (Long)po->id);
@@ -5488,7 +5481,7 @@ getBookInfo(Book* book) {
 }
 
 pub void
-f_getbufinfo(Var *argvars, OUT Var* returnVar) {
+f_getbufinfo(Arr(Var) argvars, OUT Var* returnVar) {
 	Book* book = NULL;
 	Book* argbuf = NULL;
 	int filtered = false;
@@ -5623,12 +5616,12 @@ f_getline(Var *argvars, OUT Var* returnVar) {
 }
 
 pub void
-f_setbufline(Var *argvars, OUT Var* returnVar) {
+f_setbufline(Arr(Var) argvars, OUT Var* returnVar) {
 	setOrAppendLines(argvars, returnVar, false);
 }
 
 pub void
-f_setline(Var *argvars, OUT Var* returnVar) {
+f_setline(Arr(Var) argvars, OUT Var* returnVar) {
 	int anyEmsgSaved = anyEmsgG;
 
 	LineNr lnum = tv_get_lnum(&argvars[0]);
@@ -5845,7 +5838,7 @@ byte2cells(Unt b) {
 //Return number of display cells occupied by character "c".
 //"c" can be a special key (negative number) in which case 3 or 4 is returned.
 //A TAB is counted as two cells: "^I" or four: "<09>".
-pub int
+pub Unt
 bookChar2Cells(Unt c) {
 	if (IS_SPECIAL(c))
 		return bookChar2Cells(K_SECOND(c)) + 2;
@@ -6786,10 +6779,11 @@ readBook(
 	//Read from the book which the text is already filled in and append at the end.
 	line_count = curBook->mem.lineCount;
 	retval = readfile(
-		 read_stdin ? NULL : curBook->fullFileName,
-		 read_stdin ? NULL : curBook->currFileName,
-		 line_count, (LineNr)0, (LineNr)MAXLNUM, invo,
-		 flags | READ_BOOK);
+		read_stdin ? NULL : curBook->fullFileName,
+		read_stdin ? NULL : curBook->currFileName,
+		line_count, (LineNr)0, (LineNr)MAXLNUM, invo,
+		flags | READ_BOOK
+	);
 	if (retval == OK) {
 		//Delete the binary lines.
 		while (--line_count >= 0)
@@ -6833,9 +6827,9 @@ bookEnsureLoaded(Book* book) {
 //Open current book, that is: open the memfile and read the file into memory. Return OK/FAIL
 pub Unt
 bookOpenFromInvo(
-	Boole read_stdin,     //read file from stdin
+	Boole read_stdin, //read file from stdin
 	Invocation* invo, //for forced 'ff' or NULL
-	Unt flags        //extra flags for readfile()
+	Unt flags         //extra flags for readfile()
 ){
 	int retval = OK;
 	BookRef oldCurBook;
@@ -8791,8 +8785,9 @@ bookGetNameByBookNr(int n, int fullname, Boole helptail) {   //for help books, r
 	Book* book = bookFindFileByBookNr(n);
 	if (!book)
 		return NULL;
-	return home_replace_save(helptail ? book : NULL,
-					  fullname ? book->fullFileName : book->currFileName);
+	return home_replace_save(
+			helptail ? book : NULL, fullname ? book->fullFileName : book->currFileName
+	);
 }
 
 //Set the "lnum" and "col" for book "book" and a portal into it.
@@ -8895,7 +8890,10 @@ find_wininfo(Book* book, int need_options, Boole skipDiffBook){
 	if (skipDiffBook) {
 		FOR_ALL_BOOK_PORTINFOS(book, poInfo)
 			if (!wininfo_other_tab_diff(poInfo)
-				 && (!need_options || poInfo->isOptChanged || (poInfo->portal && poInfo->portal->book == book))
+				 && (!need_options
+						|| poInfo->isOptChanged
+						|| (poInfo->portal && poInfo->portal->book == book)
+					)
 			)
 				break;
 	} else
@@ -8931,7 +8929,7 @@ get_winopts(Book* book) {
 	if (poInfo)
 		curPor->changeListInd = poInfo->wi_changelistidx;
 
-	//Set 'foldlevel' to 'foldlevelstart' if it's not negative.
+	//Set @foldlevel to @foldlevelstart if it's not negative
 	if (foldLevelStart >= 0)
 		curPor->o.foldLevel = foldLevelStart;
 }
@@ -9061,9 +9059,9 @@ setfname(Book* book, S ffname_arg, S sfname_arg, Boole message) {
 	S fullFName = ffname_arg;
 	S sfname = sfname_arg;
 	Book* obook = NULL;
-	FileStat   st;
+	FileStat st;
 
-	if (fullFName == NULL || *fullFName == ZERO) {
+	if (!fullFName || fullFName[0] == ZERO) {
 		//Removing the name.
 		if (book->shortFileName != book->fullFileName)
 			EE_CLEAR(book->shortFileName);
@@ -9292,11 +9290,12 @@ fileinfo(
 		msg_scroll = n;
 	} else {
 		S p = msgTruncDeco(buf, 0);
-		if (restart_edit != 0 || (msg_scrolled && !need_wait_return))
-			 //Need to repeat the message after redrawing when:
-			 //- When restart_edit is set (otherwise there will be a delay before redrawing).
-			 //- When the screen was scrolled but there is no wait-return prompt.
-			 set_keep_msg((S)p, 0);
+		if (restart_edit != 0 || (msg_scrolled && !need_wait_return)) {
+			//Need to repeat the message after redrawing when:
+			//- When restart_edit is set (otherwise there will be a delay before redrawing).
+			//- When the screen was scrolled but there is no wait-return prompt.
+			set_keep_msg((S)p, 0);
+		}
 	}
 
 	eeglFree(buf);
@@ -9639,13 +9638,13 @@ bookRenderStatusLine(
 			continue;
 		}
 		//Denotes end of expanded %{} block
-		if (*s == '}' && evaldepth > 0) {
+		if (s[0] == '}' && evaldepth > 0) {
 			 s++;
 			 evaldepth--;
 			 continue;
 		}
 		if (firstOccurrence(STL_ALL, *s) == NULL) {
-			if (*s == ZERO)  //can happen with "%0"
+			if (s[0] == ZERO)  //can happen with "%0"
 				break;
 			s++;
 			continue;

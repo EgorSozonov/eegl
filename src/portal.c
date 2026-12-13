@@ -992,12 +992,12 @@ portGotoFile:
 	case Ctrl_G:
 		CHECK_COMMPORT;
 		++no_mapping;
-		++allow_keys;   //no mapping for xchar, but allow key codes
+		++allowKeysG;   //no mapping for xchar, but allow key codes
 		if (xchar == ZERO)
 			xchar = plain_vgetc();
 		LANGMAP_ADJUST(xchar, true);
 		--no_mapping;
-		--allow_keys;
+		--allowKeysG;
 		(void)add_to_showcmd(xchar);
 
 		switch (xchar) {

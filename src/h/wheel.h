@@ -228,7 +228,7 @@ void c_unmap(Invocation* invo);
 void c_mapclear(Invocation* invo);
 void c_abclear(Invocation* invo);
 void init_prompt(int cmdchar_todo);
-int edit(Unt commChar, int startln, long count);
+int edit(Unt commChar, Boole startln, Long count);
 void edit_putchar(int c, Boole needDoHilite);
 void set_insstart(LineNr lnum, int col);
 void edit_unputchar(void);

@@ -85,7 +85,7 @@ private int eval_expr_string(Var* expr, Var* returnVar);
 private Boole eval_expr_to_bool(Var *expr, OUT Boole* error);
 private void free_eval_tofree_later(EvalCtx *evalarg);
 private Var* evalExprInternal(S arg, Invocation* invo, int use_simple_function);
-private int evalStringLiteral(Byte **arg, OUT Var* returnVar, Boole evaluate, Boole interpolate);
+private int evalStringLiteral(Byte** arg, OUT Var* returnVar, Boole evaluate, Boole interpolate);
 private int evalRawString(Byte **arg, Var* returnVar, int evaluate, int interpolate);
 private int eval_interp_string(Byte **arg, Var* returnVar, int evaluate);
 private S deref_function_name(
@@ -1074,7 +1074,7 @@ eval_expr(S arg, Invocation* invo) {
 //When "interpolate" is true, reduce "{{" to "{", reduce "}}" to "}" and stop
 //at a single "{". Return OK or FAIL.
 private int
-evalStringLiteral(Byte **arg, OUT Var* returnVar, Boole evaluate, Boole interpolate) {
+evalStringLiteral(Byte** arg, OUT Var* returnVar, Boole evaluate, Boole interpolate) {
 	S p;
 	int extra = interpolate ? 1 : 0;
 	int off = interpolate ? 0 : 1;
@@ -1109,7 +1109,7 @@ evalStringLiteral(Byte **arg, OUT Var* returnVar, Boole evaluate, Boole interpol
 		}
 	}
 
-	if (*p != '"' && !(interpolate && *p == '{')) {
+	if (p[0] != '"' && !(interpolate && *p == '{')) {
 		showErrFmtMsg(_(e_missing_double_quote_str), *arg);
 		return FAIL;
 	}
@@ -1141,8 +1141,9 @@ evalStringLiteral(Byte **arg, OUT Var* returnVar, Boole evaluate, Boole interpol
 			case 'u': //Unicode: "\u0023"
 			case 'U':
 				if (eeIsXDigit(p[1])) {
-					int   n, nr;
-					int   c = SAFE_toupper(*p);
+					Unt n;
+					Unt nr;
+					int c = SAFE_toupper(p[0]);
 
 					if (c == 'X')
 						n = 2;
@@ -1151,7 +1152,7 @@ evalStringLiteral(Byte **arg, OUT Var* returnVar, Boole evaluate, Boole interpol
 					else
 						n = 8;
 					nr = 0;
-					while (--n >= 0 && eeIsXDigit(p[1])) {
+					while (--n < UNT && eeIsXDigit(p[1])) {
 						++p;
 						nr = (nr << 4) + hex2nr(*p);
 					}

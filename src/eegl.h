@@ -4937,8 +4937,8 @@ EXTERN MokState modify_otherkeys_state INIT(= MOKS_INITIAL);
 
 EXTERN Boole no_mapping INIT(= false);   //currently no mapping allowed
 EXTERN int isZeroJustANumberG INIT(= 0); //if "0" is interpreted as a number, not the action
-EXTERN Boole allow_keys INIT(= false);   //allow key codes when no_mapping is set
-EXTERN Boole no_reduce_keys INIT(= false);  //do not apply Ctrl, Shift and Alt to the key
+EXTERN int allowKeysG INIT(= 0);   //allow key codes when no_mapping is set
+EXTERN int noReduceKeysG INIT(= 0);  //do not apply Ctrl, Shift and Alt to the key
 EXTERN int no_u_sync INIT(= 0);      //Don't call u_sync()
 EXTERN int u_sync_once INIT(= 0);   //Call u_sync() once when evaluating an expression
 
@@ -4956,12 +4956,10 @@ EXTERN int stickyCommandModifiersG INIT(= 0); //used by :execute
 
 EXTERN int msg_silent INIT(= 0);   //don't print messages
 EXTERN int emsg_silent INIT(= 0);   //don't print error messages
-EXTERN int emsg_silent_def INIT(= 0);  //value of emsg_silent when a :def
-			          //function is called
-EXTERN int   emsg_noredir INIT(= 0);   //don't redirect error messages
-EXTERN Boole   cmd_silent INIT(= false); //don't echo the command line
+EXTERN int emsg_noredir INIT(= 0);   //don't redirect error messages
+EXTERN Boole cmd_silent INIT(= false); //don't echo the command line
 
-EXTERN Boole   in_assert_fails INIT(= false);   //assert_fails() active
+EXTERN Boole in_assert_fails INIT(= false);   //assert_fails() active
 
 EXTERN Boole  swapEnabledG INIT(= true); //Swap files enabled
 EXTERN Text swapDirG; //Directory for swap files
@@ -4992,15 +4990,15 @@ EXTERN int in_feedkeys INIT(= 0);       //ex_normal_busy set in feedkeys()
 EXTERN int ex_normal_lock INIT(= 0);   //forbid use of ex_normal()
 
 EXTERN int ignore_script INIT(= false);  //ignore script input
-EXTERN int stop_insert_mode;   //for ":stopinsert" and 'insertmode'
+EXTERN int stop_insert_mode;   //for ";stopinsert" and 'insertmode'
 
 EXTERN Boole keyWasTypedG;      //true if user typed current char
-EXTERN Boole keyWasStuffedG;      //true if current char from stuffbuf
+EXTERN Boole keyWasStuffedG;    //true if current char from stuffbuf
 EXTERN int maptick INIT(= 0);   //tick for each non-mapped char
 
-EXTERN Unt   mustRedrawG INIT(= 0);       //type of redraw necessary (UPD_* constants)
-EXTERN Boole skip_redraw INIT(= false);  //skip redraw once
-EXTERN Boole do_redraw INIT(= false);    //extra redraw once
+EXTERN Unt mustRedrawG INIT(= 0);       //type of redraw necessary (UPD_* constants)
+EXTERN Boole skip_redraw INIT(= false); //skip redraw once
+EXTERN Boole do_redraw INIT(= false);   //extra redraw once
 EXTERN Boole diffNeedsRedrawG INIT(= false); //need to call diff_redraw()
 //flag set when 'redrawtime' timeout has been set
 EXTERN Boole redrawtime_limit_set INIT(= false);
@@ -5010,8 +5008,8 @@ EXTERN Boole need_highlight_changed INIT(= true);
 #define NSCRIPT 15
 EXTERN FILE* scriptin[NSCRIPT];       //streams to read script from
 EXTERN int curscript INIT(= 0);       //index in scriptin[]
-EXTERN FILE* scriptout  INIT(= NULL);   //stream to write script to
-EXTERN int read_cmd_fd INIT(= 0);       //fd to read commands from
+EXTERN FILE* scriptout INIT(= NULL);  //stream to write script to
+EXTERN int read_cmd_fd INIT(= 0);     //fd to read commands from
 
 //Set to true when an interrupt signal occurred.
 //Volatile because it is used in signal handler catch_sigint().
@@ -5023,9 +5021,9 @@ EXTERN volatile SigAtomic got_sigusr1 INIT(= false);
 
 EXTERN Boole isAlternateScreenG INIT(= false);   //set by uiInitTerminal()
 
-EXTERN TermInputMode   cur_tmode INIT(= TMODE_COOK);   //input terminal mode
+EXTERN TermInputMode termInputModeG INIT(= TMODE_COOK);   //input terminal mode
 //Current terminal mode from mch_termSetMode(). Can differ from cur_tmode.
-EXTERN TermInputMode mch_cur_tmode INIT(= TMODE_COOK);
+EXTERN TermInputMode mchTermInputModeG INIT(= TMODE_COOK);
 
 
 EXTERN int bangredo INIT(= false);       //set to true with ! command
@@ -5038,18 +5036,18 @@ EXTERN RegExternalMatch* re_extmatch_in INIT(= NULL); //Used by eeRegexec():
 EXTERN RegExternalMatch* re_extmatch_out INIT(= NULL); //Set by eeRegexec()
 			          //to store \z\(...\) matches
 
-EXTERN int did_outofmem_msg INIT(= false); //set after out of memory msg
+EXTERN int did_outofmem_msg INIT(= false);  //set after out of memory msg
 EXTERN int did_swapwrite_msg INIT(= false); //set after swap write error msg
-EXTERN int undo_off INIT(= false);       //undo switched off for now
-EXTERN int global_busy INIT(= 0);       //set when :global is executing
-EXTERN int listcmd_busy INIT(= false); //set when :argdo, :windo or :bufdo is executing
+EXTERN int undo_off INIT(= false);     //undo switched off for now
+EXTERN int global_busy INIT(= 0);      //set when ;global is executing
+EXTERN int listcmd_busy INIT(= false); //set when ;argdo, ;windo or ;bufdo is executing
 EXTERN Byte last_mode[MODE_MAX_LENGTH] INIT(= "n"); //for ModeChanged event
 EXTERN S lastCommlineG INIT(= u8""); //last command line (for ":")
 EXTERN S repeatCommlineG INIT(= u8""); //command line for "."
 EXTERN S newLastCommlineG INIT(= u8"");   //new value for lastCommlineG
 EXTERN S autocmd_fname INIT(= u8""); //fname for <afile> on commline
-EXTERN int autocmd_fname_full;        //autocmd_fname is full path
-EXTERN int autocmd_bufnr INIT(= 0);     //fnum for <abuf> on commline
+EXTERN int autocmd_fname_full;       //autocmd_fname is full path
+EXTERN int autocmd_bufnr INIT(= 0);  //fnum for <abuf> on commline
 EXTERN S autocmd_match INIT(= u8""); //name for <amatch> on commline
 
 EXTERN int did_cursorhold INIT(= true);  //set when CursorHold triggered
@@ -5094,12 +5092,6 @@ EXTERN S homedir INIT(= NULL);
 //directory is not a local directory, globaldir is NULL.
 EXTERN S globaldir INIT(= NULL);
 
-//EXTERN int disable_fold_update INIT(= 0);
-
-//Whether 'keymodel' contains "stopsel" and "startsel".
-EXTERN int km_stopsel INIT(= false);
-EXTERN int km_startsel INIT(= false);
-
 EXTERN int commPortTypeG INIT(= 0);   //type of commline portal or 0
 EXTERN Unt commPortResultG INIT(= 0); //result of commline portal or 0
 EXTERN Book* commPortBookG INIT(= NULL); //book of commline portal or NULL
@@ -5107,12 +5099,6 @@ EXTERN Book* msgG INIT(= NULL); //book of messages
 EXTERN Portal* commPortPortG INIT(= NULL); //portal of commmline portal or NULL
 
 EXTERN Byte no_lines_msg[]   INIT(= "--No lines in book--");
-
-//When ":global" is used to number of substitutions and changed lines is
-//accumulated until it's finished.
-//Also used for ":spellrepall".
-EXTERN Long sub_nsubs;   //total number of substitutions
-EXTERN LineNr sub_nlines;   //total number of lines changed
 
 EXTERN BalloonEval* balloonEval INIT(= NULL);
 EXTERN int balloonEvalForTerm INIT(= false);
@@ -5138,9 +5124,9 @@ EXTERN LineNr spell_redraw_lnum INIT(= 0);
 EXTERN int need_cursor_line_redraw INIT(= false);
 
 //Some messages that can be shared are included here.
-EXTERN char top_bot_msg[]   INIT(= "search hit TOP, continuing at BOTTOM");
-EXTERN char bot_top_msg[]   INIT(= "search hit BOTTOM, continuing at TOP");
-EXTERN char line_msg[]       INIT(= " line ");
+EXTERN char top_bot_msg[] INIT(= "search hit TOP, continuing at BOTTOM");
+EXTERN char bot_top_msg[] INIT(= "search hit BOTTOM, continuing at TOP");
+EXTERN char line_msg[] INIT(= " line ");
 
 EXTERN FILE* time_fd INIT(= NULL);  //where to write startup timing
 

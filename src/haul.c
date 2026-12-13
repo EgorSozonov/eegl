@@ -109,21 +109,27 @@ struct UndoHeader {
 		UndoHeader* ptr;   //pointer to previous header for alt. redo
 		Long seq;
 	} altPrev;
-	Long   uh_seq;      //sequence number, higher == newer undo
-	int      uh_walk;   //used by undo_time()
+	Long uh_seq;      //sequence number, higher == newer undo
+	int uh_walk;   //used by undo_time()
 	UndoEntry* uh_entry;   //pointer to first entry
 	UndoEntry* uh_getbot_entry; //pointer to where ue_bot must be set
-	Pos   uh_cursor;   //cursor position before saving
-	Long   uh_cursor_vcol;
+	Pos uh_cursor;   //cursor position before saving
+	Long uh_cursor_vcol;
 	Unt flags;   //see below
-	Pos   uh_namedm[NMARKS];   //marks before undo/after redo
+	Pos uh_namedm[NMARKS];   //marks before undo/after redo
 	VisualInfo uh_visual;   //Visual areas before undo/after redo
-	Tyme   uh_time;   //timestamp when the change was made
-	Long   uh_save_nr;   //set when the file was saved after the changes in this block
+	Tyme uh_time;   //timestamp when the change was made
+	Long uh_save_nr;   //set when the file was saved after the changes in this block
 #ifdef U_DEBUG
-	int      uh_magic;   //magic number to check allocation
+	int uh_magic;   //magic number to check allocation
 #endif
 };
+
+
+//When ";global" is used to number of substitutions and changed lines is
+//accumulated until it's finished.
+private Long subNsubsP;   //total number of substitutions
+private LineNr subNlinesP;   //total number of lines changed
 
 //}}}
 //{{{@@forward decls
@@ -2448,7 +2454,8 @@ skip_substitute(S start, Unt delimiter) {
 
 	while (p[0]) {
 		if (p[0] == delimiter) {//end delimiter found
-			*p++ = ZERO;         //replace it with a ZERO
+			p[0] = ZERO;         //replace it with a ZERO
+			p++;
 			break;
 		}
 		if (p[0] == '\\' && p[1] != 0)   //skip escaped characters
@@ -2502,10 +2509,10 @@ c_substitute(Invocation* invo) {
 
 	S cmd = invo->arg;
 	if (!global_busy) {
-		sub_nsubs = 0;
-		sub_nlines = 0;
+		subNsubsP = 0;
+		subNlinesP = 0;
 	}
-	int start_nsubs = sub_nsubs;
+	int start_nsubs = subNsubsP;
 
 	Unt whichPat = (invo->id == C_tilde)
 		? RE_LAST //use last used regexp
@@ -2592,8 +2599,8 @@ c_substitute(Invocation* invo) {
 			++joined_lines_count;
 		if (joined_lines_count > 1) {
 			(void)doJoinLinesUnderCursor(joined_lines_count, false, true, false, true);
-			sub_nsubs = joined_lines_count - 1;
-			sub_nlines = 1;
+			subNsubsP = joined_lines_count - 1;
+			subNlinesP = 1;
 			(void)do_sub_msg(false);
 			mayPrint(invo);
 		}
@@ -2865,7 +2872,7 @@ c_substitute(Invocation* invo) {
 						nmatch = 1;
 						skip_match = true;
 					}
-					sub_nsubs++;
+					subNsubsP++;
 					did_sub = true;
 					//Skip the substitution, unless an expression is used
 					if (replacement[0] != '\\' || replacement[1] != '=')
@@ -2946,9 +2953,9 @@ c_substitute(Invocation* invo) {
 						isRedrawingDisabledG = save_isRedrawingDisabledG;
 
 						++no_mapping;   //don't map this key
-						++allow_keys;   //allow special keys
+						++allowKeysG;   //allow special keys
 						typed = plain_vgetc();
-						--allow_keys;
+						--allowKeysG;
 						--no_mapping;
 
 						//clear the question
@@ -3149,7 +3156,7 @@ c_substitute(Invocation* invo) {
 					REGSUB_COPY | REGSUB_BACKSLASH | (REGSUB_MAGIC)
 				);
 				--textlock;
-				sub_nsubs++;
+				subNsubsP++;
 				did_sub = true;
 
 				//Move the cursor to the start of the line, to avoid that it
@@ -3321,7 +3328,7 @@ c_substitute(Invocation* invo) {
 			}
 
 			if (did_sub)
-				++sub_nlines;
+				++subNlinesP;
 			eeglFree(new_start);   //for when substitute was cancelled
 			EE_CLEAR(sub_firstline);   //free the copy of the original line
 		}
@@ -3345,7 +3352,7 @@ outofmem:
 	if (subflags.onlyCount)
 		curPor->cursor = old_cursor;
 
-	if (sub_nsubs > start_nsubs) {
+	if (subNsubsP > start_nsubs) {
 		if ((commModifierG.cmod_flags & CMOD_LOCKMARKS) == 0) {
 			//Set the '[ and '] marks.
 			curBook->opStart.lnum = invo->line1;
@@ -3402,15 +3409,15 @@ do_sub_msg(int       count_only) {    //used 'n' flag for ";s"
 		*msg_buf = ZERO;
 
 	S msg_single = count_only
-		 ? NGETTEXT("%ld match on %ld line", "%ld matches on %ld line", sub_nsubs)
-		 : NGETTEXT("%ld substitution on %ld line", "%ld substitutions on %ld line", sub_nsubs);
+		 ? NGETTEXT("%ld match on %ld line", "%ld matches on %ld line", subNsubsP)
+		 : NGETTEXT("%ld substitution on %ld line", "%ld substitutions on %ld line", subNsubsP);
 	S msg_plural = count_only
-		 ? NGETTEXT("%ld match on %ld lines", "%ld matches on %ld lines", sub_nsubs)
-		 : NGETTEXT("%ld substitution on %ld lines", "%ld substitutions on %ld lines", sub_nsubs);
+		 ? NGETTEXT("%ld match on %ld lines", "%ld matches on %ld lines", subNsubsP)
+		 : NGETTEXT("%ld substitution on %ld lines", "%ld substitutions on %ld lines", subNsubsP);
 
 	eeSnprintfAdd(
-			msg_buf, sizeof(msg_buf), NGETTEXT(msg_single, msg_plural, sub_nlines),
-			sub_nsubs, (Long)sub_nlines
+			msg_buf, sizeof(msg_buf), NGETTEXT(msg_single, msg_plural, subNlinesP),
+			subNsubsP, (Long)subNlinesP
 	);
 
 	if (msg(msg_buf))
@@ -3584,8 +3591,8 @@ global_exe(S cmd) {
 	//When the command writes a message, don't overwrite the command.
 	msg_didout = true;
 
-	sub_nsubs = 0;
-	sub_nlines = 0;
+	subNsubsP = 0;
+	subNlinesP = 0;
 	globalNeedBeginlineS = false;
 	global_busy = 1;
 	old_lcount = curBook->mem.lineCount;
@@ -10354,7 +10361,7 @@ ask_yesno(S str, int direct) {
 	stateG = MODE_CONFIRM; //mouse behaves like with :confirm
 	setmouse();            //disable mouse for xterm
 	++no_mapping;
-	++allow_keys;          //no mapping here, but recognize keys
+	++allowKeysG;          //no mapping here, but recognize keys
 
 	while (r != 'y' && r != 'n') {
 		//same hiliting as for wait_return()
@@ -10372,7 +10379,7 @@ ask_yesno(S str, int direct) {
 	stateG = save_State;
 	setmouse();
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 
 	return r;
 }

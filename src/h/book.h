@@ -73,13 +73,13 @@ int ml_append(
 	LineNr lnum, //append after this line (can be 0)
 	S newContent, //text of the new line
 	ColNr len, //number of bytes to copy, or if 0 - will be replaced by strlen(newContent),
-	int   newfile //flag, see above
+	int newfile //flag, see above
 );
 int ml_append_flags(
-	LineNr   lnum,      //append after this line (can be 0)
+	LineNr lnum,      //append after this line (can be 0)
 	S newContent,      //text of the new line
-	ColNr   len,        //length of new line, including ZERO, or 0
-	Unt      flags      //ML_APPEND_ values
+	ColNr len,        //length of new line, including ZERO, or 0
+	Unt flags      //ML_APPEND_ values
 );
 int memAppendBook(
 	Book* book,
@@ -98,7 +98,7 @@ int ml_replace_len(
 );
 int ml_delete(LineNr lnum);
 int ml_deleteBufLine(Book* book, LineNr lnum);
-int ml_delete_flags(LineNr lnum, int flags);
+int ml_delete_flags(LineNr lnum, Unt flags);
 void ml_setmarked(LineNr lnum);
 LineNr ml_firstmarked(void);
 void ml_clearmarked(void);
@@ -136,18 +136,18 @@ void f_bufnr(Var *argvars, OUT Var* returnVar);
 void f_bookPortId(Var *argvars, Var* returnVar);
 void f_bookPortNr(Var *argvars, OUT Var* returnVar);
 void f_deletebufline(Var *argvars, OUT Var* returnVar);
-void f_getbufinfo(Var *argvars, OUT Var* returnVar);
+void f_getbufinfo(Arr(Var) argvars, OUT Var* returnVar);
 void f_getbufline(Var *argvars, OUT Var* returnVar);
 void f_getbufoneline(Var *argvars, OUT Var* returnVar);
 void f_getline(Var *argvars, OUT Var* returnVar);
-void f_setbufline(Var *argvars, OUT Var* returnVar);
-void f_setline(Var *argvars, OUT Var* returnVar);
+void f_setbufline(Arr(Var) argvars, OUT Var* returnVar);
+void f_setline(Arr(Var) argvars, OUT Var* returnVar);
 int bookInitCharsForKeywordsForCurbook(void);
 void bookInitGlobalCharTable();
 S transchar(Unt c);
 S transchar_buf(Unt c);
 int byte2cells(Unt b);
-int bookChar2Cells(Unt c);
+Unt bookChar2Cells(Unt c);
 int bookPtr2Cells(S p);
 S bookTranscharByte(Unt c);
 int chartabsize(S p, ColNr col);
@@ -204,9 +204,9 @@ int get_highest_fnum(void);
 int bookCharidxToByteidx(Book* book, int lnum, int charidx);
 void bookEnsureLoaded(Book* book);
 Unt bookOpenFromInvo(
-	Boole read_stdin,     //read file from stdin
+	Boole read_stdin, //read file from stdin
 	Invocation* invo, //for forced 'ff' or NULL
-	Unt flags        //extra flags for readfile()
+	Unt flags         //extra flags for readfile()
 );
 void bookStoreInRef(OUT BookRef *bookRef, Book* book);
 Boole bookRefValid(BookRef* bookRef);

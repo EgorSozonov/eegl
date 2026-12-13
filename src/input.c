@@ -160,7 +160,7 @@ private void add_buff(
 	S s,
 	long slen
 );
-private void deleteBufferTail(TextHeader *buf, int slen);
+private void deleteBufferTail(TextHeader* buf, int slen);
 private void addNumToBuf(TextHeader *buf, long n);
 private void addCharToBuf(TextHeader *buf, Unt c);
 private int read_readbuffers(int advance);
@@ -302,7 +302,7 @@ get_keystroke(void) {
 		uiOutFlush();
 
 		//Leave some room for termTryParseTermcode() to insert a key code into (max
-		//5 chars plus ZERO).  And fixInputBuffer() can triple the number of bytes.
+		//5 chars plus ZERO). And fixInputBuffer() can triple the number of bytes.
 		maxlen = (buflen - 6 - len) / 3;
 		if (!buf)
 			buf = alloc(buflen);
@@ -392,8 +392,8 @@ appendDigitInt(int *value, int digit) {
 //Get a number from the user. When "mouse_used" is not NULL allow using the mouse.
 pub int
 get_number(Boole allowColonToUpdate, int* mouse_used) {
-	int   n = 0;
-	Unt   c;
+	int n = 0;
+	Unt c;
 	int typed = 0;
 
 	if (mouse_used)
@@ -405,7 +405,7 @@ get_number(Boole allowColonToUpdate, int* mouse_used) {
 		return 0;
 
 	++no_mapping;
-	++allow_keys;      //no mapping here, but recognize keys
+	++allowKeysG;      //no mapping here, but recognize keys
 	for (;;) {
 		drawMoveCursor(msgRowG, msgColG);
 		c = safe_vgetc();
@@ -437,7 +437,7 @@ get_number(Boole allowColonToUpdate, int* mouse_used) {
 			break;
 	}
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 	return n;
 }
 
@@ -475,14 +475,13 @@ add_buff(
 		buf->bh_curr->b_strlen += slen;
 		buf->bh_space -= slen;
 	} else {
-		Ulong       len;
-		TextChunk *p;
+		Ulong len;
 
 		if (slen < MINIMAL_SIZE)
 			len = MINIMAL_SIZE;
 		else
 			len = slen;
-		p = alloc(offsetof(TextChunk, b_str) + len + 1);
+		TextChunk* p = alloc(offsetof(TextChunk, b_str) + len + 1);
 		copySubstrToAllocation(p->b_str, (Text){s, (Unt)slen});
 		p->b_strlen = slen;
 		buf->bh_space = (int)(len - slen);
@@ -496,7 +495,7 @@ add_buff(
 
 //Delete "slen" bytes from the end of "buf". Only works when it was just added.
 private void
-deleteBufferTail(TextHeader *buf, int slen) {
+deleteBufferTail(TextHeader* buf, int slen) {
 	if (buf->bh_curr == NULL)
 		return;  //nothing to delete
 	if (buf->bh_curr->b_strlen < (Unt)slen)
@@ -1416,7 +1415,7 @@ free_typeBufG(void) {
 		EE_CLEAR(typeBufG.noremap);
 }
 
-//When doing ":so! file", the current typeahead needs to be saved, and
+//When doing ";so! file", the current typeahead needs to be saved, and
 //restored when "file" has been read completely.
 private Typeahead saved_typeBufG[NSCRIPT];
 
@@ -1467,8 +1466,8 @@ save_typeahead(TypeaheadSave *tp) {
 pub void
 restore_typeahead(TypeaheadSave* tp, Boole overwrite) {
 	 if (tp->typebuf_valid) {
-		 free_typeBufG();
-		 typeBufG = tp->save_typebuf;
+		free_typeBufG();
+		typeBufG = tp->save_typebuf;
 	 }
 
 	 old_char = tp->old_char;
@@ -1716,7 +1715,7 @@ vgetc(void) {
 		//No mapping in popup portals if they disabled mappings and a modifier has been read
 		if (modMaskG || popup_no_mapping()) {
 			++no_mapping;
-			++allow_keys;
+			++allowKeysG;
 			//modMaskG value may change, remember we did the increment
 			didIncrement = false;
 		}
@@ -1724,19 +1723,19 @@ vgetc(void) {
 
 		if (didIncrement) {
 			--no_mapping;
-			--allow_keys;
+			--allowKeysG;
 		}
 
 		//Get two extra bytes for special keys, handle modifiers.
 		if (c == K_SPECIAL) {
-			int save_allow_keys = allow_keys;
+			int save_allowKeysG = allowKeysG;
 
 			++no_mapping;
-			allow_keys = 0;        //make sure backspace is not found
+			allowKeysG = 0;        //make sure backspace is not found
 			c2 = vGetOrPeek(true); //no mapping for these chars
 			c = vGetOrPeek(true);
 			--no_mapping;
-			allow_keys = save_allow_keys;
+			allowKeysG = save_allowKeysG;
 			if (c2 == KS_MODIFIER) {
 				modMaskG = c;
 				continue;
@@ -1887,10 +1886,10 @@ vpeekc(void) {
 pub int
 vpeekc_nomap(void) {
 	 ++no_mapping;
-	 ++allow_keys;
+	 ++allowKeysG;
 	 int c = vpeekc();
 	 --no_mapping;
-	 --allow_keys;
+	 --allowKeysG;
 	 return c;
 }
 
@@ -1963,9 +1962,9 @@ getcharCommon(Arr(Var) argvars, Var* returnVar, Boole allow_number) {
 		 drawMoveCursor(msgRowG, msgColG);
 
 	 ++no_mapping;
-	 ++allow_keys;
+	 ++allowKeysG;
 	 if (!simplify)
-		 ++no_reduce_keys;
+		 ++noReduceKeysG;
 	 for (;;) {
 		if (argvars[0].tag == VAR_UNKNOWN
 			  || (argvars[0].tag == VAR_NUMBER && argvars[0].number == -1))
@@ -1987,9 +1986,9 @@ getcharCommon(Arr(Var) argvars, Var* returnVar, Boole allow_number) {
 		break;
 	}
 	--no_mapping;
-	--allow_keys;
+	--allowKeysG;
 	if (!simplify)
-		--no_reduce_keys;
+		--noReduceKeysG;
 
 	if (cursor_flag == 'h')
 		cursor_unsleep();
@@ -2403,7 +2402,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 		//- keys have not been mapped,
 		//- and not an ESC sequence, not in insert mode,
 		//- and when not timed out.
-		if (no_mapping == 0 || allow_keys != 0) {
+		if (no_mapping == 0 || allowKeysG != 0) {
 			  if ((typeBufG.mappedLen == 0
 						   || (typeBufG.noremap[typeBufG.currPos] == RM_YES))
 						&& !timedout) {
@@ -2419,7 +2418,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 
 			  //If no termcode matched, try to include the modifier into the
 			  //key. This is for when modifyOtherKeys is working.
-			  if (fin.keylen == 0 && !no_reduce_keys) {
+			  if (fin.keylen == 0 && !noReduceKeysG) {
 				  fin.keylen = checkSimplifyModifier(fin.maxMLen + 1);
 
 				  if (fin.keylen < 0) {    //insertIntoTypebuf() failed
@@ -3066,8 +3065,8 @@ ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
 	return count;
 }
 
-//Fix typed characters for use by vgetc() and termTryParseTermcode(). "buf[]" must have room to triple
-//the number of bytes! Return the new length.
+//Fix typed characters for use by vgetc() and termTryParseTermcode(). "buf[]" must have room to
+//triple the number of bytes! Return the new length.
 private int
 fixInputBuffer(OUT S buf, int len) {
 	S p = buf;
@@ -3853,7 +3852,7 @@ typedef struct { //copy from strings.c
 //For UTF-8 character "c" return 2 for a double-width character, 1 for others.
 //Return 4 or 6 for an unprintable character.
 //Is only correct for characters >= 0x80.
-pub int
+pub Unt
 mb_char2cells(int c) {
 	if (c >= 0x100) {
 		if (!utf_printable(c))
@@ -4038,6 +4037,41 @@ findWordStart(S ptr) {
 		ptr += utfCharLen(ptr);
 	return ptr;
 }
+
+//Replace K_BS by <BS> and K_DEL by <DEL>. Include any modifiers into the key and drop them.
+//Return "len" adjusted for replaced codes.
+pub int
+inpReplaceKeycodes(S ta_buf, int ta_len, int len_arg) {
+	int len = len_arg;
+
+	for (int i = ta_len; i < ta_len + len; ++i) {
+		if (ta_buf[i] == CSI && len - i > 3 && ta_buf[i + 1] == KS_MODIFIER)    {
+			Unt modifiers = ta_buf[i + 2];
+			Unt key = ta_buf[i + 3];
+
+			//Try to use the modifier to modify the key.  In any case drop the modifier.
+			MEMMOVE(ta_buf + i + 1, ta_buf + i + 4, (Unt)(len - i - 3));
+			len -= 3;
+			if (key < 0x80)
+				key = mergeModifierKey(key, &modifiers);
+			ta_buf[i] = key;
+		} ei (ta_buf[i] == CSI && len - i > 2) {
+			Unt c = TERMCAP2KEY(ta_buf[i + 1], ta_buf[i + 2]);
+			if (c == K_DEL || c == K_KDEL || c == K_BS) {
+				MEMMOVE(ta_buf + i + 1, ta_buf + i + 3, (Unt)(len - i - 2));
+				if (c == K_DEL || c == K_KDEL)
+					ta_buf[i] = DEL;
+				else
+					ta_buf[i] = Ctrl_H;
+				len -= 2;
+			}
+		} ei (ta_buf[i] == '\r')
+			ta_buf[i] = '\n';
+		i += utfCharLen_len(ta_buf + i, ta_len + len - i) - 1;
+	}
+	return len;
+}
+
 
 //}}}
 //{{{printable chars
@@ -5056,7 +5090,7 @@ setmouse(void) {
 		return;
 
 	//don't switch mouse on when not in raw mode (Ex mode)
-	if (cur_tmode != TMODE_RAW) {
+	if (termInputModeG != TMODE_RAW) {
 		mch_setmouse(false);
 		return;
 	}

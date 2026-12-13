@@ -282,7 +282,7 @@ int expandHiliteGroup(
 	OUT ExpandMatch* matches
 );
 void f_hlget(Arr(Var) argvars, OUT Var* returnVar);
-char getDecoFlags(Short hiId);
+VTermDeco getDecoFlags(Short hiId);
 Decoration getFullDecoration(Short hiId);
 Boole decoEq(Decoration a, Decoration b);
 void c_echohl(Invocation* invo);

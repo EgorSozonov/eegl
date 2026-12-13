@@ -3885,10 +3885,10 @@ mch_delay(Long msec, Unt flags) {
 		//here. But we don't want QUIT to kill us (CTRL-\ used in a
 		//shell may produce SIGQUIT). Only do this if sleeping for more than half a second.
 		inMchDelayP = true;
-		call_termSetMode = mch_cur_tmode == TMODE_RAW
+		call_termSetMode = mchTermInputModeG == TMODE_RAW
 						 && (msec > 500 || (flags & MCH_DELAY_SETTMODE));
 		if (call_termSetMode) {
-			old = mch_cur_tmode;
+			old = mchTermInputModeG;
 			termSetMode(TMODE_SLEEP);
 		}
 
@@ -7082,7 +7082,7 @@ writeFromCurBookToShell(int fromShell, int toShell) {
 //Don't use system(), use fork()/exec().
 private PolyWithStatus
 callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
-	TermInputMode tmode = cur_tmode;
+	TermInputMode tmode = termInputModeG;
 	ProId wpid = 0;
 	ProId wait_pid = 0;
 	int status = -1;
@@ -7097,7 +7097,7 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 		termSetMode(TMODE_COOK);      //set to normal mode
 	if (tmode == TMODE_RAW)
 		//The shell may have messed with the mode, always set it later.
-		cur_tmode = TMODE_UNKNOWN;
+		termInputModeG = TMODE_UNKNOWN;
 	Multistring argv = chBuildArgv(cmd);
 
 	if ((opt & (SHELL_READ|SHELL_WRITE)) != 0) {
@@ -7240,12 +7240,12 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 		Elapsed start;
 		timespec_get(OUT &start, TIME_UTC);
 		for (;;) {
-			//Check if keys have been typed, write them to the child if there are any. Don't do this
-			//if we are expanding wild cards (would eat typeahead). Don't do this when filtering and
-			//terminal is in cooked mode, the shell command will handle the I/O.  Avoids that a typed
-			//password is echoed for ssh or gpg command. Don't get characters when the child has
-			//already finished (wait_pid == 0). Don't read characters unless we didn't get output for a
-			//while (unreadCnt > 4), avoids that ":r !ls" eats typeahead.
+			//Check if keys have been typed, write them to the child if there are any. Don't do
+			//this if we are expanding wild cards (would eat typeahead). Don't do this when
+			//filtering and terminal is in cooked mode, the shell command will handle the I/O.
+			//Avoids that a typed password is echoed for ssh or gpg command. Don't get characters
+			//when the child has already finished (wait_pid == 0). Don't read characters unless we
+			//didn't get output for a while (unreadCnt > 4), avoids that ";r !ls" eats typeahead.
 
 			len = 0;
 			if ((opt & SHELL_EXPAND) == 0
@@ -7269,13 +7269,13 @@ callShellImpl(Text cmd, Unt opt){   //SHELL_*, see eegl.h
 						may_send_sigint(ta_buf[typeAheadLen], pid, wpid);
 
 						if (pty_master_fd < 0 && toShell >= 0 && ta_buf[typeAheadLen] == Ctrl_D) {
-						   close(toShell);
-						   toShell = -1;
+							close(toShell);
+							toShell = -1;
 						}
 					}
 
 					//Remove Eegl-specific codes from the input.
-					len = term_replace_keycodes(ta_buf, typeAheadLen, len);
+					len = inpReplaceKeycodes(ta_buf, typeAheadLen, len);
 
 					//For pipes: echo the typed characters. For a pty this does not seem to work.
 					if (pty_master_fd < 0) {
@@ -7468,11 +7468,11 @@ mch_create_pty_channel(Job* job, JobOptions* options) {
 	close(pty_slave_fd);
 
 	Channel* channel = add_channel();
-	if (channel == NULL) {
+	if (!channel) {
 		close(pty_master_fd);
 		return FAIL;
 	}
-	if (job->ttyOut != NULL)
+	if (job->ttyOut)
 		ch_log(channel, "using pty %s on fd %d", job->ttyOut, pty_master_fd);
 	job->channel = channel;  //refcount was set by add_channel()
 	channel->keepOpen = true;
@@ -7488,7 +7488,7 @@ mch_create_pty_channel(Job* job, JobOptions* options) {
 //In cooked mode we should get SIGINT, no need to check.
 pub void
 motBreakCheck(Boole force) {
-	if ((mch_cur_tmode == TMODE_RAW || force) && uiRealWaitForChar(read_cmd_fd, 0L, NULL)) {
+	if ((mchTermInputModeG == TMODE_RAW || force) && uiRealWaitForChar(read_cmd_fd, 0L, NULL)) {
 		fill_input_buf(false);
 	}
 }
