@@ -462,7 +462,7 @@ struct VTerm {
 			Byte leader[CSI_LEADER_MAX];
 
 			int argi;
-			long args[CSI_ARGS_MAX];
+			Long args[CSI_ARGS_MAX];
 			} csi;
 			struct {
 				int command;
@@ -751,7 +751,7 @@ private void penSetpenattr(
 );
 private void setpenattr_int(VState* state, VTermAttr attr, int number);
 private void setpenattr_col(VState* state, VTermAttr attr, VTermColor color);
-private void set_pen_col_ansi(VState* state, VTermAttr attr, long col);
+private void set_pen_col_ansi(VState* state, VTermAttr attr, Long col);
 private void stateSetDefaultColors( VState* state, VTermColor defaultFg, VTermColor defaultBg);
 private void vterm_state_newpen(VState* state);
 private void vterm_state_resetpen(VState* state);
@@ -759,7 +759,7 @@ private void vterm_state_savepen(VState *state, int save);
 private void vterm_state_get_default_colors(
 		VState* state, OUT VTermColor* defaultFg, OUT VTermColor* defaultBg
 );
-private void vterm_state_setpen(VState* state, long args[], int argcount);
+private void vterm_state_setpen(VState* state, Long args[], int argcount);
 private int vterm_state_getpen_color(VTermColor col, int argi, Long args[], Boole isFg);
 private int vterm_state_getpen(VState* state, Long args[], int);
 private void output_mouse(VState *state, int code, int pressed, int modifiers, int col, int row);
@@ -830,7 +830,7 @@ private void set_mode(VState* state, int num, int val);
 private void request_dec_mode(VState* state, int num);
 private int on_csi(
 	S leader,
-	long args[],
+	Long args[],
 	int argcount,
 	S intermed,
 	Byte command,
@@ -904,7 +904,7 @@ private void sync_shell_dir(ArrayList* gap);
 private int parse_osc(int command, VTermStringFragment frag, void *user);
 private int parse_csi(
 	S,
-	long args[],
+	Long args[],
 	int argcount,
 	S,
 	Byte command,
@@ -1013,7 +1013,7 @@ private int windowResizer(int check_only);
 private int mch_inchar(
 	OUT S buf,
 	int maxlen,
-	long wtime,       //don't use "time", MIPS cannot handle it
+	Long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt
 );
 private int incharLoop(
@@ -2020,7 +2020,7 @@ setpenattr_col(VState* state, VTermAttr attr, VTermColor color) {
 
 //Set color by ANSI code
 private void
-set_pen_col_ansi(VState* state, VTermAttr attr, long col) {
+set_pen_col_ansi(VState* state, VTermAttr attr, Long col) {
 	setpenattr_col(state, attr, col);
 }
 
@@ -2066,7 +2066,7 @@ vterm_state_get_default_colors(
 
 //Main function to apply decorations. SGR - ECMA-48 8.3.117
 private void
-vterm_state_setpen(VState* state, long args[], int argcount) {
+vterm_state_setpen(VState* state, Long args[], int argcount) {
 	int argi = 0;
 	int value;
 
@@ -2075,7 +2075,7 @@ vterm_state_setpen(VState* state, long args[], int argcount) {
 		//false again in the 'default' case
 		int done = 1;
 
-		long arg;
+		Long arg;
 		switch(arg = CSI_ARG(args[argi])) {
 		case CSI_ARG_MISSING:
 		case 0: //Reset
@@ -4309,7 +4309,7 @@ request_dec_mode(VState* state, int num) {
 private int
 on_csi(
 	S leader,
-	long args[],
+	Long args[],
 	int argcount,
 	S intermed,
 	Byte command,
@@ -5134,7 +5134,7 @@ request_status_string(VState* state, VTermStringFragment frag) {
 	switch(tmp[0] | tmp[1]<<8 | tmp[2]<<16) {
 	case 'm': {
 		//Query SGR
-		long args[20];
+		Long args[20];
 		int const argCnt = vterm_state_getpen(state, args, sizeof(args)/sizeof(args[0]));
 		Unt cur = 0;
 
@@ -6930,7 +6930,7 @@ parse_osc(int command, VTermStringFragment frag, void *user) {
 private int
 parse_csi(
 	S,
-	long args[],
+	Long args[],
 	int argcount,
 	S,
 	Byte command,
@@ -7171,12 +7171,12 @@ uiRealWaitForChar(int fd, Long msec, OUT Boole* interrupted) {
 		if (finished || msec == 0)
 			break;
 
-		//We're going to loop around again, find out for how long
+		//We're going to loop around again, find out for how Long
 		if (msec > 0) {
 			//Compute remaining wait time.
 			msec = start_msec - motElapsedMs(start);
 			if (msec <= 0)
-				break;   //waited long enough
+				break;   //waited Long enough
 		}
 	}
 
@@ -8102,7 +8102,7 @@ eeTgetstr(S s, Byte **pp) {
 //and "li" entries never change. But on some systems this works.
 //Errors while getting the entries are ignored.
 pub void
-getlinecol(Arr(long) cols, Arr(long) rows) {
+getlinecol(Arr(Long) cols, Arr(Long) rows) {
 	Byte tbuf[TBUFSZ];
 
 	if (!termCodesG[KS_NAME]
@@ -8589,17 +8589,16 @@ set_shellsize_inner(int width, int height, int mustset) {
 		drawResetCursorPosition();       //don't know where cursor is now
 
 	if (starting != NO_SCREEN) {
-
 		changed_line_abv_curs();
 		invalidate_botline();
 
 		//We only redraw when it's needed:
-		//- While at the more prompt or executing an external command, don't
+		//- While at the "more" prompt or executing an external command, don't
 		// redraw, but position the cursor.
 		//- While editing the command line, only redraw that.
 		//- Otherwise, redraw right now, and position the cursor.
 		//Always need to call drawUpdateScreen() or drawAllocScreen(), to make
-		//sure visibleRowsG/visibleColsG and the size of ScreenLines[] is correct!
+		//sure internal data structures of draw.c are correct!
 		if (stateG == MODE_ASKMORE || stateG == MODE_EXTERNCMD || stateG == MODE_CONFIRM) {
 			drawAllocScreen(false);
 			repeat_message();
@@ -8660,7 +8659,7 @@ private void
 stopRawMode(void) {
 	out_str(termCodesG[KS_CTE]);
 
-	//The seenModifyOtherKeys flag is not reset here.  We do expect t_TE to
+	//The seenModifyOtherKeys flag is not reset here. We do expect t_TE to
 	//disable modifyOtherKeys, but until Xterm version 377 there is no way to
 	//detect it's enabled again after the following t_TI. We assume that when
 	//seenModifyOtherKeys was set before it will still be valid.
@@ -9855,7 +9854,7 @@ termTryParseTermcode(int max_offset, NULLABLE OUT Text buffer, OUT int* bufLen){
 
 	//Check at several positions in typeBufG.c[], to catch something like "x<Up>" that can be
 	//mapped. Stop at max_offset, because characters after that cannot be used for mapping, and
-	//with @r commands typeBufG.c[] can become very long. This is used often, KEEP IT FAST!
+	//with @r commands typeBufG.c[] can become very Long. This is used often, KEEP IT FAST!
 	for (offset = 0; offset < max_offset; ++offset) {
 		if (buffer.len > 0) {
 			if (offset >= *bufLen)
@@ -10517,7 +10516,7 @@ private KeyNameEntry keyNamesTable[] = {
 	{true, K_XUP, tConst("xUp"), false},
 	{true, K_ZEND, tConst("zEnd"), false},
 	{true, K_ZHOME, tConst("zHome"), false}
-	 //NOTE: When adding a long name update MAX_KEY_NAME_LEN.
+	 //NOTE: When adding a Long name update MAX_KEY_NAME_LEN.
 };
 
 
@@ -10778,7 +10777,7 @@ show_termcodes(Unt flags) {
 	//Do the loop three times:
 	//1. display the short items (non-strings and short strings)
 	//2. display the medium items (medium length strings)
-	//3. display the long items (remaining strings)
+	//3. display the Long items (remaining strings)
 	//When "flags" has OPT_ONECOLUMN do everything in 3.
 	for (run = (flags & OPT_ONECOLUMN) ? 3 : 1; run <= 3 && !gotInterruptG; ++run) {
 		//collect the items in items[]
@@ -11027,7 +11026,7 @@ show_one_termcode(S name, S code, int printit) {
 }
 
 //For Xterm >= 140 compiled with OPT_TCAP_QUERY: Obtain the actually used termcap codes from the
-//terminal itself. We get them one by one to avoid a very long response string.
+//terminal itself. We get them one by one to avoid a very Long response string.
 private int xt_index_in = 0;
 private int xt_index_out = 0;
 
@@ -11632,7 +11631,7 @@ private int
 mch_inchar(
 	OUT S buf,
 	int maxlen,
-	long wtime,       //don't use "time", MIPS cannot handle it
+	Long wtime,       //don't use "time", MIPS cannot handle it
 	int changeCnt
 ) {
 	return incharLoop(OUT buf, maxlen, wtime, changeCnt, &waitForChar, &windowResizer);
@@ -11659,7 +11658,7 @@ ui_inchar(OUT S buf, int maxlen, Long wtime, int changeCnt){
 		//... there is no need for CTRL-C to interrupt something, don't let
 		//it set gotInterruptG when it was mapped.
 		if ((mapped_ctrl_c | curBook->mappedCtrlC) & get_real_state())
-			 ctrl_c_interrupts = false;
+			isCtrlCInterruptG = false;
 	}
 
 	//Here we call gui_inchar() or mch_inchar(), the GUI or machine-dependent
@@ -11708,7 +11707,7 @@ ui_inchar(OUT S buf, int maxlen, Long wtime, int changeCnt){
 		(void)eeHandleSignal(SIGNAL_BLOCK);
 	}
 
-	ctrl_c_interrupts = true;
+	isCtrlCInterruptG = true;
 	return retval;
 }
 
@@ -11737,7 +11736,7 @@ incharLoop(
 	Elapsed start;
 	timespec_get(OUT &start, TIME_UTC);
 
-	//repeat until we got a character or waited long enough
+	//repeat until we got a character or waited Long enough
 	for (;;) {
 		//Check if portal changed size while we were busy, perhaps the ":set
 		//columns=99" command was used.
@@ -11820,7 +11819,7 @@ incharLoop(
 				return input_available();
 			}
 
-			int len = read_from_input_buf(buf, (long)maxlen);
+			int len = read_from_input_buf(buf, (Long)maxlen);
 			if (len > 0) { //here we get raw keyboard input
 				return len;
 			}
@@ -11915,7 +11914,7 @@ waitForCharOrMouse(Long msec, OUT Boole* interrupted, Boole ignore_input) {
 //Return true when a character is available.
 //When a GUI is being used, this will never get called -- webb
 pub Boole
-waitForChar(long msec, OUT Boole* interrupted, Boole ignore_input) {
+waitForChar(Long msec, OUT Boole* interrupted, Boole ignore_input) {
 	return ui_wait_for_chars_or_timer(msec, waitForCharOrMouse, interrupted, ignore_input) == OK;
 }
 
@@ -12002,7 +12001,7 @@ uiBreakcheck_force(Boole force) {
 //For the client-server code in the console the received keys are put in the input buffer.
 
 
-//Internal typeahead buffer. Includes extra space for long key code descriptions which would
+//Internal typeahead buffer. Includes extra space for Long key code descriptions which would
 //otherwise overflow.  The buffer is considered full when only this extra space (or part of it)
 //remains.
 # define INBUFLEN 4096
@@ -12106,7 +12105,7 @@ f_test_feedinput(Arr(Var) argvars, Var*) {
 
 //Read as much data from the input buffer as possible up to maxlen, and store it in buf.
 pub int
-read_from_input_buf(S buf, long maxlen) {
+read_from_input_buf(S buf, Long maxlen) {
 	if (inbufcount == 0)   //if the buffer is empty, fill it
 		fill_input_buf(true);
 	if (maxlen > inbufcount)
@@ -12192,11 +12191,18 @@ fill_input_buf(Boole exit_on_error) {
 			//CTRL-C with modifyOtherKeys set, lower and upper case, in two forms.
 			//If terminal key protocols are in use, we expect to receive
 			//Ctrl_C as an escape sequence, ignore a raw Ctrl_C as this could be paste data.
-			if (ctrl_c_interrupts
-			  && ((len >= 10 && STRNCMP(inbuf + inbufcount, "\033[27;5;99~", 10) == 0)
-				  || (len >= 10 && STRNCMP(inbuf + inbufcount, "\033[27;5;67~", 10) == 0)
-				  || (len >= 7 && STRNCMP(inbuf + inbufcount, "\033[99;5u", 7) == 0)
-				  || (len >= 7 && STRNCMP(inbuf + inbufcount, "\033[67;5u", 7) == 0))
+			if (isCtrlCInterruptG
+			  && ((len >= 10
+						&& (STRNCMP(inbuf + inbufcount, "\033[27;5;99~", 10) == 0
+							|| STRNCMP(inbuf + inbufcount, "\033[27;5;67~", 10) == 0
+						)
+					)
+					|| (len >= 7
+						&& (STRNCMP(inbuf + inbufcount, "\033[99;5u", 7) == 0
+							|| STRNCMP(inbuf + inbufcount, "\033[67;5u", 7) == 0
+							)
+					)
+				)
 			) {
 				//remove everything typed before the CTRL-C
 				MEMMOVE(inbuf, inbuf + inbufcount, (Unt)(len));
@@ -12205,7 +12211,7 @@ fill_input_buf(Boole exit_on_error) {
 			}
 			--len;
 			++inbufcount;
-	  }
+		}
 	}
 }
 
@@ -12240,7 +12246,7 @@ check_row(Unt row) {
 }
 
 //Return length of line "lnum" in screen cells for horizontal scrolling.
-pub long
+pub Long
 scroll_line_len(LineNr lnum) {
 	S p = ml_get(lnum);
 	ColNr col = 0;
@@ -12271,8 +12277,8 @@ ui_find_longest_lnum(void) {
 		 && curPor->bottomLine > curPor->cursor.lnum
 		 && curPor->bottomLine <= curBook->mem.lineCount + 1
 	) {
-		long n;
-		long max = 0;
+		Long n;
+		Long max = 0;
 
 		//Use maximum of all visible lines.  Remember the lnum of the
 		//longest line, closest to the cursor line.  Used when scrolling below.

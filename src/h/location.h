@@ -186,7 +186,7 @@ int searchit(
 	OUT Pos* end_pos,   //set to end of the match, unless NULL
 	Unt dir,    //forward or backward
 	Text pat,
-	long count,
+	Long count,
 	Unt options,
 	int pat_use,   //which pattern to use when "pat" is empty
 	SearchitArg* extra_arg   //optional extra arguments, can be NULL
@@ -197,7 +197,7 @@ int do_search(
 	int dirc,   //'/' or '?'
 	int search_delim, //the delimiter for the search, e.g. '%' in s%regex%replacement%
 	Text pat,
-	long count,
+	Long count,
 	int options,
 	SearchitArg* sia   //optional arguments or NULL
 );
@@ -216,7 +216,7 @@ Pos* findmatchlimit(
 	int maxtravel
 );
 int check_linecomment(S line);
-int current_search(long   count, Boole forward);
+int current_search(Long   count, Boole forward);
 int linewhite(LineNr lnum);
 void find_pattern_in_path(
 	S ptr,      //pointer to search pattern
@@ -256,8 +256,8 @@ Short update_search_hl(
 	int lcs_eol_one,
 	OUT Boole* onLastCol
 );
-Boole get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol);
-void get_search_match_hl(Portal* po, Match* search_hl, long col, OUT HiliteId* charHiId);
+Boole get_prevcol_hl_flag(Portal* po, Match* search_hl, Long curcol);
+void get_search_match_hl(Portal* po, Match* search_hl, Long col, OUT HiliteId* charHiId);
 void f_clearmatches(Var* argvars, Var*);
 void f_getmatches(Arr(Var) argvars, Var* returnVar);
 void f_setmatches(Arr(Var) argvars, Var* returnVar);

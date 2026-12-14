@@ -914,7 +914,7 @@ print_tag_list(int new_tag, int use_tagstack, ExpandMatch matches) {
 	int      taglen;
 	int      attr;
 
-	//Assume that the first match indicates how long the tags can be, and align file names to that
+	//Assume that the first match indicates how Long the tags can be, and align file names to that
 	parse_match(matches.c[0], &tagp);
 	taglen = (int)(tagp.tagname_end - tagp.tagname + 2);
 	if (taglen < 18)
@@ -950,7 +950,7 @@ print_tag_list(int new_tag, int use_tagstack, ExpandMatch matches) {
 		msg_putchar(' ');
 		taglen_advance(taglen);
 
-		//Find out the actual file name. If it is long, truncate it and put "..." in the middle
+		//Find out the actual file name. If it is Long, truncate it and put "..." in the middle
 		S p = tag_full_fname(&tagp);
 		if (p) {
 			outputShortenedToALine(text(p), getDecoFlags(HILITE_Directories));
@@ -1069,7 +1069,7 @@ add_llist_tags(S tag, ExpandMatch matches) {
 
 	for (Unt i = 0; i < matches.len; ++i) {
 		int len, cmd_len;
-		long lnum;
+		Long lnum;
 		Bag* bag;
 
 		parse_match(matches.c[i], &tagp);
@@ -1843,7 +1843,7 @@ findtags_parse_line(
 				st->state = TS_STEP_FORWARD;
 			else
 				//Have to skip back more.  Restore the curr_offset
-				//used, otherwise we get stuck at a long line.
+				//used, otherwise we get stuck at a Long line.
 				sinfo_p->curr_offset = sinfo_p->curr_offset_used;
 			 return TAG_MATCH_NEXT;
 		} ei (st->state == TS_STEP_FORWARD) {
@@ -2027,7 +2027,7 @@ findtags_add_match(
 			mfp = alloc(sizeof(Byte) + len + 1);
 			copySubstrToAllocation(mfp, (Text){tagpp->tagname, len});
 
-			//if wanted, re-read line to get long form too
+			//if wanted, re-read line to get Long form too
 			if (stateG & MODE_INSERT)
 				st->get_searchpat = p_sft;
 		}
@@ -2131,8 +2131,8 @@ findtags_get_all_tags(FindTags* st, FindTagsMatchArgs* margs, S buf_ffname) {
 				continue;
 		}
 
-		//When the line is too long the ZERO will not be in the last-but-one byte
-		//(see eeFgets()). Has been reported for Mozilla JS with extremely long names.
+		//When the line is too Long the ZERO will not be in the last-but-one byte
+		//(see eeFgets()). Has been reported for Mozilla JS with extremely Long names.
 		//In that case we need to increase lbuf_size.
 		if (st->lbuf[st->lbuf_size - 2] != ZERO && !use_cscope ) {
 			st->lbuf_size *= 2;
@@ -2155,7 +2155,7 @@ findtags_get_all_tags(FindTags* st, FindTagsMatchArgs* margs, S buf_ffname) {
 		if (retval == TAG_MATCH_FAIL) {
 			 showErrFmtMsg(_(e_format_error_in_tags_file_str), st->tag_fname);
 			 if (!use_cscope)
-			showErrFmtMsg(_("Before byte %ld"), (long)ftello(st->fp));
+			showErrFmtMsg(_("Before byte %ld"), (Long)ftello(st->fp));
 			 st->stop_searching = true;
 			 return;
 		}
@@ -2896,7 +2896,7 @@ jumpto_tag(
 			else
 				//start search before first line
 				curPor->cursor.lnum = 0;
-			if (do_search(NULL, pbuf[0], pbuf[0], (Text){pbuf + 1, pbuflen - 1}, (long)1,
+			if (do_search(NULL, pbuf[0], pbuf[0], (Text){pbuf + 1, pbuflen - 1}, (Long)1,
 						       search_options, NULL)
 			)
 				retval = OK;
@@ -2905,7 +2905,7 @@ jumpto_tag(
 
 				//try again, ignore case now
 				p_ic = true;
-				if (!do_search(NULL, pbuf[0], pbuf[0], (Text){pbuf + 1, pbuflen - 1}, (long)1,
+				if (!do_search(NULL, pbuf[0], pbuf[0], (Text){pbuf + 1, pbuflen - 1}, (Long)1,
 						          search_options, NULL)
 				) {
 					//Failed to find pattern, take a guess: "^func  ("
@@ -2914,12 +2914,12 @@ jumpto_tag(
 					int cc = *tagp.tagname_end;
 					*tagp.tagname_end = ZERO;
 					pbuflen = eeSnprintf(pbuf, LSIZE, "^%s\\s\\*(", tagp.tagname);
-					if (!do_search(NULL, '/', '/', (Text){pbuf, pbuflen}, (long)1, search_options, NULL)) {
+					if (!do_search(NULL, '/', '/', (Text){pbuf, pbuflen}, (Long)1, search_options, NULL)) {
 						//Guess again: "^char * \<func  ("
 						pbuflen = eeSnprintf(
 						      pbuf, LSIZE, "^\\[#a-zA-Z_]\\.\\*\\<%s\\s\\*(", tagp.tagname
 						);
-						if (!do_search(NULL, '/', '/', (Text){pbuf, pbuflen}, (long)1, search_options, NULL))
+						if (!do_search(NULL, '/', '/', (Text){pbuf, pbuflen}, (Long)1, search_options, NULL))
 						   found = 0;
 					}
 					*tagp.tagname_end = cc;
@@ -3200,7 +3200,7 @@ get_tags(List* list, S pat, S buf_fname) {
 	S full_fname;
 	Bag* bag;
 	Tagline tp;
-	long is_static;
+	Long is_static;
 	ExpandMatch matches = {};
 	matches.a = createArena();
 
@@ -4605,7 +4605,7 @@ cs_parse_results(
 		return NULL;
 	}
 
-	//If the line's too long for the buffer, discard it.
+	//If the line's too Long for the buffer, discard it.
 	if ((p = STRCHR(buf, '\n')) == NULL) {
 		while ((ch = getc(csinfo[cnumber].fr_fp)) != EOF && ch != '\n')
 			 ;
@@ -5134,10 +5134,10 @@ cs_show(Invocation*, S) {
 
 			if (csinfo[i].ppath)
 				(void)smsg(
-					"%2d %-5ld  %-34s  %-32s", i, (long)csinfo[i].pid, csinfo[i].fname, csinfo[i].ppath
+					"%2d %-5ld  %-34s  %-32s", i, (Long)csinfo[i].pid, csinfo[i].fname, csinfo[i].ppath
 				);
 			else
-				(void)smsg("%2d %-5ld  %-34s  <none>", i, (long)csinfo[i].pid, csinfo[i].fname);
+				(void)smsg("%2d %-5ld  %-34s  <none>", i, (Long)csinfo[i].pid, csinfo[i].fname);
 		}
 	}
 

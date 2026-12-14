@@ -409,8 +409,8 @@ private void f_haslocaldir(Arr(Var) argvars, Var* returnVar);
 private void index_func_blob(Arr(Var) argvars, Var* returnVar);
 private void index_func_list(Arr(Var) argvars, Var* returnVar);
 private void f_index(Arr(Var) argvars, Var* returnVar);
-private int indexof_blob(Blob* b, long startidx, Var* );
-private int indexof_list(List *l, long startidx, Var *);
+private int indexof_blob(Blob* b, Long startidx, Var* );
+private int indexof_list(List *l, Long startidx, Var *);
 private void f_indexof(Arr(Var) argvars, Var* returnVar);
 private void f_input(Arr(Var) argvars, Var* returnVar);
 private void f_inputdialog(Arr(Var) argvars, Var* returnVar);
@@ -482,7 +482,7 @@ private void f_setcursorcharpos(Arr(Var) argvars, Var* returnVar);
 private void f_setenv(Arr(Var) argvars, Var*);
 private void f_setfperm(Arr(Var) argvars, Var* returnVar);
 private void f_setpos(Arr(Var) argvars, Var* returnVar);
-private int get_yank_type(Byte **pp, S yank_type, long *block_len);
+private int get_yank_type(Byte **pp, S yank_type, Long *block_len);
 private void f_setreg(Arr(Var) argvars, Var* returnVar);
 private void f_settagstack(Arr(Var) argvars, Var* returnVar);
 private void f_sha256(Arr(Var) argvars, Var* returnVar);
@@ -1664,7 +1664,7 @@ get_lval_blob(
 	int      empty1,
 	int      quiet)
 {
-	long   bloblen = blob_len(lp->var->blob);
+	Long   bloblen = blob_len(lp->var->blob);
 
 	lp->ll_list = NULL;
 	lp->bag = NULL;
@@ -1674,12 +1674,12 @@ get_lval_blob(
 		lp->ll_n1 = 0;
 	else
 		//is number or string
-		lp->ll_n1 = (long)tv_get_number(var1);
+		lp->ll_n1 = (Long)tv_get_number(var1);
 
 	if (check_blob_index(bloblen, lp->ll_n1, quiet) == FAIL)
 		return FAIL;
 	if (lp->ll_range && !lp->ll_empty2) {
-		lp->ll_n2 = (long)tv_get_number(var2);
+		lp->ll_n2 = (Long)tv_get_number(var2);
 		if (check_blob_range(bloblen, lp->ll_n1, lp->ll_n2, quiet) == FAIL)
 			return FAIL;
 	}
@@ -1713,7 +1713,7 @@ get_lval_list(
 	  lp->ll_n1 = 0;
 	else
 	  //is number or string
-	  lp->ll_n1 = (long)tv_get_number(var1);
+	  lp->ll_n1 = (Long)tv_get_number(var1);
 
 	lp->bag = NULL;
 	lp->ll_list = lp->var->list;
@@ -1727,7 +1727,7 @@ get_lval_list(
 	//When no index given: "lp->ll_empty2" is true.
 	//Otherwise "lp->ll_n2" is set to the second index.
 	if (lp->ll_range && !lp->ll_empty2) {
-		lp->ll_n2 = (long)tv_get_number(var2);
+		lp->ll_n2 = (Long)tv_get_number(var2);
 		//is number or string
 		if (check_range_index_two(lp->ll_list, &lp->ll_n1, lp->ll_li, &lp->ll_n2, quiet) == FAIL)
 			return FAIL;
@@ -2776,7 +2776,7 @@ eval2(OUT Byte **arg, Var* returnVar, EvalCtx* evalarg) {
 		EvalCtx   local_evalarg;
 		int       evaluate;
 		int       orig_flags;
-		long  result = false;
+		Long  result = false;
 		Var    var2;
 		Boole error = false;
 
@@ -2850,7 +2850,7 @@ eval3(Byte **arg, Var* returnVar, EvalCtx *evalarg) {
 		EvalCtx   *evalarg_used = evalarg;
 		EvalCtx   local_evalarg;
 		int evaluate;
-		long result = true;
+		Long result = true;
 		Var var2;
 		Boole error = false;
 
@@ -2940,7 +2940,7 @@ eval4(Byte **arg, Var* returnVar, EvalCtx *evalarg) {
 		Var var2;
 		Boole ic = false;
 		int evaluate = evalarg == NULL ? 0 : (evalarg->eval_flags & EVAL_EVALUATE);
-		long comp_lnum = SOURCING_LNUM;
+		Long comp_lnum = SOURCING_LNUM;
 
 		//extra question mark appended: ignore case
 		if (p[len] == '?') {
@@ -3183,7 +3183,7 @@ eval6(Byte **arg, Var* returnVar, EvalCtx *evalarg) {
 	//Repeat computing, until no '+', '-' or '.' is following.
 	for (;;) {
 		Var var2;
-		long op_lnum = SOURCING_LNUM;
+		Long op_lnum = SOURCING_LNUM;
 
 		//"+=", "-=" and "..=" are assignments
 		//"++" and "--" on the next line are a separate command.
@@ -3952,7 +3952,7 @@ eval_method(
 
 	S name = *arg;
 	S alias;
-	long len = get_name_len(arg, &alias, evaluate, evaluate);
+	Long len = get_name_len(arg, &alias, evaluate, evaluate);
 	if (alias)
 		name = alias;
 
@@ -3986,7 +3986,7 @@ eval_method(
 				ret = FAIL;
 			} else {
 				name = deref;
-				len = (long)STRLEN(name);
+				len = (Long)STRLEN(name);
 			}
 
 			*paren = '(';
@@ -4550,11 +4550,11 @@ var2fpos(
 		pos.lnum = list_find_nr(l, 0L, &error);
 		if (error || pos.lnum <= 0 || pos.lnum > curBook->mem.lineCount)
 			return NULL;   //invalid line number
-		long len;
+		Long len;
 		if (charcol)
-			len = (long)mb_charlen(ml_get(pos.lnum));
+			len = (Long)mb_charlen(ml_get(pos.lnum));
 		else
-			len = (long)ml_get_len(pos.lnum);
+			len = (Long)ml_get_len(pos.lnum);
 
 		//Get the column number
 		//We accept "$" for the column number: last column.
@@ -4662,8 +4662,8 @@ list2fpos(
 	int charcol
 ) {
 	List   *l = arg->list;
-	long   i = 0;
-	long   n;
+	Long   i = 0;
+	Long   n;
 
 	//List must be: [fnum, lnum, col, coladd, curswant], where "fnum" is only
 	//there when "fnump" isn't NULL; "coladd" and "curswant" are optional.
@@ -5229,7 +5229,7 @@ c_execute(Invocation* invo) {
 	S p;
 	ArrayList   ga;
 	int      len;
-	long   start_lnum = SOURCING_LNUM;
+	Long   start_lnum = SOURCING_LNUM;
 
 	ga_init2(&ga, 1, 80);
 
@@ -5362,7 +5362,7 @@ lastSetMsg(ScriptPos script_ctx) {
 	msg_puts(p);
 	if (script_ctx.lineNr > 0) {
 		msg_puts(_(line_msg));
-		msg_outnum((long)script_ctx.lineNr);
+		msg_outnum((Long)script_ctx.lineNr);
 	}
 	verbose_leave();
 	eeglFree(p);
@@ -5997,7 +5997,7 @@ c_let(Invocation* invo) {
 	}
 
 	if (expr[0] == '=' && expr[1] == '<' && expr[2] == '<') {
-		long cur_lnum = SOURCING_LNUM;
+		Long cur_lnum = SOURCING_LNUM;
 
 		//:let text =<< [trim] [eval] END
 		//:var text =<< [trim] [eval] END
@@ -6445,9 +6445,9 @@ letOption(S arg, Var* tv, Unt flags, S endchars, S op) {
 
 	if (newVal.tag == OPTION_BOOLE || newVal.tag == OPTION_NUM) {
 		if (oldVal.tag == OPTION_BOOLE)
-			newVal.boole = (long)varGetNumberChk(tv, OUT &failed) > 0;
+			newVal.boole = (Long)varGetNumberChk(tv, OUT &failed) > 0;
 		else
-			newVal.num = (long)varGetNumberChk(tv, OUT &failed);
+			newVal.num = (Long)varGetNumberChk(tv, OUT &failed);
 		if (failed)
 			goto theend;
 	}
@@ -6476,8 +6476,8 @@ letOption(S arg, Var* tv, Unt flags, S endchars, S op) {
 			case '+': newVal.num = oldVal.num + newVal.num; break;
 			case '-': newVal.num = oldVal.num - newVal.num; break;
 			case '*': newVal.num = oldVal.num * newVal.num; break;
-			case '/': newVal.num = (long)num_divide(oldVal.num, newVal.num, &failed); break;
-			case '%': newVal.num = (long)num_modulus(oldVal.num, newVal.num, &failed); break;
+			case '/': newVal.num = (Long)num_divide(oldVal.num, newVal.num, &failed); break;
+			case '%': newVal.num = (Long)num_modulus(oldVal.num, newVal.num, &failed); break;
 			}
 			s = NULL;
 			if (failed)
@@ -6720,9 +6720,9 @@ pub void
 list_unlet_range(
 	List* l,
 	ListItem* li_first,
-	long n1_arg,
+	Long n1_arg,
 	int has_n2,
-	long n2
+	Long n2
 ){
 	//Delete a range of List items.
 	ListItem* li = li_first;
@@ -7412,7 +7412,7 @@ findVarHashTable(Text name, OUT S* varname) {
 }
 
 //Get the string value of a (global/local) variable.
-//Note: see tv_get_string() for how long the pointer remains valid. Return NULL if it doesn't exist
+//Note: see tv_get_string() for how Long the pointer remains valid. Return NULL if it doesn't exist
 pub S
 get_var_value(S name) {
 	DictItem* v = findVar(name, false);
@@ -9250,7 +9250,7 @@ f_bindtextdomain(Var* argvars, Var* returnVar) {
 		showErrFmtMsg(_(e_invalid_argument_str), tv_get_string(&argvars[0]));
 	else {
 		if (BINDTEXTDOMAIN(argvars[0].string, argvars[1].string) == NULL) {
-			do_outofmem_msg((long)0);
+			do_outofmem_msg((Long)0);
 			returnVar->number = VVAL_FALSE;
 		}
 	}
@@ -9261,7 +9261,7 @@ f_bindtextdomain(Var* argvars, Var* returnVar) {
 //"byte2line(byte)" function
 private void
 f_byte2line(Arr(Var) argvars, Var* returnVar) {
-	long boff = tv_get_number(&argvars[0]) - 1;  //boff gets -1 on type error
+	Long boff = tv_get_number(&argvars[0]) - 1;  //boff gets -1 on type error
 	if (boff < 0)
 		returnVar->number = -1;
 	else
@@ -9469,8 +9469,8 @@ f_copy(Arr(Var) argvars, Var* returnVar) {
 //Otherwise use the column number as a byte offset.
 private void
 set_cursorpos(Var* argvars, OUT Var* returnVar, int charcol) {
-	long   lnum, col;
-	long   coladd = 0;
+	Long   lnum, col;
+	Long   coladd = 0;
 	Boole set_curswant = true;
 
 	returnVar->number = -1;
@@ -9497,11 +9497,11 @@ set_cursorpos(Var* argvars, OUT Var* returnVar, int charcol) {
 			showErrFmtMsg(_(e_invalid_argument_str), tv_get_string(&argvars[0]));
 		ei (lnum == 0)
 			lnum = curPor->cursor.lnum;
-		col = (long)varGetNumberChk(argvars + 1, NULL);
+		col = (Long)varGetNumberChk(argvars + 1, NULL);
 		if (charcol)
 			col = bookCharidxToByteidx(curBook, lnum, col) + 1;
 		if (argvars[2].tag != VAR_UNKNOWN)
-			coladd = (long)varGetNumberChk(argvars + 2, NULL);
+			coladd = (Long)varGetNumberChk(argvars + 2, NULL);
 	} else {
 		emsg(_(e_invalid_argument));
 		return;
@@ -10031,7 +10031,7 @@ f_feedkeys(Arr(Var) argvars, Var*) {
 			for (int idx = 0; idx < len; ++idx) {
 				//if a CTRL-C was typed, set gotInterruptG, similar to what
 				//happens in fill_input_buf()
-				if (keys[idx] == 3 && ctrl_c_interrupts && typed)
+				if (keys[idx] == 3 && isCtrlCInterruptG && typed)
 					 gotInterruptG = true;
 				add_to_input_buf(keys + idx, 1);
 			}
@@ -10309,7 +10309,7 @@ f_get(Var* argvars, Var*  returnVar) {
 		if ((l = argvars[0].list)) {
 			Boole error = false;
 
-			li = list_find(l, (long)varGetNumberChk(argvars + 1, OUT &error));
+			li = list_find(l, (Long)varGetNumberChk(argvars + 1, OUT &error));
 			if (!error && li)
 				tv = &li->c;
 		}
@@ -10452,9 +10452,9 @@ f_getchangelist(Var* argvars, Var* returnVar) {
 		Bag* b = allocBag();
 		if (listAppendBag(l, b) == FAIL)
 			return;
-		bagAddNumber(b, u8"lnum", (long)book->changeList[i].lnum);
-		bagAddNumber(b, u8"col", (long)book->changeList[i].col);
-		bagAddNumber(b, u8"coladd", (long)book->changeList[i].coladd);
+		bagAddNumber(b, u8"lnum", (Long)book->changeList[i].lnum);
+		bagAddNumber(b, u8"col", (Long)book->changeList[i].col);
+		bagAddNumber(b, u8"coladd", (Long)book->changeList[i].coladd);
 	}
 }
 
@@ -10574,10 +10574,10 @@ f_getjumplist(Var* argvars, Var* returnVar) {
 		Bag* b = allocBag();
 		if (listAppendBag(l, b) == FAIL)
 			return;
-		bagAddNumber(b, u8"lnum", (long)wp->jumpList[i].fmark.mark.lnum);
-		bagAddNumber(b, u8"col", (long)wp->jumpList[i].fmark.mark.col);
-		bagAddNumber(b, u8"coladd", (long)wp->jumpList[i].fmark.mark.coladd);
-		bagAddNumber(b, u8"bufnr", (long)wp->jumpList[i].fmark.fnum);
+		bagAddNumber(b, u8"lnum", (Long)wp->jumpList[i].fmark.mark.lnum);
+		bagAddNumber(b, u8"col", (Long)wp->jumpList[i].fmark.mark.col);
+		bagAddNumber(b, u8"coladd", (Long)wp->jumpList[i].fmark.mark.coladd);
+		bagAddNumber(b, u8"bufnr", (Long)wp->jumpList[i].fmark.fnum);
 		if (wp->jumpList[i].fname)
 			bagAddString(b, u8"filename", wp->jumpList[i].fname);
 	 }
@@ -10978,7 +10978,7 @@ f_getreg(Arr(Var) argvars, Var* returnVar) {
 private void
 f_getregtype(Arr(Var) argvars, Var* returnVar) {
 	Byte buf[NUMBUFLEN + 2];
-	long reglen = 0;
+	Long reglen = 0;
 
 	//on error return an empty string
 	returnVar->tag = VAR_STRING;
@@ -11137,7 +11137,7 @@ index_func_blob(Arr(Var) argvars, Var* returnVar) {
 //index() function for a list
 private void
 index_func_list(Arr(Var) argvars, Var* returnVar) {
-	long  idx = 0;
+	Long  idx = 0;
 	Boole ic = false;
 	Boole error = false;
 
@@ -11150,7 +11150,7 @@ index_func_list(Arr(Var) argvars, Var* returnVar) {
 	if (argvars[2].tag != VAR_UNKNOWN) {
 		//Start at specified item.  Use the cached index that list_find()
 		//sets, so that a negative number also works.
-		item = list_find(l, (long)varGetNumberChk(argvars + 2, OUT &error));
+		item = list_find(l, (Long)varGetNumberChk(argvars + 2, OUT &error));
 		idx = l->lv_u.mat.cachedInd;
 		if (argvars[3].tag != VAR_UNKNOWN)
 			ic = (int)varGetNumberChk(argvars + 3, OUT &error);
@@ -11182,7 +11182,7 @@ f_index(Arr(Var) argvars, Var* returnVar) {
 //'startidx' and return the index of the byte where 'expr' is true.  Return
 //-1 if 'expr' doesn't evaluate to true for any of the bytes.
 private int
-indexof_blob(Blob* b, long startidx, Var* ) {
+indexof_blob(Blob* b, Long startidx, Var* ) {
 	if (!b)
 		return -1;
 
@@ -11194,7 +11194,7 @@ indexof_blob(Blob* b, long startidx, Var* ) {
 	}
 
 	int called_emsg_start = called_emsg;
-	for (long idx = startidx; idx < blob_len(b); ++idx) {
+	for (Long idx = startidx; idx < blob_len(b); ++idx) {
 		//TODO re-implement without vimvars
 
 		if (called_emsg != called_emsg_start)
@@ -11208,7 +11208,7 @@ indexof_blob(Blob* b, long startidx, Var* ) {
 //'startidx' and return the index of the item where 'expr' is true.  Return
 //-1 if 'expr' doesn't evaluate to true for any of the items.
 private int
-indexof_list(List *l, long startidx, Var *) {
+indexof_list(List *l, Long startidx, Var *) {
 	ListItem* item;
 	Long idx = 0;
 
@@ -11241,7 +11241,7 @@ indexof_list(List *l, long startidx, Var *) {
 //"indexof()" function
 private void
 f_indexof(Arr(Var) argvars, Var* returnVar) {
-	long startidx = 0;
+	Long startidx = 0;
 	int save_anyEmsgG;
 
 	returnVar->number = -1;
@@ -11534,16 +11534,16 @@ f_line2byte(Arr(Var) argvars, Var* returnVar) {
 private void
 find_some_match(Arr(Var) argvars, Var* returnVar, MatchTypeSpec type) {
 	Byte   *str = NULL;
-	long   len = 0;
+	Long   len = 0;
 	Byte   *expr = NULL;
 	Byte   patbuf[NUMBUFLEN];
 	Byte   strbuf[NUMBUFLEN];
-	long   start = 0;
-	long   nth = 1;
+	Long   start = 0;
+	Long   nth = 1;
 	ColNr   startcol = 0;
 	int      match = 0;
 	List   *l = NULL;
-	long   idx = 0;
+	Long   idx = 0;
 	Byte   *tofree = NULL;
 
 	returnVar->number = -1;
@@ -11576,7 +11576,7 @@ find_some_match(Arr(Var) argvars, Var* returnVar, MatchTypeSpec type) {
 		li = l->first;
 	} else {
 		expr = str = tv_get_string(&argvars[0]);
-		len = (long)STRLEN(str);
+		len = (Long)STRLEN(str);
 	}
 
 	S pat = convertVarToString(&argvars[1], patbuf);
@@ -11586,7 +11586,7 @@ find_some_match(Arr(Var) argvars, Var* returnVar, MatchTypeSpec type) {
 	if (argvars[2].tag != VAR_UNKNOWN) {
 		Boole error = false;
 
-		start = (long)varGetNumberChk(argvars + 2, OUT &error);
+		start = (Long)varGetNumberChk(argvars + 2, OUT &error);
 		if (error)
 			goto theend;
 		if (l) {
@@ -11610,7 +11610,7 @@ find_some_match(Arr(Var) argvars, Var* returnVar, MatchTypeSpec type) {
 		}
 
 		if (argvars[3].tag != VAR_UNKNOWN)
-			 nth = (long)varGetNumberChk(argvars + 3, OUT &error);
+			 nth = (Long)varGetNumberChk(argvars + 3, OUT &error);
 		if (error)
 			 goto theend;
 	}
@@ -11718,7 +11718,7 @@ get_matches_in_str(
 	Boole      submatches,
 	Boole      matchbuf
 ) {
-	long   len = (long)STRLEN(str);
+	Long   len = (Long)STRLEN(str);
 	int      match = 0;
 	ColNr   startidx = 0;
 
@@ -12342,7 +12342,7 @@ private void
 f_getreginfo(Arr(Var) argvars, Var* returnVar) {
 	int      regname;
 	Byte   buf[NUMBUFLEN + 2];
-	long   reglen = 0;
+	Long   reglen = 0;
 	List   *list;
 
 	regname = getreg_get_regname(argvars);
@@ -12458,7 +12458,7 @@ repeat_blob(Var *blob_tv, int n, Var* returnVar) {
 		return;
 
 	for (i = 0; i < n; ++i) {
-		blob_set_range(returnVar->blob, (long)i * slen, ((long)i + 1) * slen - 1, blob_tv);
+		blob_set_range(returnVar->blob, (Long)i * slen, ((Long)i + 1) * slen - 1, blob_tv);
 	}
 }
 
@@ -12558,8 +12558,8 @@ private int
 search_cmn(Arr(Var) argvars, OUT Pos *match_pos, OUT Unt* flagsp) {
 	Pos   save_cursor;
 	int      retval = 0;   //default: FAIL
-	long   lnum_stop = 0;
-	long   time_limit = 0;
+	Long   lnum_stop = 0;
+	Long   time_limit = 0;
 	int      options = SEARCH_KEEP;
 	int      subpatnum;
 	SearchitArg sia;
@@ -12579,11 +12579,11 @@ search_cmn(Arr(Var) argvars, OUT Pos *match_pos, OUT Unt* flagsp) {
 
 	//Optional arguments: line number to stop searching, timeout and skip.
 	if (argvars[1].tag != VAR_UNKNOWN && argvars[2].tag != VAR_UNKNOWN) {
-		lnum_stop = (long)varGetNumberChk(argvars + 2, NULL);
+		lnum_stop = (Long)varGetNumberChk(argvars + 2, NULL);
 		if (lnum_stop < 0)
 			 goto theend;
 		if (argvars[3].tag != VAR_UNKNOWN) {
-			time_limit = (long)varGetNumberChk(argvars + 3, NULL);
+			time_limit = (Long)varGetNumberChk(argvars + 3, NULL);
 			if (time_limit < 0)
 				goto theend;
 			use_skip = eval_expr_valid_arg(&argvars[4]);
@@ -12705,8 +12705,8 @@ searchpair_cmn(Arr(Var) argvars, Pos *match_pos) {
 	Byte   nbuf1[NUMBUFLEN];
 	Byte   nbuf2[NUMBUFLEN];
 	int      retval = 0;      //default: FAIL
-	long   lnum_stop = 0;
-	long   time_limit = 0;
+	Long   lnum_stop = 0;
+	Long   time_limit = 0;
 
 	//Get the three pattern arguments: start, middle, end. Will result in an
 	//error if not a valid argument.
@@ -12743,13 +12743,13 @@ searchpair_cmn(Arr(Var) argvars, Pos *match_pos) {
 		skip = &argvars[4];
 
 		if (argvars[5].tag != VAR_UNKNOWN) {
-			lnum_stop = (long)varGetNumberChk(argvars + 5, NULL);
+			lnum_stop = (Long)varGetNumberChk(argvars + 5, NULL);
 			if (lnum_stop < 0) {
 				showErrFmtMsg(_(e_invalid_argument_str), tv_get_string(&argvars[5]));
 				goto theend;
 			}
 			if (argvars[6].tag != VAR_UNKNOWN) {
-				time_limit = (long)varGetNumberChk(argvars + 6, NULL);
+				time_limit = (Long)varGetNumberChk(argvars + 6, NULL);
 				if (time_limit < 0) {
 					showErrFmtMsg(_(e_invalid_argument_str), tv_get_string(&argvars[6]));
 					goto theend;
@@ -12790,7 +12790,7 @@ f_searchpairpos(Arr(Var) argvars, Var* returnVar) {
 
 //Search for a start/middle/end thing. Used by searchpair(), see its documentation for the details.
 //Return 0 or -1 for no match,
-pub long
+pub Long
 do_searchpair(
 	S spat,       //start pattern
 	S mpat,       //middle pattern
@@ -12800,9 +12800,9 @@ do_searchpair(
 	Unt flags,       //SP_SETPCMARK and other SP_ values
 	Pos* match_pos,
 	LineNr lnum_stop,  //stop at this line if not zero
-	long time_limit //stop after this many msec
+	Long time_limit //stop after this many msec
 ) {
-	long   retval = 0;
+	Long   retval = 0;
 	Pos   save_pos;
 	int n;
 	Boole r;
@@ -13072,7 +13072,7 @@ f_setpos(Arr(Var) argvars, Var* returnVar) {
 
 //Translate a register type string to the yank type and block length
 private int
-get_yank_type(Byte **pp, S yank_type, long *block_len) {
+get_yank_type(Byte **pp, S yank_type, Long *block_len) {
 	S stropt = *pp;
 	switch (*stropt) {
 	case 'v': case 'c':   //character-wise selection
@@ -13277,9 +13277,9 @@ f_shiftwidth(Arr(Var) argvars, Var* returnVar){
 	returnVar->number = 0;
 
 	if (argvars[0].tag != VAR_UNKNOWN) {
-		long   col;
+		Long   col;
 
-		col = (long)varGetNumberChk(argvars, NULL);
+		col = (Long)varGetNumberChk(argvars, NULL);
 		if (col < 0)
 			return;   //type error; errmsg already given
 	}
@@ -13627,7 +13627,7 @@ update_force_abort(void) {
 
 //Return true if a command with a subcommand resulting in "retcode" should abort the script
 //processing. Can be used to suppress an autocommand after execution of a failing subcommand as
-//long as the error message has not been displayed and actually caused the abortion.
+//Long as the error message has not been displayed and actually caused the abortion.
 pub int
 should_abort(int retcode) {
 	return ((retcode == FAIL && trylevel != 0 && !emsg_silent) || aborting());

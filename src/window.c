@@ -31,7 +31,7 @@
 //{{{@@forward declarations
 private YankReg * getYRegister(int reg);
 private S get_expr_line_src(void);
-private int stuff_yank(int regname, S p);
+private int stuff_yank(int regname, Text p);
 private S execreg_line_continuation(Arr(Text) lines, Long *idx);
 private void put_reedit_in_typeBufG(int silent);
 private int put_in_typeBufG(
@@ -316,10 +316,9 @@ yank_register_mline(int regname) {
 // Start or stop recording into a yank register. Return FAIL for failure, OK otherwise.
 pub int
 do_record(int c) {
-	Byte       *p;
-	static int       regname;
-	YankReg       *old_y_previous, *old_y_current;
-	int          retval;
+	static int regname;
+	YankReg *old_y_previous, *old_y_current;
+	int retval;
 
 	if (reg_recording == 0) {      // start recording
 		// registers 0-9, a-z and " are allowed
@@ -337,15 +336,15 @@ do_record(int c) {
 		// adds the escaping back later.
 		reg_recording = 0;
 		msg(u8"");
-		p = get_recorded();
-		if (!p)
+		Text p = get_recorded();
+		if (p.len == 0)
 			retval = FAIL;
 		else {
 			// Remove escaping for CSI and K_SPECIAL in multi-byte chars.
-			eeUnescapeCsi(p);
+			eeUnescapeCsi(p.c);
 
-			// We don't want to change the default register here, so save and
-			// restore the current register name.
+			//We don't want to change the default register here, so save and
+			//restore the current register name.
 			old_y_previous = y_previous;
 			old_y_current = y_current;
 
@@ -363,41 +362,36 @@ do_record(int c) {
 //
 //return FAIL for failure, OK otherwise
 private int
-stuff_yank(int regname, S p) {
+stuff_yank(int regname, Text p) {
 	// check for read-only register
 	if (regname != 0 && !valid_yank_reg(regname, true)) {
-		eeglFree(p);
+		eeglFree(p.c);
 		return FAIL;
 	}
 	if (regname == '_') {        // black hole: don't do anything
-		eeglFree(p);
+		eeglFree(p.c);
 		return OK;
 	}
 
-	Unt plen = STRLEN(p);
 	get_yank_register(regname, true);
 	if (y_append && y_current->y_array != NULL) {
-		Text    *pp;
-		Byte       *tmp;
-		Unt       tmplen;
-
-		pp = &(y_current->y_array[y_current->y_size - 1]);
-		tmplen = pp->len + plen;
-		tmp = alloc(tmplen + 1);
+		Text* pp = &(y_current->y_array[y_current->y_size - 1]);
+		Unt tmplen = pp->len + p.len;
+		S tmp = alloc(tmplen + 1);
 		STRCPY(tmp, pp->c);
-		STRCPY(tmp + pp->len, p);
-		eeglFree(p);
+		STRCPY(tmp + pp->len, p.c);
+		eeglFree(p.c);
 		eeglFree(pp->c);
 		pp->c = tmp;
 		pp->len = tmplen;
 	} else {
 		free_yank_all();
 		if ((y_current->y_array = ALLOC_ONE(Text)) == NULL) {
-			eeglFree(p);
+			eeglFree(p.c);
 			return FAIL;
 		}
-		y_current->y_array[0].c = p;
-		y_current->y_array[0].len = plen;
+		y_current->y_array[0].c = p.c;
+		y_current->y_array[0].len = p.len;
 		y_current->y_size = 1;
 		y_current->y_type = MCHAR;  // used to be MLINE, why?
 		y_current->y_time_set = eeTime();

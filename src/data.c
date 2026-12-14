@@ -111,7 +111,7 @@ private void list_free_contents(List* l);
 private void list_free_list(List* l);
 private void list_free_item(List *l, ListItem *item);
 private int list_append_tv_move(List* l, Var* tv);
-private void list_flatten(List* list, ListItem* first, long maxitems, long maxdepth);
+private void list_flatten(List* list, ListItem* first, Long maxitems, Long maxdepth);
 private void flatten_common(Arr(Var) argvars, Var* returnVar, int make_copy);
 private int list_join_inner(
 	 ArrayList* gap,      //to store the result in
@@ -138,7 +138,7 @@ private void list_filter_map(
 );
 private void filter_map(Arr(Var) argvars, Var* returnVar, FilterMap filtermap);
 private void list_add(Arr(Var) argvars, Var* returnVar);
-private long list_count(List *l, Var *needle, long idx, int ic);
+private Long list_count(List *l, Var *needle, Long idx, int ic);
 private void list_extend_func(
 	Var   *argvars,
 	S arg_errmsg,
@@ -189,7 +189,7 @@ private int assert_equalfile(Arr(Var) argvars);
 private int assert_inrange(Arr(Var) argvars);
 private int blob_slice(
 	Blob      *blob,
-	long      len,
+	Long      len,
 	Long   n1,
 	Long   n2,
 	int      exclusive,
@@ -202,7 +202,7 @@ private int blob_index(
 	Var   *returnVar)
 ;
 private void blob_from_string(S str, Blob* blob);
-private S string_from_blob(Blob *blob, long *start_idx);
+private S string_from_blob(Blob *blob, Long *start_idx);
 private int fuzzy_match_item_compare(const void *s1, const void *s2);
 private void fuzzy_match_in_list(
 	List* l,
@@ -212,7 +212,7 @@ private void fuzzy_match_in_list(
 	Callback* item_cb,
 	int retmatchpos,
 	List* fmatchlist,
-	long max_matches
+	Long max_matches
 );
 private void do_fuzzymatch(Var* argvars, Var* returnVar, int retmatchpos);
 private int fuzzyMatchStr_compare(const void *s0, const void *s1);
@@ -555,7 +555,7 @@ listitem_remove(List* l, ListItem* item) {
 }
 
 //Get the number of items in a list.
-pub long
+pub Long
 list_len(List* l) {
 	if (!l)
 		return 0L;
@@ -594,9 +594,9 @@ list_equal(List* l1, List* l2, int ic) {  //ignore case for strings
 //Locate item with index "n" in list "l" and return it. A negative index is counted from the end;
 //-1 is the last item. Return NULL when "n" is out of range.
 pub ListItem *
-list_find(List* l, long n) {
+list_find(List* l, Long n) {
 	ListItem* item;
-	long   idx;
+	Long   idx;
 
 	if (!l)
 		return NULL;
@@ -661,10 +661,10 @@ list_find(List* l, long n) {
 }
 
 //Get list item "l[idx]" as a number.
-pub long
-list_find_nr(List* l, long idx, OUT Boole* errorp) {  //set to true when something wrong
+pub Long
+list_find_nr(List* l, Long idx, OUT Boole* errorp) {  //set to true when something wrong
 	if (l && l->first == &range_list_item) {
-		long n = idx;
+		Long n = idx;
 
 		//not materialized range() list: compute the value. Negative index is relative to the end.
 		if (n < 0)
@@ -686,12 +686,12 @@ list_find_nr(List* l, long idx, OUT Boole* errorp) {  //set to true when somethi
 			*errorp = true;
 		return -1L;
 	}
-	return (long)varGetNumberChk(&li->c, OUT errorp);
+	return (Long)varGetNumberChk(&li->c, OUT errorp);
 }
 
 //Get list item "l[idx - 1]" as a string.  Returns NULL for failure.
 pub S
-list_find_str(List *l, long idx) {
+list_find_str(List *l, Long idx) {
 	ListItem* li = list_find(l, idx - 1);
 	if (!li) {
 		showErrFmtMsg(_(e_list_index_out_of_range_nr), idx);
@@ -703,7 +703,7 @@ list_find_str(List *l, long idx) {
 //Like list_find() but when a negative index is used that is not found use
 //zero and set "idx" to zero.  Used for first index of a range.
 pub ListItem *
-list_find_index(List *l, long *idx) {
+list_find_index(List *l, Long *idx) {
 	ListItem *li = list_find(l, *idx);
 
 	if (li)
@@ -717,13 +717,13 @@ list_find_index(List *l, long *idx) {
 }
 
 //Locate "item" list "l" and return its index. Returns -1 when "item" is not in the list.
-pub long
+pub Long
 list_idx_of_item(List *l, ListItem *item) {
 	if (!l)
 		return -1;
 
 	CHECK_LIST_MATERIALIZE(l);
-	long idx = 0;
+	Long idx = 0;
 	ListItem   *li;
 	for (li = l->first; li != NULL && li != item; li = li->next)
 		++idx;
@@ -854,8 +854,8 @@ list_insert(List *l, ListItem *ni, ListItem *item) {
 //Get the list item in "l" with index "n1".  "n1" is adjusted if needed.
 //Return NULL if there is no such item.
 pub ListItem *
-check_range_index_one(List* l, long* n1, int quiet) {
-	long orig_n1 = *n1;
+check_range_index_one(List* l, Long* n1, int quiet) {
+	Long orig_n1 = *n1;
 	ListItem* li = list_find_index(l, n1);
 
 	if (li)
@@ -870,7 +870,7 @@ check_range_index_one(List* l, long* n1, int quiet) {
 //If "n1" or "n2" is negative it is changed to the positive index.
 //"li1" is the item for item "n1". Return OK or FAIL.
 pub int
-check_range_index_two(List* l, long* n1, ListItem* li1, long* n2, int quiet) {
+check_range_index_two(List* l, Long* n1, ListItem* li1, Long* n2, int quiet) {
 	if (*n2 < 0) {
 		ListItem   *ni = list_find(l, *n2);
 
@@ -903,15 +903,15 @@ pub int
 list_assign_range(
 	List* dest,
 	List* src,
-	long idx1_arg,
-	long idx2,
+	Long idx1_arg,
+	Long idx2,
 	int empty_idx2,
 	S op,
 	Text varname
 ) {
-	long   idx1 = idx1_arg;
+	Long   idx1 = idx1_arg;
 	ListItem   *first_li = list_find_index(dest, &idx1);
-	long   idx;
+	Long   idx;
 
 	//Check whether any of the list items is locked before making any changes.
 	idx = idx1;
@@ -967,7 +967,7 @@ list_assign_range(
 //When "first" is NULL use the first item.
 //It does nothing if "maxdepth" is 0. Return FAIL when out of memory.
 private void
-list_flatten(List* list, ListItem* first, long maxitems, long maxdepth) {
+list_flatten(List* list, ListItem* first, Long maxitems, Long maxdepth) {
 	int done = 0;
 
 	if (maxdepth == 0)
@@ -1009,7 +1009,7 @@ list_flatten(List* list, ListItem* first, long maxitems, long maxdepth) {
 private void
 flatten_common(Arr(Var) argvars, Var* returnVar, int make_copy) {
 	List  *l;
-	long    maxdepth;
+	Long    maxdepth;
 	Boole error = false;
 
 	if (argvars[0].tag != VAR_LIST) {
@@ -1020,7 +1020,7 @@ flatten_common(Arr(Var) argvars, Var* returnVar, int make_copy) {
 	if (argvars[1].tag == VAR_UNKNOWN)
 		maxdepth = 999999;
 	else {
-		maxdepth = (long)varGetNumberChk(&argvars[1], OUT &error);
+		maxdepth = (Long)varGetNumberChk(&argvars[1], OUT &error);
 		if (error)
 			 return;
 		if (maxdepth < 0) {
@@ -1160,7 +1160,7 @@ list_concat(List *l1, List *l2, Var *tv) {
 }
 
 pub List *
-list_slice(List *ol, long n1, long n2) {
+list_slice(List *ol, Long n1, Long n2) {
 	List   *l = list_alloc();
 	for (ListItem* item = list_find(ol, n1); n1 <= n2; ++n1) {
 		if (list_append_tv(l, &item->c) == FAIL) {
@@ -1182,7 +1182,7 @@ list_slice_or_index(
 	Var* returnVar,
 	int verbose
 ) {
-	long   len = list_len(list);
+	Long   len = list_len(list);
 	Long   n1 = n1_arg;
 	Long   n2 = n2_arg;
 	Var   var1;
@@ -1194,7 +1194,7 @@ list_slice_or_index(
 		//A list index out of range is an error.
 		if (!range) {
 			if (verbose)
-				showErrFmtMsg(_(e_list_index_out_of_range_nr), (long)n1_arg);
+				showErrFmtMsg(_(e_list_index_out_of_range_nr), (Long)n1_arg);
 			return FAIL;
 		}
 		n1 = len;
@@ -1608,14 +1608,14 @@ listVar_remove(Arr(Var) argvars, Var* returnVar, S arg_errmsg) {
 	ListItem   *item, *item2;
 	ListItem   *li;
 	Boole error = false;
-	long end;
+	Long end;
 	int cnt = 0;
 	List   *rl;
 
 	if ((l = argvars[0].list) == NULL || value_check_lock(l->lock, mbText(arg_errmsg), true))
 		return;
 
-	long idx = (long)varGetNumberChk(&argvars[1], OUT &error);
+	Long idx = (Long)varGetNumberChk(&argvars[1], OUT &error);
 	if (error)
 		return;      //type error: do nothing, errmsg already given
 
@@ -1633,7 +1633,7 @@ listVar_remove(Arr(Var) argvars, Var* returnVar, S arg_errmsg) {
 	}
 
 	//Remove range of items, return list with values.
-	end = (long)varGetNumberChk(&argvars[2], OUT &error);
+	end = (Long)varGetNumberChk(&argvars[2], OUT &error);
 	if (error)
 		return;      //type error: do nothing
 
@@ -1804,10 +1804,10 @@ item_compare2(const void *s1, const void *s2) {
 
 private void
 do_sort(List *l, SortInfo *info) {
-	long   i = 0;
+	Long   i = 0;
 	ListItem   *li;
 
-	long len = list_len(l);
+	Long len = list_len(l);
 
 	//Make an array with each entry pointing to an item in the List.
 	Arr(SortItem) ptrs = ALLOC_MULT(SortItem, len);
@@ -1848,11 +1848,11 @@ do_sort(List *l, SortInfo *info) {
 //uniq() List "l"
 private void
 do_uniq(List *l, SortInfo *info) {
-	long   i = 0;
+	Long   i = 0;
 	ListItem   *li;
 	int   (*item_compare_func_ptr)(const void *, const void *);
 
-	long len = list_len(l);
+	Long len = list_len(l);
 
 	//Make an array with each entry pointing to an item in the List.
 	Arr(SortItem) ptrs = ALLOC_MULT(SortItem, len);
@@ -1987,7 +1987,7 @@ do_sort_uniq(Arr(Var) argvars, Var* returnVar, int sort) {
 		goto theend;
 	CHECK_LIST_MATERIALIZE(l);
 
-	long len = list_len(l);
+	Long len = list_len(l);
 	if (len <= 1)
 		goto theend;   //short list sorts pretty quickly
 
@@ -2268,9 +2268,9 @@ f_add(Arr(Var) argvars, Var* returnVar) {
 
 //Count the number of times item "needle" occurs in List "l" starting at index
 //"idx". Case is ignored if "ic" is true.
-private long
-list_count(List *l, Var *needle, long idx, int ic) {
-	long   n = 0;
+private Long
+list_count(List *l, Var *needle, Long idx, int ic) {
+	Long   n = 0;
 
 	if (!l)
 		return 0;
@@ -2296,7 +2296,7 @@ list_count(List *l, Var *needle, long idx, int ic) {
 
 pub void
 f_count(Arr(Var) argvars, Var* returnVar) {
-	long   n = 0;
+	Long   n = 0;
 	int      ic = false;
 	Boole error = false;
 
@@ -2306,10 +2306,10 @@ f_count(Arr(Var) argvars, Var* returnVar) {
 	if (!error && argvars[0].tag == VAR_STRING)
 		n = string_count(argvars[0].string, convertVarToStringSingleUse(&argvars[1]), ic);
 	ei (!error && argvars[0].tag == VAR_LIST) {
-		long idx = 0;
+		Long idx = 0;
 
 	if (argvars[2].tag != VAR_UNKNOWN && argvars[3].tag != VAR_UNKNOWN)
-		idx = (long)varGetNumberChk(argvars + 3, OUT &error);
+		idx = (Long)varGetNumberChk(argvars + 3, OUT &error);
 	if (!error)
 		n = list_count(argvars[0].list, &argvars[1], idx, ic);
 	} ei (!error && argvars[0].tag == VAR_BAG) {
@@ -2332,7 +2332,7 @@ list_extend_func(
 	Var   *returnVar
 ) {
 	ListItem   *item;
-	long before;
+	Long before;
 	Boole error = false;
 
 	List* l1 = argvars[0].list;
@@ -2351,7 +2351,7 @@ list_extend_func(
 	}
 
 	if (argvars[2].tag != VAR_UNKNOWN) {
-		before = (long)varGetNumberChk(argvars + 2, OUT &error);
+		before = (Long)varGetNumberChk(argvars + 2, OUT &error);
 		if (error)
 			return;      //type error; errmsg already given
 
@@ -2406,7 +2406,7 @@ f_extendnew(Arr(Var) argvars, Var* returnVar) {
 private void
 list_insert_func(Arr(Var) argvars, Var* returnVar) {
 	List* l = argvars[0].list;
-	long before = 0;
+	Long before = 0;
 	ListItem   *item;
 	Boole error = false;
 
@@ -2418,7 +2418,7 @@ list_insert_func(Arr(Var) argvars, Var* returnVar) {
 		return;
 
 	if (argvars[2].tag != VAR_UNKNOWN)
-		before = (long)varGetNumberChk(argvars + 2, OUT &error);
+		before = (Long)varGetNumberChk(argvars + 2, OUT &error);
 	if (error)
 		return;      //type error; errmsg already given
 
@@ -2653,8 +2653,8 @@ ga_grow_id(ArrayList *gap, int n, AllocId id) {
 #if 0
 # define HT_DEBUG   //extra checks for table consistency  and statistics
 
-private long hash_count_lookup = 0;   //count number of hashtab lookups
-private long hash_count_perturb = 0;   //count number of "misses"
+private Long hash_count_lookup = 0;   //count number of hashtab lookups
+private Long hash_count_perturb = 0;   //count number of "misses"
 #endif
 
 //Magic value for algorithm that walks through the array.
@@ -2709,7 +2709,7 @@ pub void
 hash_clear_all(EeSet* ht, int off) {
 	EeSetItem   *hi;
 
-	long todo = (long)ht->count;
+	Long todo = (Long)ht->count;
 	FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) {
 		if (!HASHITEM_EMPTY(hi)) {
 			eeglFree(hi->hi_key - off);
@@ -4346,7 +4346,7 @@ tv_equal(Var* tv1, Var* tv2, int ic) {      //ignore case
 	static int   tv_equal_recurse_limit;
 
 	//Catch lists and dicts that have an endless loop by limiting recursiveness to a limit. We
-	//guess they are equal then. A fixed limit has the problem of still taking an awful long time.
+	//guess they are equal then. A fixed limit has the problem of still taking an awful Long time.
 	//Reduce the limit every time running into it. That should work fine for deeply linked
 	//structures that are not recursively linked and catch recursiveness quickly.
 	if (recursive_cnt == 0)
@@ -5459,14 +5459,14 @@ bagEqual(Bag* d1, Bag* d2, int ic) {      //ignore case for strings
 }
 
 //Count the number of times item "needle" occurs in Bag "d". Case is ignored if "ic" is true.
-pub long
+pub Long
 bagCount(Bag* d, Var* needle, int ic) {
 	if (!d)
 		return 0;
 
 	int todo = (int)d->hashTable.count;
 	EeSetItem   *hi;
-	long   n = 0;
+	Long   n = 0;
 	FOR_ALL_HASHTAB_ITEMS(&d->hashTable, hi, todo) {
 		if (!HASHITEM_EMPTY(hi)) {
 			--todo;
@@ -5754,15 +5754,15 @@ string_slice(S str, Long first, Long last, int exclusive) {
 		start_byte = 0; //first index very negative: use zero
 	Long   end_byte;
 	if ((last == -1 && !exclusive) || last == (Long)LONG_MAX)
-		end_byte = (long)slen;
+		end_byte = (Long)slen;
 	else {
 		end_byte = char_idx2byte(str, slen, last);
-		if (!exclusive && end_byte >= 0 && end_byte < (long)slen)
+		if (!exclusive && end_byte >= 0 && end_byte < (Long)slen)
 			 //end index is inclusive
 			 end_byte += utfCharLen(str + end_byte);
 	}
 
-	if (start_byte >= (long)slen || end_byte <= start_byte)
+	if (start_byte >= (Long)slen || end_byte <= start_byte)
 		return NULL;
 	return copySubstr(str + start_byte, end_byte - start_byte);
 }
@@ -6290,7 +6290,7 @@ prepare_assert_error(ArrayList *gap) {
 			 ga_concat(gap, u8" ");
 	}
 	if (SOURCING_LNUM > 0) {
-		sprintf(buf, "line %ld", (long)SOURCING_LNUM);
+		sprintf(buf, "line %ld", (Long)SOURCING_LNUM);
 		ga_concat(gap, (S)buf);
 	}
 	if (sname != NULL || SOURCING_LNUM > 0)
@@ -6570,8 +6570,8 @@ assert_equalfile(Arr(Var) argvars) {
 			eeSnprintf(ioBuffG, IOSIZE, (char *)e_cant_read_file_str, fname2);
 		} else {
 			int       c1, c2;
-			long    count = 0;
-			long    linecount = 1;
+			Long    count = 0;
+			Long    linecount = 1;
 
 			for (;;) {
 				c1 = fgetc(fd1);
@@ -6821,7 +6821,7 @@ assert_inrange(Arr(Var) argvars) {
 			return 0;
 		if (actual < lower || actual > upper) {
 			prepare_assert_error(&ga);
-			eeSnprintf(expected_str, 200, "range %ld - %ld,", (long)lower, (long)upper);
+			eeSnprintf(expected_str, 200, "range %ld - %ld,", (Long)lower, (Long)upper);
 			fill_assert_error(&ga, &argvars[3], expected_str, NULL, &argvars[2], ASSERT_OTHER);
 			ga_clear(&ga);
 			return 1;
@@ -7158,7 +7158,7 @@ eval_index_inner(
 	int verbose
 ) {
 	Long n1, n2 = 0;
-	long len;
+	Long len;
 
 	n1 = 0;
 	if (var1 && returnVar->tag != VAR_BAG)
@@ -7190,7 +7190,7 @@ eval_index_inner(
 	case VAR_STRING: {
 		S s = tv_get_string(returnVar);
 
-		len = (long)STRLEN(s);
+		len = (Long)STRLEN(s);
 		if (exclusive) {
 			if (is_range)
 				s = string_slice(s, n1, n2, exclusive);
@@ -7343,7 +7343,7 @@ blob_unref(Blob *b) {
 }
 
 //Get the length of data.
-pub long
+pub Long
 blob_len(Blob *b) {
 	if (!b)
 		return 0L;
@@ -7456,7 +7456,7 @@ failed:
 private int
 blob_slice(
 	Blob      *blob,
-	long      len,
+	Long      len,
 	Long   n1,
 	Long   n2,
 	int      exclusive,
@@ -7479,7 +7479,7 @@ blob_slice(
 		returnVar->blob = NULL;
 	} else {
 		Blob  *new_blob = blob_alloc();
-		long    i;
+		Long    i;
 
 		if (new_blob != NULL) {
 			if (ga_grow(&new_blob->c, n2 - n1 + 1) == FAIL) {
@@ -7534,7 +7534,7 @@ blob_slice_or_index(
 	int      exclusive,
 	Var   *returnVar)
 {
-	long   len = blob_len(blob);
+	Long   len = blob_len(blob);
 
 	if (is_range)
 		return blob_slice(blob, len, n1, n2, exclusive, returnVar);
@@ -7544,7 +7544,7 @@ blob_slice_or_index(
 
 //Check if "n1"- is a valid index for a blobl with length "bloblen".
 pub int
-check_blob_index(long bloblen, Long n1, int quiet) {
+check_blob_index(Long bloblen, Long n1, int quiet) {
 	if (n1 < 0 || n1 > bloblen) {
 		if (!quiet)
 			 showErrFmtMsg(_(e_blob_index_out_of_range_nr), n1);
@@ -7555,7 +7555,7 @@ check_blob_index(long bloblen, Long n1, int quiet) {
 
 //Check if "n1"-"n2" is a valid range for a blob with length "bloblen".
 pub int
-check_blob_range(long bloblen, Long n1, Long n2, int quiet) {
+check_blob_range(Long bloblen, Long n1, Long n2, int quiet) {
 	if (n2 < 0 || n2 >= bloblen || n2 < n1) {
 		if (!quiet)
 			 showErrFmtMsg(_(e_blob_index_out_of_range_nr), n2);
@@ -7567,7 +7567,7 @@ check_blob_range(long bloblen, Long n1, Long n2, int quiet) {
 //Set bytes "n1" to "n2" (inclusive) in "dest" to the value of "src". Caller must make sure
 //"src" is a blob. Returns FAIL if the number of bytes does not match.
 pub int
-blob_set_range(Blob *dest, long n1, long n2, Var *src) {
+blob_set_range(Blob *dest, Long n1, Long n2, Var *src) {
 	if (n2 - n1 + 1 != blob_len(src->blob)) {
 		emsg(_(e_blob_value_does_not_have_right_number_of_bytes));
 		return FAIL;
@@ -7611,7 +7611,7 @@ blob_remove(Arr(Var) argvars, Var* returnVar, S arg_errmsg) {
 	if (b && value_check_lock(b->lock, mbText(arg_errmsg), true))
 		return;
 
-	long idx = (long)varGetNumberChk(&argvars[1], &error);
+	Long idx = (Long)varGetNumberChk(&argvars[1], &error);
 	if (error)
 		return;
 
@@ -7634,7 +7634,7 @@ blob_remove(Arr(Var) argvars, Var* returnVar, S arg_errmsg) {
 	}
 
 	//Remove range of items, return blob with values.
-	long end = (long)varGetNumberChk(&argvars[2], &error);
+	Long end = (Long)varGetNumberChk(&argvars[2], &error);
 	if (error)
 		return;
 	if (end < 0)
@@ -7730,7 +7730,7 @@ blob_filter_map(
 pub void
 blob_insert_func(Arr(Var) argvars, Var* returnVar) {
 	Blob   *b = argvars[0].blob;
-	long   before = 0;
+	Long   before = 0;
 	Boole error = false;
 	int      val, len;
 	S p;
@@ -7744,7 +7744,7 @@ blob_insert_func(Arr(Var) argvars, Var* returnVar) {
 
 	len = blob_len(b);
 	if (argvars[2].tag != VAR_UNKNOWN) {
-		before = (long)varGetNumberChk(&argvars[2], &error);
+		before = (Long)varGetNumberChk(&argvars[2], &error);
 		if (error)
 			return;      //type error; errmsg already given
 		if (before < 0 || before > len) {
@@ -7889,13 +7889,13 @@ blob_from_string(S str, Blob* blob) {
 //blob indicates end of string. A ZERO character in the blob is translated to a NL.
 //On return, "start_idx" points to next byte to process in blob.
 private S
-string_from_blob(Blob *blob, long *start_idx) {
+string_from_blob(Blob *blob, Long *start_idx) {
 	ArrayList str_ga;
 	int idx;
 
 	ga_init2(&str_ga, sizeof(char), 80);
 
-	long blen = blob_len(blob);
+	Long blen = blob_len(blob);
 
 	for (idx = *start_idx; idx < blen; idx++) {
 		Byte byte = (Byte)blob_get(blob, idx);
@@ -7932,7 +7932,7 @@ f_blob2str(Arr(Var) argvars, OUT Var* returnVar) {
 		return;
 	int blen = blob_len(blob);
 
-	long idx = 0;
+	Long idx = 0;
 	while (idx < blen) {
 		S str = string_from_blob(blob, &idx);
 		if (!str)
@@ -8009,7 +8009,7 @@ f_str2blob(Arr(Var) argvars, OUT Var* returnVar) {
 private int fuzzy_match_item_compare(const void *s1, const void *s2);
 private void fuzzy_match_in_list(
 		List *l, Byte *str, int matchseq, Byte *key, Callback *item_cb, int retmatchpos,
-		List *fmatchlist, long max_matches
+		List *fmatchlist, Long max_matches
 );
 private void do_fuzzymatch(Arr(Var) argvars, OUT Var* returnVar, int retmatchpos);
 private int fuzzyMatchStr_compare(const void *s1, const void *s2);
@@ -8168,12 +8168,12 @@ fuzzy_match_in_list(
 	Callback* item_cb,
 	int retmatchpos,
 	List* fmatchlist,
-	long max_matches
+	Long max_matches
 ) {
-	long match_count = 0;
+	Long match_count = 0;
 	Unt matches[FUZZY_MATCH_MAX_LEN];
 
-	long len = list_len(l);
+	Long len = list_len(l);
 	if (len == 0)
 		return;
 	if (max_matches > 0 && len > max_matches)
@@ -8328,7 +8328,7 @@ do_fuzzymatch(Var* argvars, Var* returnVar, int retmatchpos) {
 	Callback   cb;
 	S key = NULL;
 	int      matchseq = false;
-	long   max_matches = 0;
+	Long   max_matches = 0;
 
 	CLEAR_POINTER(&cb);
 
@@ -8374,7 +8374,7 @@ do_fuzzymatch(Var* argvars, Var* returnVar, int retmatchpos) {
 				showErrFmtMsg(_(e_invalid_value_for_argument_str), "limit");
 				return;
 			}
-			max_matches = (long)varGetNumberChk(&di->c, NULL);
+			max_matches = (Long)varGetNumberChk(&di->c, NULL);
 		}
 
 		if (bagHasKey(d, tConst("matchseq")))
@@ -9753,11 +9753,11 @@ private S
 format_typename(S type) {
 	switch (format_typeof(type)) {
 	case TYPE_INT: return _("int");
-	case TYPE_LONGINT: return _("long int");
-	case TYPE_LONGLONGINT: return _("long long int");
-	case TYPE_UNSIGNEDINT: return _("unsigned int");
-	case TYPE_UNSIGNEDLONGINT: return _("unsigned long int");
-	case TYPE_UNSIGNEDLONGLONGINT: return _("unsigned long long int");
+	case TYPE_LONGINT: return _("Long");
+	case TYPE_LONGLONGINT: return _("Long Long");
+	case TYPE_UNSIGNEDINT: return _("Unt");
+	case TYPE_UNSIGNEDLONGINT: return _("Ulong");
+	case TYPE_UNSIGNEDLONGLONGINT: return _("Ulong Long int");
 	case TYPE_POINTER: return _("pointer");
 	case TYPE_PERCENT: return _("percent");
 	case TYPE_CHAR: return _("char");
@@ -9905,7 +9905,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 
 				if (ISDIGIT((int)(*p))) {
 					//Positional argument field width
-					unsigned int uj;
+					Unt uj;
 
 					if (parseUnsignedInt(arg + 1, OUT &p, OUT &uj, tvs != NULL) == FAIL)
 						goto error;
@@ -9919,7 +9919,7 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 						CHECK_POS_ARG;
 
 						if (adjust_types(ap_types, uj, num_posarg, arg) == FAIL)
-						    goto error;
+							goto error;
 					}
 				} else {
 					any_arg = 1;
@@ -9948,10 +9948,10 @@ parse_fmt_types(Byte*** ap_types, int* num_posarg, S fmt, Var* tvs) {
 					p++;
 					if (ISDIGIT((int)(*p))) {
 						//Parse precision
-						unsigned int uj;
+						Unt uj;
 
 						if (parseUnsignedInt(arg + 1, OUT &p, OUT &uj, tvs != NULL) == FAIL)
-						   goto error;
+							goto error;
 
 						if (*p == '$') {
 						   any_pos = 1;
@@ -10128,7 +10128,7 @@ skip_to_arg(
 			 break;
 
 		case TYPE_LONGINT:
-			 va_arg(*ap, long int);
+			 va_arg(*ap, Long);
 			 break;
 
 		case TYPE_LONGLONGINT:
@@ -10140,7 +10140,7 @@ skip_to_arg(
 			 break;
 
 		case TYPE_UNSIGNEDLONGINT:
-			 va_arg(*ap, unsigned long int);
+			 va_arg(*ap, Ulong);
 			 break;
 
 		case TYPE_UNSIGNEDLONGLONGINT:
@@ -10526,8 +10526,8 @@ eeVarPrintf0(
 				Unt uint_arg = 0;
 
 				//only set for length modifier l
-				long int long_arg = 0;
-				unsigned long int ulong_arg = 0;
+				Long long_arg = 0;
+				Ulong ulong_arg = 0;
 
 				//only set for length modifier ll
 				Long llong_arg = 0;
@@ -10577,16 +10577,16 @@ eeVarPrintf0(
 						 break;
 					case 'l':
 						 long_arg = tvs
-						    ? tv_nr(tvs, OUT &arg_idx)
-						    : (skip_to_arg(ap_types, ap_start, &ap, &arg_idx, &arg_cur, (S)fmt),
-						       va_arg(ap, long int)
-						      );
+							? tv_nr(tvs, OUT &arg_idx)
+							: (skip_to_arg(ap_types, ap_start, &ap, &arg_idx, &arg_cur, (S)fmt),
+								va_arg(ap, Long)
+								);
 
-						 if (long_arg > 0)
-						arg_sign =  1;
-						 ei (long_arg < 0)
-						arg_sign = -1;
-						 break;
+						if (long_arg > 0)
+							arg_sign =  1;
+						ei (long_arg < 0)
+							arg_sign = -1;
+						break;
 					case 'L':
 						 llong_arg = tvs
 						    ? tv_nr(tvs, OUT &arg_idx)
@@ -10616,9 +10616,9 @@ eeVarPrintf0(
 						break;
 					case 'l':
 						ulong_arg = tvs
-						   ? (unsigned long) tv_nr(tvs, OUT &arg_idx)
+						   ? (Ulong) tv_nr(tvs, OUT &arg_idx)
 						   : (skip_to_arg(ap_types, ap_start, &ap, &arg_idx, &arg_cur, (S)fmt),
-						       va_arg(ap, unsigned long int)
+						       va_arg(ap, Ulong)
 						     );
 
 						if (ulong_arg != 0)
@@ -10759,7 +10759,7 @@ eeVarPrintf0(
 					? tv_float(tvs, &arg_idx)
 					: (skip_to_arg(ap_types, ap_start, &ap, &arg_idx, &arg_cur, (S)fmt),
 						va_arg(ap, double)
-					  );
+					);
 
 				double abs_f = f < 0 ? -f : f;
 
@@ -10824,33 +10824,33 @@ eeVarPrintf0(
 
 						//Using %g or %G: remove superfluous zeroes.
 						if (fmt_spec == 'f' || fmt_spec == 'F')
-						   tp = tmp + str_arg_l - 1;
+							tp = tmp + str_arg_l - 1;
 						else {
-						   tp = firstOccurrence((S)tmp, fmt_spec == 'e' ? 'e' : 'E');
-						   if (tp) {
-						      //Remove superfluous '+' and leading zeroes from the exponent.
-						      if (tp[1] == '+') {
-						         //Change "1.0e+07" to "1.0e07"
-						         STRMOVE(tp + 1, tp + 2);
-						         --str_arg_l;
-						      }
-						      i = (tp[1] == '-') ? 2 : 1;
-						      while (tp[i] == '0') {
-						         //Change "1.0e07" to "1.0e7"
-						         STRMOVE(tp + i, tp + i + 1);
-						         --str_arg_l;
-						      }
-						      --tp;
-						   }
+							tp = firstOccurrence((S)tmp, fmt_spec == 'e' ? 'e' : 'E');
+							if (tp) {
+								//Remove superfluous '+' and leading zeroes from the exponent.
+								if (tp[1] == '+') {
+									//Change "1.0e+07" to "1.0e07"
+									STRMOVE(tp + 1, tp + 2);
+									--str_arg_l;
+								}
+								i = (tp[1] == '-') ? 2 : 1;
+								while (tp[i] == '0') {
+									//Change "1.0e07" to "1.0e7"
+									STRMOVE(tp + i, tp + i + 1);
+									--str_arg_l;
+								}
+								--tp;
+							}
 						}
 
 						if (tp && !precision_specified) {
-						   //Remove trailing zeroes, but keep the one just after a dot.
-						   while (tp > tmp + 2 && *tp == '0' && tp[-1] != '.') {
-						       STRMOVE(tp, tp + 1);
-						       --tp;
-						       --str_arg_l;
-						   }
+							//Remove trailing zeroes, but keep the one just after a dot.
+							while (tp > tmp + 2 && *tp == '0' && tp[-1] != '.') {
+								STRMOVE(tp, tp + 1);
+								--tp;
+								--str_arg_l;
+							}
 						}
 					} else {
 						//Be consistent: some printf("%e") use 1.0e+12
@@ -11209,7 +11209,7 @@ write_string(ArrayList* gap, S str) {
 				ga_append(gap, c);
 				break;
 			default:
-				eeSnprintf(numbuf, NUMBUFLEN, u8"\\u%04lx", (long)c);
+				eeSnprintf(numbuf, NUMBUFLEN, u8"\\u%04lx", (Long)c);
 				ga_concat(gap, numbuf);
 			}
 
@@ -11251,7 +11251,7 @@ json_encode_item(ArrayList *gap, Var *val, Unt copyID, int options) {
 
 	switch (val->tag) {
 	case VAR_BOOL:
-		switch ((long)val->number) {
+		switch ((Long)val->number) {
 			case VVAL_FALSE: ga_concat(gap, u8"false"); break;
 			case VVAL_TRUE: ga_concat(gap, u8"true"); break;
 		}

@@ -4,7 +4,7 @@
 #define REX_ALL   (REX_SET | REX_USE)
 #endif
 
-void init_regexp_timeout(long msec);
+void init_regexp_timeout(Long msec);
 void disable_regexp_timeout(void);
 int re_multiline(RegProg* prog);
 S skip_regexp(S startp, int delim, int magic);

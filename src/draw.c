@@ -30,10 +30,6 @@
 #include <assert.h> //for assert()
 #include <libintl.h> //for gettext
 #include <string.h> //for strlen(), memcmp()
-//#include <stddef.h> //for offsetof
-
-//used for @hlsearch hilite matching
-private Match screenSearchP;
 
 //{{{types
 
@@ -49,22 +45,30 @@ typedef struct {
 	Boole topToMod; //redraw above modTop
 } UpdatePortalInfo;
 
+typedef struct {
+	int start; //start row. first row in the portal to be drawn
+	int end;
+} Inter;
+
+typedef struct {
+	Inter portal;
+	Long virtualCol; //virtual column, before wrapping
+} DrawLoc;
+
 //structure with variables passed between drawLineOnScreen() and other functions
 typedef struct {
 	Byte state;   //what to draw next. DRAWING_* constants in this file
+	DrawLoc l;
 
-	LineNr lnum;      //line number to be drawn
-
-	int startrow;     //first row in the portal to be drawn
-	int endRow;
+	LineNr lnumToDraw;      //line number to be drawn
 
 	int row;          //row in the portal, excl windowRow
 	int screen_row;   //row on the screen, incl windowRow
 
-	long vcol;        //virtual column, before wrapping
+	//Long vcol;        //virtual column, before wrapping
 	int col;          //visual column on screen, after wrapping
 	int virtualOffset;//offset for virtual text
-	int eol_hl_off;   //1 if hilited char after EOL
+	Boole eol_hl_off; //if hilited char is after EOL
 	Unt off;          //offset in glifP/decoP where we insert characters
 	S ptr;            //current position in text line
 	S line;           //current text line start
@@ -73,8 +77,8 @@ typedef struct {
 	Decoration cursorlineDeco; //set when @cursorline active
 	Decoration lineDeco;   //for the whole line, includes @cursorline
 	Unt flushFlags;   //flags for drawFlushLine()
-	int fromcol;      //start of inverting
-	int tocol;        //end of inverting
+	int invertStart;  //start of an inverting decoration
+	int invertEnd;    //end of an inverting decoration
 
 	int textPropAbove_count;
 
@@ -92,11 +96,7 @@ typedef struct {
 	int saved_n_extra;
 
 	Text savedExtra;
-	Decoration saved_extraDeco;
-	int saved_toSkipBeforeDeco;
 	Boole saved_extra_for_textprop;
-	int saved_c_extra;
-	int saved_c_final;
 	Decoration saved_charDeco;
 
 	Byte extra[4 + MB_MAXBYTES]; //relative line num must fit in here, as well any text sign
@@ -111,7 +111,7 @@ typedef struct {
 	Boole syntaxHilitingOn;
 	int* anyEmsgSave;
 	int cellsToSkip;   //nr of cells to skip for leftCol or skipCol
-	long bufferLen;    //length of the currently built part of the text line
+	Long bufferLen;    //length of the currently built part of the text line
 	int changeIndex;
 	HiliteId searchHiId;
 	Boole didLine;
@@ -160,7 +160,7 @@ typedef struct {
 	Boole textPropAbove;
 	int didLineDeco;
 	Boole resetOverlayDeco;
-	long vcol_prev;
+	Long vcol_prev;
 	Decoration multiDeco;
 
 	int skippedCells;  //nr of skipped cells for virtual text to be added to m.vcol later
@@ -196,7 +196,6 @@ typedef struct {
 	VTermColor under; //underline color, if underline is applied
 
 	Short link;   //link to this hilite group ID
-	int deflink;   //default link; restored in clearHiliteWorker()
 	ScriptPos deflink_sctx; //script where the default link was set
 	ScriptPos script_ctx;   //script in which the group was last set
 } HiliteGroup;
@@ -396,7 +395,7 @@ private void redraw_block(int row, int end, Portal* po);
 private void space_to_screenline(int off, Byte decoFlags);
 private void clear_tabInds(void);
 private int screenclear2(Boole doclear);
-private void lineclear(unsigned off, int width, Unt hiId);
+private void lineclear(Unt off, int width, Unt hiId);
 private void lineinvalid(Unt off, int width);
 private void linecopy(int to, int from, Portal* po);
 private int doPortalLines(
@@ -425,11 +424,7 @@ private int useCursorLineHilite(Portal* po, LineNr lnum);
 private void drawSignOrPad(Portal* po, DrawCtx* m);
 private void drawLineNumber(OUT DrawCtx* m, Portal* po);
 private void showbreakAndFiller(Portal* po, DrawCtx* m);
-private int textprop_size_after_trunc(
-	Portal* po,
-	int padding,
-	OUT Text* extra
-);
+private int textprop_size_after_trunc(Portal* po, int padding, OUT Text* extra);
 private void smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end);
 private void finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m);
 private void drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra);
@@ -525,16 +520,16 @@ private Bag* toDict(Short hiId, int resolveLinks);
 //rowPo row within current portal
 
 private Arr(Decoration) decoP = null;
-private Arr(ColNr) columnP = null;
+private Arr(ColNr) columnP = null; //virtual columns for each line
 
 //Flag for each line whether it wraps to the next line.
-private Arr(Boole) lineWrapsP = null;   //line wraps to next line
+private Arr(Boole) wrapP = null;   //line wraps to next line
 private int isScreenClearedP = false;   //has screen been cleared? yes/no/maybe
 private Boole avoidLineInsertionS = false; //don't insert lines
 private int rulerColP;      //column for ruler
 
 //Flag that is set when drawing for a callback, not from the main command loop.
-private int redrawingForCallbackS INIT(= 0);
+private int redrawingForCallbackP INIT(= 0);
 
 //The characters that are currently on the screen are kept in glifP[]. It is a single
 //block of characters, the size of the screen plus one line. The decorations for those
@@ -555,9 +550,8 @@ private Arr(Unt) lineStartP = null;
 //                  (excluding text written by external commands).
 //Dimensions: (visibleRowsG + 1) x visibleColumnsG
 //
-//decoP[off] Contains the associated (drawn) decorations.
-//columnP[off]   Contains the virtual columns in the line. -1 means not available or before
-//                  buffer text.
+//decoP[off]     The associated (drawn) decorations.
+//columnP[off]   The virtual columns in the line. -1 means not available or before buffer text.
 //
 //
 //Multi-byte characters are converted to Unicode and stored in composedP[].
@@ -597,6 +591,12 @@ pub
 #define UPD_SOME_VALID     35  //like UPD_NOT_VALID but may scroll
 #define UPD_NOT_VALID      40  //book needs complete redraw
 #define UPD_CLEAR          50  //screen messed up, clear it
+
+
+//used for @hlsearch hilite matching
+private Match screenSearchP;
+private Boole need_highlight_changed = true;
+
 
 pub void
 drawInit() {
@@ -746,9 +746,8 @@ fillchar_vsep(OUT Decoration* deco) {
 }
 
 //flags for drawFlushLine()
-pub
-#define SLF_POPUP      1
-#define SLF_INC_VCOL   2
+#define SLF_POPUP    1
+#define SLF_INC_VCOL 2
 
 //Flush one "cooked" screen line to the screen, but only the characters that have actually
 //changed. Handle insert/delete character. "coloff" gives the first column on the screen for
@@ -835,7 +834,7 @@ drawFlushLine(
 			&& decoP[offTo].flags == 0
 			&& composedP[offTo] == 0
 	){
-		columnP[offTo] = (flags & SLF_INC_VCOL) ? ++last_vcol : last_vcol;
+		columnP[offTo] = (flags & SLF_INC_VCOL) != 0 ? ++last_vcol : last_vcol;
 		++offTo;
 		++col;
 	}
@@ -844,7 +843,7 @@ drawFlushLine(
 				row, row + 1, col + coloff, clear_width + coloff, ' ', ' ', defaultDecoP
 		);
 		while (col < clear_width) {
-			columnP[offTo++] = (flags & SLF_INC_VCOL) ? ++last_vcol : last_vcol;
+			columnP[offTo++] = (flags & SLF_INC_VCOL) != 0 ? ++last_vcol : last_vcol;
 			++col;
 		}
 	}
@@ -868,14 +867,14 @@ drawFlushLine(
 				decoP[offTo].flags = getDecoFlags(HILITE_VertSplit);
 
 				if (c >= 0x80) {
-					 composedP[offTo] = c;
-					 composingP[MAX_COMBINED_SYMBOLS*offTo] = 0;
+					composedP[offTo] = c;
+					composingP[MAX_COMBINED_SYMBOLS*offTo] = 0;
 				} else
-					 composedP[offTo] = 0;
+					composedP[offTo] = 0;
 				charToScreen(offTo, row, col + coloff);
 			}
 		} else
-			lineWrapsP[row] = false;
+			wrapP[row] = false;
 	}
 }
 
@@ -1518,7 +1517,7 @@ fillRowsWithTwoChars(
 			 }
 		}
 		if (end_col == visibleColsG)
-			lineWrapsP[row] = false;
+			wrapP[row] = false;
 		if (row == visibleRowsG - 1) {    //overwritten the command line
 			redrawCommlineG = true;
 			if (start_col == 0 && end_col == visibleColsG
@@ -1775,7 +1774,7 @@ retry:
 	decoP = newScreenDecos;
 	columnP = newScreenCols;
 	lineStartP = newLineStarts;
-	lineWrapsP = newLineWraps;
+	wrapP = newLineWraps;
 	tabIndsG = new_tabInds;
 	popupMaskG = newPopupMask;
 	popupMaskNextG = newPopupMaskNext;
@@ -1815,7 +1814,7 @@ free_screenlines(void) {
 	EE_CLEAR(decoP);
 	EE_CLEAR(columnP);
 	EE_CLEAR(lineStartP);
-	EE_CLEAR(lineWrapsP);
+	EE_CLEAR(wrapP);
 	EE_CLEAR(tabIndsG);
 	EE_CLEAR(popupMaskG);
 	EE_CLEAR(popupMaskNextG);
@@ -1845,7 +1844,7 @@ screenclear2(Boole doclear) {
 	//blank out glifP
 	for (int i = 0; i < visibleRowsG; ++i) {
 		lineclear(lineStartP[i], (int)visibleColsG, 0);
-		lineWrapsP[i] = false;
+		wrapP[i] = false;
 	}
 
 	if (doclear && can_clear(termCodesG[KS_CL])) {
@@ -1881,7 +1880,7 @@ screenclear2(Boole doclear) {
 
 //Clear one line in glifP.
 private void
-lineclear(unsigned off, int width, Unt hiId) {
+lineclear(Unt off, int width, Unt hiId) {
 	(void)memset(glifP + off, ' ', (Unt)width * sizeof(Byte));
 	(void)memset(composedP + off, 0, (Unt)width * sizeof(Unt));
 	(void)memset(decoP + off, hiId, (Unt)width);
@@ -2368,7 +2367,7 @@ drawInsertLines(
 	if (!screen_valid(true)
 		  || line_count <= 0
 		  || end > visibleRowsG
-		  || redrawingForCallbackS > 0
+		  || redrawingForCallbackP > 0
 		  || popup_visible
 	)
 		return FAIL;
@@ -2454,16 +2453,16 @@ drawInsertLines(
 				lineclear(lineStartP[j] + po->windowCol, po->width, clearHiId);
 			else
 				lineinvalid(lineStartP[j] + po->windowCol, po->width);
-			lineWrapsP[j] = false;
+			wrapP[j] = false;
 		} else {
 			j = end - 1 - i;
 			Unt temp = lineStartP[j];
 			while ((j -= line_count) >= row) {
 				lineStartP[j + line_count] = lineStartP[j];
-				lineWrapsP[j + line_count] = lineWrapsP[j];
+				wrapP[j + line_count] = wrapP[j];
 			}
 			lineStartP[j + line_count] = temp;
-			lineWrapsP[j + line_count] = false;
+			wrapP[j + line_count] = false;
 			if (can_clear(u8" "))
 				lineclear(temp, (int)visibleColsG, clearHiId);
 			else
@@ -2543,7 +2542,7 @@ drawDeleteLinesFromScreen(
 	if (!screen_valid(true)
 			 || line_count <= 0
 			 || end > visibleRowsG
-			 || redrawingForCallbackS > 0
+			 || redrawingForCallbackP > 0
 	 )
 		return FAIL;
 
@@ -2611,17 +2610,17 @@ drawDeleteLinesFromScreen(
 				lineclear(lineStartP[j] + po->windowCol, po->width, clearHiId);
 			else
 				lineinvalid(lineStartP[j] + po->windowCol, po->width);
-			lineWrapsP[j] = false;
+			wrapP[j] = false;
 		} else {
 			//whole width, moving the line pointers is faster
 			j = row + i;
 			Unt temp = lineStartP[j];
 			while ((j += line_count) <= end - 1) {
 				lineStartP[j - line_count] = lineStartP[j];
-				lineWrapsP[j - line_count] = lineWrapsP[j];
+				wrapP[j - line_count] = wrapP[j];
 			}
 			lineStartP[j - line_count] = temp;
-			lineWrapsP[j - line_count] = false;
+			wrapP[j - line_count] = false;
 			if (can_clear(u8" "))
 				lineclear(temp, (int)visibleColsG, clearHiId);
 			else
@@ -2760,7 +2759,7 @@ ruler(Portal* po, int always) {
 		bufferlen = eeSnprintf(buffer, RULER_BUF_LEN, _("%ld,"),
 			(po->book->mem.flags & ML_EMPTY)
 				 ? 0L
-				 : (long)(po->cursor.lnum));
+				 : (Long)(po->cursor.lnum));
 		bufferlen += col_print(buffer + bufferlen, RULER_BUF_LEN - bufferlen,
 				empty_line ? 0 : (int)po->cursor.col + 1,
 				(int)virtcol + 1);
@@ -2848,7 +2847,7 @@ showmode(void) {
 			msgPutsDeco(u8"--", flags);
 			//CTRL-X in Insert mode
 			if (editSubmodeMsgG) {
-				//These messages can get long, avoid a wrap in a narrow
+				//These messages can get Long, avoid a wrap in a narrow
 				//portal. Prefer showing editSubmodeExtraMsgG.
 				length = (visibleRowsG - msgRowG) * visibleColsG - 3;
 				if (editSubmodeExtraMsgG)
@@ -2895,7 +2894,7 @@ showmode(void) {
 
 			need_clear = true;
 		}
-		if (reg_recording != 0 && editSubmodeMsgG == NULL) {  //otherwise it gets too long
+		if (reg_recording != 0 && editSubmodeMsgG == NULL) {  //otherwise it gets too Long
 			recording_mode(flags);
 			need_clear = true;
 		}
@@ -3792,8 +3791,6 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 		//'relativenumber', don't use negative numbers
 		Long num = labs((Long)visibleLineDistanceFromCursor(po, lnum));
 		if (num == 0) {
-			 //'number' + 'relativenumber': cursor line shows absolute
-			 //line number
 			 num = lnum;
 			 fmt = "%-*ld ";
 		}
@@ -4115,7 +4112,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 			//Past end of the portal or end of the portal. Note that after resizing po->height may
 			//end up too big. That's a problem elsewhere, but we prevent a crash here.
 			if (row > (int)po->height || row + po->windowRow >= visibleRowsG) {
-				//we may need the size of that too long line later on
+				//we may need the size of that too Long line later on
 				po->lines[idx].height = plines_win(po, lnum, true);
 				++idx;
 				break;
@@ -4290,7 +4287,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	int idx;      //current index in lines[]
 
 	Boole eof = false;   //if true, we have hit the end of the file
-	long j;
+	Long j;
 	LineNr oldBottLine = po->bottomLine;
 
 	//This needs to be done only for the first portal when drawUpdateScreen() is called.
@@ -4787,7 +4784,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 //"redraw_message" is true.
 pub void
 redraw_after_callback(Boole call_drawUpdateScreen, Boole do_message) {
-	++redrawingForCallbackS;
+	++redrawingForCallbackP;
 
 	if (   stateG == MODE_HITRETURN || stateG == MODE_ASKMORE
 		 || stateG == MODE_SETWSIZE  || stateG == MODE_EXTERNCMD
@@ -4825,7 +4822,7 @@ redraw_after_callback(Boole call_drawUpdateScreen, Boole do_message) {
 	cursor_on();
 	uiOutFlush();
 
-	--redrawingForCallbackS;
+	--redrawingForCallbackP;
 }
 
 //Redraw the current portal later, with drawUpdateScreen(type).
@@ -5034,7 +5031,7 @@ drawSignOrPad(Portal* po, DrawCtx* m) {
 	//Draw two cells with the sign value or blank.
 	m->c_extra = '|';
 	m->c_final = ZERO;
-	if (useCursorLineHilite(po, m->lnum))
+	if (useCursorLineHilite(po, m->lnumToDraw))
 		m->charDeco = getFullDecoration(HILITE_CurrentSign);
 	else
 		m->charDeco = getFullDecoration(HILITE_SignColumn);
@@ -5045,12 +5042,12 @@ drawSignOrPad(Portal* po, DrawCtx* m) {
 //Draw the relative line number and, if present, the sign. Draw to m->extra
 private void
 drawLineNumber(OUT DrawCtx* m, Portal* po) {
-	int lnum_row = m->startrow + m->filler_lines + m->textPropAbove_count;
+	int lnum_row = m->l.portal.start + m->filler_lines + m->textPropAbove_count;
 
 	//Draw the line number (empty space after wrapping).
 	//When there are text properties above the line, put the line number below them.
 	if (m->row == lnum_row){
-		Long num = labs((Long)visibleLineDistanceFromCursor(po, m->lnum));
+		Long num = labs((Long)visibleLineDistanceFromCursor(po, m->lnumToDraw));
 		if (num > 99)
 			num = 99; //should be unreachable - who has a monitor with over 99 text lines?
 		Unt bTens = num/10;
@@ -5074,14 +5071,14 @@ drawLineNumber(OUT DrawCtx* m, Portal* po) {
 	//When @cursorlineopt does not have "line" only hilite the line number itself.
 	//TODO: Can we use CursorLine instead of CursorLineNr when CursorLineNr isn't set?
 	if (po->o.cursorLine
-			&& m->lnum == po->cursor.lnum
+			&& m->lnumToDraw == po->cursor.lnum
 			&& (m->row == lnum_row || (m->row > lnum_row))
 	)
 		m->charDeco = getFullDecoration(HILITE_CurrentLineNr);
-	if (m->lnum < po->cursor.lnum && getDecoFlags(HILITE_LineNrAbove) != 0)
+	if (m->lnumToDraw < po->cursor.lnum && getDecoFlags(HILITE_LineNrAbove) != 0)
 		//Use LineNrAbove
 		m->charDeco = getFullDecoration(HILITE_LineNrAbove);
-	ei (m->lnum > po->cursor.lnum && getDecoFlags(HILITE_LineNrBelow) != 0)
+	ei (m->lnumToDraw > po->cursor.lnum && getDecoFlags(HILITE_LineNrBelow) != 0)
 		//Use LineNrBelow
 		m->charDeco = getFullDecoration(HILITE_LineNrBelow);
 	lo("line nr fg %d bg %d presense %d",
@@ -5106,11 +5103,7 @@ showbreakAndFiller(Portal* po, DrawCtx* m) {
 
 //Return the cell size of virtual text after truncation.
 private int
-textprop_size_after_trunc(
-	Portal* po,
-	int padding,
-	OUT Text* extra
-) {
+textprop_size_after_trunc(Portal* po, int padding, OUT Text* extra) {
 	int space = (int)po->width - normalPortalColumnOffset(po);
 	int strsize = 0;
 
@@ -5239,7 +5232,7 @@ smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end) {
 
 	drawFlushLine(
 		m->screen_row, po->windowCol, m->col, clear_end ? po->width : -po->width,
-		m->vcol - 1, m->flushFlags
+		m->l.virtualCol - 1, m->flushFlags
 	);
 }
 
@@ -5247,12 +5240,11 @@ smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end) {
 //right of the portal.
 private void
 finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
-	Long v = (m->startrow == 0 ? po->skipCol : 0);
+	Long v = (m->l.portal.start == 0 ? po->skipCol : 0);
 	int wcol = m->col;
 	//check if line ends before left margin
-	if (m->vcol < v + wcol - normalPortalColumnOffset(po))
-		m->vcol = v + wcol - normalPortalColumnOffset(po);
-#define VCOL_HLC (m->vcol - m->virtualOffset)
+	if (m->l.virtualCol < v + wcol - normalPortalColumnOffset(po))
+		m->l.virtualCol = v + wcol - normalPortalColumnOffset(po);
 
 	if (m->lineDeco.hiId != HILITE_NULL || m->portalDeco.flags != 0) {
 		int rightmost_vcol = 0;
@@ -5263,12 +5255,14 @@ finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
 
 			Decoration deco = (m->lineDeco.hiId != HILITE_NULL) ? m->portalDeco : m->lineDeco;
 			decoP[m->off].flags = deco.flags;
-			columnP[m->off] = m->vcol;
+			columnP[m->off] = m->l.virtualCol;
 			++m->off;
 			++m->col;
-			++m->vcol;
+			++m->l.virtualCol;
 
-			if (VCOL_HLC > rightmost_vcol && m->lineDeco.flags == 0 && m->portalDeco.flags == 0)
+			if ((m->l.virtualCol - m->virtualOffset) > rightmost_vcol && m->lineDeco.flags == 0
+					&& m->portalDeco.flags == 0
+			)
 				break;
 		}
 	}
@@ -5281,7 +5275,6 @@ finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
 	++m->row;
 	++m->screen_row;
 }
-#undef VCOL_HLC
 
 //Start a screen line at column zero.
 //When "save_extra" is true, save and reset extraBytes, etc.
@@ -5295,10 +5288,7 @@ drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra) {
 		//reset the drawing state for the start of a wrapped line
 		m->state = DRAWING_START;
 		m->savedExtra = m->extraBytes;
-		m->saved_extraDeco = m->extraDeco;
 		m->saved_extra_for_textprop = m->textPropHasExtra;
-		m->saved_c_extra = m->c_extra;
-		m->saved_c_final = m->c_final;
 		m->needLinebreak = true;
 		m->saved_charDeco = m->charDeco;
 
@@ -5313,10 +5303,7 @@ drawLineOnScreen_continue(DrawCtx* m) {
 	if (m->saved_n_extra > 0) {
 		//Continue item from end of wrapped line.
 		m->saved_n_extra = 0;
-		m->c_extra = m->saved_c_extra;
-		m->c_final = m->saved_c_final;
 		m->extraBytes = m->savedExtra;
-		m->extraDeco = m->saved_extraDeco;
 		m->textPropHasExtra = m->saved_extra_for_textprop;
 		m->charDeco = m->saved_charDeco;
 	} else
@@ -5328,28 +5315,23 @@ applyCursorlineHilite(DrawCtx* m) {
 	overlayDeco(OUT &m->lineDeco, OVERLAY_DECO_ALTERED_BG);
 }
 
-#define VCOL_HLC (m->vcol - m->virtualOffset)
 
 //Actual text of the line. Return false if need to break from the loop in drawLineLoop
 private Boole
 drawLineContent(
 		DrawCtx* m, Portal* port, Subcontext* c, SubSubcontext* sc, Unt currSymb
 ) {
-   lo("yyy terminput %d mchTermINput %d\n", termInputModeG, mchTermInputModeG);
-	int charsWithOverrulingUnder = 0;       //chars with overruling special deco
-	Decoration charDecoSavedForOverruling;
-
 	//At end of the text line or just after the last character.
-	if ((m->didLine || sc->didLineDeco == 1) && m->eol_hl_off == 0) {
+	if ((m->didLine || sc->didLineDeco == 1) && !m->eol_hl_off) {
 		//flag to indicate whether prevcol equals startcol of search_hl or one of the matches
 		int prevcol_hl_flag = get_prevcol_hl_flag(
-			 port, &screenSearchP, (long)(m->ptr - m->line) - (currSymb == ZERO)
+			port, &screenSearchP, (Long)(m->ptr - m->line) - (currSymb == ZERO)
 		);
 		//Invert at least one char, used for Visual and empty line or hilite match at end of
 		//line. If it's beyond the last char on the screen, just overwrite that one (tricky!)  Not
 		//needed when a '$' was displayed for 'list'.
 		if (listCharsG.eol == sc->listCharEndOfLine
-			 && ((sc->areaDeco.hiId != HILITE_NULL && m->vcol == m->fromcol
+			 && ((sc->areaDeco.hiId != HILITE_NULL && m->l.virtualCol == m->invertStart
 						&& (visModeG != Ctrl_V
 								|| c->lnum == visStartG.lnum
 								|| c->lnum == curPor->cursor.lnum)
@@ -5365,7 +5347,6 @@ drawLineContent(
 				)
 		) {
 			int n = 0;
-
 			if (m->col >= (int)port->width)
 				n = -1;
 			if (n != 0) {
@@ -5380,15 +5361,15 @@ drawLineContent(
 			if (sc->areaDeco.hiId == HILITE_NULL) {
 				//Use decos from the match with highest priority among 'search_hl' and the match list
 				HiliteId charHiId;
-				get_search_match_hl(port, &screenSearchP, (long)(m->ptr - m->line), &charHiId);
+				get_search_match_hl(port, &screenSearchP, (Long)(m->ptr - m->line), &charHiId);
 				m->charDeco = getFullDecoration(charHiId);
 			}
 			decoP[m->off] = m->charDeco;
-			columnP[m->off] = m->vcol;
+			columnP[m->off] = m->l.virtualCol;
 			++m->col;
 			++m->off;
-			++m->vcol;
-			m->eol_hl_off = 1;
+			++m->l.virtualCol;
+			m->eol_hl_off = true;
 		}
 	}
 
@@ -5399,8 +5380,8 @@ drawLineContent(
 		//Update cursorLineHeight and isCursorLineFolded if the cursor line
 		//was updated (saves a call to plines() later).
 		if (c->inCurLine) {
-			curPor->cursorLineRow = m->startrow;
-			curPor->cursorLineHeight = m->row - m->startrow;
+			curPor->cursorLineRow = m->l.portal.start;
+			curPor->cursorLineHeight = m->row - m->l.portal.start;
 			curPor->isCursorLineFolded = false;
 			curPor->cacheState |= (VALID_CHEIGHT|VALID_CROW);
 		}
@@ -5410,7 +5391,7 @@ drawLineContent(
 	Decoration vcolDecoSaved = EMPTY_DECO;
 
 	if (m->state == DRAWING_TEXT)
-		sc->vcol_prev = m->vcol;
+		sc->vcol_prev = m->l.virtualCol;
 
 	//Store character to be displayed.
 	if (m->state < DRAWING_TEXT || m->cellsToSkip <= 0) {
@@ -5435,7 +5416,7 @@ drawLineContent(
 			decoP[m->off].flags = m->charDeco.flags;
 
 		if (m->state > DRAWING_NR && m->filler_todo <= 0)
-			columnP[m->off] = m->vcol;
+			columnP[m->off] = m->l.virtualCol;
 		else
 			columnP[m->off] = -1;
 
@@ -5447,14 +5428,14 @@ drawLineContent(
 			glifP[m->off] = 0;
 
 			if (m->state > DRAWING_NR && m->filler_todo <= 0)
-				columnP[m->off] = ++m->vcol;
+				columnP[m->off] = ++m->l.virtualCol;
 			else
 				columnP[m->off] = -1;
 
-			//When "m->tocol" is halfway a character, set it to the end
+			//When "m->invertEnd" is halfway a character, set it to the end
 			//of the character, otherwise hiliting won't stop.
-			if (m->tocol == m->vcol)
-				++m->tocol;
+			if (m->invertEnd == m->l.virtualCol)
+				++m->invertEnd;
 
 		}
 		++m->off;
@@ -5463,21 +5444,16 @@ drawLineContent(
 		m->cellsToSkip--;
 
 	if (m->state > DRAWING_NR && sc->skippedCells > 0) {
-		m->vcol += sc->skippedCells;
+		m->l.virtualCol += sc->skippedCells;
 		sc->skippedCells = 0;
 	}
 
-	//Only advance the "m->vcol" when after the relative line number column
+	//Only advance the "m->l.virtualCol" when after the relative line number column
 	if (m->state > DRAWING_NR && m->filler_todo <= 0)
-		++m->vcol;
+		++m->l.virtualCol;
 
 	if (vcolDecoSaved.hiId < HILITE_NULL)
 		m->charDeco = vcolDecoSaved;
-
-	//restore decorations after "precedes" in @listchars
-	if (m->state > DRAWING_NR && charsWithOverrulingUnder == 1)
-		m->charDeco = charDecoSavedForOverruling;
-	charsWithOverrulingUnder--;
 
 	//restore decorations after last @listchars char
 	if (sc->numDecoCells > 0 && m->state == DRAWING_TEXT && --(sc->numDecoCells) == 0)
@@ -5487,7 +5463,7 @@ drawLineContent(
 	//so far. If there is no more to display it is caught above.
 	if ((m->col >= (int)port->width)
 			&& (m->state != DRAWING_TEXT
-				|| *m->ptr != ZERO
+				|| m->ptr[0] != ZERO
 				|| m->filler_todo > 0
 				|| sc->textPropAbove
 				|| m->textPropNext <= c->lastTextpropTextInd
@@ -5502,11 +5478,11 @@ drawLineContent(
 		if (m->state != DRAWING_TEXT && m->filler_todo <= 0) {
 			drawVoidAtPortalEnd(port, '@', ' ', true, m->row, port->height, HILITE_None);
 			drawVerticalSeparator(port, m->row);
-			m->row = m->endRow;
+			m->row = m->l.portal.end;
 		}
 
-		//When line got too long for screen, break here.
-		if (m->row == m->endRow) {
+		//When line got too Long for screen, break here.
+		if (m->row == m->l.portal.end) {
 			++m->row;
 			return false;
 		}
@@ -5517,7 +5493,7 @@ drawLineContent(
 			&& port->width == visibleColsG
 		) {
 			//Remember that the line wraps, used for modeless copy.
-			lineWrapsP[m->screen_row - 1] = true;
+			wrapP[m->screen_row - 1] = true;
 
 			//Special trick to make copy/paste of wrapped lines work with xterm/screen: write an
 			//extra character beyond the end of the line. This will work with all terminal types
@@ -5739,8 +5715,8 @@ drawTextProps(
 					if (start_line) {
 						finalizeDrawingLineOnScreen(port, m);
 
-						//When line got too long for screen, break here.
-						if (m->row == m->endRow) {
+						//When line got too Long for screen, break here.
+						if (m->row == m->l.portal.end) {
 							m->row++;
 							*loopJump = 1;
 							return retVal;
@@ -5944,7 +5920,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 	m->ptr++;
 
 	if (c->hasExtraHiliting) {
-		m->bufferLen = (long)(m->ptr - m->line);
+		m->bufferLen = (Long)(m->ptr - m->line);
 		if (port->o.list) {
 			m->inMultispace = currSymb == ' '
 				&& (*m->ptr == ' ' || (prev_ptr > m->line && prev_ptr[-1] == ' '));
@@ -6005,7 +5981,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		//turn it into something else on the way to putting it into "glifP".
 		if (currSymb == TAB && (!port->o.list || listCharsG.tab1)) {
 			int tab_len = 0;
-			Long vcol_adjusted = m->vcol; //removed showbreak len
+			Long vcol_adjusted = m->l.virtualCol; //removed showbreak len
 
 			//tab amount depends on current column
 			tab_len = (int)port->book->o.shiftWidth - vcol_adjusted
@@ -6035,13 +6011,13 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		} ei (currSymb == ZERO
 			&& m->extraBytes.len == 0
 			&& (port->o.list
-				 || ((m->fromcol >= 0 || c->fromcol_prev >= 0)
-						&& m->tocol > m->vcol
+				 || ((m->invertStart >= 0 || c->fromcol_prev >= 0)
+						&& m->invertEnd > m->l.virtualCol
 						&& visModeG != Ctrl_V
 						&& (m->col < (int)port->width)
 						&& !(c->noInvertCursor
 							&& c->lnum == port->cursor.lnum
-							&& (ColNr)m->vcol == port->virtCol)
+							&& (ColNr)m->l.virtualCol == port->virtCol)
 					 )
 				)
 			&& sc->listCharEndOfLine != UNT
@@ -6051,8 +6027,8 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			if (m->diff_hlf == 0 && m->lineDeco.hiId == HILITE_NULL) {
 				//In virtualedit, visual selections may extend beyond end of line.
 				if ((c->areaHiliting && virtual_active()
-							&& m->tocol != MAXCOL
-							&& m->vcol < m->tocol)
+							&& m->invertEnd != MAXCOL
+							&& m->l.virtualCol < m->invertEnd)
 				) {
 					m->extraBytes.len = 0;
 				} else {
@@ -6099,8 +6075,8 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		} ei (visIsActiveG
 			 && (visModeG == Ctrl_V || visModeG == 'v')
 			 && virtual_active()
-			 && m->tocol != MAXCOL
-			 && m->vcol < m->tocol
+			 && m->invertEnd != MAXCOL
+			 && m->l.virtualCol < m->invertEnd
 			 && ( (m->col < (int)port->width))
 		){
 			currSymb = ' ';
@@ -6214,16 +6190,16 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 				//Need to update more screen lines if:
 				//- LineNrAbove or LineNrBelow is used, or
 				//- still drawing filler lines.
-				if ((m->row + 1 - m->startrow < c->drawingOnlyNumberCol
+				if ((m->row + 1 - m->l.portal.start < c->drawingOnlyNumberCol
 						&& (   getFullDecoration(HILITE_LineNrAbove).flags != 0
-						    || getFullDecoration(HILITE_LineNrBelow).flags != 0
-						   )
+							 || getFullDecoration(HILITE_LineNrBelow).flags != 0
+							)
 					)
 					|| m->filler_todo > 0
 				) {
 					++m->row;
 					++m->screen_row;
-					if (m->row == m->endRow)
+					if (m->row == m->l.portal.end)
 						break;
 					--m->filler_todo;
 					if (m->filler_todo == 0 && port->bottFill)
@@ -6272,26 +6248,26 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			Decoration* areaDecoTmp = m->textPropHasExtra ? &areaDecoSaved : &sc.areaDeco;
 
 			//handle Visual or match hiliting in this line
-			if (m->vcol == m->fromcol
-					 || (m->vcol + 1 == m->fromcol
+			if (m->l.virtualCol == m->invertStart
+					 || (m->l.virtualCol + 1 == m->invertStart
 						   && ((m->extraBytes.len == 0 && mb_ptr2cells(m->ptr) > 1)
 									 || (m->extraBytes.len > 0 && mb_ptr2cells(m->extraBytes.c) > 1)
 									)
 						 )
 					 || ((int)sc.vcol_prev == c->fromcol_prev
-						   && sc.vcol_prev < m->vcol //not at margin
-						   && m->vcol < m->tocol)
+						   && sc.vcol_prev < m->l.virtualCol //not at margin
+						   && m->l.virtualCol < m->invertEnd)
 			)
 				*areaDecoTmp = c->visualDeco;      //start hiliting
 			ei (areaDecoTmp->hiId != HILITE_NULL
-				  && (m->vcol == m->tocol || (c->noInvertCursor && (ColNr)m->vcol == port->virtCol))
+				  && (m->l.virtualCol == m->invertEnd || (c->noInvertCursor && (ColNr)m->l.virtualCol == port->virtCol))
 			)
 				areaDecoTmp->hiId = HILITE_NULL;      //stop hiliting
 
 			if (m->extraBytes.len == 0) {
 				//Check for start/end of 'hlsearch' and other matches. After end, check for
 				//start/end of next match. When another match, have to check for start again.
-				m->bufferLen = (long)(m->ptr - m->line);
+				m->bufferLen = (Long)(m->ptr - m->line);
 				m->searchHiId = update_search_hl(
 					port, c->lnum, (ColNr)m->bufferLen, &(m->line), &screenSearchP, sc.didLineDeco,
 					sc.listCharEndOfLine, OUT &onLastCol
@@ -6361,10 +6337,10 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			} ei (m->searchHiId != 0) {
 				m->charDeco = getFullDecoration(m->searchHiId);
 			} ei (m->lineDeco.hiId != HILITE_NULL
-				 && ((m->fromcol == -10 && m->tocol == MAXCOL)
-						|| m->vcol < m->fromcol
+				 && ((m->invertStart == -10 && m->invertEnd == MAXCOL)
+						|| m->l.virtualCol < m->invertStart
 						|| sc.vcol_prev < c->fromcol_prev
-						|| m->vcol >= m->tocol
+						|| m->l.virtualCol >= m->invertEnd
 					)
 			){
 				//Use m->lineDeco when not in the Visual or 'incsearch' area
@@ -6455,13 +6431,13 @@ drawLineOnScreen(
 
 	CLEAR_FIELD(m);
 
-	m.lnum = lnum;
-	m.startrow = startScreenRow;
-	m.endRow = endrow;
+	m.lnumToDraw = lnum;
+	m.l.portal.start = startScreenRow;
+	m.l.portal.end = endrow;
 	m.row = startScreenRow;
 	m.screen_row = m.row + port->windowRow;
-	m.fromcol = -10;
-	m.tocol = MAXCOL;
+	m.invertStart = -10;
+	m.invertEnd = MAXCOL;
 
 	if (drawingOnlyNumberCol == 0) { //normal line, with content
 		//handle Visual active in this portal
@@ -6482,29 +6458,31 @@ drawLineOnScreen(
 			if (visModeG == Ctrl_V) {
 				//block mode
 				if (c.isLineVisible) {
-					m.fromcol = port->oldCursorFcol;
-					m.tocol = port->oldCursorLcol;
+					m.invertStart = port->oldCursorFcol;
+					m.invertEnd = port->oldCursorLcol;
 				}
 			} else {
 				//non-block mode
 				if (lnum > top->lnum && lnum <= bot->lnum)
-					m.fromcol = 0;
+					m.invertStart = 0;
 				ei (lnum == top->lnum) {
-					if (visModeG == 'V')   //linewise
-						m.fromcol = 0;
+					if (visModeG == VIS_LINE)   //linewise
+						m.invertStart = 0;
 					else {
-						bookGetVirtualColInVirtualMode(port, top, (ColNr *)&m.fromcol, NULL, NULL);
+						bookGetVirtualColInVirtualMode(
+							port, top, (ColNr *)&m.invertStart, NULL, NULL
+						);
 						if (gchar_pos(top) == ZERO)
-						   m.tocol = m.fromcol + 1;
+							m.invertEnd = m.invertStart + 1;
 					}
 				}
 				if (visModeG != 'V' && lnum == bot->lnum) {
 					if (bot->col == MAXCOL)
-						m.tocol = MAXCOL;
+						m.invertEnd = MAXCOL;
 					else {
 						pos = *bot;
-						bookGetVirtualColInVirtualMode(port, &pos, NULL, NULL, (ColNr *)&m.tocol);
-						++m.tocol;
+						bookGetVirtualColInVirtualMode(port, &pos, NULL, NULL, (ColNr *)&m.invertEnd);
+						++m.invertEnd;
 					}
 				}
 			}
@@ -6514,7 +6492,7 @@ drawLineOnScreen(
 				c.noInvertCursor = true;
 
 			//if inverting in this line set areaHiliting
-			if (m.fromcol >= 0) {
+			if (m.invertStart >= 0) {
 				c.areaHiliting = true;
 				c.visualDeco = getFullDecoration(HILITE_VisualMode);
 			}
@@ -6526,18 +6504,18 @@ drawLineOnScreen(
 			&& lnum <= curPor->cursor.lnum + search_match_lines
 		){
 			if (lnum == curPor->cursor.lnum)
-				getvcol(curPor, &(curPor->cursor), (ColNr *)&m.fromcol, NULL, NULL);
+				getvcol(curPor, &(curPor->cursor), (ColNr *)&m.invertStart, NULL, NULL);
 			else
-				m.fromcol = 0;
+				m.invertStart = 0;
 			if (lnum == curPor->cursor.lnum + search_match_lines) {
 				pos.lnum = lnum;
 				pos.col = search_match_endcol;
-				getvcol(curPor, &pos, (ColNr *)&m.tocol, NULL, NULL);
+				getvcol(curPor, &pos, (ColNr *)&m.invertEnd, NULL, NULL);
 			} else
-				m.tocol = MAXCOL;
+				m.invertEnd = MAXCOL;
 			//do at least one character; happens when past end of line
-			if (m.fromcol == m.tocol && search_match_endcol)
-				m.tocol = m.fromcol + 1;
+			if (m.invertStart == m.invertEnd && search_match_endcol)
+				m.invertEnd = m.invertStart + 1;
 			c.areaHiliting = true;
 			overlayDeco(OUT &c.visualDeco, OVERLAY_DECO_INVERT);
 		}
@@ -6641,7 +6619,7 @@ drawLineOnScreen(
 				c.lastTextpropTextInd = i;
 		}
 
-		//Text props "above" move the line number down to where the text
+		//Text props are above and move the line number down to where the text
 		//is. Only count the ones that are visible, not those that are skipped because of skipCol
 		int text_width = port->width - normalPortalColumnOffset(port);
 		for (Unt i = c.textPropCount - 1; i < c.textPropCount; --i) {
@@ -6660,7 +6638,7 @@ drawLineOnScreen(
 	if (drawingOnlyNumberCol > 0) {
 		//skip over rows only used for virtual text above
 		m.row += m.textPropAbove_count;
-		if (m.row >= m.endRow) {
+		if (m.row >= m.l.portal.end) {
 			eeglFree(c.textProps);
 			eeglFree(c.textPropIndices);
 			return m.row;
@@ -6717,26 +6695,26 @@ drawLineOnScreen(
 
 		//Adjust for when the inverted text is before the screen,
 		//and when the start of the inverted text is before the screen.
-		if (m.tocol <= m.vcol)
-			m.fromcol = 0;
-		ei (m.fromcol >= 0 && m.fromcol < m.vcol)
-			m.fromcol = m.vcol;
+		if (m.invertEnd <= m.vcol)
+			m.invertStart = 0;
+		ei (m.invertStart >= 0 && m.invertStart < m.vcol)
+			m.invertStart = m.vcol;
 	}
 
 	//Correct hiliting for cursor that can't be disabled. Avoids having to check this for each
 	//character
-	if (m.fromcol >= 0) {
+	if (m.invertStart >= 0) {
 		if (c.noInvertCursor) {
-			if ((ColNr)m.fromcol == port->virtCol) {
+			if ((ColNr)m.invertStart == port->virtCol) {
 				//hiliting starts at cursor, let it start just after the cursor
-				c.fromcol_prev = m.fromcol;
-				m.fromcol = -1;
-			} ei ((ColNr)m.fromcol < port->virtCol)
+				c.fromcol_prev = m.invertStart;
+				m.invertStart = -1;
+			} ei ((ColNr)m.invertStart < port->virtCol)
 				//restart hiliting after the cursor
 				c.fromcol_prev = port->virtCol;
 		}
-		if (m.fromcol >= m.tocol)
-			m.fromcol = -1;
+		if (m.invertStart >= m.invertEnd)
+			m.invertStart = -1;
 	}
 
 	if (drawingOnlyNumberCol == 0) {
@@ -8056,9 +8034,6 @@ toDict(Short hiId, int resolveLinks) {
 		Text linkName = hilites[group->link].name;
 		if (linkName.len > 0 && bagAddString(dict, u8"linksto", linkName.c) == FAIL)
 			goto error;
-
-		if (group->deflink)
-			bagAdd_bool(dict, u8"default", VVAL_TRUE);
 	} else {
 		if ((group->fieldPresence & HI_HAS_FG) != 0)
 			bagAddString(dict, u8"fg", printColor(OUT buf, group->fg));
@@ -8083,7 +8058,6 @@ error:
 //Return the decos of a specific hilite group (if specified) or all the hilite groups
 pub void
 f_hlget(Arr(Var) argvars, OUT Var* returnVar) {
-
 	allocReturnList(returnVar);
 
 	if (check_for_opt_string_arg(argvars, 0) == FAIL

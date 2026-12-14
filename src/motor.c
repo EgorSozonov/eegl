@@ -5346,7 +5346,7 @@ appendToBook(Book* book, S msg, Channel* channel, ChannelFdKind part) {
 		return;
 	}
 
-	u_sync(true);
+	haulUndoSync(true);
 	//ignore undo failure, undo is not very useful here
 	(void)u_save(lnum - empty, lnum + 1);
 
@@ -10757,10 +10757,11 @@ writeEeglInfoBookList(FILE* fp) {
 	FPUTS(_("\n# Book list:\n"), fp);
 	Book* book;
 	FOR_ALL_BOOKS(book) {
-		if (book->currFileName == NULL
+		if (!book->currFileName
 				|| !book->o.bookListed
 				|| isLocationListBook(book)
-				|| removable(book->fullFileName))
+				|| removable(book->fullFileName)
+		)
 			continue;
 
 		if (max_buffers-- == 0)
@@ -10776,9 +10777,9 @@ writeEeglInfoBookList(FILE* fp) {
 
 //Buffers for history read from a eeglinfo file.  Only valid while reading.
 private HistoryEntry *eeglinfo_history[HIST_COUNT] = {NULL, NULL, NULL, NULL, NULL};
-private int   eeglinfo_hisidx[HIST_COUNT] = {0, 0, 0, 0, 0};
-private int   eeglinfo_hislen[HIST_COUNT] = {0, 0, 0, 0, 0};
-private int   eeglinfo_add_at_front = false;
+private int eeglinfo_hisidx[HIST_COUNT] = {0, 0, 0, 0, 0};
+private int eeglinfo_hislen[HIST_COUNT] = {0, 0, 0, 0, 0};
+private int eeglinfo_add_at_front = false;
 
 //Translate a history type number to the associated character.
 private int

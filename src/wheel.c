@@ -71,10 +71,10 @@ private int cls(void);
 private int skip_chars(int cclass, int dir);
 private void back_in_line(void);
 private void find_first_blank(Pos *posp);
-private void findsent_forward(long count, int at_start_sent);
+private void findsent_forward(Long count, int at_start_sent);
 private int current_block(
 	Operator* oper,
-	long count,
+	Long count,
 	int include,   //true == include white space
 	Unt what,      //'(', '{', etc.
 	Unt other      //')', '}', etc.
@@ -246,7 +246,7 @@ private void topline_back(LineOffset *lp);
 private void botline_forw(LineOffset* lp);
 private void scroll_cursor_top(int min_scroll, int always);
 private int get_scroll_overlap(int dir);
-private int scrollSmoothly(int dir, long count, long *curscount);
+private int scrollSmoothly(int dir, Long count, Long *curscount);
 private void validateMappingTable(void);
 private void mapFree(MapBlock** mpp);
 private S mapModeToChars(int mode);
@@ -560,7 +560,7 @@ private int skip_chars(int, int);
 //sentence when found. If the next sentence is found, return OK.  Return FAIL
 //otherwise. See ";h sentence" for the precise definition of a "sentence" text object.
 pub int
-findsent(int dir, long count) {
+findsent(int dir, Long count) {
 	Pos tpos;
 	Pos prev_pos;
 	int c;
@@ -675,11 +675,10 @@ pub int
 normFindNextParagraf(
 	OUT Boole* pincl,       //Return: true if last char is to be included
 	int dir,
-	long count,
+	Long count,
 	int what,
 	int both
 ){
-	int did_skip;   //true after separating lines have been skipped
 	int first;       //true on first line
 	LineNr fold_first;   //first line of a closed fold
 	LineNr fold_last;   //last line of a closed fold
@@ -688,7 +687,7 @@ normFindNextParagraf(
 	LineNr curr = curPor->cursor.lnum;
 
 	while (count--) {
-		did_skip = false;
+		Boole did_skip = false; //true after separating lines have been skipped
 		for (first = true; ; first = false) {
 			if (*ml_get(curr) != ZERO)
 				did_skip = true;
@@ -722,9 +721,9 @@ normFindNextParagraf(
 
 		//Put the cursor on the last character in the last line and make the motion inclusive.
 		if ((curPor->cursor.col = ml_get_len(curr)) != 0) {
-			 --curPor->cursor.col;
-			 curPor->cursor.col -= (*mb_head_off)(line, line + curPor->cursor.col);
-			 *pincl = true;
+			--curPor->cursor.col;
+			curPor->cursor.col -= (*mb_head_off)(line, line + curPor->cursor.col);
+			*pincl = true;
 		}
 	} else
 		curPor->cursor.col = 0;
@@ -765,7 +764,7 @@ cls(void) {
 		return 0;
 	c = utf_class(c);
 	if (c != 0 && cls_bigword)
-		 return 1;
+		return 1;
 	return c;
 
 	//If cls_bigword is true, report all non-blanks as class 1.
@@ -784,20 +783,20 @@ cls(void) {
 //If eol is true, last word stops at end of line (for operators).
 pub int
 fwd_word(
-	long   count,
-	int      bigword,    //"W", "E" or "B"
-	int      eol)
+	Long   count,
+	int bigword,    //"W", "E" or "B"
+	int eol)
 {
-	int      sclass;       //starting class
-	int      i;
-	int      last_line;
+	int sclass;       //starting class
+	int i;
+	int last_line;
 
 	curPor->cursor.coladd = 0;
 	cls_bigword = bigword;
 	while (--count >= 0) {
 		//When inside a range of folded lines, move to the last char of the last line.
 		if (getFolds(curPor->cursor.lnum, NULL, &curPor->cursor.lnum))
-			 doColAdvance((ColNr)MAXCOL);
+			doColAdvance((ColNr)MAXCOL);
 		sclass = cls();
 
 		//We always move at least one character, unless on the last character in the book.
@@ -834,8 +833,8 @@ fwd_word(
 //If stop is true and we are already on the start of a word, move one less.
 //Return FAIL if top of the file was reached.
 pub int
-bck_word(long count, int bigword, int stop) {
-	int      sclass;       //starting class
+bck_word(Long count, int bigword, int stop) {
+	int sclass;       //starting class
 
 	curPor->cursor.coladd = 0;
 	cls_bigword = bigword;
@@ -874,8 +873,8 @@ bck_word(long count, int bigword, int stop) {
 //If stop is true and we are already on the end of a word, move one less.
 //If empty is true stop on an empty line.
 pub int
-end_word(long count, int bigword, int stop, int      empty) {
-	int      sclass;       //starting class
+end_word(Long count, int bigword, int stop, int      empty) {
+	int sclass;       //starting class
 
 	curPor->cursor.coladd = 0;
 	cls_bigword = bigword;
@@ -917,12 +916,12 @@ end_word(long count, int bigword, int stop, int      empty) {
 //Move back to the end of the word. Return FAIL if start of the file was reached.
 pub int
 bckend_word(
-	long   count,
-	int      bigword,    //true for "B"
-	int      eol)       //true: stop at end of line.
-{
-	int      sclass;       //starting class
-	int      i;
+	Long count,
+	int bigword,    //true for "B"
+	int eol       //true: stop at end of line.
+){
+	int sclass;       //starting class
+	int i;
 
 	curPor->cursor.coladd = 0;
 	cls_bigword = bigword;
@@ -991,7 +990,7 @@ find_first_blank(Pos *posp) {
 
 //Skip count/2 sentences and count/2 separating white spaces.
 private void
-findsent_forward(long count, int at_start_sent) {  //cursor is at start of sentence
+findsent_forward(Long count, int at_start_sent) {  //cursor is at start of sentence
 	while (count--) {
 		findsent(FORWARD, 1L);
 		if (at_start_sent)
@@ -1007,10 +1006,10 @@ findsent_forward(long count, int at_start_sent) {  //cursor is at start of sente
 pub int
 current_word(
 	Operator* oper,
-	long   count,
-	int      include,   //true: include word and white space
-	int      bigword)   //false == word, true == WORD
-{
+	Long count,
+	int include,  //true: include word and white space
+	int bigword   //false == word, true == WORD
+){
 	Pos   start_pos;
 	Pos   pos;
 	int      inclusive = true;
@@ -1125,11 +1124,11 @@ current_word(
 //Find sentence(s) under the cursor, cursor at end.
 //When Visual active, extend it by one or more sentences.
 pub int
-current_sent(Operator *oper, long count, int include) {
-	int      start_blank;
-	int      c;
-	int      at_start_sent;
-	long   ncount;
+current_sent(Operator *oper, Long count, int include) {
+	int start_blank;
+	int c;
+	int at_start_sent;
+	Long ncount;
 
 	Pos start_pos = curPor->cursor;
 	Pos pos = start_pos;
@@ -1138,70 +1137,70 @@ current_sent(Operator *oper, long count, int include) {
 	//When the Visual area is bigger than one character: Extend it.
 	if (visIsActiveG && !EQUAL_POS(start_pos, visStartG)) {
 extend:
-			if (LT_POS(start_pos, visStartG)) {
-				//Cursor at start of Visual area.
-				//Find out where we are:
-				//- in the white space before a sentence
-				//- in a sentence or just after it
-				//- at the start of a sentence
-				at_start_sent = true;
-				decl(&pos);
+		if (LT_POS(start_pos, visStartG)) {
+			//Cursor at start of Visual area.
+			//Find out where we are:
+			//- in the white space before a sentence
+			//- in a sentence or just after it
+			//- at the start of a sentence
+			at_start_sent = true;
+			decl(&pos);
+			while (LT_POS(pos, curPor->cursor)) {
+				c = gchar_pos(&pos);
+				if (!SPACE_OR_TAB(c)) {
+					at_start_sent = false;
+					break;
+				}
+				incl(&pos);
+			}
+			if (!at_start_sent) {
+				findsent(BACKWARD, 1L);
+				if (EQUAL_POS(curPor->cursor, start_pos))
+					at_start_sent = true;  //exactly at start of sentence
+				else
+					//inside a sentence, go to its end (start of next)
+					findsent(FORWARD, 1L);
+			}
+			if (include)   //"as" gets twice as much as "is"
+				count *= 2;
+			while (count--) {
+				if (at_start_sent)
+					find_first_blank(&curPor->cursor);
+				c = gchar_cursor();
+				if (!at_start_sent || (!include && !SPACE_OR_TAB(c)))
+					findsent(BACKWARD, 1L);
+				at_start_sent = !at_start_sent;
+			}
+		} else {
+			//Cursor at end of Visual area.
+			//Find out where we are:
+			//- just before a sentence
+			//- just before or in the white space before a sentence
+			//- in a sentence
+			incl(&pos);
+			at_start_sent = true;
+			//not just before a sentence
+			if (!EQUAL_POS(pos, curPor->cursor)) {
+				at_start_sent = false;
 				while (LT_POS(pos, curPor->cursor)) {
 					c = gchar_pos(&pos);
 					if (!SPACE_OR_TAB(c)) {
-						at_start_sent = false;
+						at_start_sent = true;
 						break;
 					}
 					incl(&pos);
 				}
-				if (!at_start_sent) {
+				if (at_start_sent)   //in the sentence
 					findsent(BACKWARD, 1L);
-					if (EQUAL_POS(curPor->cursor, start_pos))
-						at_start_sent = true;  //exactly at start of sentence
-					else
-						//inside a sentence, go to its end (start of next)
-						findsent(FORWARD, 1L);
-				}
-				if (include)   //"as" gets twice as much as "is"
-					count *= 2;
-				while (count--) {
-					if (at_start_sent)
-						find_first_blank(&curPor->cursor);
-					c = gchar_cursor();
-					if (!at_start_sent || (!include && !SPACE_OR_TAB(c)))
-						findsent(BACKWARD, 1L);
-					at_start_sent = !at_start_sent;
-				}
-			} else {
-				//Cursor at end of Visual area.
-				//Find out where we are:
-				//- just before a sentence
-				//- just before or in the white space before a sentence
-				//- in a sentence
-				incl(&pos);
-				at_start_sent = true;
-				//not just before a sentence
-				if (!EQUAL_POS(pos, curPor->cursor)) {
-					at_start_sent = false;
-					while (LT_POS(pos, curPor->cursor)) {
-						c = gchar_pos(&pos);
-						if (!SPACE_OR_TAB(c)) {
-						   at_start_sent = true;
-						   break;
-						}
-						incl(&pos);
-					}
-					if (at_start_sent)   //in the sentence
-						findsent(BACKWARD, 1L);
-					else      //in/before white before a sentence
-						curPor->cursor = start_pos;
-				}
-
-				if (include)   //"as" gets twice as much as "is"
-					count *= 2;
-				findsent_forward(count, at_start_sent);
+				else      //in/before white before a sentence
+					curPor->cursor = start_pos;
 			}
-			return OK;
+
+			if (include)   //"as" gets twice as much as "is"
+				count *= 2;
+			findsent_forward(count, at_start_sent);
+		}
+		return OK;
 	}
 
 	//If the cursor started on a blank, check if it is just before the start of the next sentence.
@@ -1251,9 +1250,9 @@ extend:
 	} else {
 		//include a newline after the sentence, if there is one
 		if (incl(&curPor->cursor) == -1)
-			 oper->inclusive = true;
+			oper->inclusive = true;
 		else
-			 oper->inclusive = false;
+			oper->inclusive = false;
 		oper->start = start_pos;
 		oper->motion_type = MCHAR;
 	}
@@ -1265,7 +1264,7 @@ extend:
 private int
 current_block(
 	Operator* oper,
-	long count,
+	Long count,
 	int include,   //true == include white space
 	Unt what,      //'(', '{', etc.
 	Unt other      //')', '}', etc.
@@ -1434,9 +1433,9 @@ in_html_tag(int end_tag) {
 
 //Find tag block under the cursor, cursor at end.
 pub int
-current_tagblock(Operator* oper, long count_arg, Boole includeWhiteSpace){
-	long count = count_arg;
-	long n;
+current_tagblock(Operator* oper, Long count_arg, Boole includeWhiteSpace){
+	Long count = count_arg;
+	Long n;
 	Pos old_pos;
 	Pos start_pos;
 	Pos end_pos;
@@ -1796,7 +1795,7 @@ find_prev_quote(
 pub int
 current_quote(
 	Operator* oper,
-	long count,
+	Long count,
 	Boole includeQuote,
 	int quotechar   //Quote character
 ){
@@ -2350,7 +2349,7 @@ getMoreChars(
 		} ei ((aArg->nchar == 'n' || aArg->nchar == 'N') && aArg->cmdchar == 'g')
 			aArg->oper->opTy = get_op_type(*cp, ZERO);
 		ei (*cp == Ctrl_BSL) {
-			long towait = (p_ttm >= 0 ? p_ttm : p_tm);
+			Long towait = (p_ttm >= 0 ? p_ttm : p_tm);
 
 			//There is a busy wait here when typing "f<C-\>" and then
 			//something different from CTRL-N.  Can't be avoided.
@@ -2389,9 +2388,9 @@ getMoreChars(
 			//Eegl may be in a different mode when the user types the next key, but when replaying
 			//a recording the next key is already in the typeahead buffer, so record an <Ignore>
 			//before that to prevent the vpeekc() above from applying wrong mappings when replaying.
-			++no_u_sync;
+			++noUndoSyncG;
 			gotchars_ignore();
-			--no_u_sync;
+			--noUndoSyncG;
 		}
 	}
 	--no_mapping;
@@ -2529,7 +2528,7 @@ normalAction(Operator* oper) { //true when called from main()
 
 	//If a mapping was started in Visual or Select mode, remember the length
 	//of the mapping.  This is used below to not return to Insert mode for as
-	//long as the mapping is being executed.
+	//Long as the mapping is being executed.
 	if (restart_edit == 0)
 		old_mapped_len = 0;
 	ei (old_mapped_len || (visIsActiveG && mapped_len == 0 && typebuf_maplen() > 0))
@@ -2961,7 +2960,7 @@ prepareForRedo(ActionArg* aArg) {
 pub void
 prep_redo(
 	int regname,
-	long num,
+	Long num,
 	int cmd1,
 	int cmd2,
 	int cmd3,
@@ -2975,10 +2974,10 @@ prep_redo(
 pub void
 prep_redo_num2(
 	 int       regname,
-	 long    num1,
+	 Long    num1,
 	 int       cmd1,
 	 int       cmd2,
-	 long    num2,
+	 Long    num2,
 	 int       cmd3,
 	 int       cmd4,
 	 int       cmd5)
@@ -3077,7 +3076,7 @@ pub void
 clear_showcmd(void) {
 	if (visIsActiveG && !char_avail()) {
 		int      cursor_bot = LT_POS(visStartG, curPor->cursor);
-		long      lines;
+		Long      lines;
 		ColNr      leftcol, rightcol;
 		LineNr   top, bot;
 
@@ -3096,7 +3095,7 @@ clear_showcmd(void) {
 
 		if (visModeG == VIS_CTRL_V) {
 			bookGetLeftRightVcols(curPor, &curPor->cursor, &visStartG, &leftcol, &rightcol);
-			sprintf((char *)showcmd_buf, "%ldx%ld", lines, (long)(rightcol - leftcol + 1));
+			sprintf((char *)showcmd_buf, "%ldx%ld", lines, (Long)(rightcol - leftcol + 1));
 		} ei (visModeG == VIS_LINE || visStartG.lnum != curPor->cursor.lnum)
 			sprintf((char *)showcmd_buf, "%ld", lines);
 		else {
@@ -3808,7 +3807,7 @@ nv_gd(Operator* oper, int nchar, int      thisblock) {  //1 for "1gd" and "1gD"
 //
 //Return OK if able to move cursor, FAIL otherwise.
 pub int
-nv_screengo(Operator* oper, Unt dir, long dist) {
+nv_screengo(Operator* oper, Unt dir, Long dist) {
 	int linelen = linetabsize_no_outer(curPor, curPor->cursor.lnum);
 	int retval = OK;
 	int atend = false;
@@ -3844,7 +3843,7 @@ nv_screengo(Operator* oper, Unt dir, long dist) {
 
 		while (dist--) {
 			if (dir == BACKWARD)    {
-				if ((long)curPor->cursWant >= width1
+				if ((Long)curPor->cursWant >= width1
 					 && !getFolds(curPor->cursor.lnum, NULL, NULL)
 				)
 					//Move back within the line. This can give a negative value
@@ -3928,13 +3927,13 @@ nv_scroll_line(ActionArg* aArg) {
 		scroll_redraw(aArg->arg, aArg->count1);
 }
 
-//For overflow detection, add a digit safely to a long value.
+//For overflow detection, add a digit safely to a Long value.
 private int
 appendDigitLong(OUT Long* value, int digit) {
 	Long x = *value;
-	if (x > (Long)((LONG_MAX - (long)digit) / 10))
+	if (x > (Long)((LONG_MAX - (Long)digit) / 10))
 		return FAIL;
-	*value = x * 10 + (long)digit;
+	*value = x * 10 + (Long)digit;
 	return OK;
 }
 
@@ -4717,7 +4716,7 @@ nv_right(ActionArg* aArg) {
 	past_line = visIsActiveG;
 
 	//In virtual edit mode, there's no such thing as "past_line", as lines
-	//are (theoretically) infinitely long.
+	//are (theoretically) infinitely Long.
 	if (virtual_active())
 		past_line = 0;
 
@@ -4923,7 +4922,7 @@ nv_dollar(ActionArg* aArg) {
 	//is pending (whew!) keep the cursor where it is. Otherwise, send it to the end of the line.
 	if (!virtual_active() || gchar_cursor() != ZERO || aArg->oper->opTy == OP_NOP)
 		curPor->cursWant = MAXCOL;   //so we stay at the end
-	if (cursor_down((long)(aArg->count1 - 1), aArg->oper->opTy == OP_NOP) == FAIL)
+	if (cursor_down((Long)(aArg->count1 - 1), aArg->oper->opTy == OP_NOP) == FAIL)
 		clearopbeep(aArg->oper);
 	ei ((p_fdo & FDO_HOR) && keyWasTypedG && aArg->oper->opTy == OP_NOP)
 		foldOpenCursor();
@@ -5017,7 +5016,7 @@ nv_bracket_block(ActionArg* aArg, Pos* old_pos) {
 	Pos new_pos = {0, 0, 0};
 	Pos* pos = NULL;       //init for GCC
 	Pos prev_pos;
-	long n;
+	Long n;
 	int findc;
 	int c;
 
@@ -5373,7 +5372,7 @@ nv_kundo(ActionArg* aArg) {
 private void
 nv_replace(ActionArg* aArg) {
 	int had_ctrl_v;
-	long n;
+	Long n;
 
 	if (checkclearop(aArg->oper))
 		return;
@@ -5864,7 +5863,7 @@ gUnderscoreAction(ActionArg* aArg) {
 	aArg->oper->motion_type = MCHAR;
 	aArg->oper->inclusive = true;
 	curPor->cursWant = MAXCOL;
-	if (cursor_down((long)(aArg->count1 - 1), aArg->oper->opTy == OP_NOP) == FAIL) {
+	if (cursor_down((Long)(aArg->count1 - 1), aArg->oper->opTy == OP_NOP) == FAIL) {
 		clearopbeep(aArg->oper);
 		return;
 	}
@@ -6273,7 +6272,7 @@ nvDot(ActionArg* aArg) {
 	//If "restart_edit" is true, the last but one command is repeated
 	//instead of the last command (inserting text). This is used for
 	//CTRL-O <.> in insert mode.
-	if (start_redo(aArg->count0, restart_edit != 0 && !arrow_used) == FAIL)
+	if (start_redo(aArg->count0, restart_edit != 0 && !arrowUsedG) == FAIL)
 		clearopbeep(aArg->oper);
 }
 
@@ -6980,7 +6979,7 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 //Swap case for "~" command, when it does not work like an operator.
 private void
 n_swapchar(ActionArg* aArg) {
-	long   n;
+	Long   n;
 	Pos   startpos;
 	int      did_change = 0;
 
@@ -7308,7 +7307,7 @@ whUpdateTopline(void) {
 	int n;
 	Boole check_topline = false;
 	Boole check_botline = false;
-	long* scrollOff = &curPor->o.scrollOff;
+	Long* scrollOff = &curPor->o.scrollOff;
 	int save_so = *scrollOff;
 
 	//If there is no valid screen and when the portal height is zero, just use the cursor line.
@@ -7412,7 +7411,7 @@ whUpdateTopline(void) {
 
 		if (curPor->bottomLine <= curBook->mem.lineCount) {
 			if (curPor->cursor.lnum < curPor->bottomLine) {
-				if ((long)curPor->cursor.lnum >= (long)curPor->bottomLine - *scrollOff
+				if ((Long)curPor->cursor.lnum >= (Long)curPor->bottomLine - *scrollOff
 						|| hasAnyFolding(curPor)
 				) {
 					//Cursor is (a few lines) above botline, check if there are 'scrolloff' portal
@@ -7441,7 +7440,7 @@ whUpdateTopline(void) {
 				  check_botline = false;
 			}
 			if (check_botline) {
-				long lineCount;
+				Long lineCount;
 				if (hasAnyFolding(curPor)) {
 					//Count the number of logical lines between the cursor and botline - scrolloff
 					//(approximation of how much will be scrolled).
@@ -7501,7 +7500,7 @@ private int
 check_top_offset(void) {
 	LineOffset   loff;
 	int      n;
-	long   so = curPor->o.scrollOff;
+	Long   so = curPor->o.scrollOff;
 
 	if (curPor->cursor.lnum < curPor->topLine + so || hasAnyFolding(curPor)) {
 		loff.lnum = curPor->cursor.lnum;
@@ -7727,7 +7726,7 @@ curs_rows(Portal* po) {
 			break;
 			 po->cursorLineRow += po->lines[i].height;
 		} else {
-			long fold_count = foldedCount(po, lnum, NULL);
+			Long fold_count = foldedCount(po, lnum, NULL);
 			if (fold_count) {
 				lnum += fold_count;
 				if (lnum > po->cursor.lnum)
@@ -7754,7 +7753,7 @@ curs_rows(Portal* po) {
 				po->cursorLineHeight = plines_win(po, po->cursor.lnum, true);
 			po->isCursorLineFolded = getFoldsPortal(po, po->cursor.lnum, NULL, NULL, true, NULL);
 		} ei (i > po->validLines) {
-			 //a line that is too long to fit on the last screen line
+			 //a line that is too Long to fit on the last screen line
 			 po->cursorLineHeight = 0;
 			 po->isCursorLineFolded = getFoldsPortal(po, po->cursor.lnum, NULL, NULL, true, NULL);
 		} else {
@@ -7816,7 +7815,7 @@ whValidateCursor_col(void) {
 	col += off;
 	int width = curPor->width - off;
 
-	//long line wrapping, adjust curPor->cursorRow
+	//Long line wrapping, adjust curPor->cursorRow
 	if (col >= (ColNr)curPor->width && width > 0)
 		//use same formula as what is used in curs_columns()
 		col -= ((col - curPor->width) / width + 1) * width;
@@ -7847,7 +7846,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	ColNr startcol;
 	ColNr endcol;
 	ColNr prev_skipcol;
-	long so = curPor->o.scrollOff;
+	Long so = curPor->o.scrollOff;
 	int did_sub_skipcol = false;
 
 	//First make sure that topLine is valid (after moving the cursor).
@@ -7888,7 +7887,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 			&& curPor->skipCol > 0
 			&& curPor->cursorCol >= curPor->skipCol
 		) {
-			//Deduct by multiples of width2.  This allows the long line
+			//Deduct by multiples of width2.  This allows the Long line
 			//wrapping formula below to correctly calculate the cursorCol value
 			//when wrapping.
 			if (curPor->skipCol <= width1)
@@ -7899,7 +7898,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 			did_sub_skipcol = true;
 		}
 
-		//long line wrapping, adjust curPor->cursorRow
+		//Long line wrapping, adjust curPor->cursorRow
 		if (curPor->cursorCol >= (int)curPor->width) {
 			//this same formula is used in whValidateCursor_col()
 			n = (curPor->cursorCol - curPor->width) / width2 + 1;
@@ -8093,7 +8092,7 @@ textpos2screenpos(
 			col += off;
 			int width = po->width - off;
 
-			//long line wrapping, adjust row
+			//Long line wrapping, adjust row
 			if (col >= (ColNr)po->width && width > 0) {
 				//use same formula as what is used in curs_columns()
 				int rowoff = ((col - po->width) / width + 1);
@@ -8260,7 +8259,7 @@ private void cursor_correct_sms(void) {
 
 //Scroll "count" lines up or down, and redraw.
 pub void
-scroll_redraw(int up, long count) {
+scroll_redraw(int up, Long count) {
 	LineNr prev_topline = curPor->topLine;
 	int prev_skipcol = curPor->skipCol;
 	int prev_topfill = curPor->topFill;
@@ -8307,8 +8306,8 @@ scroll_redraw(int up, long count) {
 
 //Scroll the current portal down by "line_count" logical lines.  "CTRL-Y"
 pub void
-scrolldown(long line_count, int byfold) {  //true: count a closed fold as one line
-	long done = 0;   //total # of physical lines done
+scrolldown(Long line_count, int byfold) {  //true: count a closed fold as one line
+	Long done = 0;   //total # of physical lines done
 	int wrow;
 	int moved = false;
 	Boole doSmoothly = curPor->o.smoothScroll;
@@ -8412,7 +8411,7 @@ scrolldown(long line_count, int byfold) {  //true: count a closed fold as one li
 
 //Scroll the current portal up by "line_count" logical lines.  "CTRL-E"
 pub void
-scrollup(long line_count, int byfold) {  //true: count a closed fold as one line
+scrollup(Long line_count, int byfold) {  //true: count a closed fold as one line
 	Boole doSmoothly = curPor->o.smoothScroll;
 
 	if (doSmoothly || (byfold && hasAnyFolding(curPor))) {
@@ -8870,7 +8869,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 			if (used + loff.height > (int)curPor->height) {
 				if (doSmoothly) {
 					//'smoothscroll' and 'wrap' are set.  The above line is
-					//too long to show in its entirety, so we show just a part of it.
+					//too Long to show in its entirety, so we show just a part of it.
 					if (used < (int)curPor->height) {
 						int plines_offset = used + loff.height - curPor->height;
 						used = curPor->height;
@@ -9178,7 +9177,7 @@ cursor_correct(void) {
 	int      above_wanted, below_wanted;
 	LineNr   cln;          //Cursor Line Number
 	int      max_off;
-	long   so = curPor->o.scrollOff;
+	Long   so = curPor->o.scrollOff;
 
 	//How many lines we would like to have above/below the cursor depends on
 	//whether the first/last line of the file is on screen.
@@ -9317,7 +9316,7 @@ get_scroll_overlap(int dir) {
 //when scrolling happened. Adjust "curscount" for scrolling different amount of
 //lines when 'smoothscroll' is disabled.
 private int
-scrollSmoothly(int dir, long count, long *curscount) {
+scrollSmoothly(int dir, Long count, Long *curscount) {
 	int      prev_sms = curPor->o.smoothScroll;
 	ColNr   prev_skipcol = curPor->skipCol;
 	LineNr   prev_topline = curPor->topLine;
@@ -9357,7 +9356,7 @@ scrollSmoothly(int dir, long count, long *curscount) {
 //
 //Return FAIL for failure, OK otherwise.
 pub int
-pagescroll(int dir, long count, int half) {
+pagescroll(int dir, Long count, int half) {
 	int      nochange = true;
 	int      buflen = curBook->mem.lineCount;
 	ColNr   prev_col = curPor->cursor.col;
@@ -9373,7 +9372,7 @@ pagescroll(int dir, long count, int half) {
 			curPor->scroll = MIN(curPor->height, count);
 		count = MIN((int)curPor->height, curPor->scroll);
 
-		long curscount = count;
+		Long curscount = count;
 		//Adjust count so as to not reveal end of book lines.
 		if (dir == FORWARD
 				 && (curPor->topLine + curPor->height + count > buflen
@@ -9685,10 +9684,7 @@ addToMap(
 	LineNr lnum,
 	int simplified
 ){
-	MapBlock   *mp = ALLOC_CLEAR_ONE(MapBlock);
-	if (!mp)
-		return NULL;
-
+	MapBlock* mp = ALLOC_CLEAR_ONE(MapBlock);
 	//If CTRL-C has been mapped, don't always use it for Interrupting.
 	if (*keys == Ctrl_C) {
 		if (map_table == curBook->localMappings)
@@ -11325,9 +11321,9 @@ mapblock2dict(
 	bagAddNumber(bag, u8"script", mp->noremap == REMAP_SCRIPT ? 1L : 0L);
 	bagAddNumber(bag, u8"expr", mp->expr ? 1L : 0L);
 	bagAddNumber(bag, u8"silent", mp->silent ? 1L : 0L);
-	bagAddNumber(bag, u8"sid", (long)mp->scriptCtx.sid);
-	bagAddNumber(bag, u8"lnum", (long)mp->scriptCtx.lineNr);
-	bagAddNumber(bag, u8"buffer", (long)bookLocal);
+	bagAddNumber(bag, u8"sid", (Long)mp->scriptCtx.sid);
+	bagAddNumber(bag, u8"lnum", (Long)mp->scriptCtx.lineNr);
+	bagAddNumber(bag, u8"buffer", (Long)bookLocal);
 	bagAddNumber(bag, u8"nowait", mp->nowait ? 1L : 0L);
 	bagAddString(bag, u8"mode", mapmode);
 	bagAddNumber(bag, u8"abbr", abbr ? 1L : 0L);
@@ -11849,7 +11845,7 @@ private int didRestartEditP; //"restart_edit" when calling edit()
 private int canIndentExprP; //may do expression-based indenting on this line
 
 private Boole needUndoS; //call u_save() before inserting a char. Set when edit() is called.
-						           //after that, arrow_used is used.
+						           //after that, arrowUsedG is used.
 
 private int   dont_sync_undo = false;   //CTRL-G U prevents syncing undo for
 						                     //the next left/right cursor key
@@ -12033,9 +12029,9 @@ edit(Unt commChar, Boole startln, Long count){
 		//After a paste we consider text typed to be part of the insert for
 		//the pasted text. You can backspace over the pasted text too.
 		if (where_paste_started.lnum)
-			arrow_used = false;
+			arrowUsedG = false;
 		else
-			arrow_used = true;
+			arrowUsedG = true;
 		restart_edit = 0;
 
 		//If the cursor was after the end-of-line before the CTRL-O and it is now at the end-of-line,
@@ -12057,7 +12053,7 @@ edit(Unt commChar, Boole startln, Long count){
 		}
 		insAtEolP = false;
 	} else
-		arrow_used = false;
+		arrowUsedG = false;
 
 
 	//Need to save the line for undo before inserting the first char.
@@ -12085,14 +12081,14 @@ edit(Unt commChar, Boole startln, Long count){
 	//skipped if we want to get to the inserted characters.
 	Text inserted = get_inserted();
 	new_insert_skip = (int)inserted.len;
-	if (inserted.c != NULL)
+	if (inserted.len != 0)
 		eeglFree(inserted.c);
 
-	old_indent = 0;
+	oldIndentG = 0;
 
 	//Main loop in Insert mode: repeat until Insert mode is left.
 	for (;;) {
-		if (arrow_used)       //don't repeat insert when arrow key used
+		if (arrowUsedG)       //don't repeat insert when arrow key used
 			count = 0;
 
 		if (update_insertStartOrigS)
@@ -12105,7 +12101,7 @@ edit(Unt commChar, Boole startln, Long count){
 		}
 
 		//set curPor->cursWant for next K_DOWN or K_UP
-		if (!arrow_used)
+		if (!arrowUsedG)
 			curPor->setCursWant = true;
 
 		//If there is no typeahead may check for timestamps (e.g., for when a
@@ -12763,7 +12759,7 @@ edit(Unt commChar, Boole startln, Long count){
 			ins_compl_cancel();
 
 		//If the cursor was moved we didn't just insert a space
-		if (arrow_used)
+		if (arrowUsedG)
 			inserted_space = false;
 
 	}   //for (;;)
@@ -12922,7 +12918,7 @@ set_insstart(LineNr lnum, int col) {
 	insertStartOrigG = insertStartG;
 	insertStart_textlenP = insertStartG.col;
 	insertStartG_blank_vcol = MAXCOL;
-	arrow_used = false;
+	arrowUsedG = false;
 }
 
 //Undo the previous edit_putchar().
@@ -12976,7 +12972,7 @@ del_char_after_col(int limit_col) {
 		}
 		if (*ml_get_cursor() == ZERO || curPor->cursor.col == ecol)
 			return false;
-		del_bytes((long)((int)ecol - curPor->cursor.col), false, true);
+		del_bytes((Long)((int)ecol - curPor->cursor.col), false, true);
 	} else
 		(void)del_char(false);
 	return true;
@@ -13129,10 +13125,10 @@ start_arrow_with_change(NULLABLE Pos* end_insert_pos, int end_change) { //end un
 
 private void
 start_arrow_common(NULLABLE Pos* end_insert_pos, int end_change) {     //end undoable change
-	if (!arrow_used && end_change) {  //something has been inserted
+	if (!arrowUsedG && end_change) {  //something has been inserted
 		inpAppendToRedoBuff(ESC_STR);
 		stop_insert(end_insert_pos, false, false);
-		arrow_used = true;   //this means we stopped the current insert
+		arrowUsedG = true;   //this means we stopped the current insert
 	}
 	check_spell_redraw();
 }
@@ -13185,7 +13181,7 @@ insertchar0(
 	//  - Don't do this if an existing character is being replaced, unless
 	//    we're in MODE_VREPLACE state.
 	//  - Do this if the cursor is not on the line where insert started
-	//  or - 'formatoptions' doesn't have 'l' or the line was not too long
+	//  or - 'formatoptions' doesn't have 'l' or the line was not too Long
 	//        before the insert.
 	//     - 'formatoptions' doesn't have 'b' or a blank was inserted at or
 	//       before 'textwidth'
@@ -13341,7 +13337,7 @@ insertchar0(
 //shouldn't insert then.
 pub int
 stop_arrow(void) {
-	if (arrow_used) {
+	if (arrowUsedG) {
 		insertStartG = curPor->cursor;   //new insertion starts here
 		if (insertStartG.col > insertStartOrigG.col && !needUndoS)
 			//Don't update the original insert position when moved to the
@@ -13350,7 +13346,7 @@ stop_arrow(void) {
 		insertStart_textlenP = (ColNr)linetabsize_str(ml_get_curline());
 
 		if (haulSaveCursor() == OK) {
-			 arrow_used = false;
+			 arrowUsedG = false;
 			 needUndoS = false;
 		}
 
@@ -13366,7 +13362,7 @@ stop_arrow(void) {
 	//Always open fold at the cursor line when inserting something.
 	foldOpenCursor();
 
-	return (arrow_used || needUndoS ? FAIL : OK);
+	return (arrowUsedG || needUndoS ? FAIL : OK);
 }
 
 //Do a few things to stop inserting. "end_insert_pos" is where insert ended. It is NULL when
@@ -13392,7 +13388,7 @@ stop_insert(
 	} else
 		eeglFree(inserted.c);
 
-	if (!arrow_used && end_insert_pos != NULL) {
+	if (!arrowUsedG && end_insert_pos) {
 		//Auto-format now.  It may seem strange to do this when stopping an
 		//insertion (or moving the cursor), but it's required when appending
 		//a line and having it end in a space.  But only do it when something
@@ -13408,19 +13404,20 @@ stop_insert(
 				dec_cursor();
 				cc = gchar_cursor();
 				if (!SPACE_OR_TAB(cc))
-					 curPor->cursor = tpos;
+					curPor->cursor = tpos;
 			}
 
 			whAutoFormat(true, false);
 
 			if (SPACE_OR_TAB(cc)) {
 				if (gchar_cursor() != ZERO)
-					 inc_cursor();
+					inc_cursor();
 				//If the cursor is still at the same character, also keep the "coladd".
 				if (gchar_cursor() == ZERO
 					&& curPor->cursor.lnum == tpos.lnum
-					&& curPor->cursor.col == tpos.col)
-					 curPor->cursor.coladd = tpos.coladd;
+					&& curPor->cursor.col == tpos.col
+				)
+					curPor->cursor.coladd = tpos.coladd;
 			}
 		}
 
@@ -13434,8 +13431,8 @@ stop_insert(
 		if (!nomove && didAindentG && (esc || curPor->cursor.lnum != end_insert_pos->lnum)
 			&& end_insert_pos->lnum <= curBook->mem.lineCount
 		) {
-			Pos   tpos = curPor->cursor;
-			ColNr   prev_col = end_insert_pos->col;
+			Pos tpos = curPor->cursor;
+			ColNr prev_col = end_insert_pos->col;
 
 			curPor->cursor = *end_insert_pos;
 			poRefreshCursorCol();  //make sure it is not past the line
@@ -13444,9 +13441,9 @@ stop_insert(
 				--curPor->cursor.col;
 			cc = gchar_cursor();
 			if (!SPACE_OR_TAB(cc))
-				 break;
+				break;
 			if (del_char(true) == FAIL)
-				 break;  //should not happen
+				break;  //should not happen
 			}
 			if (curPor->cursor.lnum != tpos.lnum)
 				curPor->cursor = tpos;
@@ -13632,7 +13629,7 @@ oneleft(void) {
 
 //Move the cursor up "n" lines in portal "wp". Take care of closed folds.
 pub void
-cursor_up_inner(Portal* po, long n) {
+cursor_up_inner(Portal* po, Long n) {
 	LineNr lnum = po->cursor.lnum;
 
 	if (n >= lnum)
@@ -13661,7 +13658,7 @@ cursor_up_inner(Portal* po, long n) {
 }
 
 pub int
-cursor_up(long   n, Boole upd_topline){       //When true: update topline
+cursor_up(Long   n, Boole upd_topline){       //When true: update topline
 	//This fails if the cursor is already in the first line or the count is
 	//larger than the line number and '-' is in 'cpoptions'
 	LineNr lnum = curPor->cursor.lnum;
@@ -13680,7 +13677,7 @@ cursor_up(long   n, Boole upd_topline){       //When true: update topline
 
 //Move the cursor down "n" lines in window "wp". Take care of closed folds.
 pub void
-cursor_down_inner(Portal* wp, long n) {
+cursor_down_inner(Portal* wp, Long n) {
 	LineNr lnum = wp->cursor.lnum;
 	LineNr line_count = wp->book->mem.lineCount;
 
@@ -13708,7 +13705,7 @@ cursor_down_inner(Portal* wp, long n) {
 
 //Cursor down a number of logical lines.
 pub int
-cursor_down(long n, int upd_topline) {      //When true: update topline
+cursor_down(Long n, int upd_topline) {      //When true: update topline
 	LineNr lnum = curPor->cursor.lnum;
 	LineNr line_count = curPor->book->mem.lineCount;
 	//This fails if the cursor is already in the last (folded) line, or would
@@ -13769,18 +13766,18 @@ stuff_inserted(
 	}
 
 	do {
-		stuffReadbuffLen(insert.c, (long)insert.len);
+		stuffReadbuffLen(insert);
 		//a trailing "0" is inserted as "<C-V>048", "^" as "<C-V>^"
 		switch (last) {
 		case '0':
 #define TEXT_TO_INSERT "\026\060\064\070"
-			 stuffReadbuffLen((S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT));
+			 stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
 #undef TEXT_TO_INSERT
 			 break;
 
 		case '^':
 #define TEXT_TO_INSERT "\026^"
-			 stuffReadbuffLen((S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT));
+			 stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
 #undef TEXT_TO_INSERT
 			 break;
 
@@ -13832,7 +13829,7 @@ private Boole
 echeck_abbr(Unt c) {
 	//Don't check for abbreviation in paste mode, when disabled and just
 	//after moving around with cursor keys.
-	if (no_abbr || arrow_used)
+	if (no_abbr || arrowUsedG)
 		return false;
 
 	return check_abbr(c, ml_get_curline(), curPor->cursor.col,
@@ -13871,14 +13868,14 @@ insertRegisterContents(void) {
 	--no_mapping;
 	--allowKeysG;
 
-	//Don't call u_sync() while typing the expression or giving an error
+	//Don't call haulUndoSync() while typing the expression or giving an error
 	//message for it. Only call it explicitly.
-	++no_u_sync;
+	++noUndoSyncG;
 	if (regname == '=')     {
 		Pos   curpos = curPor->cursor;
 		//Sync undo when evaluating the expression calls setline() or
 		//append(), so that it can be undone separately.
-		u_sync_once = 2;
+		undoSyncOnceG = 2;
 
 		regname = get_expr_register();
 
@@ -13906,10 +13903,10 @@ insertRegisterContents(void) {
 			//insert anything, need to remove the '"'
 			need_redraw = true;
 	}
-	--no_u_sync;
-	if (u_sync_once == 1)
+	--noUndoSyncG;
+	if (undoSyncOnceG == 1)
 		needUndoS = true;
-	u_sync_once = 0;
+	undoSyncOnceG = 0;
 	clear_showcmd();
 
 	//If the inserted register is empty, we need to remove the '"'
@@ -13948,7 +13945,7 @@ ins_ctrl_g(void) {
 		break;
 
 	//CTRL-G u: start new undoable edit
-	case 'u': u_sync(true);
+	case 'u': haulUndoSync(true);
 		needUndoS = true;
 
 		//Need to reset insertStartG, esp. because a BS that joins
@@ -14001,13 +13998,13 @@ ins_esc(Long* count, int commChar, int nomove) {      //don't move cursor
 			--isRedrawingDisabledG;
 		disabled_redraw = false;
 	}
-	if (!arrow_used) {
+	if (!arrowUsedG) {
 		//Don't append the ESC for "r<CR>" and "grx".
 		//When 'insertmode' is set only CTRL-L stops Insert mode. Needed for when "count" is non-zero
 		if (commChar != 'r' && commChar != 'v')
 			 inpAppendToRedoBuff(ESC_STR);
 
-		//Repeating insert may take a long time.  Check for interrupt now and then.
+		//Repeating insert may take a Long time.  Check for interrupt now and then.
 		if (*count > 0) {
 			 line_breakcheck();
 			 if (gotInterruptG)
@@ -14096,7 +14093,7 @@ ins_shift(Unt c, int lastc) {
 		--curPor->cursor.col;
 		(void)del_char(false);        //delete the '^' or '0'
 		if (lastc == '^')
-			old_indent = get_indent(); //remember curr. indent
+			oldIndentG = get_indent(); //remember curr. indent
 		opChangeIndent(INDENT_SET, 0, 0, true);
 	} else
 		opChangeIndent(c == Ctrl_D ? INDENT_DEC : INDENT_INC, 0, 0, true);
@@ -14244,7 +14241,7 @@ ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 		if (mode == BACKSPACE_CHAR
 			&& ((get_sw_value(curBook) != 0) && curPor->cursor.col > 0
 					&& (*(ml_get_cursor() - 1) == TAB || (*(ml_get_cursor() - 1) == ' '
-						   && (!*inserted_space_p || arrow_used)))
+						   && (!*inserted_space_p || arrowUsedG)))
 				)
 		) {
 			ColNr vcol = 0;
@@ -14378,7 +14375,7 @@ whBracketedPaste(PasteMode mode, int drop) {
 	int ret_char = -1;
 	int save_allowKeysG = allowKeysG;
 
-	//If the end code is too long we can't detect it, read everything.
+	//If the end code is too Long we can't detect it, read everything.
 	if (end && STRLEN(end) >= NUMBUFLEN)
 		end = null;
 	++no_mapping;
@@ -14768,8 +14765,8 @@ ins_eol(Unt c) {
 		doColAdvance(doGetCursorPos());
 
 	inpAppendToRedoBuff(NL_STR);
-	int i = openLine(has_format_option(FO_RET_COMS) ? OPENLINE_DO_COM : 0, old_indent);
-	old_indent = 0;
+	int i = openLine(has_format_option(FO_RET_COMS) ? OPENLINE_DO_COM : 0, oldIndentG);
+	oldIndentG = 0;
 	canIndentExprP = true;
 	//When inserting a line the cursor line must never be in a closed fold.
 	foldOpenCursor();
@@ -14815,7 +14812,7 @@ ins_ctrl_ey(Unt tc) {
 	} else {
 		c = ins_copychar(curPor->cursor.lnum + (c == Ctrl_Y ? -1 : 1));
 		if (c != ZERO) {
-			long   tw_save;
+			Long   tw_save;
 
 			//The character must be taken literally, insert like it was typed after a CTRL-V, and
 			//pretend 'textwidth' wasn't set.  Digits, 'o' and 'x' are special after a
@@ -15798,7 +15795,7 @@ ins_compl_has_shown_match(void) {
 	return !compl_shown_match || compl_shown_match != compl_shown_match->next;
 }
 
-//Whether the shown match is long enough.
+//Whether the shown match is Long enough.
 private int
 ins_compl_long_shown_match(void) {
 	return (int)compl_shown_match->cp_str.len > curPor->cursor.col - compl_col;
@@ -16946,7 +16943,7 @@ ins_compl_stop(Unt c, int prev_mode, int retval) {
 	Boole wantIndentExpr = (canIndentExprP && curBook->o.indentExpr);
 
 	//When completing whole lines: fix indent for @indentexpr.
-	//Otherwise, break line if it's too long.
+	//Otherwise, break line if it's too Long.
 	if (compl_cont_mode == CTRL_X_WHOLE_LINE) {
 		//re-indent the current line
 		if (wantIndentExpr) {
@@ -16960,7 +16957,7 @@ ins_compl_stop(Unt c, int prev_mode, int retval) {
 		if (prev_col > 0)
 			 dec_cursor();
 		//only format when something was inserted
-		if (!arrow_used && !needUndoS && c != Ctrl_E)
+		if (!arrowUsedG && !needUndoS && c != Ctrl_E)
 			 insertchar0(ZERO, 0, -1);
 		if (prev_col > 0
 			&& ml_get_curline()[curPor->cursor.col] != ZERO)
@@ -20547,7 +20544,7 @@ internal_format(
 		}
 	}
 
-	//Repeat breaking lines, until the current line is not too long.
+	//Repeat breaking lines, until the current line is not too Long.
 	while (!gotInterruptG) {
 		int startcol;      //Cursor column at entry
 		int wantcol;      //column at textwidth border
@@ -20594,7 +20591,7 @@ internal_format(
 		doColAdvance((ColNr)textwidth);
 		wantcol = curPor->cursor.col;
 
-		//If startcol is large (a long line), formatting takes too much
+		//If startcol is large (a Long line), formatting takes too much
 		//time. The algorithm is O(n^2), it walks from the end of the
 		//line to textwidth border every time for each line break.
 		//
@@ -20772,10 +20769,10 @@ internal_format(
 				 + (doComments ? OPENLINE_DO_COM : 0)
 				 + OPENLINE_FORMAT
 				 + ((flags & INSCHAR_COM_LIST) ? OPENLINE_COM_LIST : 0),
-			 ((flags & INSCHAR_COM_LIST) ? second_indent : old_indent)
+			 ((flags & INSCHAR_COM_LIST) ? second_indent : oldIndentG)
 		);
 		if (!(flags & INSCHAR_COM_LIST))
-			 old_indent = 0;
+			 oldIndentG = 0;
 
 		//If a comment leader was inserted, may also do this on a following line.
 		if (did_do_comment)
@@ -20939,12 +20936,12 @@ whAutoFormat(Boole trailblank, Boole prev_line) {   //may start in previous line
 		return;
 	}
 
-	//Do the formatting and restore the cursor position.  "saved_cursor" will
+	//Do the formatting and restore the cursor position.  "savedCursorG" will
 	//be adjusted for the text formatting.
-	saved_cursor = pos;
+	savedCursorG = pos;
 	format_lines((LineNr)-1, false);
-	curPor->cursor = saved_cursor;
-	saved_cursor.lnum = 0;
+	curPor->cursor = savedCursorG;
+	savedCursorG.lnum = 0;
 
 	if (curPor->cursor.lnum > curBook->mem.lineCount) {
 		//"cannot happen"

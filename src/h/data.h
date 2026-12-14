@@ -71,13 +71,13 @@ void list_free(List* l);
 ListItem * listitem_alloc(void);
 void listitem_free(List* l, ListItem* item);
 void listitem_remove(List* l, ListItem* item);
-long list_len(List* l);
+Long list_len(List* l);
 int list_equal(List* l1, List* l2, int ic);
-ListItem * list_find(List* l, long n);
-long list_find_nr(List* l, long idx, OUT Boole* errorp);
-S list_find_str(List *l, long idx);
-ListItem * list_find_index(List *l, long *idx);
-long list_idx_of_item(List *l, ListItem *item);
+ListItem * list_find(List* l, Long n);
+Long list_find_nr(List* l, Long idx, OUT Boole* errorp);
+S list_find_str(List *l, Long idx);
+ListItem * list_find_index(List *l, Long *idx);
+Long list_idx_of_item(List *l, ListItem *item);
 void list_append(List* l, ListItem* item);
 int list_append_tv(List* l, Var* newVal);
 int listAppendBag(List *list, Bag* bag);
@@ -86,13 +86,13 @@ int list_append_string(List *l, S str, int len);
 int list_append_number(List* l, Long n);
 int list_insert_tv(List *l, Var *tv, ListItem *item);
 void list_insert(List *l, ListItem *ni, ListItem *item);
-ListItem * check_range_index_one(List* l, long* n1, int quiet);
-int check_range_index_two(List* l, long* n1, ListItem* li1, long* n2, int quiet);
+ListItem * check_range_index_one(List* l, Long* n1, int quiet);
+int check_range_index_two(List* l, Long* n1, ListItem* li1, Long* n2, int quiet);
 int list_assign_range(
 	List* dest,
 	List* src,
-	long idx1_arg,
-	long idx2,
+	Long idx1_arg,
+	Long idx2,
 	int empty_idx2,
 	S op,
 	Text varname
@@ -103,7 +103,7 @@ void list2items(Arr(Var) argvars, Var* returnVar);
 void string2items(Arr(Var) argvars, Var* returnVar);
 int list_extend(List *l1, List *l2, ListItem *bef);
 int list_concat(List *l1, List *l2, Var *tv);
-List * list_slice(List *ol, long n1, long n2);
+List * list_slice(List *ol, Long n1, Long n2);
 int list_slice_or_index(
 	List* list,
 	int range,
@@ -318,7 +318,7 @@ int bagEvalLiteral(OUT S* arg, Var* returnVar, EvalCtx *evalarg);
 void bagExtend(Bag* d1, Bag* d2, S action);
 DictItem * bagLookup(EeSetItem* hi);
 int bagEqual(Bag* d1, Bag* d2, int ic);
-long bagCount(Bag* d, Var* needle, int ic);
+Long bagCount(Bag* d, Var* needle, int ic);
 void bagExtend_func(Var* argvars, S arg_errmsg, int is_new, Var* returnVar);
 void bagFilterMap(
 	Bag* d,
@@ -413,7 +413,7 @@ void returnVar_blob_set(Var* returnVar, Blob *b);
 int blob_copy(Blob *from, Var *to);
 void blob_free(Blob *b);
 void blob_unref(Blob *b);
-long blob_len(Blob *b);
+Long blob_len(Blob *b);
 int blob_get(Blob *b, int idx);
 void blob_set(Blob* blob, int idx, int byte);
 void blob_set_append(Blob *blob, int idx, int byte);
@@ -428,9 +428,9 @@ int blob_slice_or_index(
 	int      exclusive,
 	Var   *returnVar)
 ;
-int check_blob_index(long bloblen, Long n1, int quiet);
-int check_blob_range(long bloblen, Long n1, Long n2, int quiet);
-int blob_set_range(Blob *dest, long n1, long n2, Var *src);
+int check_blob_index(Long bloblen, Long n1, int quiet);
+int check_blob_range(Long bloblen, Long n1, Long n2, int quiet);
+int blob_set_range(Blob *dest, Long n1, Long n2, Var *src);
 void blob_add(Arr(Var) argvars, Var* returnVar);
 void blob_remove(Arr(Var) argvars, Var* returnVar, S arg_errmsg);
 void blob_filter_map(

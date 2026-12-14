@@ -62,15 +62,15 @@ typedef struct s_diffdata {
 } DiffData;
 
 typedef struct s_xdg {
-	long mxcost;
-	long snake_cnt;
-	long heur_min;
+	Long mxcost;
+	Long snake_cnt;
+	Long heur_min;
 } Environment;
 
 typedef struct s_xdchange {
 	struct s_xdchange *next;
-	long i1, i2;
-	long chg1, chg2;
+	Long i1, i2;
+	Long chg1, chg2;
 	int ignore;
 } XdChange;
 
@@ -125,14 +125,14 @@ typedef struct s_mmbuffer {
 } MmBuffer;
 
 typedef struct s_xpparam {
-	unsigned long flags;
+	Ulong flags;
 	//See Documentation/diff-options.txt
 	char **anchors;
 	Unt anchors_nr;
 } XpParam;
 
-typedef long (*FindFn)(
-	S line, long line_len, char* buffer, long buffer_size, void* priv
+typedef Long (*FindFn)(
+	S line, Long line_len, char* buffer, Long buffer_size, void* priv
 );
 
 typedef int (*XdlEmitHunkConsumeFn)(
@@ -153,9 +153,9 @@ typedef struct s_xdemitconf {
 typedef struct s_xdemitcb {
 	void* priv;
 	int (*out_hunk)(void* ,
-			long old_begin, long old_nr,
-			long new_begin, long new_nr,
-			Byte* func, long funclen);
+			Long old_begin, Long old_nr,
+			Long new_begin, Long new_nr,
+			Byte* func, Long funclen);
 	int (*out_line)(void* , MmBuffer *, int);
 } XdEmitCb;
 
@@ -174,9 +174,9 @@ typedef struct {
 //used for recording hunks from xdiff
 typedef struct {
 	LineNr origLnum;
-	long origCount;
+	Long origCount;
 	LineNr newLnum;
-	long newCount;
+	Long newCount;
 } Hunk;
 
 typedef enum {
@@ -243,10 +243,10 @@ typedef struct {
 typedef struct {
 	//The index of the first changed line in the group, or the index of
 	//the unchanged line above which the (empty) group is located.
-	long start;
+	Long start;
 
 	//The index of the first unchanged line after the group. For an empty group, end == start
-	long end;
+	Long end;
 } XdlGroup;
 
 pub STRUCT(XdlClass);
@@ -254,10 +254,10 @@ struct XdlClass {
 	XdlClass* next;
 	Ulong ha;
 	S line;
-	long size;
-	long idx;
-	long len1;
-	long len2;
+	Long size;
+	Long idx;
+	Long len1;
+	Long len2;
 };
 
 //This is a hash mapping from line hash to line numbers in the first and second file.
@@ -280,13 +280,13 @@ struct Entry {
 
 typedef struct s_xdlclassifier {
 	unsigned int hbits;
-	long hsize;
+	Long hsize;
 	XdlClass **rchash;
 	ChaStore ncha;
 	XdlClass **rcrecs;
-	long alloc;
-	long count;
-	long flags;
+	Long alloc;
+	Long count;
+	Long flags;
 } Classifier;
 
 typedef struct {
@@ -492,24 +492,24 @@ private int xdiff_out_unified(void* priv, MmBuffer* mb, int nbuf);
 private int parse_diff_optarg(
 	Var* opts,
 	Unt* diffopts,
-	long* diffalgo,
+	Long* diffalgo,
 	OutputFormat* diff_output_fmt,
 	OUT int* diff_ctxlen
 );
 private void list_to_diffin(List* l, DiffInp* din, int icase);
 private Bag* get_diff_hunk_indices(Hunk* hunk);
-private long xdl_split( 	unsigned long const *ha1, long off1, long lim1, unsigned long const *ha2, long off2, long lim2,
-	long *kvdf, long *kvdb, int need_min, XdpSplit *spl, Environment *xenv
+private Long xdl_split( 	Ulong const *ha1, Long off1, Long lim1, Ulong const *ha2, Long off2, Long lim2,
+	Long *kvdf, Long *kvdb, int need_min, XdpSplit *spl, Environment *xenv
 );
-private int xdl_recs_cmp(DiffData* dd1, long off1, long lim1,
-		 DiffData* dd2, long off2, long lim2,
-		 long* kvdf, long* kvdb, int need_min, Environment* xenv
+private int xdl_recs_cmp(DiffData* dd1, Long off1, Long lim1,
+		 DiffData* dd2, Long off2, Long lim2,
+		 Long* kvdf, Long* kvdb, int need_min, Environment* xenv
 );
 private int xdl_do_diff(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe);
-private XdChange* xdl_add_change(XdChange* xscr, long i1, long i2, long chg1, long chg2);
+private XdChange* xdl_add_change(XdChange* xscr, Long i1, Long i2, Long chg1, Long chg2);
 private int recs_match(Record* rec1, Record* rec2);
 private int xget_indent(Record* rec);
-private void measure_split(const XdFile* xdf, long split, SplitMeasurement* m);
+private void measure_split(const XdFile* xdf, Long split, SplitMeasurement* m);
 private void score_add_split(const SplitMeasurement* m, SplitScore* s);
 private int score_cmp(SplitScore* s1, SplitScore* s2);
 private void group_init(XdFile* xdf, XdlGroup* g);
@@ -518,48 +518,48 @@ private inline int group_previous(XdFile* xdf, XdlGroup* g);
 private int group_slide_down(XdFile* xdf, XdlGroup* g);
 private int group_slide_up(XdFile* xdf, XdlGroup* g);
 private void xdl_bug(S msg);
-private int xdl_change_compact(XdFile* xdf, XdFile* xdfo, long flags);
+private int xdl_change_compact(XdFile* xdf, XdFile* xdfo, Long flags);
 private int xdl_build_script(XdfEnv* xe, XdChange** xscr);
 private void xdl_free_script(XdChange* xscr);
 private int xdl_call_hunk_func(
 		XdfEnv*, XdChange* xscr, XdEmitCb* ecb, XdEmitConf const* xecfg
 );
-private void xdl_mark_ignorable_lines(XdChange *xscr, XdfEnv *xe, long flags);
+private void xdl_mark_ignorable_lines(XdChange *xscr, XdfEnv *xe, Long flags);
 private int xdl_diff(MmFile* mf1, MmFile* mf2, XpParam* xpp, XdEmitConf* xecfg, XdEmitCb* ecb);
-private long xdl_bogosqrt(long n);
-private int xdl_emit_diffrec(S rec, long size, S pre, long psize, XdEmitCb* ecb);
-private void* xdl_mmfile_first(MmFile* mmf, long* size);
-private long xdl_mmfile_size(MmFile* mmf);
-private int xdl_cha_init(ChaStore* cha, long isize, long icount);
+private Long xdl_bogosqrt(Long n);
+private int xdl_emit_diffrec(S rec, Long size, S pre, Long psize, XdEmitCb* ecb);
+private void* xdl_mmfile_first(MmFile* mmf, Long* size);
+private Long xdl_mmfile_size(MmFile* mmf);
+private int xdl_cha_init(ChaStore* cha, Long isize, Long icount);
 private void xdl_cha_free(ChaStore* cha);
 private void* xdl_cha_alloc(ChaStore* cha);
-private long xdl_guess_lines(MmFile* mf, long sample);
-private int xdl_blankline(S line, long size, long flags);
-private int ends_with_optional_cr(S l, long s, long i);
-private int xdl_recmatch(S l1, long s1, S l2, long s2, long flags);
-private unsigned long xdl_hash_record_with_whitespace( 	Byte** data, S top, long flags
+private Long xdl_guess_lines(MmFile* mf, Long sample);
+private int xdl_blankline(S line, Long size, Long flags);
+private int ends_with_optional_cr(S l, Long s, Long i);
+private int xdl_recmatch(S l1, Long s1, S l2, Long s2, Long flags);
+private Ulong xdl_hash_record_with_whitespace( 	Byte** data, S top, Long flags
 );
-private Ulong xdl_hash_record(Byte** data, S top, long flags);
+private Ulong xdl_hash_record(Byte** data, S top, Long flags);
 private Unt xdl_hashbits(Unt size);
-private int xdl_num_out(S out, long val);
-private int xdl_format_hunk_hdr( 	long s1, long c1, long s2, long c2, S func, long funclen, XdEmitCb* ecb
+private int xdl_num_out(S out, Long val);
+private int xdl_format_hunk_hdr( 	Long s1, Long c1, Long s2, Long c2, S func, Long funclen, XdEmitCb* ecb
 );
 private int xdl_emit_hunk_hdr(
-	long s1, long c1, long s2, long c2, Byte* func, long funclen, XdEmitCb *ecb
+	Long s1, Long c1, Long s2, Long c2, Byte* func, Long funclen, XdEmitCb *ecb
 );
 private int xdl_fall_back_diff(
 	XdfEnv* diff_env, XpParam const* xpp, int line1, int count1, int line2, int count2
 );
 private void* xdl_alloc_grow_helper(void* p, Long nr, Long* alloc, Unt size);
-private int xdl_init_classifier(Classifier *cf, long size, long flags);
+private int xdl_init_classifier(Classifier *cf, Long size, Long flags);
 private void xdl_free_classifier(Classifier *cf);
 private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhash, 					 unsigned int hbits, Record *rec);
-private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, long narec, XpParam const *xpp, 				Classifier *cf, XdFile *xdf
+private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, Long narec, XpParam const *xpp, 				Classifier *cf, XdFile *xdf
 );
 private void xdl_free_ctx(XdFile *xdf);
 private int xdl_prepare_env(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe);
 private void xdl_free_env(XdfEnv *xe);
-private int xdl_clean_mmatch(Byte* dis, long i, long s, long e);
+private int xdl_clean_mmatch(Byte* dis, Long i, Long s, Long e);
 private int xdl_cleanup_records(Classifier *cf, XdFile *xdf1, XdFile *xdf2);
 private int xdl_trim_ends(XdFile *xdf1, XdFile *xdf2);
 private int xdl_optimize_ctxs(Classifier* cf, XdFile* xdf1, XdFile* xdf2);
@@ -595,8 +595,8 @@ private int find_lcs(
 );
 private int histogram_diff(XpParam const* xpp, XdfEnv* env, int line1, int count1, int line2, int count2);
 private int xdl_do_histogram_diff(XpParam const *xpp, XdfEnv *env);
-private long xdl_get_rec(XdFile *xdf, long ri, Byte** rec);
-private int xdl_emit_record(XdFile *xdf, long ri, S pre, XdEmitCb* ecb);
+private Long xdl_get_rec(XdFile *xdf, Long ri, Byte** rec);
+private int xdl_emit_record(XdFile *xdf, Long ri, S pre, XdEmitCb* ecb);
 private XdChange * xdl_get_hunk(XdChange** xscr, XdEmitConf const* xecfg);
 private int xdl_emit_diff(XdfEnv* xe, XdChange* xscr, XdEmitCb* ecb, XdEmitConf const* xecfg);
 //}}}
@@ -1027,7 +1027,7 @@ private Boole needUpdateP = false; //c_diffupdate needs to be called
 #define ALL_INLINE_DIFF (DIFF_INLINE_CHAR | DIFF_INLINE_WORD)
 private Unt diff_flags = DIFF_INTERNAL | DIFF_FILLER | DIFF_CLOSE_OFF;
 
-private long diff_algorithm = 0;
+private Long diff_algorithm = 0;
 
 #define LBUFLEN 50      //length of line in diff file
 
@@ -1156,7 +1156,7 @@ diff_invalidate(Book* book) {
 
 //Called by markAdjust(): update line numbers in "curBook".
 pub void
-diff_mark_adjust(LineNr line1, LineNr line2, long amount, long amount_after){
+diff_mark_adjust(LineNr line1, LineNr line2, Long amount, Long amount_after){
 	Tab* t;
 	//Handle all tabs that use the current book in a diff.
 	FOR_ALL_TABS(t) {
@@ -2236,7 +2236,7 @@ set_diff_option(Portal* po, int value) {
 	curBook = curPor->book;
 	++curBookLock;
 	optChangeAndReportError(
-		u8"diff", (OptionValue){.tag = OPTION_NUM, .num = (long)value}, SET_LOCAL
+		u8"diff", (OptionValue){.tag = OPTION_NUM, .num = (Long)value}, SET_LOCAL
 	);
 	--curBookLock;
 	curPor = old_curPor;
@@ -3171,8 +3171,8 @@ diffopt_changed(S newVal) {
 	int diff_context_new = 6;
 	int linematch_lines_new = 0;
 	Unt diff_flags_new = 0;
-	long diff_algorithm_new = 0;
-	long diff_indent_heuristic = 0;
+	Long diff_algorithm_new = 0;
+	Long diff_indent_heuristic = 0;
 	if (!newVal)
 		goto finishedParsing;
 
@@ -3501,12 +3501,12 @@ typedef struct {
 //Refine inline character-wise diff blocks to create a more human readable
 //highlight. Otherwise a naive diff under existing algorithms tends to create
 //a messy output with lots of small gaps.
-//It does this by merging adjacent long diff blocks if they are only separated
+//It does this by merging adjacent Long diff blocks if they are only separated
 //by a couple characters.
 //These are done by heuristics and can be further tuned.
 private void
 diff_refine_inline_char_highlight(DiffBlock* dp_orig, ArrayList* linemap, int idx1) {
-	//Perform multiple passes so that newly merged blocks will now be long
+	//Perform multiple passes so that newly merged blocks will now be Long
 	//enough which may cause other previously unmerged gaps to be merged as well.
 	int pass = 1;
 	do {
@@ -3571,7 +3571,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 	ArrayList file2_str;
 	int file1_idx = -1;
 
-	long save_diff_algorithm = diff_algorithm;
+	Long save_diff_algorithm = diff_algorithm;
 
 	DiffIo dio;
 	CLEAR_FIELD(dio);
@@ -3598,7 +3598,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 
 	//Line map to map from generated mmfiles' line numbers back to original
 	//diff blocks' locations. Need this even for char diff because not all
-	//characters are 1-byte long / ASCII.
+	//characters are 1-byte Long / ASCII.
 	for (int i = 0; i < DB_COUNT; i++)
 		ga_init2(&linemap[i], sizeof(LinemapEntry), 128);
 
@@ -4242,7 +4242,7 @@ c_diffgetput(Invocation* invo) {
 
 			if (added != 0) {
 				//Adjust marks. This will change the following entries!
-				markAdjust(lnum, lnum + count - 1, (long)MAXLNUM, (long)added, true);
+				markAdjust(lnum, lnum + count - 1, (Long)MAXLNUM, (Long)added, true);
 				if (curPor->cursor.lnum >= lnum) {
 					//Adjust the cursor position if it's in/after the changed lines.
 					if (curPor->cursor.lnum >= lnum + count)
@@ -4251,7 +4251,7 @@ c_diffgetput(Invocation* invo) {
 						curPor->cursor.lnum = lnum;
 				}
 			}
-			haulChangedLines(lnum, 0, lnum + count, (long)added);
+			haulChangedLines(lnum, 0, lnum + count, (Long)added);
 
 			if (dfree) {
 				//Diff is deleted, update folds in other portals.
@@ -4285,7 +4285,7 @@ c_diffgetput(Invocation* invo) {
 		//Syncing undo only works for the current book, but we change another book. Sync undo if the
 		//command was typed. This isn't 100% right when ";diffput" is used in a function or mapping
 		if (keyWasTypedG)
-			u_sync(false);
+			haulUndoSync(false);
 		auCommRestoreBook(&aco);
 	}
 
@@ -4344,7 +4344,7 @@ diffIsBookInDiffMode(Book* book) {
 //Move "count" times in direction "dir" to the next diff block.
 //Return FAIL if there isn't such a diff block.
 pub int
-diff_move_to(int dir, long count) {
+diff_move_to(int dir, Long count) {
 	LineNr lnum = curPor->cursor.lnum;
 	DiffBlock* dp;
 
@@ -4485,7 +4485,7 @@ diffLnumPort(LineNr lnum, Portal *po) {
 //Return FAIL if there is no diff information in "line".
 private int
 parse_diff_unified(S line, Hunk* hunk) {
-	long    oldline, oldcount, newline, newcount;
+	Long    oldline, oldcount, newline, newcount;
 
 	//Parse unified diff hunk header: @@ -oldline,oldcount +newline,newcount @@
 	S p = line;
@@ -4650,7 +4650,7 @@ private int
 parse_diff_optarg(
 	Var* opts,
 	Unt* diffopts,
-	long* diffalgo,
+	Long* diffalgo,
 	OutputFormat* diff_output_fmt,
 	OUT int* diff_ctxlen
 ) {
@@ -4857,7 +4857,7 @@ done:
 
 #define XDL_MAX_COST_MIN 256
 #define XDL_HEUR_MIN_COST 256
-#define XDL_LINE_MAX (long)((1UL << (8 * sizeof(long) - 1)) - 1)
+#define XDL_LINE_MAX (Long)((1UL << (8 * sizeof(Long) - 1)) - 1)
 #define XDL_SNAKE_CNT 20
 #define XDL_K_HEUR 4
 
@@ -4870,7 +4870,7 @@ done:
 #define XDL_ISSPACE(c) (isspace((unsigned char)(c)))
 #define XDL_ADDBITS(v,b)   ((v) + ((v) >> (b)))
 #define XDL_MASKBITS(b)      ((1UL << (b)) - 1)
-#define XDL_HASHLONG(v,b)   (XDL_ADDBITS((unsigned long)(v), b) & XDL_MASKBITS(b))
+#define XDL_HASHLONG(v,b)   (XDL_ADDBITS((Ulong)(v), b) & XDL_MASKBITS(b))
 #define XDL_LE32_PUT(p, v) \
 	do { \
 		unsigned char *__p = (unsigned char *) (p); \
@@ -4882,8 +4882,8 @@ done:
 #define XDL_LE32_GET(p, v) \
 	do { \
 		unsigned char const *__p = (unsigned char const *) (p); \
-		(v) = (unsigned long) __p[0] | ((unsigned long) __p[1]) << 8 | \
-			((unsigned long) __p[2]) << 16 | ((unsigned long) __p[3]) << 24; \
+		(v) = (Ulong) __p[0] | ((Ulong) __p[1]) << 8 | \
+			((Ulong) __p[2]) << 16 | ((Ulong) __p[3]) << 24; \
 	} while (0)
 
 //Allocate an array of nr elements, return NULL on failure
@@ -4909,16 +4909,16 @@ done:
 //returns the furthest point of reach. We might encounter expensive edge cases
 //using this algorithm, so a little bit of heuristic is needed to cut the
 //search and to return a suboptimal point.
-private long xdl_split(
-	unsigned long const *ha1, long off1, long lim1, unsigned long const *ha2, long off2, long lim2,
-	long *kvdf, long *kvdb, int need_min, XdpSplit *spl, Environment *xenv
+private Long xdl_split(
+	Ulong const *ha1, Long off1, Long lim1, Ulong const *ha2, Long off2, Long lim2,
+	Long *kvdf, Long *kvdb, int need_min, XdpSplit *spl, Environment *xenv
 ) {
-	long dmin = off1 - lim2, dmax = lim1 - off2;
-	long fmid = off1 - off2, bmid = lim1 - lim2;
-	long odd = (fmid - bmid) & 1;
-	long fmin = fmid, fmax = fmid;
-	long bmin = bmid, bmax = bmid;
-	long ec, d, i1, i2, prev1, best, dd, v, k;
+	Long dmin = off1 - lim2, dmax = lim1 - off2;
+	Long fmid = off1 - off2, bmid = lim1 - lim2;
+	Long odd = (fmid - bmid) & 1;
+	Long fmin = fmid, fmax = fmid;
+	Long bmin = bmid, bmax = bmid;
+	Long ec, d, i1, i2, prev1, best, dd, v, k;
 
 	//Set initial diagonal values for both forward and backward path.
 	kvdf[fmid] = off1;
@@ -5058,7 +5058,7 @@ private long xdl_split(
 		//Enough is enough. We spent too much time here and now we
 		//collect the furthest reaching path using the (i1 + i2) measure.
 		if (ec >= xenv->mxcost) {
-			long fbest, fbest1, bbest, bbest1;
+			Long fbest, fbest1, bbest, bbest1;
 
 			fbest = fbest1 = -1;
 			for (d = fmax; d >= fmin; d -= 2) {
@@ -5104,11 +5104,11 @@ private long xdl_split(
 //sub-boxes by calling the box splitting function. Note that the real job
 //(marking changed lines) is done in the two boundary reaching checks.
 private int
-xdl_recs_cmp(DiffData* dd1, long off1, long lim1,
-		 DiffData* dd2, long off2, long lim2,
-		 long* kvdf, long* kvdb, int need_min, Environment* xenv
+xdl_recs_cmp(DiffData* dd1, Long off1, Long lim1,
+		 DiffData* dd2, Long off2, Long lim2,
+		 Long* kvdf, Long* kvdb, int need_min, Environment* xenv
 ) {
-	unsigned long const *ha1 = dd1->ha, *ha2 = dd2->ha;
+	Ulong const *ha1 = dd1->ha, *ha2 = dd2->ha;
 
 	//Shrink the box by walking through each diagonal snake (SW and NE).
 	for (; off1 < lim1 && off2 < lim2 && ha1[off1] == ha2[off2]; off1++, off2++);
@@ -5117,13 +5117,13 @@ xdl_recs_cmp(DiffData* dd1, long off1, long lim1,
 	//If one dimension is empty, then all records on the other one must be obviously changed.
 	if (off1 == lim1) {
 		S rchg2 = dd2->rchg;
-		long *rindex2 = dd2->rindex;
+		Long *rindex2 = dd2->rindex;
 
 		for (; off2 < lim2; off2++)
 			rchg2[rindex2[off2]] = 1;
 	} ei (off2 == lim2) {
 		Byte* rchg1 = dd1->rchg;
-		long *rindex1 = dd1->rindex;
+		Long *rindex1 = dd1->rindex;
 
 		for (; off1 < lim1; off1++)
 			rchg1[rindex1[off1]] = 1;
@@ -5169,14 +5169,14 @@ xdl_do_diff(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe) {
 	//Allocate and setup K vectors to be used by the differential algorithm.
 	//
 	//One is to store the forward path and one to store the backward path.
-	long ndiags = xe->xdf1.nreff + xe->xdf2.nreff + 3;
-	long* kvd;
+	Long ndiags = xe->xdf1.nreff + xe->xdf2.nreff + 3;
+	Long* kvd;
 	if (!XDL_ALLOC_ARRAY(kvd, 2 * ndiags + 2)) {
 		xdl_free_env(xe);
 		return -1;
 	}
-	long* kvdf = kvd;
-	long* kvdb = kvdf + ndiags;
+	Long* kvdf = kvd;
+	Long* kvdb = kvdf + ndiags;
 	kvdf += xe->xdf2.nreff + 1;
 	kvdb += xe->xdf2.nreff + 1;
 
@@ -5207,7 +5207,7 @@ xdl_do_diff(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe) {
 }
 
 
-private XdChange* xdl_add_change(XdChange* xscr, long i1, long i2, long chg1, long chg2) {
+private XdChange* xdl_add_change(XdChange* xscr, Long i1, Long i2, Long chg1, Long chg2) {
 	XdChange *xch;
 
 	if (!(xch = (XdChange *) xdl_malloc(sizeof(XdChange))))
@@ -5265,8 +5265,8 @@ xget_indent(Record* rec) {
 
 //Fill m with information about a hypothetical split of xdf above line split.
 private void
-measure_split(const XdFile* xdf, long split, SplitMeasurement* m) {
-	long i;
+measure_split(const XdFile* xdf, Long split, SplitMeasurement* m) {
+	Long i;
 
 	if (split >= xdf->nrec) {
 		m->end_of_file = 1;
@@ -5503,10 +5503,10 @@ xdl_bug(S msg) {
 //Move back and forward change groups for a consistent and pretty diff output.
 //This also helps in finding joinable change groups and reducing the diff size.
 private int
-xdl_change_compact(XdFile* xdf, XdFile* xdfo, long flags) {
+xdl_change_compact(XdFile* xdf, XdFile* xdfo, Long flags) {
 	XdlGroup g, go;
-	long earliest_end, end_matching_other;
-	long groupsize;
+	Long earliest_end, end_matching_other;
+	Long groupsize;
 
 	group_init(xdf, &g);
 	group_init(xdfo, &go);
@@ -5572,7 +5572,7 @@ xdl_change_compact(XdFile* xdf, XdFile* xdfo, long flags) {
 			//and some are worse. We compute a badness "score" for each split, and add the scores
 			//for the two splits to define a "score" for each position that the group can be shifted
 			//to. Then we pick the shift with the lowest score.
-			long shift, best_shift = -1;
+			Long shift, best_shift = -1;
 			SplitScore best_score;
 
 			shift = earliest_end;
@@ -5622,7 +5622,7 @@ private int
 xdl_build_script(XdfEnv* xe, XdChange** xscr) {
 	XdChange *cscr = NULL, *xch;
 	Byte *rchg1 = xe->xdf1.rchg, *rchg2 = xe->xdf2.rchg;
-	long i1, i2, l1, l2;
+	Long i1, i2, l1, l2;
 
 	//Trivial. Collects "groups" of changes and creates an edit script.
 	for (i1 = xe->xdf1.nrec, i2 = xe->xdf2.nrec; i1 >= 0 || i2 >= 0; i1--, i2--) {
@@ -5663,20 +5663,22 @@ xdl_call_hunk_func(
 		xche = xdl_get_hunk(&xch, xecfg);
 		if (!xch)
 			break;
-		if (xecfg->hunk_func(xch->i1, xche->i1 + xche->chg1 - xch->i1,
-					  xch->i2, xche->i2 + xche->chg2 - xch->i2,
-					  ecb->priv) < 0)
+		if (
+				xecfg->hunk_func(xch->i1, xche->i1 + xche->chg1 - xch->i1,
+				xch->i2, xche->i2 + xche->chg2 - xch->i2,
+				ecb->priv) < 0
+		)
 			return -1;
 	}
 	return 0;
 }
 
 private void
-xdl_mark_ignorable_lines(XdChange *xscr, XdfEnv *xe, long flags) {
+xdl_mark_ignorable_lines(XdChange *xscr, XdfEnv *xe, Long flags) {
 	for (XdChange* xch = xscr; xch; xch = xch->next) {
 		int ignore = 1;
 		Record **rec;
-		long i;
+		Long i;
 
 		rec = &xe->xdf1.recs[xch->i1];
 		for (i = 0; i < xch->chg1 && ignore; i++)
@@ -5697,7 +5699,6 @@ xdl_diff(MmFile* mf1, MmFile* mf2, XpParam* xpp, XdEmitConf* xecfg, XdEmitCb* ec
 	emit_func_t ef = xecfg->hunk_func ? xdl_call_hunk_func : xdl_emit_diff;
 
 	if (xdl_do_diff(mf1, mf2, xpp, &xe) < 0) {
-
 		return -1;
 	}
 	if (xdl_change_compact(&xe.xdf1, &xe.xdf2, xpp->flags) < 0 ||
@@ -5723,9 +5724,9 @@ xdl_diff(MmFile* mf1, MmFile* mf2, XpParam* xpp, XdEmitConf* xecfg, XdEmitCb* ec
 	return 0;
 }
 
-private long
-xdl_bogosqrt(long n) {
-	long i;
+private Long
+xdl_bogosqrt(Long n) {
+	Long i;
 
 	//Classical integer square root approximation using shifts.
 	for (i = 1; n > 0; n >>= 2)
@@ -5735,7 +5736,7 @@ xdl_bogosqrt(long n) {
 }
 
 private int
-xdl_emit_diffrec(S rec, long size, S pre, long psize, XdEmitCb* ecb) {
+xdl_emit_diffrec(S rec, Long size, S pre, Long psize, XdEmitCb* ecb) {
 	int i = 2;
 	MmBuffer mb[3];
 
@@ -5745,7 +5746,7 @@ xdl_emit_diffrec(S rec, long size, S pre, long psize, XdEmitCb* ecb) {
 	mb[1].size = size;
 	if (size > 0 && rec[size - 1] != '\n') {
 		mb[2].ptr = u8"\n\\ No newline at end of file\n";
-		mb[2].size = (long)STRLEN(mb[2].ptr);
+		mb[2].size = (Long)STRLEN(mb[2].ptr);
 		i++;
 	}
 	if (ecb->out_line(ecb->priv, mb, i) < 0) {
@@ -5756,20 +5757,20 @@ xdl_emit_diffrec(S rec, long size, S pre, long psize, XdEmitCb* ecb) {
 }
 
 private void*
-xdl_mmfile_first(MmFile* mmf, long* size) {
+xdl_mmfile_first(MmFile* mmf, Long* size) {
 	*size = mmf->size;
 	return mmf->ptr;
 }
 
 
-private long
+private Long
 xdl_mmfile_size(MmFile* mmf) {
 	return mmf->size;
 }
 
 
 private int
-xdl_cha_init(ChaStore* cha, long isize, long icount) {
+xdl_cha_init(ChaStore* cha, Long isize, Long icount) {
 	cha->head = cha->tail = NULL;
 	cha->isize = isize;
 	cha->nsize = icount * isize;
@@ -5797,7 +5798,6 @@ xdl_cha_alloc(ChaStore* cha) {
 
 	if (!(ancur = cha->ancur) || ancur->icurr == cha->nsize) {
 		if (!(ancur = (ChaNode *) xdl_malloc(sizeof(ChaNode) + cha->nsize))) {
-
 			return NULL;
 		}
 		ancur->icurr = 0;
@@ -5816,9 +5816,9 @@ xdl_cha_alloc(ChaStore* cha) {
 	return data;
 }
 
-private long
-xdl_guess_lines(MmFile* mf, long sample) {
-	long nl = 0, size, tsize = 0;
+private Long
+xdl_guess_lines(MmFile* mf, Long sample) {
+	Long nl = 0, size, tsize = 0;
 	char const *data, *cur, *top;
 
 	if ((cur = data = xdl_mmfile_first(mf, &size))) {
@@ -5829,7 +5829,7 @@ xdl_guess_lines(MmFile* mf, long sample) {
 			else
 				cur++;
 		}
-		tsize += (long) (cur - data);
+		tsize += (Long) (cur - data);
 	}
 
 	if (nl && tsize)
@@ -5839,11 +5839,11 @@ xdl_guess_lines(MmFile* mf, long sample) {
 }
 
 private int
-xdl_blankline(S line, long size, long flags) {
+xdl_blankline(S line, Long size, Long flags) {
 	if ((flags & WHITESPACE_FLAGS) == 0)
 		return (size <= 1);
 
-	long i;
+	Long i;
 	for (i = 0; i < size && XDL_ISSPACE(line[i]); i++)
 		;
 
@@ -5852,7 +5852,7 @@ xdl_blankline(S line, long size, long flags) {
 
 //Have we eaten everything on the line, except for an optional CR at the very end?
 private int
-ends_with_optional_cr(S l, long s, long i) {
+ends_with_optional_cr(S l, Long s, Long i) {
 	int complete = s && l[s - 1] == '\n';
 
 	if (complete)
@@ -5866,7 +5866,7 @@ ends_with_optional_cr(S l, long s, long i) {
 }
 
 private int
-xdl_recmatch(S l1, long s1, S l2, long s2, long flags) {
+xdl_recmatch(S l1, Long s1, S l2, Long s2, Long flags) {
 	int i1, i2;
 
 	if (s1 == s2 && !memcmp(l1, l2, s1))
@@ -5939,10 +5939,10 @@ xdl_recmatch(S l1, long s1, S l2, long s2, long flags) {
 	return 1;
 }
 
-private unsigned long xdl_hash_record_with_whitespace(
-	Byte** data, S top, long flags
+private Ulong xdl_hash_record_with_whitespace(
+	Byte** data, S top, Long flags
 ) {
-	unsigned long ha = 5381;
+	Ulong ha = 5381;
 	S ptr = *data;
 	int cr_at_eol_only = (flags & WHITESPACE_FLAGS) == IGNORE_CR_AT_EOL;
 
@@ -5961,18 +5961,18 @@ private unsigned long xdl_hash_record_with_whitespace(
 				; //already handled
 			ei (flags & IGNORE_WHITESPACE_CHANGE && !at_eol) {
 				ha += (ha << 5);
-				ha ^= (unsigned long) ' ';
+				ha ^= (Ulong) ' ';
 			} ei (flags & IGNORE_WHITESPACE_AT_EOL && !at_eol) {
 				while (ptr2 != ptr + 1) {
 					ha += (ha << 5);
-					ha ^= (unsigned long) *ptr2;
+					ha ^= (Ulong) *ptr2;
 					ptr2++;
 				}
 			}
 			continue;
 		}
 		ha += (ha << 5);
-		ha ^= (unsigned long) *ptr;
+		ha ^= (Ulong) *ptr;
 	}
 	*data = ptr < top ? ptr + 1: ptr;
 
@@ -5980,8 +5980,8 @@ private unsigned long xdl_hash_record_with_whitespace(
 }
 
 private Ulong
-xdl_hash_record(Byte** data, S top, long flags) {
-	unsigned long ha = 5381;
+xdl_hash_record(Byte** data, S top, Long flags) {
+	Ulong ha = 5381;
 	S ptr = *data;
 
 	if ((flags & WHITESPACE_FLAGS) != 0)
@@ -5989,7 +5989,7 @@ xdl_hash_record(Byte** data, S top, long flags) {
 
 	for (; ptr < top && *ptr != '\n'; ptr++) {
 		ha += (ha << 5);
-		ha ^= (unsigned long) *ptr;
+		ha ^= (Ulong) *ptr;
 	}
 	*data = ptr < top ? ptr + 1: ptr;
 
@@ -6005,7 +6005,7 @@ xdl_hashbits(Unt size) {
 }
 
 private int
-xdl_num_out(S out, long val) {
+xdl_num_out(S out, Long val) {
 	S str = out;
 	Byte buf[32];
 
@@ -6028,7 +6028,7 @@ xdl_num_out(S out, long val) {
 }
 
 private int xdl_format_hunk_hdr(
-	long s1, long c1, long s2, long c2, S func, long funclen, XdEmitCb* ecb
+	Long s1, Long c1, Long s2, Long c2, S func, Long funclen, XdEmitCb* ecb
 ) {
 	MmBuffer mb;
 	Byte buf[128];
@@ -6059,7 +6059,7 @@ private int xdl_format_hunk_hdr(
 	nb += 3;
 	if (func && funclen) {
 		buf[nb++] = ' ';
-		if (funclen > (long)sizeof(buf) - nb - 1)
+		if (funclen > (Long)sizeof(buf) - nb - 1)
 			funclen = sizeof(buf) - nb - 1;
 		memcpy(buf + nb, func, funclen);
 		nb += funclen;
@@ -6075,7 +6075,7 @@ private int xdl_format_hunk_hdr(
 
 private int
 xdl_emit_hunk_hdr(
-	long s1, long c1, long s2, long c2, Byte* func, long funclen, XdEmitCb *ecb
+	Long s1, Long c1, Long s2, Long c2, Byte* func, Long funclen, XdEmitCb *ecb
 ) {
 	if (!ecb->out_hunk)
 		return xdl_format_hunk_hdr(s1, c1, s2, c2, func, funclen, ecb);
@@ -6119,12 +6119,12 @@ private void*
 xdl_alloc_grow_helper(void* p, Long nr, Long* alloc, Unt size) {
 	void* tmp = NULL;
 	Unt n = (*alloc <= ((Long)LONG_MAX - 16) / 2) ? (2*(*alloc) + 16) : UNT;
-	if (nr > (long)n)
+	if (nr > (Long)n)
 		n = nr;
 	if (SIZE_MAX / size >= n)
 		tmp = xdl_realloc(p, n * size);
 	if (tmp) {
-		*alloc = (long)n;
+		*alloc = (Long)n;
 	} else {
 		eeglFree(p);
 		*alloc = 0;
@@ -6139,7 +6139,7 @@ xdl_alloc_grow_helper(void* p, Long nr, Long* alloc, Unt size) {
 #define XDL_GUESS_NLINES1 256
 #define XDL_GUESS_NLINES2 20
 
-private int xdl_init_classifier(Classifier *cf, long size, long flags) {
+private int xdl_init_classifier(Classifier *cf, Long size, Long flags) {
 	cf->flags = flags;
 
 	cf->hbits = xdl_hashbits((unsigned int) size);
@@ -6178,7 +6178,7 @@ private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhas
 	XdlClass *rcrec;
 
 	S line = rec->ptr;
-	long hi = (long) XDL_HASHLONG(rec->ha, cf->hbits);
+	Long hi = (Long) XDL_HASHLONG(rec->ha, cf->hbits);
 	for (rcrec = cf->rchash[hi]; rcrec; rcrec = rcrec->next) {
 		if (rcrec->ha == rec->ha
 				&& xdl_recmatch(rcrec->line, rcrec->size, rec->ptr, rec->size, cf->flags)
@@ -6204,9 +6204,9 @@ private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhas
 
 	(pass == 1) ? rcrec->len1++ : rcrec->len2++;
 
-	rec->ha = (unsigned long) rcrec->idx;
+	rec->ha = (Ulong) rcrec->idx;
 
-	hi = (long) XDL_HASHLONG(rec->ha, hbits);
+	hi = (Long) XDL_HASHLONG(rec->ha, hbits);
 	rec->next = rhash[hi];
 	rhash[hi] = rec;
 
@@ -6214,16 +6214,16 @@ private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhas
 }
 
 
-private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, long narec, XpParam const *xpp,
+private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, Long narec, XpParam const *xpp,
 				Classifier *cf, XdFile *xdf
 ) {
-	long nrec, hsize, bsize;
-	unsigned long hav;
+	Long nrec, hsize, bsize;
+	Ulong hav;
 	Byte *blk, *cur, *top, *prev;
 	Record *crec;
 
 	Ulong* ha = NULL;
-	long* rindex = NULL;
+	Long* rindex = NULL;
 	Byte* rchg = NULL;
 	Record** rhash = NULL;
 	Record** recs = NULL;
@@ -6248,7 +6248,7 @@ private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, long narec, XpParam c
 			if (!(crec = xdl_cha_alloc(&xdf->rcha)))
 				goto abort;
 			crec->ptr = prev;
-			crec->size = (long) (cur - prev);
+			crec->size = (Long) (cur - prev);
 			crec->ha = hav;
 			recs[nrec++] = crec;
 			if (xdl_classify_record(pass, cf, rhash, hbits, crec) < 0)
@@ -6302,7 +6302,7 @@ private void xdl_free_ctx(XdFile *xdf) {
 
 private int
 xdl_prepare_env(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe) {
-	long enl1, enl2, sample;
+	Long enl1, enl2, sample;
 	Classifier cf;
 
 	memset(&cf, 0, sizeof(cf));
@@ -6353,8 +6353,8 @@ xdl_free_env(XdfEnv *xe) {
 
 
 private int
-xdl_clean_mmatch(Byte* dis, long i, long s, long e) {
-	long r, rdis0, rpdis0, rdis1, rpdis1;
+xdl_clean_mmatch(Byte* dis, Long i, Long s, Long e) {
+	Long r, rdis0, rpdis0, rdis1, rpdis1;
 
 	//Limits the portal that is examined during the similar-lines scan. The loops below stops when
 	//dis[i - r] == 1 (line that has no match), but there are corner cases where the loop
@@ -6403,7 +6403,7 @@ xdl_clean_mmatch(Byte* dis, long i, long s, long e) {
 //Also, lines that have multiple matches might be potentially discarded if they happear in a run
 //of discardable.
 private int xdl_cleanup_records(Classifier *cf, XdFile *xdf1, XdFile *xdf2) {
-	long i, nm, nreff, mlim;
+	Long i, nm, nreff, mlim;
 	Record **recs;
 	XdlClass* rcrec;
 	Byte *dis, *dis1, *dis2;
@@ -6460,7 +6460,7 @@ private int xdl_cleanup_records(Classifier *cf, XdFile *xdf1, XdFile *xdf2) {
 
 //Early trim initial and terminal matching records.
 private int xdl_trim_ends(XdFile *xdf1, XdFile *xdf2) {
-	long i, lim;
+	Long i, lim;
 	Record **recs1, **recs2;
 
 	recs1 = xdf1->recs;
@@ -7080,15 +7080,15 @@ xdl_do_histogram_diff(XpParam const *xpp, XdfEnv *env) {
 		env->xdf2.dstart + 1, env->xdf2.dend - env->xdf2.dstart + 1);
 }
 
-private long xdl_get_rec(XdFile *xdf, long ri, Byte** rec) {
+private Long xdl_get_rec(XdFile *xdf, Long ri, Byte** rec) {
 	*rec = xdf->recs[ri]->ptr;
 	return xdf->recs[ri]->size;
 }
 
-private int xdl_emit_record(XdFile *xdf, long ri, S pre, XdEmitCb* ecb) {
-	long psize = (long)STRLEN(pre);
+private int xdl_emit_record(XdFile *xdf, Long ri, S pre, XdEmitCb* ecb) {
+	Long psize = (Long)STRLEN(pre);
 	S rec;
-	long size = xdl_get_rec(xdf, ri, OUT &rec);
+	Long size = xdl_get_rec(xdf, ri, OUT &rec);
 	if (xdl_emit_diffrec(rec, size, pre, psize, ecb) < 0) {
 		return -1;
 	}
@@ -7102,9 +7102,9 @@ private int xdl_emit_record(XdFile *xdf, long ri, S pre, XdEmitCb* ecb) {
 private XdChange *
 xdl_get_hunk(XdChange** xscr, XdEmitConf const* xecfg) {
 	XdChange *xch, *xchp, *lxch;
-	long max_common = 2 * xecfg->ctxlen + xecfg->interhunkctxlen;
-	long max_ignorable = xecfg->ctxlen;
-	unsigned long ignored = 0; /* number of ignored blank lines */
+	Long max_common = 2 * xecfg->ctxlen + xecfg->interhunkctxlen;
+	Long max_ignorable = xecfg->ctxlen;
+	Ulong ignored = 0; /* number of ignored blank lines */
 
 	//remove ignorable changes that are too far before other changes */
 	for (xchp = *xscr; xchp && xchp->ignore; xchp = xchp->next) {
@@ -7120,7 +7120,7 @@ xdl_get_hunk(XdChange** xscr, XdEmitConf const* xecfg) {
 	lxch = *xscr;
 
 	for (xchp = *xscr, xch = xchp->next; xch; xchp = xch, xch = xch->next) {
-		long distance = xch->i1 - (xchp->i1 + xchp->chg1);
+		Long distance = xch->i1 - (xchp->i1 + xchp->chg1);
 		if (distance > max_common)
 			break;
 
@@ -7130,7 +7130,7 @@ xdl_get_hunk(XdChange** xscr, XdEmitConf const* xecfg) {
 		} ei (distance < max_ignorable && xch->ignore) {
 			ignored += xch->chg2;
 		} ei (lxch != xchp &&
-				xch->i1 + (long)ignored - (lxch->i1 + lxch->chg1) > max_common) {
+				xch->i1 + (Long)ignored - (lxch->i1 + lxch->chg1) > max_common) {
 			break;
 		} ei (!xch->ignore) {
 			lxch = xch;
@@ -7144,13 +7144,13 @@ xdl_get_hunk(XdChange** xscr, XdEmitConf const* xecfg) {
 }
 
 typedef struct {
-	long len;
+	Long len;
 	Byte buf[80];
 } FuncLine;
 
 private int
 xdl_emit_diff(XdfEnv* xe, XdChange* xscr, XdEmitCb* ecb, XdEmitConf const* xecfg) {
-	long s1, s2, e1, e2, lctx;
+	Long s1, s2, e1, e2, lctx;
 	XdChange *xch, *xche;
 	FuncLine func_line;
 

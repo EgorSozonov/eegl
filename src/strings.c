@@ -696,10 +696,10 @@ skipToLastSpace(S p) {
 }
 
 //Get a number from a string and skip over it.
-pub long
+pub Long
 parseLong(OUT S* pp) {
 	S p = *pp;
-	long retval = atol((char *)p);
+	Long retval = atol((char *)p);
 	if (*p == '-')      //skip negative sign
 		++p;
 	p = skipdigits(p);      //skip to next non-digit
@@ -708,7 +708,7 @@ parseLong(OUT S* pp) {
 }
 
 //Get a number from a string and skip over it. Allow for embedded single quotes.
-pub long
+pub Long
 parseLong_quoted(OUT S* pp) {
 	S str = *pp;
 	Long retval = 0;
@@ -739,7 +739,7 @@ eeIsBlankLine(S lbuf) {
 	return (*p == ZERO || *p == '\r' || *p == '\n');
 }
 
-//Convert a string into a long and/or unsigned long, taking care of
+//Convert a string into a Long and/or Ulong, taking care of
 //hexadecimal and binary numbers.  Accepts a '-' sign.
 //If "prep" is not NULL, returns a flag to indicate the type of the number:
 //0       decimal
@@ -3367,7 +3367,7 @@ del_trailing_spaces(S ptr) {
 }
 
 //Like strncpy(), but always terminate the result with one ZERO.
-//"to" must be "len + 1" long!
+//"to" must be "len + 1" Long!
 pub void
 copySubstrToAllocation(OUT S to, Text from) {
 	STRNCPY(to, from.c, from.len);
@@ -3572,9 +3572,9 @@ string_quote(S str, int function) {
 }
 
 //Count the number of times "needle" occurs in string "haystack". Case is ignored if "ic" is true.
-pub long
+pub Long
 string_count(S haystack, S needle, int ic) {
-	long   n = 0;
+	Long   n = 0;
 	S p = haystack;
 
 	if (!p || !needle || *needle == ZERO)
@@ -3601,14 +3601,13 @@ string_count(S haystack, S needle, int ic) {
 }
 
 
-//This code was included to provide a portable vsnprintf() and snprintf().
-//Some systems may provide their own, but we always use this one for consistency.
+//This code was included to provide a portable vsnprintf() and snprintf(). Some systems may
+//provide their own, but we always use this one for consistency.
 //
-//This code is based on snprintf.c - a portable implementation of snprintf
-//by Mark Martinec <mark.martinec@ijs.si>, Version 2.2, 2000-10-06.
-//Included with permission.  It was heavily modified to fit in Eegl.
-//The original code, including useful comments, can be found here:
-// http://www.ijs.si/software/snprintf/
+//This code is based on snprintf.c - a portable implementation of snprintf by Mark Martinec
+//<mark.martinec@ijs.si>, Version 2.2, 2000-10-06. Included with permission.  It was heavily
+//modified to fit in Eegl. The original code, including useful comments, can be found here:
+//http://www.ijs.si/software/snprintf/
 //
 //This snprintf() only supports the following conversion specifiers:
 //s, c, d, u, o, x, X, p  (and synonyms: i, D, U, O - see below)
@@ -3617,7 +3616,7 @@ string_count(S haystack, S needle, int ic) {
 //
 //Limited support for floating point was added: 'f', 'F', 'e', 'E', 'g', 'G'.
 //
-//Length modifiers 'h' (short int) and 'l' (long int) and 'll' (long long int)
+//Length modifiers 'h' (short int) and 'l' (Long int) and 'll' (Long Long int)
 //are supported.  NOTE: for 'll' the argument is Long or Ulong.
 //
 //The locale is not used, the string is used as a byte string.  This is only
@@ -3626,12 +3625,11 @@ string_count(S haystack, S needle, int ic) {
 //It is permitted for "str_m" to be zero, and it is permitted to specify NULL
 //pointer for resulting string argument if "str_m" is zero (as per ISO C99).
 //
-//The return value is the number of characters which would be generated
-//for the given input, excluding the trailing ZERO. If this value
-//is greater or equal to "str_m", not all characters from the result
-//have been stored in str, output bytes beyond the ("str_m"-1) -th character
-//are discarded. If "str_m" is greater than zero it is guaranteed
-//the resulting string will be ZERO-terminated.
+//The return value is the number of characters which would be generated for the given input,
+//excluding the trailing ZERO. If this value is greater or equal to "str_m", not all characters
+//from the result have been stored in str, output bytes beyond the ("str_m"-1) -th character are
+//discarded. If "str_m" is greater than zero it is guaranteed the resulting string will be
+//ZERO-terminated.
 
 //When va_list is not supported we only define eeSnprintf().
 //
@@ -3685,7 +3683,7 @@ eeSnprintfSafelen0(S str, Unt str_m, const char *fmt, ...) {
 //If going over the end return "str_len".
 //If "idx" is negative count from the end, -1 is the last character.
 //When going over the start return -1.
-pub long
+pub Long
 char_idx2byte(S str, Unt str_len, Long idx) {
 	Long nchar = idx;
 	Unt   nbyte = 0;
@@ -3705,7 +3703,7 @@ char_idx2byte(S str, Unt str_len, Long idx) {
 		if (nchar < 0)
 			return -1;
 	}
-	return (long)nbyte;
+	return (Long)nbyte;
 }
 
 pub S

@@ -13,7 +13,7 @@ void msg_start(void);
 void msg_starthere(void);
 void msg_putchar(Unt c);
 void msgPutcharDeco(Unt c, char flags);
-void msg_outnum(long n);
+void msg_outnum(Long n);
 void msg_home_replace(Byte *fname);
 void msg_home_replace_hl(Byte *fname);
 int msg_outtrans(Byte* str);
@@ -66,7 +66,7 @@ int messagesopt_changed(S new);
 void c_messages(Invocation *invo);
 void wait_return(Boole redraw);
 void set_keep_msg(Byte *s, char flags);
-void msgmore(long n);
+void msgmore(Long n);
 void set_keep_msg_from_hist(void);
 int do_dialog(
 	int,

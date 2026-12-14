@@ -96,7 +96,7 @@ typedef struct {
 	Byte   b0_uname[B0_UNAME_SIZE]; //name of user (uid if no name)
 	Byte   b0_hname[B0_HNAME_SIZE]; //host name (if it has a name)
 	Byte   b0_fname[B0_FNAME_SIZE_ORG]; //name of file being edited
-	Long   b0_magic_long;   //check for byte order of long
+	Long   b0_magic_long;   //check for byte order of Long
 	int    b0_magic_int;   //check for byte order of int
 	Short  b0_magic_short;   //check for byte order of short
 	Byte   b0_magic_char;   //check for last char
@@ -308,8 +308,8 @@ private SeaChoice do_swapexists(Book* book);
 private S findSwapName(Book* book, S old_fname);
 private int b0_magic_wrong(Block0* b0p);
 private int compareFnameWithInode(S fname_c, S nameFromSwap, Long ino_block0);
-private void longToChar(long n, S s);
-private long charToLong(S s);
+private void longToChar(Long n, S s);
+private Long charToLong(S s);
 private void updateChunk(Book* book, LineNr line, Long len, int updtype);
 private Tyme swapfile_info(S fname);
 private void mf_ins_hash(MemFile* mfp, BlockHeader* hp);
@@ -372,7 +372,7 @@ private void buildKeywordHashes(
 );
 private void sortHashArraysSimultaneously(Unt len, Arr(Unt) mainArr, Arr(Short) auxArr);
 private ProgrammingLanguage buildPl(Text keywords, RewindableArena* a);
-private int calc_percentage(long part, long whole);
+private int calc_percentage(Long part, Long whole);
 private int readBook(
 	int read_stdin,       //read file from stdin, otherwise fifo
 	Invocation* invo,          //for forced 'ff' or NULL
@@ -696,13 +696,13 @@ ml_open(Book *book) {
 
 	b0p->b0_id[0] = BLOCK0_ID0;
 	b0p->b0_id[1] = BLOCK0_ID1;
-	b0p->b0_magic_long = (long)B0_MAGIC_LONG;
+	b0p->b0_magic_long = (Long)B0_MAGIC_LONG;
 	b0p->b0_magic_int = (int)B0_MAGIC_INT;
 	b0p->b0_magic_short = (short)B0_MAGIC_SHORT;
 	b0p->b0_magic_char = B0_MAGIC_CHAR;
 	MEMMOVE(b0p->b0_version, "EEGL ", 4);
 	STRNCPY(b0p->b0_version + 4, mainProgramVersion(), 6);
-	longToChar((long)mfp->pageSize, b0p->b0_page_size);
+	longToChar((Long)mfp->pageSize, b0p->b0_page_size);
 
 	b0p->b0_dirty = book->wasModified ? B0_DIRTY : 0;
 	b0p->b0_flags = 0;
@@ -976,7 +976,7 @@ set_b0_fname(Block0 *b0p, Book *book) {
 		home_replace(book->fullFileName, b0p->b0_fname, B0_FNAME_SIZE_CRYPT, true);
 		if (b0p->b0_fname[0] == '~') {
 			flen = STRLEN(b0p->b0_fname);
-			//If there is no user name or it is too long, don't use "~/"
+			//If there is no user name or it is too Long, don't use "~/"
 			if (get_user_name(uname, B0_UNAME_SIZE) == FAIL
 					|| (ulen = STRLEN(uname)) + flen > B0_FNAME_SIZE_CRYPT - 1
 			){
@@ -991,8 +991,8 @@ set_b0_fname(Block0 *b0p, Book *book) {
 
 		FileStat   st;
 		if (stat((char *)book->fullFileName, &st) >= 0) {
-			longToChar((long)st.st_mtime, b0p->b0_mtime);
-			longToChar((long)st.st_ino, b0p->b0_ino);
+			longToChar((Long)st.st_mtime, b0p->b0_mtime);
+			longToChar((Long)st.st_ino, b0p->b0_ino);
 			buf_store_time(book, &st, book->fullFileName);
 			book->readTime = book->modifiedTime;
 			book->readTimeNs = book->modifiedTimeNs;
@@ -1228,7 +1228,7 @@ ml_recover(Boole checkext) {
 	LineNr lnum = 0;      //append after line 0 in curBook
 	LineNr lineCount = 0;
 	int idx = 0;      //start with first index in block 1
-	long error = 0;
+	Long error = 0;
 	book->mem.ml_stack_top = 0;
 	book->mem.ml_stack = NULL;
 	book->mem.ml_stack_size = 0;   //no stack yet
@@ -2017,7 +2017,7 @@ insertLineText(
 		if (!(flags & ML_APPEND_NEW))
 			book->mem.flags |= ML_LOCKED_POS;
 	} else {  //{{{ not enough space in data block
-		long       lineCount_left, lineCount_right;
+		Long       lineCount_left, lineCount_right;
 		int       pageCount_left, pageCount_right;
 		BlockHeader* leftHeader;
 		BlockHeader* rightHeader;
@@ -2520,7 +2520,7 @@ adjustTextPropsForDeletion(
 					line_size = ((block->c[idx - 1]) & c_MASK) - line_start;
 				text = (S)block + line_start;
 				textlen = STRLEN(text) + 1;
-				if ((long)textlen >= line_size) {
+				if ((Long)textlen >= line_size) {
 					if (above)
 						internal_error(u8"no text property above deleted line");
 					else
@@ -2572,7 +2572,7 @@ deleteLine(Book* book, LineNr lnum, int flags) {
 	int i;
 	int ret = FAIL;
 	S textprop_save = NULL;
-	long textprop_len = 0;
+	Long textprop_len = 0;
 
 	if (lowest_marked && lowest_marked > lnum)
 		lowest_marked--;
@@ -2603,7 +2603,7 @@ deleteLine(Book* book, LineNr lnum, int flags) {
 	DataBlock* block = (DataBlock *)(hdr->bh_data);
 	//compute line count before the delete
 	//number of entries in block
-	int count = (long)(book->mem.lockedHigh) - (long)(book->mem.lockedLow) + 2;
+	int count = (Long)(book->mem.lockedHigh) - (Long)(book->mem.lockedLow) + 2;
 	int idx = lnum - book->mem.lockedLow;
 
 	--book->mem.lineCount;
@@ -2618,7 +2618,7 @@ deleteLine(Book* book, LineNr lnum, int flags) {
 	//if needed make a copy, so that we can update properties in preceding and following lines.
 	if (book->hasTextprop) {
 		Unt   textlen = STRLEN((S)block + line_start) + 1;
-		textprop_len = line_size - (long)textlen;
+		textprop_len = line_size - (Long)textlen;
 		if (!(flags & (ML_DEL_UNDO | ML_DEL_NOPROP)) && textprop_len > 0) {
 			textprop_save = eeMemsave((S)block + line_start + textlen, textprop_len);
 		}
@@ -3205,7 +3205,7 @@ attention_message(Book* book, S swapName) {
 		if (swap_mtime != 0 && st.st_mtime > swap_mtime)
 			msg_puts(_("      NEWER than swap file!\n"));
 	}
-	//Some of these messages are long to allow translation to other languages.
+	//Some of these messages are Long to allow translation to other languages.
 	msg_puts(_("\n(1) Another program may be editing the same file.  If this is the case,"
 				"\n    be careful not to end up with two different instances of the same\n    "
 				"file when making changes.  Quit, or continue with caution.\n")
@@ -3425,7 +3425,7 @@ endOfName:
 
 private int
 b0_magic_wrong(Block0* b0p) {
-	 return (b0p->b0_magic_long != (long)B0_MAGIC_LONG
+	 return (b0p->b0_magic_long != (Long)B0_MAGIC_LONG
 		 || b0p->b0_magic_int != (int)B0_MAGIC_INT
 		 || b0p->b0_magic_short != (short)B0_MAGIC_SHORT
 		 || b0p->b0_magic_char != B0_MAGIC_CHAR);
@@ -3506,9 +3506,9 @@ compareFnameWithInode(S fname_c, S nameFromSwap, Long ino_block0){
 	return true;
 }
 
-//Move a long integer into a four byte character array. Used for machine independency in block zero
+//Move a Long integer into a four byte character array. Used for machine independency in block zero
 private void
-longToChar(long n, S s) {
+longToChar(Long n, S s) {
 	s[0] = (Byte)(n & 0xff);
 	n = (unsigned)n >> 8;
 	s[1] = (Byte)(n & 0xff);
@@ -3518,9 +3518,9 @@ longToChar(long n, S s) {
 	s[3] = (Byte)(n & 0xff);
 }
 
-private long
+private Long
 charToLong(S s) {
-	long retval = s[3];
+	Long retval = s[3];
 	retval <<= 8;
 	retval |= s[2];
 	retval <<= 8;
@@ -3567,7 +3567,7 @@ updateChunk(Book* book, LineNr line, Long len, int updtype){
 
 	LineNr curline = ml_upd_lastcurline;
 	int curix = ml_upd_lastcurix;
-	long size;
+	Long size;
 	MemChunkSize* curchnk;
 	int rest;
 	BlockHeader* hdr;
@@ -3587,7 +3587,7 @@ updateChunk(Book* book, LineNr line, Long len, int updtype){
 		//First line in empty buffer from flushLine() -- reset
 		book->mem.ml_usedchunks = 1;
 		book->mem.ml_chunksize[0].mlcs_numlines = 1;
-		book->mem.ml_chunksize[0].mlcs_totalsize = (long)book->mem.lineLen;
+		book->mem.ml_chunksize[0].mlcs_totalsize = (Long)book->mem.lineLen;
 		return;
 	}
 
@@ -3650,7 +3650,7 @@ updateChunk(Book* book, LineNr line, Long len, int updtype){
 					return;
 				}
 				block = (DataBlock *)(hdr->bh_data);
-				count = (long)(book->mem.lockedHigh) - (long)(book->mem.lockedLow) + 1;
+				count = (Long)(book->mem.lockedHigh) - (Long)(book->mem.lockedLow) + 1;
 				idx = curline - book->mem.lockedLow;
 				curline = book->mem.lockedHigh + 1;
 
@@ -3756,8 +3756,8 @@ updateChunk(Book* book, LineNr line, Long len, int updtype){
 //Find offset for line or line with offset.
 //Find line with offset if "lnum" is 0; return remaining offset in offp
 //Find offset of line if "lnum" > 0. Return -1 if information is not available
-pub long
-ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
+pub Long
+ml_find_line_or_offset(Book* book, LineNr lnum, Long *offp) {
 	BlockHeader* hdr;
 	DataBlock* block;
 	int count;      //number of entries in block
@@ -3773,13 +3773,13 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 	if (book->mem.ml_usedchunks == -1 || book->mem.ml_chunksize == NULL || lnum < 0)
 		return -1;
 
-	long offset = offp ? *offp : 0;
+	Long offset = offp ? *offp : 0;
 	if (lnum == 0 && offset <= 0)
 		return 1;   //Not a "find offset" and offset 0 _must_ be in line 1
 	//Find the last chunk before the one containing our line. Last chunk is
 	//special because it will never qualify.
 	LineNr curline = 1;
-	long size = 0;
+	Long size = 0;
 	int curix = 0;
 	while (curix < book->mem.ml_usedchunks - 1
 		 && ((lnum != 0 && lnum >= curline + book->mem.ml_chunksize[curix].mlcs_numlines)
@@ -3797,7 +3797,7 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 		if (curline > book->mem.lineCount || (hdr = ml_find_line(book, curline, ML_FIND)) == NULL)
 			return -1;
 		block = (DataBlock *)(hdr->bh_data);
-		count = (long)(book->mem.lockedHigh) - (long)(book->mem.lockedLow) + 1;
+		count = (Long)(book->mem.lockedHigh) - (Long)(book->mem.lockedLow) + 1;
 		idx = curline - book->mem.lockedLow;
 		start_idx = idx;
 		if (idx == 0)  //first line in block, text at the end
@@ -3824,7 +3824,7 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 				}
 				if (!(offset >= size
 						+ textEnd - (int)((block->c[idx]) & c_MASK)
-						- (long)(textprop_total + textprop_size)
+						- (Long)(textprop_total + textprop_size)
 						)
 				)
 					break;
@@ -3845,7 +3845,7 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 				len += (int)STRLEN(p) + 1;
 			}
 		} else {
-			len = textEnd - ((block->c[idx]) & c_MASK) - (long)textprop_total;
+			len = textEnd - ((block->c[idx]) & c_MASK) - (Long)textprop_total;
 		}
 		size += len;
 		if (offset != 0 && size >= offset) {
@@ -3855,7 +3855,7 @@ ml_find_line_or_offset(Book* book, LineNr lnum, long *offp) {
 				*offp = offset - size + len;
 			} else {
 				*offp = offset - size + len - (textEnd - ((block->c[idx - 1]) & c_MASK))
-						  + (long)textprop_total;
+						  + (Long)textprop_total;
 			}
 			curline += idx - start_idx + extra;
 			if (curline > book->mem.lineCount)
@@ -3950,7 +3950,7 @@ swapfile_info(S fname) {
 
 //Go to byte in book with offset 'cnt'.
 pub void
-goto_byte(long cnt) {
+goto_byte(Long cnt) {
 	Long boff = cnt;
 
 	flushLine(curBook);   //cached line may be dirty
@@ -4009,10 +4009,10 @@ memMakePercentSwapName(S dir, S dir_end, S name) {
 //negative to positive numbers.
 //
 //The size of a block is a multiple of a page size, normally the page size of
-//the device the file is on. Most blocks are 1 page long. A Block of multiple
+//the device the file is on. Most blocks are 1 page Long. A Block of multiple
 //pages is used for a line that does not fit in a single page.
 //
-//Each block can be in memory and/or in a file. The block stays in memory as long as it is locked.
+//Each block can be in memory and/or in a file. The block stays in memory as Long as it is locked.
 //If it is no longer locked it can be swapped out to the file. It is only written to the file if
 //it has been changed.
 //
@@ -5122,7 +5122,7 @@ updateLinesFromVars(
 	S line = NULL;
 	List* l = NULL;
 	ListItem* li = NULL;
-	long   added = 0;
+	Long   added = 0;
 	LineNr   appendLnum;
 
 	//When using the current book mfile will be set if needed.  Useful when
@@ -5175,9 +5175,9 @@ updateLinesFromVars(
 
 		//When coming here from Insert mode, sync undo, so that this can be
 		//undone separately from what was previously inserted.
-		if (u_sync_once == 2) {
-			 u_sync_once = 1; //notify that u_sync() was called
-			 u_sync(true);
+		if (undoSyncOnceG == 2) {
+			 undoSyncOnceG = 1; //notify that haulUndoSync() was called
+			 haulUndoSync(true);
 		}
 
 		if (!append && lnum <= curBook->mem.lineCount) {
@@ -5350,7 +5350,7 @@ pub void
 f_deletebufline(Var *argvars, OUT Var* returnVar) {
 	LineNr last;
 	LineNr lnum;
-	long count;
+	Long count;
 	Tab* tp;
 	Portal* po;
 	int anyEmsgSaved = anyEmsgG;
@@ -5385,9 +5385,9 @@ f_deletebufline(Var *argvars, OUT Var* returnVar) {
 
 	//When coming here from Insert mode, sync undo, so that this can be
 	//undone separately from what was previously inserted.
-	if (u_sync_once == 2) {
-		u_sync_once = 1; //notify that u_sync() was called
-		u_sync(true);
+	if (undoSyncOnceG == 2) {
+		undoSyncOnceG = 1; //notify that haulUndoSync() was called
+		haulUndoSync(true);
 	}
 
 	if (u_save(first - 1, last + 1) == FAIL)
@@ -5852,7 +5852,7 @@ bookChar2Cells(Unt c) {
 
 //Return number of display cells occupied by character at "*p".
 //A TAB is counted as two cells: "^I" or four: "<09>".
-pub int
+pub Unt
 bookPtr2Cells(S p) {
 	//For UTF-8 we need to look at more bytes if the first byte is >= 0x80.
 	if (*p >= 0x80)
@@ -6072,7 +6072,7 @@ bookInitCharsForKeywordsSizeArg(
 		cts->cts_text_prop_count = count;
 		if (count > 0) {
 			//Make a copy of the properties, so that they are properly
-			//aligned. Make it twice as long for the sorting below.
+			//aligned. Make it twice as Long for the sorting below.
 			cts->cts_text_props = ALLOC_MULT(TextProp, count * 2);
 			MEMMOVE(cts->cts_text_props + count, propStart, count * sizeof(TextProp));
 			for (int i = 0; i < count; ++i) {
@@ -6733,7 +6733,7 @@ private ArrayList recycledFileNumberS = GA_EMPTY;   //file numbers to recycle
 
 //Calculate the percentage that `part` is of the `whole`.
 private int
-calc_percentage(long part, long whole) {
+calc_percentage(Long part, Long whole) {
 	//With 32 bit longs and more than 21,474,836 lines multiplying by 100
 	//causes an overflow, thus for large numbers divide instead.
 	return (part > 1000000L) ? (int)(part / (whole / 100L)) : (int)((part * 100L) / whole);
@@ -7739,7 +7739,7 @@ bookDo(
 			return emptyCurBook(true, (flags & DOBOOK_FORCEIT) != 0, action);
 
 		//If the deleted book is the current one, close the current portal (unless it's the only
-		//portal). Repeat this so long as we end up in a portal with this book.
+		//portal). Repeat this so Long as we end up in a portal with this book.
 		while (book == curBook
 				&& !(portalLocked(curPor) || curPor->book->locked > 0)
 				&& (!ONLY_ONE_PORTAL || firstTabG->next)
@@ -8014,7 +8014,7 @@ bookSetCurBook(Book* book, int action) {
 			if (prevBook == curBook
 					 && ((stateG & MODE_INSERT) == 0 || curBook->countPortals <= 1)
 			)
-				u_sync(false);
+				haulUndoSync(false);
 			bookClose(
 				prevBook == curPor->book ? curPor : NULL, prevBook,
 				unload ? action : 0,
@@ -8728,7 +8728,7 @@ bufExpandBufnames(
 //Check for a match on the file name for book "book" with regprog "prog".
 private S
 checkFilenameMatch(RegMatch* rmp, Book* book) {
-	//First try the short file name, then the long file name.
+	//First try the short file name, then the Long file name.
 	S match = fname_match(rmp, book->shortFileName);
 	if (!match && rmp->regprog)
 		match = fname_match(rmp, book->fullFileName);
@@ -9027,7 +9027,7 @@ bookListFiles(Invocation* invo) {
 			add_time(ioBuffG + len, (Unt)(IOSIZE - len), book->lastUsed);
 		else
 			eeSnprintf(ioBuffG + len, (Unt)(IOSIZE - len),
-				 _("line %ld"), book == curBook ? curPor->cursor.lnum : (long)findLnum(book));
+				 _("line %ld"), book == curBook ? curPor->cursor.lnum : (Long)findLnum(book));
 		msg_outtrans(ioBuffG);
 		uiOutFlush();       //output one line at a time
 		uiBreakcheck();
@@ -9273,7 +9273,7 @@ fileinfo(
 			 buf + bufLen,
 			 IOSIZE - bufLen,
 			 NGETTEXT("%ld line --%d%%--", "%ld lines --%d%%--", curBook->mem.lineCount),
-			 (long)curBook->mem.lineCount,
+			 (Long)curBook->mem.lineCount,
 			 calc_percentage(curPor->cursor.lnum, curBook->mem.lineCount)
 		);
 	}
@@ -9336,7 +9336,7 @@ private int* stlSeparatorLocationsP = NULL;
 //Item: %-<minwid>.<maxwid><itemch> All but <itemch> are optional
 //
 //If maxwidth is not zero, the string will be filled at any middle marker
-//or truncated if too long, fillchar is used for all whitespace.
+//or truncated if too Long, fillchar is used for all whitespace.
 pub int
 bookRenderStatusLine(
 	Portal* po,
@@ -9350,13 +9350,13 @@ bookRenderStatusLine(
 ){
 	S s;
 	int save_visIsActiveG;
-	long l;
+	Long l;
 	int prevchar_isflag;
 	int prevchar_isitem;
 	int itemisflag;
 	int fillable;
 	S str;
-	long num;
+	Long num;
 	int minwid;
 	int maxwid;
 	int zeropad;
@@ -9562,7 +9562,7 @@ bookRenderStatusLine(
 					l = (n - l) * MB_CHAR2LEN(fillchar);
 					MEMMOVE(t + l, t, (Unt)(p - t));
 					if (p + l >= out + outlen)
-						l = (long)((out + outlen) - p - 1);
+						l = (Long)((out + outlen) - p - 1);
 					p += l;
 					for (n = stlGroupItemP[groupdepth] + 1; n < curitem; n++)
 						statusItemsP[n].start += l;
@@ -9761,7 +9761,7 @@ bookRenderStatusLine(
 			break;
 		}
 		case STL_LINE:
-			 num = (po->book->mem.flags & ML_EMPTY) ? 0L : (long)(po->cursor.lnum);
+			 num = (po->book->mem.flags & ML_EMPTY) ? 0L : (Long)(po->cursor.lnum);
 			 break;
 
 		case STL_NUMLINES:
@@ -9782,12 +9782,12 @@ bookRenderStatusLine(
 						 && empty_line ? 0 : (int)po->cursor.col + 1))
 			)
 				break;
-			num = (long)virtcol;
+			num = (Long)virtcol;
 			break;
 		}
 
 		case STL_PERCENTAGE:
-			num = calc_percentage((long)po->cursor.lnum, (long)po->book->mem.lineCount);
+			num = calc_percentage((Long)po->cursor.lnum, (Long)po->book->mem.lineCount);
 			break;
 
 		case STL_ALTPERCENT:
@@ -10008,7 +10008,7 @@ bookRenderStatusLine(
 
 	int width = eeglStrSize(out);
 	if (maxwidth > 0 && width > maxwidth) {
-		//Result is too long, must truncate somewhere.
+		//Result is too Long, must truncate somewhere.
 		l = 0;
 		if (itemcnt == 0)
 			s = out;
@@ -10136,8 +10136,8 @@ bookRenderStatusLine(
 //percentage form like %99, 99%; using "Top", "Bot" or "All" when appropriate.
 pub int
 get_rel_pos(Portal* po, S buf, int buflen){
-	long above; //number of lines above portal
-	long below; //number of lines below portal
+	Long above; //number of lines above portal
+	Long below; //number of lines below portal
 
 	if (buflen < 3) //need at least 3 chars for writing
 		return 0;
@@ -10551,7 +10551,7 @@ bookWipe(Book* book, int aucmd) { //When true, trigger autocommands.
 }
 
 //Output a string for the version message.  If it's going to wrap, output a
-//newline, unless the message is too long to fit on the screen anyway.
+//newline, unless the message is too Long to fit on the screen anyway.
 pub void
 printMsgWithWrap(S s) {
 	int len = eeglStrSize(s);
@@ -10713,7 +10713,7 @@ bookStartEditingFile(
 	BookRef curBookSaved;
 	S free_fname = NULL;
 	int retval = FAIL;
-	long n;
+	Long n;
 	Pos orig_pos;
 	LineNr topline = 0;
 	int newcol = -1;
@@ -10928,7 +10928,7 @@ bookStartEditingFile(
 					optsCopyToBook(book, BCO_ENTER);
 
 				//Close the link to the current book. This will set oldPort->book to NULL.
-				u_sync(false);
+				haulUndoSync(false);
 				did_decrement = bookClose(
 						oldPort, curBook, (flags & ECMD_HIDE) ? 0 : DOBOOK_UNLOAD, false, false
 				);
@@ -11036,7 +11036,7 @@ bookStartEditingFile(
 				&& (p_ur < 0 || curBook->mem.lineCount <= p_ur)
 		) {
 			//Sync first so that this is a separate undo-able action.
-			u_sync(false);
+			haulUndoSync(false);
 			if (u_savecommon(0, curBook->mem.lineCount + 1, 0, true) == FAIL) {
 				eeglFree(new_name);
 				goto theend;
@@ -11306,7 +11306,7 @@ bookCheckTimestamp(Book* book){
 				|| (int)st.st_mode != book->origMode
 		)
 	) {
-		long prev_modifiedTime = book->modifiedTime;
+		Long prev_modifiedTime = book->modifiedTime;
 
 		retval = 1;
 
@@ -11664,7 +11664,7 @@ bookWrite(
 	Byte smallbuf[SMALLBUFSIZE];
 	S backup_ext;
 	int bufsize;
-	long perm;          //file permissions
+	Long perm;          //file permissions
 	int retval = OK;
 	int msg_save = msg_scroll;
 	int no_eol = false;       //no end-of-line written
@@ -11690,7 +11690,7 @@ bookWrite(
 		return FAIL;
 	}
 
-	//Avoid a crash for a long name.
+	//Avoid a crash for a Long name.
 	if (STRLEN(fname) >= MAXPATHL) {
 		emsg(_(e_name_too_long));
 		return FAIL;
@@ -12019,7 +12019,7 @@ bookWrite(
 					if (stat((char *)ioBuffG, &st) < 0
 						 || st.st_uid != stOld.st_uid
 						 || st.st_gid != stOld.st_gid
-						 || (long)st.st_mode != perm
+						 || (Long)st.st_mode != perm
 					) {
 						backup_copy = true;
 					}
@@ -12577,7 +12577,7 @@ endOfName:
 			msg_add_eol();
 			c = true;
 		}
-		msg_add_lines(c, (long)lnum, nchars);   //add line/char count
+		msg_add_lines(c, (Long)lnum, nchars);   //add line/char count
 		if (append)
 			STRCAT(ioBuffG, _(" appended"));
 		else
@@ -12790,7 +12790,7 @@ alist_set(
 	if (GA_GROW_OK(&al->al_ga, (int)files->len)) {
 		for (Unt i = 0; i < files->len; ++i) {
 			if (gotInterruptG) {
-				//When adding many books this can take a long time. Allow interrupting here.
+				//When adding many books this can take a Long time. Allow interrupting here.
 				while (i < files->len) {
 					eeglFree(files->c[i]);
 					i++;
@@ -13940,11 +13940,11 @@ addProp(OUT Book* book, Prop prop) {
 		goto theend;
 
 	if (prop.startLnum < 1 || prop.startLnum > book->mem.lineCount) {
-		showErrFmtMsg(_(e_invalid_line_number_nr), (long)prop.startLnum);
+		showErrFmtMsg(_(e_invalid_line_number_nr), (Long)prop.startLnum);
 		goto theend;
 	}
 	if (prop.endLnum < prop.startLnum || prop.endLnum > book->mem.lineCount) {
-		showErrFmtMsg(_(e_invalid_line_number_nr), (long)prop.endLnum);
+		showErrFmtMsg(_(e_invalid_line_number_nr), (Long)prop.endLnum);
 		goto theend;
 	}
 
@@ -13978,7 +13978,7 @@ addProp(OUT Book* book, Prop prop) {
 
 	for (lnum = prop.startLnum; lnum <= prop.endLnum; ++lnum) {
 		ColNr sort_col;   //column where it appears
-		long   length;       //in bytes
+		Long   length;       //in bytes
 
 		//Fetch the line to get the lineLen field updated.
 		S props;
@@ -13991,7 +13991,7 @@ addProp(OUT Book* book, Prop prop) {
 		else
 			col = 1;
 		if (col - 1 > (ColNr)textlen && !(col == 0 && prop.text != NULL)) {
-			showErrFmtMsg(_(e_invalid_column_number_nr), (long)prop.startCol);
+			showErrFmtMsg(_(e_invalid_column_number_nr), (Long)prop.startCol);
 			goto theend;
 		}
 		sort_col = col;
@@ -14000,7 +14000,7 @@ addProp(OUT Book* book, Prop prop) {
 			length = prop.endCol - col;
 		else
 			length = (int)textlen - col + 1;
-		if (length > (long)textlen)
+		if (length > (Long)textlen)
 			length = (int)textlen;   //can include the end-of-line
 		if (length < 0)
 			length = 0;      //zero-width property
@@ -14185,7 +14185,7 @@ prop_add_common(
 		prop.endLnum = startLnum;
 
 	if (bagHasKey(dict, tConst("length"))) {
-		long length = bagGetNumber(dict, tConst("length"));
+		Long length = bagGetNumber(dict, tConst("length"));
 
 		if (length < 0 || prop.endLnum > prop.startLnum) {
 			showErrFmtMsg(_(e_invalid_value_for_argument_str), "length");
@@ -14263,7 +14263,7 @@ prop_add_common(
 	//Column must be 1 or more for a normal text property; when "text" is
 	//present zero means it goes after the line.
 	if (startCol < (text == NULL ? 1 : 0)) {
-		showErrFmtMsg(_(e_invalid_column_number_nr), (long)startCol);
+		showErrFmtMsg(_(e_invalid_column_number_nr), (Long)startCol);
 		goto theend;
 	}
 	if (startCol > 0 && prop.textPaddingLeft > 0) {
@@ -14509,7 +14509,7 @@ find_type_by_id(EeSet* ht, PropType*** array, Unt id) {
 		int i = 0;
 
 		*array = ALLOC_MULT(PropType *, ht->count);
-		long todo = (long)ht->count;
+		Long todo = (Long)ht->count;
 		EeSetItem* hi;
 		FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) {
 			if (!HASHITEM_EMPTY(hi)) {
@@ -15340,7 +15340,7 @@ f_prop_type_get(Var *argvars, OUT Var* returnVar) {
 
 private void
 list_types(EeSet *ht, List *l) {
-	long todo = (long)ht->count;
+	Long todo = (Long)ht->count;
 	EeSetItem   *hi;
 	FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) {
 	  if (!HASHITEM_EMPTY(hi)) {
@@ -15372,13 +15372,13 @@ f_prop_type_list(Var *argvars, OUT Var* returnVar) {
 //Free all property types in "ht".
 private void
 clear_ht_prop_types(EeSet *ht) {
-	 long   todo;
+	 Long   todo;
 	 EeSetItem   *hi;
 
 	if (!ht)
 		return;
 
-	todo = (long)ht->count;
+	todo = (Long)ht->count;
 	FOR_ALL_HASHTAB_ITEMS(ht, hi, todo) {
 		if (!HASHITEM_EMPTY(hi)) {
 			 PropType *prop = HI2PT(hi);

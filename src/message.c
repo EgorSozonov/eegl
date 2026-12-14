@@ -347,7 +347,7 @@ msgPutcharDeco(Unt c, char flags) {
 }
 
 pub void
-msg_outnum(long n) {
+msg_outnum(Long n) {
 	Byte builder[20];
 
 	sprintf((char*)builder, "%ld", n);
@@ -1059,7 +1059,7 @@ get_emsg_lnum(void) {
 	) {
 		p = (S)_("line %4ld:");
 		builder = alloc(STRLEN(p) + 20);
-		sprintf((char *)builder, (char *)p, (long)SOURCING_LNUM);
+		sprintf((char *)builder, (char *)p, (Long)SOURCING_LNUM);
 		return builder;
 	}
 	return NULL;
@@ -1713,7 +1713,7 @@ wait_return(Boole redraw) {
 			&& eeglStrSize(msgAfterRedrawG)
 				>= (visibleRowsG - commlineRowG - 1) * visibleColsG + shownCommandColG
 	)
-		EE_CLEAR(msgAfterRedrawG);       //don't redisplay message, it's too long
+		EE_CLEAR(msgAfterRedrawG);       //don't redisplay message, it's too Long
 
 	if (tmpState == MODE_SETWSIZE) { //got resize event while in vgetc()
 		uiInitTerminal();          //start termcap before redrawing
@@ -1756,7 +1756,7 @@ set_keep_msg(Byte *s, char flags) {
 }
 
 pub void
-msgmore(long n) {
+msgmore(Long n) {
 	if (global_busy) //no messages now, wait until global is finished
 		return;
 
@@ -1766,7 +1766,7 @@ msgmore(long n) {
 	if (msgAfterRedrawG && !keep_msg_more)
 		return;
 
-	long pn = n > 0 ? n : -n;
+	Long pn = n > 0 ? n : -n;
 
 	if (n > 0)
 		 eeSnprintf(msg_buf, MSG_BUF_LEN,

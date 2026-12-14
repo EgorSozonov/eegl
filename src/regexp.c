@@ -448,7 +448,7 @@ private void skipchr_keepstart(void);
 private Unt getchr(void);
 private Long gethexchrs(int maxinputlen);
 private Long getdecchrs(void);
-private int read_limits(long* minval, long* maxval);
+private int read_limits(Long* minval, Long* maxval);
 private int reg_iswordc(int c);
 private void reg_getline_common(LineNr lnum, GetlineFlags flags, Byte** line, ColNr* length);
 private Byte * reg_getline(LineNr lnum);
@@ -582,14 +582,14 @@ private int recursiveMatch(
 );
 private int failure_chance(RState *state, int depth);
 private int skip_to_start(int c, ColNr *colp);
-private long find_input(ColNr *startcol, int regstart, Byte *input);
+private Long find_input(ColNr *startcol, int regstart, Byte *input);
 private int match(
 	RegProg* prog,
 	RState* start,
 	Submatches* submatch,
 	Submatches* m
 );
-private long parseBranchtry(
+private Long parseBranchtry(
 	RegProg* prog,
 	ColNr col,
 	int* timed_out //flag set on timeout or NULL
@@ -613,7 +613,7 @@ private void init_regexec_multi(
 	Book* book,  //book in which to search
 	LineNr lnum)   //nr of line to start looking for match
 ;
-private long matchManyLines(
+private Long matchManyLines(
 	RegMultilineMatch* rmp,
 	Portal* port,    //portal in which to search or NULL
 	Book* book,      //book in which to search
@@ -693,7 +693,7 @@ get_char_class(Byte **pp) {
 //set timeout will prevail, nested ones are ignored.
 //The caller must make sure there is a matching disable_regexp_timeout() call!
 pub void
-init_regexp_timeout(long msec) {
+init_regexp_timeout(Long msec) {
 	if (timeout_nesting == 0)
 		timeout_flag = start_timeout(msec);
 	++timeout_nesting;
@@ -1162,7 +1162,7 @@ getdecchrs(void) {
 //Should end with 'end'.  If minval is missing, zero is default, if maxval is
 //missing, a very big number is the default.
 private int
-read_limits(long* minval, long* maxval) {
+read_limits(Long* minval, Long* maxval) {
 	Boole reverse = false;
 	Byte* first_char;
 	Long tmp;
@@ -3760,7 +3760,7 @@ seen_endbrace(int refnum){
 
 //Parse the lowest level.
 //
-//An atom can be one of a long list of items.  Many atoms match one character
+//An atom can be one of a Long list of items.  Many atoms match one character
 //in the text.  It is often an ordinary character or a character class.
 //Braces can be used to make a pattern into an atom.  The "\z(\)" construct
 //is only for syntax highlighting.
@@ -4022,7 +4022,7 @@ parseAtom(OUT Boole* hadEol) {
 				EMSG2_RET_FAIL(_(e_invalid_character_after_str_2), magicnessP == MAGIC_ALL);
 			//A ZERO is stored in the text as NL
 			//TODO: what if a composing character follows?
-			EMIT(nr == 0 ? 0x0a : (long)nr);
+			EMIT(nr == 0 ? 0x0a : (Long)nr);
 			break;
 		}
 
@@ -4510,11 +4510,11 @@ parsePiece(OUT Boole* hadEol) {
 	Unt      i;
 	int      op;
 	int      ret;
-	long   minval, maxval;
+	Long   minval, maxval;
 	int      greedy = true;      //Braces are prefixed with '-' ?
 	ParseState old_state;
 	ParseState new_state;
-	long   c2;
+	Long   c2;
 	int      oldPostfixLen;
 	int      my_postfixStartS;
 	int      quest;
@@ -4555,7 +4555,7 @@ parsePiece(OUT Boole* hadEol) {
 		break;
 
 	case Magic('@'):
-		c2 = (long)getdecchrs();
+		c2 = (Long)getdecchrs();
 		op = no_Magic(getchr());
 		i = 0;
 		switch(op) {
@@ -6647,7 +6647,7 @@ addstate(
 			Unt      newsize = newlen * sizeof(nfa_thread_T);
 			nfa_thread_T   *newt;
 
-			if ((long)(newsize >> 10) >= p_mmp) {
+			if ((Long)(newsize >> 10) >= p_mmp) {
 				 emsg(_(e_pattern_uses_more_memory_than_maxmempattern));
 				 --depth;
 				 return NULL;
@@ -6923,7 +6923,7 @@ addstate_here(
 			Unt       newsize = newlen * sizeof(nfa_thread_T);
 			nfa_thread_T    *newl;
 
-			if ((long)(newsize >> 10) >= p_mmp) {
+			if ((Long)(newsize >> 10) >= p_mmp) {
 				emsg(_(e_pattern_uses_more_memory_than_maxmempattern));
 				return NULL;
 			}
@@ -7460,7 +7460,7 @@ skip_to_start(int c, ColNr *colp) {
 
 //Check for a match with input. Called after skip_to_start() has found regstart.
 //Return 0 for no match, 1 for a match.
-private long
+private Long
 find_input(ColNr *startcol, int regstart, Byte *input) {
 	ColNr col = *startcol;
 	int       c1, c2;
@@ -7550,7 +7550,7 @@ match(
 	FILE   *debug;
 #endif
 
-	//Some patterns may take a long time to match, especially when using
+	//Some patterns may take a Long time to match, especially when using
 	//recursiveMatch(). Allow interrupting them with CTRL-C.
 	fast_breakcheck();
 	if (gotInterruptG)
@@ -7667,7 +7667,7 @@ match(
 
 	//compute nextlist
 	for (listidx = 0; listidx < thislist->n; ++listidx) {
-		 //If the list gets very long there probably is something wrong.
+		 //If the list gets very Long there probably is something wrong.
 		 //At least allow interrupting with CTRL-C.
 		 fast_breakcheck();
 		 if (gotInterruptG)
@@ -8477,7 +8477,7 @@ match(
 			Portal   *wp = exe.portal == NULL ? curPor : exe.portal;
 
 			//Bail out quickly when there can't be a match, avoid the
-			//overhead of drawLineOnScreentabsize() on long lines.
+			//overhead of drawLineOnScreentabsize() on Long lines.
 			if (op != 1 && col > t->state->val * MB_MAXBYTES)
 				break;
 			result = false;
@@ -8592,7 +8592,7 @@ match(
 
 #ifdef DEBUG
 			if (c < 0)
-				 internalErrFmtMsg("Negative state char: %ld", (long)c);
+				 internalErrFmtMsg("Negative state char: %ld", (Long)c);
 #endif
 			result = (c == curc);
 
@@ -8816,7 +8816,7 @@ theend:
 
 //Try match of "prog" with at exe.line["col"].
 //Return <= 0 for failure, number of lines contained in the match otherwise.
-private long
+private Long
 parseBranchtry(
 	RegProg* prog,
 	ColNr col,
@@ -8939,7 +8939,7 @@ parseBranchexec_both(
 	int* timed_out //flag set on timeout or NULL
 ){
 	RegProg* prog;
-	long retval = 0L;
+	Long retval = 0L;
 	int i;
 	ColNr col = startcol;
 
@@ -9229,7 +9229,7 @@ init_regexec_multi(
 //eeRegexec_multi() returns 0 and a second call at line 2 will return 2.
 //
 //FIXME if this behavior is not compatible.
-private long
+private Long
 matchManyLines(
 	RegMultilineMatch* rmp,
 	Portal* port,    //portal in which to search or NULL

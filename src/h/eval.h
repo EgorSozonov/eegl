@@ -132,9 +132,9 @@ void c_lockvar(Invocation* invo);
 void list_unlet_range(
 	List* l,
 	ListItem* li_first,
-	long n1_arg,
+	Long n1_arg,
 	int has_n2,
-	long n2
+	Long n2
 );
 int unletVarFromHashTable(S name, S nameWithPrefix, EeSet* ht, Boole forceit);
 int unletImpl(S nameWithPrefix, Boole forceit);
@@ -225,7 +225,7 @@ void f_hostname(Arr(Var), Var* returnVar);
 void f_id(Arr(Var) argvars, Var* returnVar);
 void f_len(Arr(Var) argvars, Var* returnVar);
 void range_list_materialize(List *list);
-long do_searchpair(
+Long do_searchpair(
 	S spat,       //start pattern
 	S mpat,       //middle pattern
 	S epat,       //end pattern
@@ -234,7 +234,7 @@ long do_searchpair(
 	Unt flags,       //SP_SETPCMARK and other SP_ values
 	Pos* match_pos,
 	LineNr lnum_stop,  //stop at this line if not zero
-	long time_limit //stop after this many msec
+	Long time_limit //stop after this many msec
 );
 int aborting(void);
 void update_force_abort(void);

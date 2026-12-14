@@ -10,35 +10,35 @@
 #define INSCHAR_COM_LIST 16   //format comments with list/2nd line indent
 #endif
 
-int findsent(int dir, long count);
+int findsent(int dir, Long count);
 int normFindNextParagraf(
 	OUT Boole* pincl,       //Return: true if last char is to be included
 	int dir,
-	long count,
+	Long count,
 	int what,
 	int both
 );
 int startPS(LineNr lnum, int para, int both);
 int fwd_word(
-	long   count,
-	int      bigword,    //"W", "E" or "B"
-	int      eol)
+	Long   count,
+	int bigword,    //"W", "E" or "B"
+	int eol)
 ;
-int bck_word(long count, int bigword, int stop);
-int end_word(long count, int bigword, int stop, int      empty);
+int bck_word(Long count, int bigword, int stop);
+int end_word(Long count, int bigword, int stop, int      empty);
 int bckend_word(
-	long   count,
-	int      bigword,    //true for "B"
-	int      eol)       //true: stop at end of line.
-;
+	Long count,
+	int bigword,    //true for "B"
+	int eol       //true: stop at end of line.
+);
 int current_word(
 	Operator* oper,
-	long   count,
-	int      include,   //true: include word and white space
-	int      bigword)   //false == word, true == WORD
-;
-int current_sent(Operator *oper, long count, int include);
-int current_tagblock(Operator* oper, long count_arg, Boole includeWhiteSpace);
+	Long count,
+	int include,  //true: include word and white space
+	int bigword   //false == word, true == WORD
+);
+int current_sent(Operator *oper, Long count, int include);
+int current_tagblock(Operator* oper, Long count_arg, Boole includeWhiteSpace);
 int current_par(
 	Operator* oper,
 	Long count,
@@ -47,7 +47,7 @@ int current_par(
 );
 int current_quote(
 	Operator* oper,
-	long count,
+	Long count,
 	Boole includeQuote,
 	int quotechar   //Quote character
 );
@@ -74,7 +74,7 @@ int find_ident_at_pos(
 );
 void prep_redo(
 	int regname,
-	long num,
+	Long num,
 	int cmd1,
 	int cmd2,
 	int cmd3,
@@ -83,10 +83,10 @@ void prep_redo(
 );
 void prep_redo_num2(
 	 int       regname,
-	 long    num1,
+	 Long    num1,
 	 int       cmd1,
 	 int       cmd2,
-	 long    num2,
+	 Long    num2,
 	 int       cmd3,
 	 int       cmd4,
 	 int       cmd5)
@@ -116,7 +116,7 @@ int get_visual_text(
 void start_selection(void);
 int unadjust_for_sel_inner(Pos *pp);
 void set_cursor_for_append_to_line(void);
-int nv_screengo(Operator* oper, Unt dir, long dist);
+int nv_screengo(Operator* oper, Unt dir, Long dist);
 void nv_scroll_line(ActionArg* aArg);
 void do_nv_ident(int c1, int c2);
 void nv_g_home_m_cmd(ActionArg* aArg);
@@ -158,9 +158,9 @@ void textpos2screenpos(
 );
 void f_screenpos(Var* argvars, Var* returnVar);
 void f_virtcol2col(Var* argvars, Var* returnVar);
-void scroll_redraw(int up, long count);
-void scrolldown(long line_count, int byfold);
-void scrollup(long line_count, int byfold);
+void scroll_redraw(int up, Long count);
+void scrolldown(Long line_count, int byfold);
+void scrollup(Long line_count, int byfold);
 void check_topfill(Portal* po, Boole down);
 void scrolldown_clamp(void);
 void scrollup_clamp(void);
@@ -168,7 +168,7 @@ void normSetEmptyRowCount(Portal* po, int used);
 void scroll_cursor_bot(int min_scroll, int set_topbot);
 void scroll_cursor_halfway(int atend, int prefer_above);
 void cursor_correct(void);
-int pagescroll(int dir, long count, int half);
+int pagescroll(int dir, Long count, int half);
 void do_check_cursorbind(void);
 MapBlock* getMappingTableList(int state, int c);
 MapBlock * whGetBufMappingTableList(int state, Unt c);
@@ -248,10 +248,10 @@ S add_char2buf(Unt c, S s);
 void beginline(Unt flags);
 int oneright(void);
 int oneleft(void);
-void cursor_up_inner(Portal* po, long n);
-int cursor_up(long   n, Boole upd_topline);
-void cursor_down_inner(Portal* wp, long n);
-int cursor_down(long n, int upd_topline);
+void cursor_up_inner(Portal* po, Long n);
+int cursor_up(Long   n, Boole upd_topline);
+void cursor_down_inner(Portal* wp, Long n);
+int cursor_down(Long n, int upd_topline);
 int stuff_inserted(
 	Unt c,      //Command character to be inserted
 	Long count,   //Repeat this many times

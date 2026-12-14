@@ -6505,11 +6505,11 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 		old_topline = curPor->topLine;
 
 		if (p_ur < 0 || curBook->mem.lineCount <= p_ur) {
-			 //Save all the text, so that the reload can be undone.
-			 //Sync first so that this is a separate undo-able action.
-			 u_sync(false);
-			 saved = u_savecommon(0, curBook->mem.lineCount + 1, 0, true);
-			 flags |= READ_KEEP_UNDO;
+			//Save all the text, so that the reload can be undone.
+			//Sync first so that this is a separate undo-able action.
+			haulUndoSync(false);
+			saved = u_savecommon(0, curBook->mem.lineCount + 1, 0, true);
+			flags |= READ_KEEP_UNDO;
 		}
 
 		//To behave like when a new file is edited (matters for BufReadPost autocommands) we first need
@@ -6530,7 +6530,8 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 				curBook = book;
 				curPor->book = book;
 			}
-			if (savebuf == NULL || saved == FAIL || book != curBook || move_lines(book, savebuf) == FAIL) {
+			if (!savebuf || saved == FAIL || book != curBook || move_lines(book, savebuf) == FAIL
+			) {
 				showErrFmtMsg(_(e_could_not_prepare_for_reloading_str), book->currFileName);
 				saved = FAIL;
 			}
@@ -6587,8 +6588,8 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 		whUpdateTopline();
 		curBook->keepFiletype = false;
 		{
-			Portal   *wp;
-			Tab   *t;
+			Portal* wp;
+			Tab* t;
 			//Update folds unless they are defined manually.
 			FOR_ALL_TAB_PORTALS(t, wp) {
 				if (wp->book == curPor->book)

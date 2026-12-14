@@ -196,7 +196,7 @@ Boole getFoldsPortal(
 	OUT FoldInfo* infop      //where to store fold info
 );
 int lineFolded(Portal *po, LineNr lnum);
-long foldedCount(Portal* po, LineNr lnum, OUT FoldInfo* infop);
+Long foldedCount(Portal* po, LineNr lnum, OUT FoldInfo* infop);
 void closeFold(LineNr lnum, Long count);
 void closeFoldRecurse(LineNr lnum);
 void opFoldRange(
@@ -217,7 +217,7 @@ void deleteFold(LineNr start, LineNr end, int recursive, int had_visual);
 void clearFolding(Portal* po);
 void foldUpdate(Portal* po, LineNr top, LineNr bot);
 void foldUpdateAll(Portal* po);
-int foldMoveTo(Boole updown, Unt dir,  long count);
+int foldMoveTo(Boole updown, Unt dir,  Long count);
 void normInitFoldForPortal(Portal* newPort);
 int find_wl_entry(Portal* po, LineNr lnum);
 void foldAdjustVisual(void);
@@ -228,8 +228,8 @@ void foldMarkAdjust(
 	 Portal* po,
 	 LineNr line1,
 	 LineNr line2,
-	 long amount,
-	 long amount_after
+	 Long amount,
+	 Long amount_after
 );
 int getDeepestNesting(void);
 S get_foldtext(

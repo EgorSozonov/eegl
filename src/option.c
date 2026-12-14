@@ -226,7 +226,7 @@ private S parseAndSetBool(OUT Option* o, S newString, SetScope setScope);
 private S setNumericImpl(
 	OUT Option* o,
 	OUT OptionRef ref,
-	long newValue,
+	Long newValue,
 	SetScope setScope
 );
 private S parseAndSetNumeric(OUT Option* o, S arg, SetScope setScope);
@@ -303,7 +303,7 @@ private void printSingleOption(
 );
 private S copyOptionVal(OUT Polystring* buf, S val);
 private void expand1(OUT Expand* xp, Option* o, S argend);
-private int wildcharUseKeyname(OptionRef ref, long* wcp);
+private int wildcharUseKeyname(OptionRef ref, Long* wcp);
 private S setFormatListPat(OptionChange* cha);
 private S setCompletefuzzycollect(OptionChange* cha);
 private int expandCompletefuzzycollect(OptExpand* args, OUT ExpandMatch *matches);
@@ -941,12 +941,12 @@ private S
 setNumericImpl(
 	OUT Option* o,
 	OUT OptionRef ref,
-	long newValue,
+	Long newValue,
 	SetScope setScope
 ){
 	S errmsg = NULL;
 
-	long oldValue = *(ref.num);
+	Long oldValue = *(ref.num);
 
 	//Invoke the option specific callback function to validate and apply the new value.
 	if (o->setter) {
@@ -1327,7 +1327,7 @@ optSetFromVar(S varname, Var *varp) {
 		optVal.string = convertVarToString(varp, nbuf);
 	} else {
 		if (optVal.tag == OPTION_NUM)
-			optVal.num = (long)varGetNumberChk(varp, OUT &error);
+			optVal.num = (Long)varGetNumberChk(varp, OUT &error);
 		ei (optVal.tag == OPTION_BOOLE)
 			optVal.boole = varGetNumberChk(varp, OUT &error) > 0;
 	}
@@ -1412,7 +1412,7 @@ private void
 toString(Option* o, SetScope scope) {
 	OptionRef ref = getRefInScope(o, scope);
 	if (ref.tag == OPTION_NUM || ref.tag == OPTION_FLAGS || ref.tag == OPTION_ENUM) {
-		long wc = 0;
+		Long wc = 0;
 		if (wildcharUseKeyname(ref, &wc))
 			STRCPY(nameBuffG, get_special_key_name((int)wc, 0));
 		ei (wc != 0)
@@ -1654,7 +1654,7 @@ showoneopt(Option* o, SetScope setScope) {   //OPT_LOCAL or OPT_GLOBAL
 //[sessionoptions] or [viewoptions] contains "folds" but not "options".
 pub int
 makefoldset(FILE *fd) {
-	if (put_setnum(fd, u8"set", u8"foldmethod", refNum((long*)&curPor->o.foldMethod)) == FAIL
+	if (put_setnum(fd, u8"set", u8"foldmethod", refNum((Long*)&curPor->o.foldMethod)) == FAIL
 		 || put_setstring(fd, u8"set", u8"foldmarker", refStr(&curPor->o.foldMarker), 0) == FAIL
 		 || put_setstring(fd, u8"set", u8"foldignore", refStr(&curPor->o.foldIgnore), 0) == FAIL
 		 || put_setnum(fd, u8"set", u8"foldlevel", refNum(&curPor->o.foldLevel)) == FAIL
@@ -1851,8 +1851,8 @@ setBookListed(OptionChange* cha) {
 
 private S
 setCommHeight(OptionChange* cha) {
-	long oldVal = cha->oldVal.num;
-	long newVal = cha->newVal.num;
+	Long oldVal = cha->oldVal.num;
+	Long newVal = cha->newVal.num;
 
 	//if cmdHeight changed value, change the command line height
 	if (newVal < MIN_COMMHEIGHT) {
@@ -1934,7 +1934,7 @@ setModifiable(OptionChange* cha) {
 //Process the new @maxsearchcount option value.
 private S
 did_set_maxsearchcount(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 	if (new <= 0)
 		return e_argument_must_be_positive;
 	ei (new > 9999) //if you increase this limit, also increase search.c:SEARCH_STAT_BUF_LEN
@@ -2037,7 +2037,7 @@ did_set_undolevels(OptionChange* cha) {
 //Process the new @wildchar / @wildcharm option value.
 private S
 did_set_wildchar(OptionChange* cha){
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 
 	//Don't allow key values that wouldn't work as wildchar.
 	if (new == Ctrl_C || new == '\n' || new == '\r' || new == K_KENTER)
@@ -2050,7 +2050,7 @@ did_set_wildchar(OptionChange* cha){
 //Process the new @winheight or the @helpheight value.
 private S
 setWinHeight(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 
 	if (new < 1) {
 		return e_argument_must_be_positive;
@@ -2070,7 +2070,7 @@ setWinHeight(OptionChange* cha) {
 //Process the new @winheight value
 private S
 setHelpHeight(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 	if (new < 0) {
 		return e_argument_must_not_be_negative;
 	}
@@ -2085,7 +2085,7 @@ setHelpHeight(OptionChange* cha) {
 //Process the new @winwidth value.
 private S
 did_set_winwidth(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 
 	if (new < 1) {
 		return e_argument_must_be_positive;
@@ -2111,7 +2111,7 @@ setTimeoutLen(OptionChange* cha) {
 
 private S
 setHistory(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 	if (new < 0) {
 		return e_argument_must_be_positive;
 	}  ei (new > 10000) {
@@ -2123,7 +2123,7 @@ setHistory(OptionChange* cha) {
 
 private S
 setScrollJump(OptionChange* cha) {
-	long new = cha->newVal.num;
+	Long new = cha->newVal.num;
 	if (new == cha->oldVal.num)
 		return null;
 	if ((new < -100 || new >= visibleRowsG) && fullScreenG) {
@@ -2434,7 +2434,7 @@ optExpandOldOption(OUT ExpandMatch* matches) {
 //Return true if "ref" points to 'wildchar' or 'wildcharm' and it can be printed as a keyname.
 //"*wcp" is set to the value of the option if it's 'wildchar' or 'wildcharm'.
 private int
-wildcharUseKeyname(OptionRef ref, long* wcp) {
+wildcharUseKeyname(OptionRef ref, Long* wcp) {
 	if (ref.tag == OPTION_NUM && (ref.num == &p_wc || ref.num == &p_wcm)) {
 		*wcp = *ref.num;
 	if (IS_SPECIAL(*wcp) || termFindSpecialKey_in_table((int)*wcp) >= 0)
@@ -3758,7 +3758,7 @@ printOptions(ToPrint which) {  //OPT_LOCAL and/or OPT_GLOBAL
 
 	//Do the loop twice:
 	//1. display the short items
-	//2. display the long items (only strings and numbers)
+	//2. display the Long items (only strings and numbers)
 	//When "printFlags" has OPT_ONECOLUMN, do everything in run 2.
 	Option* displayGlobal[OPTION_GLOBAL_COUNT];
 	Option* displayPortal[OPTION_PORTAL_COUNT];
@@ -3849,7 +3849,7 @@ fail:
 
 private int
 put_setnum(FILE* fd, S cmd, S name, OptionRef ref) {
-	long   wc;
+	Long   wc;
 	if (fprintf(fd, "%s %s=", cmd, name) < 0)
 		return FAIL;
 	if (wildcharUseKeyname(ref, &wc)) {
@@ -4181,7 +4181,7 @@ getRefInScope(Option* o, SetScope setScope) {
 			? ((void*)(&curBook->o) + o->c.local.offset)
 			: ((void*)(&curPor->o) + o->c.local.offset);
 		switch (o->defaultValue.tag) {
-		case OPTION_NUM:  return refNum((long*)offsetPtr);
+		case OPTION_NUM:  return refNum((Long*)offsetPtr);
 		case OPTION_ENUM: return refEnum((Byte*)offsetPtr);
 		case OPTION_STRING: return refStr((S*)offsetPtr);
 		case OPTION_BOOLE: return refBoole((Boole*)offsetPtr);

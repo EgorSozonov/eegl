@@ -47,8 +47,8 @@ int eeglToLower(Unt c);
 S skiptowhite(S p);
 S skiptowhite_esc(S p);
 S skipToLastSpace(S p);
-long parseLong(OUT S* pp);
-long parseLong_quoted(OUT S* pp);
+Long parseLong(OUT S* pp);
+Long parseLong_quoted(OUT S* pp);
 int eeIsBlankLine(S lbuf);
 void readLongNumber(
 	S start,
@@ -155,11 +155,11 @@ int has_non_ascii(S s);
 S concat_str(S str0, S str1);
 S reverse_text(S s);
 S string_quote(S str, int function);
-long string_count(S haystack, S needle, int ic);
+Long string_count(S haystack, S needle, int ic);
 int eeSnprintfAdd0(S str, Unt str_m, const char *fmt, ...);
 int eeSnprintf0(S str, Unt str_m, const char *fmt, ...);
 Unt eeSnprintfSafelen0(S str, Unt str_m, const char *fmt, ...);
-long char_idx2byte(S str, Unt str_len, Long idx);
+Long char_idx2byte(S str, Unt str_len, Long idx);
 S concatStrArray(Arr(S) arr, Unt len, Text separator, Arena* a);
 S fileExtension(Text fName);
 Boole startsWith(Text haystack, Text needle);

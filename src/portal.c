@@ -66,8 +66,8 @@ typedef struct {
 
 //}}}
 //{{{@@forward declarations
-private Portal * horizNeighbor(Tab* t, Portal* po, Boole left, long count);
-private Portal * vertNeighbor(Tab* t, Portal* po, Boole up, long count);
+private Portal * horizNeighbor(Tab* t, Portal* po, Boole left, Long count);
+private Portal * vertNeighbor(Tab* t, Portal* po, Boole up, Long count);
 private void gotoPortal_hor(Boole goLeft, Long count);
 private void gotoPortal_ver(Boole goUp, Long count);
 private void cmd_with_count(S cmd, S bufp, Unt bufsize, Long prenum);
@@ -75,7 +75,7 @@ private int check_split_disallowed(Portal* po);
 private void init(Portal* newp, Portal* oldp, Unt);
 private void initg_some(Portal* newp, Portal* oldp);
 private Boole portalValidPopup(Portal* port);
-private void exchangePortal(long prenum);
+private void exchangePortal(Long prenum);
 private void rotatePortals(int upwards, int count);
 private void equalizeHeightRec(
 	Portal* next_curPor,   //pointer to current portal to be or NULL
@@ -157,7 +157,7 @@ private void frame_setheight(Frame *curfrp, int height);
 private void frame_setwidth(Frame* curfrp, int width);
 private void portalNewHeight(Portal* po, int height);
 private void checkCursorColPort(Portal* po);
-private int plinesUpToCol(Portal *wp, LineNr lnum, long column);
+private int plinesUpToCol(Portal *wp, LineNr lnum, Long column);
 private void portalNewWidth(Portal* po, int width);
 private void frame_add_height(Frame *fr, int n);
 private void last_status_rec(Frame *fr);
@@ -204,8 +204,8 @@ private void foldMarkAdjustRecurse(
 	ArrayList   *gap,
 	LineNr   line1,
 	LineNr   line2,
-	long   amount,
-	long   amount_after
+	Long   amount,
+	Long   amount_after
 );
 private int getDeepestNestingRecurse(ArrayList* gap);
 private Boole check_closed(
@@ -460,7 +460,7 @@ switchBufGotoPortalIntoBuf(Book* book) {
 // count - nth neighbor portal
 //Return the specified portal if the neighbor is not found.
 private Portal *
-horizNeighbor(Tab* t, Portal* po, Boole left, long count) {
+horizNeighbor(Tab* t, Portal* po, Boole left, Long count) {
 	if (portalIsPopup(po))
 		//popups don't have neighbors.
 		return NULL;
@@ -514,7 +514,7 @@ end:
 // count - nth neighbor portal
 //Return the specified portal if the neighbor is not found.
 private Portal *
-vertNeighbor(Tab* t, Portal* po, Boole up, long count) {
+vertNeighbor(Tab* t, Portal* po, Boole up, Long count) {
 	if (portalIsPopup(po))
 		//popups don't have neighbors.
 		return NULL;
@@ -1794,7 +1794,7 @@ portMakePortals(Unt count, Boole vertical) {
 
 //Exchange current and next portal
 private void
-exchangePortal(long prenum) {
+exchangePortal(Long prenum) {
 	Frame* fr;
 	Frame* fr2;
 	Portal* po;
@@ -4467,7 +4467,7 @@ enterPortalWorker(Portal* po, Unt flags) {
 
 	//sync undo before leaving the current book
 	if ((flags & WEE_UNDO_SYNC) && curBook != po->book)
-		u_sync(false);
+		haulUndoSync(false);
 
 	//Might need to scroll the old portal before switching, e.g., when the cursor was moved
 	if (curPor_invalid == 0)
@@ -5429,7 +5429,7 @@ set_fraction(Portal* po) {
 		//When cursor is in the first line the percentage is computed as if
 		//it's halfway that line.  Thus with two lines it is 25%, with three
 		//lines 17%, etc.  Similarly for the last line: 75%, 83%, etc.
-		po->fraction = ((long)po->cursorRow * FRACTION_MULT + FRACTION_MULT / 2) / (long)po->height;
+		po->fraction = ((Long)po->cursorRow * FRACTION_MULT + FRACTION_MULT / 2) / (Long)po->height;
 }
 
 //Set the height of a portal. "height" excludes any portal toolbar.
@@ -5614,7 +5614,7 @@ plines_win_nofold(Portal *wp, LineNr lnum) {
 		return 1; //be quick for an empty line
 	drawLineOnScreentabsize_cts(&cts, (ColNr)MAXCOL);
 	clear_chartabsize_arg(&cts);
-	long col = (int)cts.cts_vcol;
+	Long col = (int)cts.cts_vcol;
 
 	//If list mode is on, then the '$' at the end of the line may take up one
 	//extra column.
@@ -5664,7 +5664,7 @@ plines_m_win(Portal *wp, LineNr first, LineNr last, int max) {
 //Like plines_win(), but only reports the number of physical screen lines
 //used from the start of the line to the given column number.
 private int
-plinesUpToCol(Portal *wp, LineNr lnum, long column) {
+plinesUpToCol(Portal *wp, LineNr lnum, Long column) {
 	//Check for filler lines above this book line. When folded, the result is one line anyway.
 	int lines = diff_check_fill(wp, lnum);
 
@@ -5684,7 +5684,7 @@ plinesUpToCol(Portal *wp, LineNr lnum, long column) {
 	//state, then col must be adjusted so that it represents the last screen position of the TAB.
 	//This only fixes an error when the TAB wraps from one screen line to the next (when
 	//'columns' is not a multiple of 'ts') -- webb.
-	long col = cts.cts_vcol;
+	Long col = cts.cts_vcol;
 	if (*cts.cts_ptr == TAB && (stateG & MODE_NORMAL) && (!wp->o.list || listCharsG.tab1))
 		col += win_lbr_chartabsize(&cts) - 1;
 	clear_chartabsize_arg(&cts);
@@ -5721,8 +5721,8 @@ scroll_to_fraction(Portal* po, int prevHeight) {
 		lnum = po->cursor.lnum;
 		if (lnum < 1)      //can happen when starting up
 			lnum = 1;
-		po->cursorRow = ((long)po->fraction * (long)height - 1L) / FRACTION_MULT;
-		line_size = plinesUpToCol(po, lnum, (long)(po->cursor.col)) - 1;
+		po->cursorRow = ((Long)po->fraction * (Long)height - 1L) / FRACTION_MULT;
+		line_size = plinesUpToCol(po, lnum, (Long)(po->cursor.col)) - 1;
 		sline = po->cursorRow - line_size;
 
 		if (sline >= 0) {
@@ -6416,11 +6416,11 @@ find_tabwin(
 ) {
 	Portal   *po = NULL;
 	Tab   *t = NULL;
-	long   n;
+	Long   n;
 
 	if (needle->tag != VAR_UNKNOWN) {
 		if (tvp->tag != VAR_UNKNOWN) {
-			n = (long)tv_get_number(tvp);
+			n = (Long)tv_get_number(tvp);
 			if (n >= 0)
 				t = getTab(n);
 		} else
@@ -6502,7 +6502,7 @@ getPortalIdInTab(Tab* t, Var* argvar) {
 		ei (STRCMP(arg, "#") == 0) {
 			tPort = (t == curtab) ? prevPor : t->prevPor;
 		} else {
-			long   count;
+			Long   count;
 			S endp;
 
 			//Extract the portal count (if specified). e.g. winnr('3j')
@@ -7076,15 +7076,15 @@ f_winsaveview(Arr(Var), Var* returnVar) {
 	allocReturnDict(returnVar);
 
 	Bag* dict = returnVar->bag;
-	bagAddNumber(dict, u8"lnum", (long)curPor->cursor.lnum);
-	bagAddNumber(dict, u8"col", (long)curPor->cursor.col);
-	bagAddNumber(dict, u8"coladd", (long)curPor->cursor.coladd);
+	bagAddNumber(dict, u8"lnum", (Long)curPor->cursor.lnum);
+	bagAddNumber(dict, u8"col", (Long)curPor->cursor.col);
+	bagAddNumber(dict, u8"coladd", (Long)curPor->cursor.coladd);
 	update_curswant();
-	bagAddNumber(dict, u8"curswant", (long)curPor->cursWant);
+	bagAddNumber(dict, u8"curswant", (Long)curPor->cursWant);
 
-	bagAddNumber(dict, u8"topline", (long)curPor->topLine);
-	bagAddNumber(dict, u8"topfill", (long)curPor->topFill);
-	bagAddNumber(dict, u8"skipcol", (long)curPor->skipCol);
+	bagAddNumber(dict, u8"topline", (Long)curPor->topLine);
+	bagAddNumber(dict, u8"topfill", (Long)curPor->topFill);
+	bagAddNumber(dict, u8"skipcol", (Long)curPor->skipCol);
 }
 
 //"winwidth(nr)" function
@@ -7360,12 +7360,12 @@ lineFolded(Portal *po, LineNr lnum) {
 //Doesn't use caching from the displayed portal.
 //Returns number of folded lines from "lnum", or 0 if line is not folded.
 //When "infop" is not NULL, fills *infop with the fold level info.
-pub long
+pub Long
 foldedCount(Portal* po, LineNr lnum, OUT FoldInfo* infop) {
 	LineNr last;
 
 	if (getFoldsPortal(po, lnum, NULL, OUT &last, false, infop))
-		return (long)(last - lnum + 1);
+		return (Long)(last - lnum + 1);
 	return 0;
 }
 
@@ -7758,7 +7758,7 @@ foldUpdateAll(Portal* po) {
 //If "updown" is false: Move to the start or end of the fold.
 //If "updown" is true: move to fold at the same level. dir = FORWARD or BACKWARD
 pub int
-foldMoveTo(Boole updown, Unt dir,  long count) {
+foldMoveTo(Boole updown, Unt dir,  Long count) {
 	Long   n;
 	int retval = FAIL;
 	LineNr lnum;
@@ -8158,7 +8158,7 @@ foldOpenNested(Fold* fpr) {
 private void
 deleteFoldEntry(ArrayList *gap, int idx, int recursive) {
 	int      i;
-	long   moved;
+	Long   moved;
 	Fold   *nfp;
 
 	Fold* fp = (Fold *)gap->c + idx;
@@ -8214,8 +8214,8 @@ foldMarkAdjust(
 	 Portal* po,
 	 LineNr line1,
 	 LineNr line2,
-	 long amount,
-	 long amount_after
+	 Long amount,
+	 Long amount_after
 ) {
 	//If deleting marks from line1 to line2, but not deleting all those
 	//lines, set line2 so that only deleted lines have their folds removed.
@@ -8236,8 +8236,8 @@ foldMarkAdjustRecurse(
 	ArrayList   *gap,
 	LineNr   line1,
 	LineNr   line2,
-	long   amount,
-	long   amount_after
+	Long   amount,
+	Long   amount_after
 ) {
 	Fold   *fp;
 	int      i;
@@ -8612,7 +8612,7 @@ get_foldtext(
 		}
 	}
 	if (!text) {
-		long count = (long)(lnume - lnum + 1);
+		Long count = (Long)(lnume - lnum + 1);
 		eeSnprintf(buffer, FOLD_TEXT_LEN,
 				  NGETTEXT("+--%3ld line folded ", "+--%3ld lines folded ", count),
 				  count);
@@ -9000,14 +9000,14 @@ foldUpdateIEMSRecurse(
 						      //like lines are inserted
 						      foldMarkAdjustRecurse(&fp->fd_nested,
 						         (LineNr)0, (LineNr)MAXLNUM,
-						         (long)(fp->fd_top - firstlnum), 0L);
+						         (Long)(fp->fd_top - firstlnum), 0L);
 						   } else {
 						      //like lines are deleted
 						      foldMarkAdjustRecurse(&fp->fd_nested,
 						         (LineNr)0,
-						         (long)(firstlnum - fp->fd_top - 1),
+						         (Long)(firstlnum - fp->fd_top - 1),
 						         (LineNr)MAXLNUM,
-						         (long)(fp->fd_top - firstlnum));
+						         (Long)(fp->fd_top - firstlnum));
 						   }
 						   fp->fd_len += fp->fd_top - firstlnum;
 						   fp->fd_top = firstlnum;
@@ -9212,8 +9212,8 @@ foldUpdateIEMSRecurse(
 			 if (fp2->fd_top < flp->lnum) {
 				//Make fold that includes lnum start at lnum.
 				foldMarkAdjustRecurse(&fp2->fd_nested,
-					(LineNr)0, (long)(flp->lnum - fp2->fd_top - 1),
-					(LineNr)MAXLNUM, (long)(fp2->fd_top - flp->lnum));
+					(LineNr)0, (Long)(flp->lnum - fp2->fd_top - 1),
+					(LineNr)MAXLNUM, (Long)(fp2->fd_top - flp->lnum));
 				fp2->fd_len -= flp->lnum - fp2->fd_top;
 				fp2->fd_top = flp->lnum;
 				fold_changed = true;
@@ -9332,8 +9332,8 @@ foldRemove(ArrayList *gap, LineNr top, LineNr bot) {
 			if (fp->fd_top + fp->fd_len - 1 > bot) {
 				//5: Make fold that includes bot start below bot.
 				foldMarkAdjustRecurse(&fp->fd_nested,
-					(LineNr)0, (long)(bot - fp->fd_top),
-					(LineNr)MAXLNUM, (long)(fp->fd_top - bot - 1));
+					(LineNr)0, (Long)(bot - fp->fd_top),
+					(LineNr)MAXLNUM, (Long)(fp->fd_top - bot - 1));
 				fp->fd_len -= bot - fp->fd_top + 1;
 				fp->fd_top = bot + 1;
 				break;
@@ -9770,7 +9770,7 @@ f_foldtext(Arr(Var), Var* returnVar) {
 				s = skipwhite(s + 1);
 		}
 	}
-	Long count = (long)(foldend - foldstart + 1);
+	Long count = (Long)(foldend - foldstart + 1);
 	S txt = NGETTEXT("+-%s%3ld line: ", "+-%s%3ld lines: ", count);
 	r = alloc(STRLEN(txt)
 			 + STRLEN(dashes)       //for %s
@@ -12361,7 +12361,7 @@ f_popup_getoptions(Arr(Var) argvars, OUT Var* returnVar) {
 		)
 	);
 
-	bagAddNumber(b, u8"time", po->pup.timer ? (long)po->pup.timer->tr_interval : 0L);
+	bagAddNumber(b, u8"time", po->pup.timer ? (Long)po->pup.timer->tr_interval : 0L);
 }
 
 //Reset all the "handled_flag" flags in global popup portals and popup portals in the current tab
@@ -12992,7 +12992,7 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 		if (po->pup.title) {
 			title_len = eeglStrSize(po->pup.title);
 
-			//truncate the title if too long
+			//truncate the title if too Long
 			if (title_len > total_width - 2) {
 				int title_byte_len = (int)STRLEN(po->pup.title);
 				S title_text = alloc(title_byte_len + 1);
@@ -14265,18 +14265,18 @@ pum_set_selected(int n, int repeat) {
 			++isRedrawingDisabledG;
 			//Prevent undo sync here, if an autocommand syncs undo weird
 			//things can happen to the undo tree.
-			++no_u_sync;
+			++noUndoSyncG;
 			resized = prepare_tagpreview(false, false, use_popup);
-			--no_u_sync;
+			--noUndoSyncG;
 			if (isRedrawingDisabledG > 0)
 				--isRedrawingDisabledG;
 			g_do_tagpreview = 0;
 
 			if (curPor->isPreview || (curPor->pup.flags & POPF_INFO)) {
 				//Don't want to sync undo in the current book.
-				++no_u_sync;
+				++noUndoSyncG;
 				int res = bookStartEditingFile(0, NULL, NULL, NULL, ECMD_ONE, 0, NULL);
-				--no_u_sync;
+				--noUndoSyncG;
 				if (res == OK) {
 					//Edit a new, empty book. Set options for a "wipeout" book.
 					optChangeAndReportError(
@@ -14344,7 +14344,7 @@ pum_set_selected(int n, int repeat) {
 						//When the first completion is done and the preview
 						//portal is not resized, skip the preview portal's status line redrawing.
 						if (ins_compl_active() && !resized)
-						    curPor->statusLineNeedsRedraw = false;
+							curPor->statusLineNeedsRedraw = false;
 
 						//Return cursor to where we were
 						whValidateCursor();
@@ -14353,10 +14353,10 @@ pum_set_selected(int n, int repeat) {
 						//When the preview portal was resized we need to update the view on the book.
 						//Only go back to the portal when needed, otherwise it will always be redrawn.
 						if (resized && portalIsValid(curPor_save)) {
-						    ++no_u_sync;
-						    enterPortal(curPor_save, true);
-						    --no_u_sync;
-						    whUpdateTopline();
+							++noUndoSyncG;
+							enterPortal(curPor_save, true);
+							--noUndoSyncG;
+							whUpdateTopline();
 						}
 
 						//Update the screen before drawing the popup menu.
@@ -14376,12 +14376,12 @@ pum_set_selected(int n, int repeat) {
 						curPor_save->statusLineNeedsRedraw = save_redr_status;
 
 						if (!resized && portalIsValid(curPor_save)) {
-						   Portal* po = curPor;
-						   ++no_u_sync;
-						   enterPortal(curPor_save, true);
-						   --no_u_sync;
-						   if (use_popup == USEPOPUP_HIDDEN && portalIsValid(po))
-						      popup_hide(po);
+							Portal* po = curPor;
+							++noUndoSyncG;
+							enterPortal(curPor_save, true);
+							--noUndoSyncG;
+							if (use_popup == USEPOPUP_HIDDEN && portalIsValid(po))
+								popup_hide(po);
 						}
 
 						//May need to update the screen again when there are autocommands involved.
@@ -14605,7 +14605,7 @@ balloonSplitMessage(S mesg, OUT Arr(PopupItem)* array) {
 
 	Unt height = 2 + ga.len;
 
-	//If there are long items and the height is below the limit: split lines
+	//If there are Long items and the height is below the limit: split lines
 	if (long_item_count > 0 && height + long_item_count <= max_height) {
 		split_long_items = true;
 		height += long_item_count;
@@ -14948,7 +14948,7 @@ general_beval_cb(BalloonEval* beval, int) {
 		return;
 
 	//Don't do this recursively.  Happens when the expression evaluation
-	//takes a long time and invokes something that checks for CTRL-C typed.
+	//takes a Long time and invokes something that checks for CTRL-C typed.
 	if (recursive)
 		return;
 	recursive = true;

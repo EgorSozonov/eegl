@@ -95,8 +95,8 @@ typedef struct {
 	 S module;
 	 S errmsg;
 	 int      errmsglen;
-	 long   lnum;
-	 long   end_lnum;
+	 Long   lnum;
+	 Long   end_lnum;
 	 int      col;
 	 int      end_col;
 	 Byte   use_viscol;
@@ -138,7 +138,7 @@ typedef struct {
 	int qf_multiline;
 	int qf_multiignore;
 	int qf_multiscan;
-	long changedTick;
+	Long changedTick;
 } LocationList;
 
 pub
@@ -152,7 +152,7 @@ pub
 
 //:vimgrep command arguments
 typedef struct {
-	long tomatch;   //maximum number of matches to find
+	Long tomatch;   //maximum number of matches to find
 	S spat;      //search pattern
 	Unt flags;      //search modifier
 	Arr(S) fnames;   //list of files to search
@@ -337,8 +337,8 @@ private int addEntry(
 	S module,   //module name or NULL
 	int bufnum,      //buffer number or zero
 	S mesg,      //message
-	long lnum,      //source code line number
-	long end_lnum,   //source code end line number
+	Long lnum,      //source code line number
+	Long end_lnum,   //source code end line number
 	int col,      //column
 	int end_col,   //column for end
 	int vis_col,   //using visual column
@@ -415,8 +415,8 @@ private void freeAList(LocationList* ll);
 private void llAdjustEntries(
 	LineNr line1,
 	LineNr line2,
-	long amount, //how much to adjust entries in [line1; line2]. If == MAXLNUM, lines are deleted
-	long amount_after //amount to adjust entries in tail lines (line2; ...)
+	Long amount, //how much to adjust entries in [line1; line2]. If == MAXLNUM, lines are deleted
+	Long amount_after //amount to adjust entries in tail lines (line2; ...)
 );
 private S createMsg(int c, int nr);
 private void setTitleVar(LocationList* ll);
@@ -438,7 +438,7 @@ private inline int addLine(
 	Boole  firstBookLine,
 	S qftf_str
 );
-private List * callLocListToText(LocationList *ll, int getLlPortalId, long start_idx, long end_idx);
+private List * callLocListToText(LocationList *ll, int getLlPortalId, Long start_idx, Long end_idx);
 private void fillBookWithLocList(LocationList *ll, Book* book, LocLine *oldLast, int getLlPortalId);
 private void updateChangedTick(LocationList* ll);
 private int idToNr(LocationStack* stack, Unt listId);
@@ -502,7 +502,7 @@ private int vgr_match_buflines(
 	Book* book,
 	S spat,
 	RegMultilineMatch* regmatch,
-	long* tomatch,
+	Long* tomatch,
 	int duplicate_name,
 	int flags
 );
@@ -771,7 +771,7 @@ private void cmdline_search_stat(
 	Unt msgbuflen,
 	int recompute,
 	int maxcount,
-	long timeout
+	Long timeout
 );
 private void update_search_stat(
 	int dirc,
@@ -780,7 +780,7 @@ private void update_search_stat(
 	SearchFileStat* stat,
 	int recompute,
 	int maxcount,
-	long timeout
+	Long timeout
 );
 private S get_line_and_copy(LineNr lnum, S buf);
 private void show_pat_in_path(
@@ -790,7 +790,7 @@ private void show_pat_in_path(
 	int       action,
 	FILE* fp,
 	LineNr* lnum,
-	long    count
+	Long    count
 );
 private int match_add(
 	Portal* po,
@@ -939,7 +939,7 @@ private void push(LocationList newList, LocationStack* stack);
 private void newLocList(LocationStack *stack, Byte *title);
 private int addEntry(
 		LocationList* ll, Byte* dir, Byte *fname, Byte *module, int bufnum,
-		Byte *mesg, long lnum, long end_lnum, int col, int end_col, int vis_col,
+		Byte *mesg, Long lnum, Long end_lnum, int col, int end_col, int vis_col,
 		Byte *pattern, int nr, int type, Var *user_data, Boole valid
 );
 private void freeAList(LocationList *ll);
@@ -2514,7 +2514,7 @@ decrementLlBusyness(void) {
 pub void
 check_qfBusynessG(void) {
 	if (qfBusynessG != 0) {
-		showErrFmtMsg("qfBusynessG not zero on exit: %ld", (long)qfBusynessG);
+		showErrFmtMsg("qfBusynessG not zero on exit: %ld", (Long)qfBusynessG);
 # ifdef ABORT_ON_INTERNAL_ERROR
 		abort();
 # endif
@@ -2534,8 +2534,8 @@ addEntry(
 	S module,   //module name or NULL
 	int bufnum,      //buffer number or zero
 	S mesg,      //message
-	long lnum,      //source code line number
-	long end_lnum,   //source code end line number
+	Long lnum,      //source code line number
+	Long end_lnum,   //source code end line number
 	int col,      //column
 	int end_col,   //column for end
 	int vis_col,   //using visual column
@@ -3420,7 +3420,7 @@ jumpToEntry(LineNr lNum, int col, Byte visCol, S pattern){
 		//Move the cursor to the first line in the book
 		save_cursor = curPor->cursor;
 		curPor->cursor.lnum = 0;
-		if (!do_search(NULL, '/', '/', text(pattern), (long)1, SEARCH_KEEP, NULL))
+		if (!do_search(NULL, '/', '/', text(pattern), (Long)1, SEARCH_KEEP, NULL))
 			curPor->cursor = save_cursor;
 	}
 }
@@ -4000,8 +4000,8 @@ private void
 llAdjustEntries(
 	LineNr line1,
 	LineNr line2,
-	long amount, //how much to adjust entries in [line1; line2]. If == MAXLNUM, lines are deleted
-	long amount_after //amount to adjust entries in tail lines (line2; ...)
+	Long amount, //how much to adjust entries in [line1; line2]. If == MAXLNUM, lines are deleted
+	Long amount_after //amount to adjust entries in tail lines (line2; ...)
 ){
 	Boole isBufferLinked = false;
 
@@ -4101,7 +4101,7 @@ llViewLocation(int split) {
 
 	if (split) {
 		//Open the selected entry in a new portal
-		jumpToNewPortal(stack, 0, (long)curPor->cursor.lnum, false, true);
+		jumpToNewPortal(stack, 0, (Long)curPor->cursor.lnum, false, true);
 		executeCommLine((S) "clearjumps");
 		return;
 	}
@@ -4560,7 +4560,7 @@ addLine(
 //Call the 'quickfixtextfunc' function to get the list of lines to display in the location portal
 //for the entries 'start_idx' to 'end_idx'.
 private List *
-callLocListToText(LocationList *ll, int getLlPortalId, long start_idx, long end_idx) {
+callLocListToText(LocationList *ll, int getLlPortalId, Long start_idx, Long end_idx) {
 	Callback   *cb = &locationTextFnS;
 	List   *qftf_list = NULL;
 	static int recursive = false;
@@ -4583,8 +4583,8 @@ callLocListToText(LocationList *ll, int getLlPortalId, long start_idx, long end_
 			recursive = false;
 			return NULL;
 		}
-		bagAddNumber(d, u8"winid", (long)getLlPortalId);
-		bagAddNumber(d, u8"id", (long)ll->id);
+		bagAddNumber(d, u8"winid", (Long)getLlPortalId);
+		bagAddNumber(d, u8"id", (Long)ll->id);
 		bagAddNumber(d, u8"start_idx", start_idx);
 		bagAddNumber(d, u8"end_idx", end_idx);
 		++d->refCount;
@@ -4664,7 +4664,7 @@ fillBookWithLocList(LocationList *ll, Book* book, LocLine *oldLast, int getLlPor
 			lnum = book->mem.lineCount;
 		}
 
-		locList = callLocListToText(ll, getLlPortalId, (long)(lnum + 1), (long)ll->count);
+		locList = callLocListToText(ll, getLlPortalId, (Long)(lnum + 1), (Long)ll->count);
 		if (locList)
 			listItem = locList->first;
 
@@ -5761,12 +5761,12 @@ vgr_match_buflines(
 	Book* book,
 	S spat,
 	RegMultilineMatch* regmatch,
-	long* tomatch,
+	Long* tomatch,
 	int duplicate_name,
 	int flags
 ) {
 	int      found_match = false;
-	long   lnum;
+	Long   lnum;
 	ColNr   col;
 	int      pat_len = (int)STRLEN(spat);
 	if (pat_len > FUZZY_MATCH_MAX_LEN)
@@ -6307,20 +6307,20 @@ get_qfline_items(LocLine *lline, List *list) {
 	Byte buf[2];
 	buf[0] = lline->kind;
 	buf[1] = ZERO;
-	return (bagAddNumber(bag, u8"bufnr", (long)bufnum) == FAIL
-			 || bagAddNumber(bag, u8"lnum",     (long)lline->lNum) == FAIL
-			 || bagAddNumber(bag, u8"end_lnum", (long)lline->endLNum) == FAIL
-			 || bagAddNumber(bag, u8"col",      (long)lline->col) == FAIL
-			 || bagAddNumber(bag, u8"end_col",  (long)lline->endCol) == FAIL
-			 || bagAddNumber(bag, u8"vcol",     (long)lline->visCol) == FAIL
-			 || bagAddNumber(bag, u8"nr",       (long)lline->errNum) == FAIL
+	return (bagAddNumber(bag, u8"bufnr", (Long)bufnum) == FAIL
+			 || bagAddNumber(bag, u8"lnum",     (Long)lline->lNum) == FAIL
+			 || bagAddNumber(bag, u8"end_lnum", (Long)lline->endLNum) == FAIL
+			 || bagAddNumber(bag, u8"col",      (Long)lline->col) == FAIL
+			 || bagAddNumber(bag, u8"end_col",  (Long)lline->endCol) == FAIL
+			 || bagAddNumber(bag, u8"vcol",     (Long)lline->visCol) == FAIL
+			 || bagAddNumber(bag, u8"nr",       (Long)lline->errNum) == FAIL
 			 || bagAddString(bag, u8"module", lline->moduleName) == FAIL
 			 || bagAddString(bag, u8"pattern", lline->pattern) == FAIL
 			 || bagAddString(bag, u8"text", lline->text) == FAIL
 			 || bagAddString(bag, u8"type", buf) == FAIL
 			 || (lline->userData.tag != VAR_UNKNOWN
 					&& bagAddVar(bag, u8"user_data", &lline->userData) == FAIL )
-			 || bagAddNumber(bag, u8"valid", (long)lline->isValid) == FAIL
+			 || bagAddNumber(bag, u8"valid", (Long)lline->isValid) == FAIL
 	) ? FAIL : OK;
 }
 
@@ -6700,8 +6700,8 @@ addEntry_from_dict(LocationList* ll, Bag* d, int first_entry, int* valid_entry){
 	S filename = bagGetString(d,tConst("filename"), true);
 	S module = bagGetString(d,tConst("module"), true);
 	int bufnum = (int)bagGetNumber(d, tConst("bufnr"));
-	long lnum = (int)bagGetNumber(d, tConst("lnum"));
-	long end_lnum = (int)bagGetNumber(d, tConst("end_lnum"));
+	Long lnum = (int)bagGetNumber(d, tConst("lnum"));
+	Long end_lnum = (int)bagGetNumber(d, tConst("end_lnum"));
 	int col = (int)bagGetNumber(d, tConst("col"));
 	int end_col = (int)bagGetNumber(d, tConst("end_col"));
 	int vcol = (int)bagGetNumber(d, tConst("vcol"));
@@ -7399,7 +7399,7 @@ searchInFile(
 	if (!fd)
 		return;
 
-	long lnum = 1;
+	Long lnum = 1;
 	while (!eeFgets(ioBuffG, IOSIZE, fd) && !gotInterruptG) {
 		S line = ioBuffG;
 		if (eeRegexec(OUT p_regmatch, line, (ColNr)0)) {
@@ -8022,7 +8022,7 @@ getnextmark(Pos* startpos, Unt dir, int begin_line) {
 
 //For an extended filemark: set the fnum from the fname.
 //This is used for marks obtained from the .eeglinfo file.  It's postponed
-//until the mark is used to avoid a long startup delay.
+//until the mark is used to avoid a Long startup delay.
 private void
 fname2fnum(FileMarkExt* fm) {
 	if (!fm->fname)
@@ -8398,7 +8398,7 @@ c_changes(Invocation*) {
 				 i == (Unt)curPor->changeListInd ? '>' : ' ',
 				 i > (Unt)curPor->changeListInd ? i - curPor->changeListInd
 						   : curPor->changeListInd - i,
-				 (long)curBook->changeList[i].lnum,
+				 (Long)curBook->changeList[i].lnum,
 				 curBook->changeList[i].col);
 			msg_outtrans(ioBuffG);
 			name = mark_line(&curBook->changeList[i], 17);
@@ -8499,8 +8499,8 @@ markAdjust(LineNr line1, LineNr line2, Long amount, Long amount_after, Boole adj
 	adjustOne(&(curPor->prevPrevContextMark.lnum));
 
 	//saved cursor for formatting
-	if (saved_cursor.lnum != 0)
-		adjustOneNodeLine(&(saved_cursor.lnum));
+	if (savedCursorG.lnum != 0)
+		adjustOneNodeLine(&(savedCursorG.lnum));
 
 	//Adjust items in all portals into the current book
 
@@ -8636,7 +8636,7 @@ locAdjustMarkCol(
 	col_adjust(&(curPor->prevPrevContextMark));
 
 	//saved cursor for formatting
-	col_adjust(&saved_cursor);
+	col_adjust(&savedCursorG);
 
 	//Adjust items in all portals into the current buffer.
 	Portal* port;
@@ -9451,7 +9451,7 @@ sign_list_placed(Book* rbook, S sign_group) {
 
 			eeSnprintf(lbuf, MSG_BUF_LEN,
 						    _("    line=%ld  id=%d%s  name=%s  priority=%d"),
-						    (long)sign->lnum, sign->id, group,
+						    (Long)sign->lnum, sign->id, group,
 						    sign_typenr2name(sign->typeNr), sign->priority);
 
 			msg_puts(lbuf);
@@ -9824,7 +9824,7 @@ sign_jump(int sign_id, Byte *sign_group, Book* book) {
 		  }
 		  S cmd = alloc(STRLEN(book->currFileName) + 25);
 
-		  sprintf((char *)cmd, "e +%ld %s", (long)lnum, book->currFileName);
+		  sprintf((char *)cmd, "e +%ld %s", (Long)lnum, book->currFileName);
 		  executeCommLine(cmd);
 		  eeglFree(cmd);
 	 }
@@ -10264,7 +10264,7 @@ getSignsInBook(
 
 	listAppendBag(retlist, b);
 
-	bagAddNumber(b, u8"bufnr", (long)book->fiNum);
+	bagAddNumber(b, u8"bufnr", (Long)book->fiNum);
 
 	List *l = list_alloc_id(aid_sign_getplaced_list);
 	if (!l)
@@ -11494,7 +11494,7 @@ searchit(
 	OUT Pos* end_pos,   //set to end of the match, unless NULL
 	Unt dir,    //forward or backward
 	Text pat,
-	long count,
+	Long count,
 	Unt options,
 	int pat_use,   //which pattern to use when "pat" is empty
 	SearchitArg* extra_arg   //optional extra arguments, can be NULL
@@ -11513,7 +11513,7 @@ searchit(
 	int extra_col;
 	int start_char_len;
 	int match_ok;
-	long nmatched;
+	Long nmatched;
 	int submatch = 0;
 	int first_match = true;
 	int called_emsg_before = called_emsg;
@@ -11889,7 +11889,7 @@ do_search(
 	int dirc,   //'/' or '?'
 	int search_delim, //the delimiter for the search, e.g. '%' in s%regex%replacement%
 	Text pat,
-	long count,
+	Long count,
 	int options,
 	SearchitArg* sia   //optional arguments or NULL
 ){
@@ -11897,7 +11897,7 @@ do_search(
 	SearchOffset       old_off;
 	int retval;   //Return value
 	S p;
-	long c;
+	Long c;
 	S dircp;
 	S strcopy = NULL;
 	S ps;
@@ -12014,7 +12014,7 @@ do_search(
 			//Compute msgRowG early.
 			msg_start();
 
-			//Get the offset, so we know how long it is.
+			//Get the offset, so we know how Long it is.
 			if (!cmd_silent &&
 				 (prevSearchPatternsP[0].off.line
 				  || prevSearchPatternsP[0].off.end
@@ -12292,7 +12292,7 @@ pub int
 searchc(ActionArg* cap, int t_cmd) {
 	int c = cap->nchar;   //char to search for
 	int dir = cap->arg;   //true for searching forward
-	long count = cap->count1;   //repeat count
+	Long count = cap->count1;   //repeat count
 	int stop = true;
 
 	if (c != ZERO) {  //normal search: remember args for repeat
@@ -12357,7 +12357,7 @@ searchc(ActionArg* cap, int t_cmd) {
 		//backup to before the character (possibly double-byte)
 		col -= dir;
 		if (dir < 0)
-			//Landed on the search char which is lastc_bytelen long
+			//Landed on the search char which is lastc_bytelen Long
 			col += lastc_bytelen - 1;
 		else
 			//To previous char, which may be multi-byte.
@@ -13012,7 +13012,7 @@ is_zero_width(
 //Find next search match under cursor, cursor at end.
 //Used while an operator is pending, and in Visual mode.
 pub int
-current_search(long   count, Boole forward) {  //true for forward, false for backward
+current_search(Long   count, Boole forward) {  //true for forward, false for backward
 	Pos start_pos;   //start position of the pattern match
 	Pos end_pos;   //end position of the pattern match
 	Pos pos;      //position after the pattern
@@ -13061,7 +13061,7 @@ current_search(long   count, Boole forward) {  //true for forward, false for bac
 
 		result = searchit(curPor, curBook, &pos, &end_pos,
 			(dir ? FORWARD : BACKWARD),
-			prevSearchPatternsP[last_idx].pat, (long) (i ? count : 1),
+			prevSearchPatternsP[last_idx].pat, (Long) (i ? count : 1),
 			SEARCH_KEEP | flags, RE_SEARCH, NULL);
 
 		wrapSearchG = true;
@@ -13135,7 +13135,7 @@ cmdline_search_stat(
 	Unt msgbuflen,
 	int recompute,
 	int maxcount,
-	long timeout
+	Long timeout
 ) {
 	SearchFileStat stat;
 
@@ -13188,7 +13188,7 @@ update_search_stat(
 	SearchFileStat* stat,
 	int recompute,
 	int maxcount,
-	long timeout
+	Long timeout
 ) {
 	Pos p = (*pos);
 	static Pos lastpos = {0, 0, 0};
@@ -13319,7 +13319,7 @@ find_pattern_in_path(
 ){
 	SearchedFile* bigger;      //When we need more space
 	int      max_path_depth = 50;
-	long   match_count = 1;
+	Long   match_count = 1;
 
 	S pat;
 	S new_fname;
@@ -13849,7 +13849,7 @@ show_pat_in_path(
 	int       action,
 	FILE* fp,
 	LineNr* lnum,
-	long    count
+	Long    count
 ) {
 	S p;
 	Unt linelen;
@@ -13918,7 +13918,7 @@ f_searchcount(Arr(Var) argvars, Var* returnVar) {
 	Pos pos = curPor->cursor;
 	S pattern = NULL;
 	int         maxcount = p_msc;
-	long      timeout = SEARCH_STAT_DEF_TIMEOUT;
+	Long      timeout = SEARCH_STAT_DEF_TIMEOUT;
 	int         recompute = true;
 	SearchFileStat   stat;
 
@@ -13933,7 +13933,7 @@ f_searchcount(Arr(Var) argvars, Var* returnVar) {
 		Bag* dict = argvars[0].bag;
 		DictItem* di = bagFind(dict, tConst("timeout"));
 		if (di) {
-			timeout = (long)varGetNumberChk(&di->c, OUT &error);
+			timeout = (Long)varGetNumberChk(&di->c, OUT &error);
 			if (error)
 				return;
 		}
@@ -14310,7 +14310,7 @@ next_search_hl(
 	MatchItem* cur   //to retrieve match positions if any
 ){
 	ColNr matchcol;
-	long nmatched;
+	Long nmatched;
 	int called_emsg_before = called_emsg;
 	int timed_out = false;
 
@@ -14517,7 +14517,7 @@ searchPrepareHiliteLine(
 				else
 					match->endcol++;
 			}
-			if ((long)match->startcol < mincol) { //match at leftcol
+			if ((Long)match->startcol < mincol) { //match at leftcol
 				match->currHiId = match->currHiId;
 				*searchHiId = match->currHiId;
 			}
@@ -14635,8 +14635,8 @@ update_search_hl(
 }
 
 pub Boole
-get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
-	long prevcol = curcol;
+get_prevcol_hl_flag(Portal* po, Match* search_hl, Long curcol) {
+	Long prevcol = curcol;
 	Boole prevcol_hl_flag = false;
 	MatchItem* cur;         //points to the match list
 
@@ -14651,15 +14651,15 @@ get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
 	//Highlight a character after the end of the line if the match started
 	//at the end of the line or when the match continues in the next line
 	//(match includes the line break).
-	if (!search_hl->is_addpos && (prevcol == (long)search_hl->startcol
-		|| (prevcol > (long)search_hl->startcol && search_hl->endcol == MAXCOL))
+	if (!search_hl->is_addpos && (prevcol == (Long)search_hl->startcol
+		|| (prevcol > (Long)search_hl->startcol && search_hl->endcol == MAXCOL))
 	)
 		prevcol_hl_flag = true;
 	else {
 		cur = po->firstMatch;
 		while (cur) {
-			if (!cur->mit_hl.is_addpos && (prevcol == (long)cur->mit_hl.startcol
-				|| (prevcol > (long)cur->mit_hl.startcol && cur->mit_hl.endcol == MAXCOL))
+			if (!cur->mit_hl.is_addpos && (prevcol == (Long)cur->mit_hl.startcol
+				|| (prevcol > (Long)cur->mit_hl.startcol && cur->mit_hl.endcol == MAXCOL))
 			){
 				prevcol_hl_flag = true;
 				break;
@@ -14672,7 +14672,7 @@ get_prevcol_hl_flag(Portal* po, Match* search_hl, long curcol) {
 
 //Get hiliting for the char after the text in "char_attr" from @hlsearch or match hiliting
 pub void
-get_search_match_hl(Portal* po, Match* search_hl, long col, OUT HiliteId* charHiId) {
+get_search_match_hl(Portal* po, Match* search_hl, Long col, OUT HiliteId* charHiId) {
 	MatchItem* cur = po->firstMatch;      //points to the match list
 	Boole isPopup = PORTAL_IS_POPUP(po);  //flag to indicate whether search_hl has been processed
 	Match* match; //points to search_hl or a match
@@ -14682,7 +14682,7 @@ get_search_match_hl(Portal* po, Match* search_hl, long col, OUT HiliteId* charHi
 			isPopup = true;
 		} else
 			match = &cur->mit_hl;
-		if (col - 1 == (long)match->startcol && (match == search_hl || !match->is_addpos))
+		if (col - 1 == (Long)match->startcol && (match == search_hl || !match->is_addpos))
 			*charHiId = match->currHiId;
 		if (match != search_hl && cur)
 			cur = cur->next;
@@ -14749,8 +14749,8 @@ f_getmatches(Arr(Var) argvars, Var* returnVar) {
 			bagAddString(bag, u8"pattern", cur->pattern);
 		}
 		bagAddString(bag, u8"group", syn_id2name(cur->hiId));
-		bagAddNumber(bag, u8"priority", (long)cur->priority);
-		bagAddNumber(bag, u8"id", (long)cur->id);
+		bagAddNumber(bag, u8"priority", (Long)cur->priority);
+		bagAddNumber(bag, u8"id", (Long)cur->id);
 		listAppendBag(returnVar->list, bag);
 		cur = cur->next;
 	}
@@ -15298,7 +15298,7 @@ find_help_tags(
 					">=?", ">?", "is?", "isnot?"};
 	int flags;
 
-	d = ioBuffG;          //assume ioBuffG is long enough!
+	d = ioBuffG;          //assume ioBuffG is Long enough!
 	d[0] = ZERO;
 
 	if (STRNICMP(arg, "expr-", 5) == 0) {
@@ -15364,7 +15364,7 @@ find_help_tags(
 				//the tags for these commands.
 				//Replace "*" with ".*" and "?" with "." to match command line completion.
 				//Insert a backslash before '~', '$' and '.' to avoid their special meaning.
-				if (d - ioBuffG > IOSIZE - 10)   //getting too long!?
+				if (d - ioBuffG > IOSIZE - 10)   //getting too Long!?
 					break;
 
 				switch (*s) {

@@ -160,6 +160,7 @@ private int check_overwrite(
 private Boole isWritingForbidden(void);
 private Boole check_readonly(OUT Boole* forceit, Book* book);
 private int check_regexp_delim(int c);
+private int do_sub_msg(int count_only);
 private void global_exe_one(S cmd, LineNr lnum);
 private S skipEeglGrepPat_ext(S p, Byte **s, Unt* flags, Byte** nulp, OUT Unt* cp);
 private void add_bufnum(int *bufnrs, int *bufnump, int nr);
@@ -3397,8 +3398,8 @@ outofmem:
 
 //Give message for number of substitutions. Can also be used after a ";global" command.
 //Return true if a message was given.
-pub int
-do_sub_msg(int       count_only) {    //used 'n' flag for ";s"
+private int
+do_sub_msg(int count_only) {    //used 'n' flag for ";s"
 	//Only report substitutions when:
 	//- command was typed by user, or number of changed lines > 0
 	//- giving messages is not disabled by 'lazyredraw'
@@ -3616,10 +3617,9 @@ global_exe(S cmd) {
 	if (msgColG == 0 && msg_scrolled == 0)
 		msg_didout = false;
 
-	//If substitutes done, report number of substitutes, otherwise report
-	//number of extra or deleted lines.
-	//Don't report extra or deleted lines in the edge case where the buffer
-	//we are in after execution is different from the buffer we started in.
+	//If substitutes done, report number of substitutes, otherwise report number of extra or
+	//deleted lines. Don't report extra or deleted lines in the edge case where the buffer we are
+	//in after execution is different from the buffer we started in.
 	if (!do_sub_msg(false) && curBook == old_buf)
 		msgmore(curBook->mem.lineCount - old_lcount);
 }
@@ -11661,7 +11661,7 @@ u_write_undo(S name, Boole forceit, Book* book, Arr(Byte) hash) {
 	}
 
 	//Undo must be synced.
-	u_sync(true);
+	haulUndoSync(true);
 
 	bi.bk = book;
 	bi.file = fp;
@@ -12004,7 +12004,7 @@ u_undo(int count) {
 	//If we get an undo command while executing a macro, we behave like the
 	//original vi. If this happens twice in one macro the result will not be compatible.
 	if (curBook->undo.synced == false) {
-		u_sync(true);
+		haulUndoSync(true);
 		count = 1;
 	}
 
@@ -12106,7 +12106,7 @@ undo_time(Long step, int sec, int file, int absolute) {
 
 	//First make sure the current undoable change is synced.
 	if (curBook->undo.synced == false)
-		u_sync(true);
+		haulUndoSync(true);
 
 	u_newcount = 0;
 	u_oldcount = 0;
@@ -12123,8 +12123,9 @@ undo_time(Long step, int sec, int file, int absolute) {
 			 target = (Long)(curBook->undo.timeCurr) + step;
 		ei (dofile) {
 			if (step < 0) {
-				//Going back to a previous write. If there were changes after the last write, count that as
-				//moving one file-write, so that ":earlier 1f" undoes all changes since the last save.
+				//Going back to a previous write. If there were changes after the last write, count
+				//that as moving one file-write, so that ":earlier 1f" undoes all changes since the
+				//last save.
 				uhp = curBook->undo.currHead;
 				if (uhp)
 					uhp = uhp->next.ptr;
@@ -12701,11 +12702,11 @@ u_undo_end(
 	);
 }
 
-//u_sync: stop adding to the current entry list
+//Stop adding to the current entry list
 pub void
-u_sync(int force) {  //Also sync when no_u_sync is set.
+haulUndoSync(int force) {  //Also sync when noUndoSyncG is set.
 	//Skip it when already synced or syncing is disabled.
-	if (curBook->undo.synced || (!force && no_u_sync > 0))
+	if (curBook->undo.synced || (!force && noUndoSyncG > 0))
 		return;
 	if (p_ul < 0)
 		curBook->undo.synced = true;  //no entries, nothing to do
@@ -18333,7 +18334,7 @@ op_format(Operator* oper, int keep_cursor){ //keep cursor on same text char
 	//For "gw" remember the cursor position and put it back below (adjusted
 	//for joined and split lines).
 	if (keep_cursor)
-		saved_cursor = oper->cursor_start;
+		savedCursorG = oper->cursor_start;
 
 	format_lines(oper->line_count, keep_cursor);
 
@@ -18351,8 +18352,8 @@ op_format(Operator* oper, int keep_cursor){ //keep cursor on same text char
 		curBook->opEnd = curPor->cursor;
 
 	if (keep_cursor) {
-		curPor->cursor = saved_cursor;
-		saved_cursor.lnum = 0;
+		curPor->cursor = savedCursorG;
+		savedCursorG.lnum = 0;
 
 		//formatting may have made the cursor position invalid
 		check_cursor();
@@ -18854,14 +18855,14 @@ doSetIndent(int size, Unt flags){
 			haulChangedBytes(curPor->cursor.lnum, 0);
 
 		//Correct saved cursor position if it is in this line.
-		if (saved_cursor.lnum == curPor->cursor.lnum) {
-			if (saved_cursor.col >= old_offset)
+		if (savedCursorG.lnum == curPor->cursor.lnum) {
+			if (savedCursorG.col >= old_offset)
 				//cursor was after the indent, adjust for the number of bytes added/removed
-				saved_cursor.col += ind_len - old_offset;
-			ei (saved_cursor.col >= new_offset)
+				savedCursorG.col += ind_len - old_offset;
+			ei (savedCursorG.col >= new_offset)
 				//cursor was in the indent, and is now after it, put it back
 				//at the start of the indent (replacing spaces with TAB)
-				saved_cursor.col = new_offset;
+				savedCursorG.col = new_offset;
 		}
 		int added = ind_len - old_offset;
 
@@ -19068,7 +19069,7 @@ doTrySmartIndent(int c) {
 	//set indent of '#' always to 0
 	if (curPor->cursor.col > 0 && can_si && c == '#' && inindent(0)) {
 		//remember current indent for next line
-		old_indent = get_indent();
+		oldIndentG = get_indent();
 		(void)doSetIndent(0, SIN_CHANGED);
 	}
 

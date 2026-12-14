@@ -149,24 +149,16 @@ pub typedef enum {
 #undef AVOID_DUPLICATION
 //{{{@@forward declarations
 private void freeBuffer(TextHeader* buf);
-private S get_buffcont(
-	TextHeader* buffer,
-	Boole dozero,       //count == zero is not an error
-	OUT Unt* len       //the length of the returned buffer
-);
+private Text get_buffcont(TextHeader* buffer, Boole dozero);
 private int appendDigitInt(int *value, int digit);
-private void add_buff(
-	TextHeader* buf,
-	S s,
-	long slen
-);
+private void add_buff(TextHeader* buf, Text s);
 private void deleteBufferTail(TextHeader* buf, int slen);
-private void addNumToBuf(TextHeader *buf, long n);
+private void addNumToBuf(TextHeader *buf, Long n);
 private void addCharToBuf(TextHeader *buf, Unt c);
 private int read_readbuffers(int advance);
 private int read_readbuf(TextHeader* buf, int advance);
 private void start_stuff(void);
-private int read_redo(int init, int old_redo);
+private Unt read_redo(int init, int old_redo);
 private void copy_redo(int old_redo);
 private void initTypebuf(void);
 private int gotchars_add_byte(GotCharsState *state, Byte byte);
@@ -186,7 +178,7 @@ private MatchFinding searchForPartialMappings(int foundKeylen, int timedout, Boo
 private MapResult handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth);
 private void check_end_reg_executing(int advance);
 private Unt vGetOrPeek(Boole advance);
-private int ingestChar(S buf, int maxlen, long wait_time);
+private int ingestChar(S buf, int maxlen, Long wait_time);
 private int fixInputBuffer(OUT S buf, int len);
 private S getCommandNameCb(Unt, void*, int, GetlineAlgo);
 private int get_mouse_class(S p);
@@ -213,12 +205,8 @@ freeBuffer(TextHeader* buf) {
 
 //Return the contents of a buffer as a single string.
 //K_SPECIAL and CSI in the returned string are escaped.
-private S
-get_buffcont(
-	TextHeader* buffer,
-	Boole dozero,       //count == zero is not an error
-	OUT Unt* len       //the length of the returned buffer
-){
+private Text
+get_buffcont(TextHeader* buffer, Boole dozero){ //count == zero is not an error
 	Ulong count = 0;
 	S p = NULL;
 	S p2;
@@ -226,59 +214,52 @@ get_buffcont(
 	Unt i = 0;
 
 	//compute the total length of the string
-	for (TextChunk* bp = buffer->first.next; bp != NULL; bp = bp->next)
+	for (TextChunk* bp = buffer->first.next; bp; bp = bp->next)
 		count += (Ulong)bp->b_strlen;
 
 	if ((count > 0 || dozero) && (p = alloc(count + 1)) != NULL) {
 			p2 = p;
 			for (TextChunk* bp = buffer->first.next; bp != NULL; bp = bp->next) {
-				 for (str = bp->b_str; *str; p2++, str++) {
-					 *p2 = *str;
-				 }
+				for (str = bp->b_str; *str; p2++, str++) {
+					*p2 = *str;
+				}
 			}
 			*p2 = ZERO;
 			i = (Unt)(p2 - p);
 	}
 
-	if (len)
-		*len = i;
-
-	return p;
+	return (Text){p, i};
 }
 
 //Return the contents of the record buffer as a single string and clear the record buffer.
 //K_SPECIAL and CSI in the returned string are escaped.
-pub S
+pub Text
 get_recorded(void) {
-	Unt len;
-	S p = get_buffcont(&recordbuff, true, OUT &len);
-	if (!p)
-		return NULL;
+	Text p = get_buffcont(&recordbuff, true);
+	if (p.len == 0)
+		return p;
 
 	freeBuffer(&recordbuff);
 
 	//Remove the characters that were added the last time, these must be the
 	//(possibly mapped) characters that stopped the recording.
-	if (len >= lastRecordedLen) {
-		len -= lastRecordedLen;
-		p[len] = ZERO;
+	if (p.len >= lastRecordedLen) {
+		p.len -= lastRecordedLen;
+		p.c[p.len] = ZERO;
 	}
 
 	//When stopping recording from Insert mode with CTRL-O q, also remove the CTRL-O.
-	if (len > 0 && restart_edit != 0 && p[len - 1] == Ctrl_O)
-		p[len - 1] = ZERO;
+	if (p.len > 0 && restart_edit != 0 && p.c[p.len - 1] == Ctrl_O)
+		p.c[p.len - 1] = ZERO;
 
-	return (p);
+	return p;
 }
 
 //Return the contents of the redo buffer as a single string.
 //K_SPECIAL and CSI in the returned string are escaped.
 pub Text
 get_inserted(void) {
-	Unt len = 0;
-	S str = get_buffcont(&redobuff, false, &len);
-	Text ret = { str, len };
-	return ret;
+	return get_buffcont(&redobuff, false);
 }
 
 //Get a key stroke directly from the user. Ignore mouse clicks and scrollbar events, except a
@@ -289,11 +270,9 @@ pub Unt
 get_keystroke(void) {
 	S buf = u8"";
 	Unt buflen = 150;
-	int maxlen;
 	int len = 0;
-	int count;
 	Unt c;
-	int save_mapped_ctrl_c = mapped_ctrl_c;
+	Boole save_mapped_ctrl_c = mapped_ctrl_c;
 	int waited = 0;
 
 	mapped_ctrl_c = false;   //mappings are not used here
@@ -303,11 +282,11 @@ get_keystroke(void) {
 
 		//Leave some room for termTryParseTermcode() to insert a key code into (max
 		//5 chars plus ZERO). And fixInputBuffer() can triple the number of bytes.
-		maxlen = (buflen - 6 - len) / 3;
+		int maxlen = (buflen - 6 - len) / 3;
 		if (!buf)
 			buf = alloc(buflen);
 		ei (maxlen < 10) {
-			//Need some more space. This might happen when receiving a long escape sequence.
+			//Need some more space. This might happen when receiving a Long escape sequence.
 			buflen += 100;
 			buf = eeRealloc(buf, buflen);
 			maxlen = (buflen - 6 - len) / 3;
@@ -318,18 +297,18 @@ get_keystroke(void) {
 		}
 
 		//First time: blocking wait.  Second time: wait up to 100ms for a terminal code to complete.
-		count = ui_inchar(buf + len, maxlen, len == 0 ? -1L : 100L, 0);
+		int count = ui_inchar(buf + len, maxlen, len == 0 ? -1L : 100L, 0);
 		if (count > 0) {
 			//Replace zero and CSI by a special key code.
 			count = fixInputBuffer(buf + len, count);
 			len += count;
 			waited = 0;
 		} ei (len > 0)
-			 ++waited;       //keep track of the waiting time
+			++waited;       //keep track of the waiting time
 
 		//Incomplete termcode and not timed out yet: get more characters
 		if ((count = termTryParseTermcode(1, OUT (Text){buf, buflen}, OUT &len)) < 0
-				 && (!p_ttimeout || waited * 100L < (p_ttm < 0 ? p_tm : p_ttm))
+				&& (!p_ttimeout || waited * 100L < (p_ttm < 0 ? p_tm : p_ttm))
 		)
 			continue;
 
@@ -353,8 +332,8 @@ get_keystroke(void) {
 		if (c == K_SPECIAL) {
 			c = TO_SPECIAL(buf[1], buf[2]);
 			if (buf[1] == KS_MODIFIER
-				 || c == K_IGNORE
-				 || (is_mouse_key(c) && c != K_LEFTMOUSE)
+				|| c == K_IGNORE
+				|| (is_mouse_key(c) && c != K_LEFTMOUSE)
 			) {
 				if (buf[1] == KS_MODIFIER)
 					modMaskG = buf[2];
@@ -362,15 +341,15 @@ get_keystroke(void) {
 				if (len > 0)
 					MEMMOVE(buf, buf + 3, (Unt)len);
 				continue;
-			 }
-			 break;
+			}
+			break;
 		}
 		//if (utf8CharLens[c] > len)
 		//	continue;   //more bytes to get
 		buf[len >= (int)buflen ? (int)buflen - 1 : len] = ZERO;
 		c = mb_ptr2char(buf);
 		if (c == extraInterruptCharG)
-			 c = ESC;
+			c = ESC;
 		break;
 	}
 	eeglFree(buf);
@@ -441,24 +420,17 @@ get_number(Boole allowColonToUpdate, int* mouse_used) {
 	return n;
 }
 
-
 //Add string "s" after the current block of buffer "buf".
 //K_SPECIAL and CSI should have been escaped already.
 private void
-add_buff(
-	TextHeader* buf,
-	S s,
-	long slen
-) {  //length of "s" or -1
-	if (slen < 0)
-		slen = (long)STRLEN(s);
-	if (slen == 0)            //don't add empty strings
+add_buff(TextHeader* buf, Text s) {  //length of "s" or -1
+	if (s.len == 0)
 		return;
 
-	if (buf->first.next == NULL) {  //first add to list
+	if (!buf->first.next) {  //first add to list
 		buf->bh_curr = &(buf->first);
 		buf->bh_create_newblock = true;
-	} ei (buf->bh_curr == NULL) {  //buffer has already been read
+	} ei (!buf->bh_curr) {  //buffer has already been read
 		internalErrMsg(e_add_to_internal_buffer_that_was_already_read_from);
 		return;
 	} ei (buf->bh_index != 0) {
@@ -470,21 +442,16 @@ add_buff(
 	}
 	buf->bh_index = 0;
 
-	if (!buf->bh_create_newblock && buf->bh_space >= (int)slen) {
-		copySubstrToAllocation(buf->bh_curr->b_str + buf->bh_curr->b_strlen, (Text){s, (Unt)slen});
-		buf->bh_curr->b_strlen += slen;
-		buf->bh_space -= slen;
+	if (!buf->bh_create_newblock && buf->bh_space >= (int)s.len) {
+		copySubstrToAllocation(buf->bh_curr->b_str + buf->bh_curr->b_strlen, s);
+		buf->bh_curr->b_strlen += s.len;
+		buf->bh_space -= s.len;
 	} else {
-		Ulong len;
-
-		if (slen < MINIMAL_SIZE)
-			len = MINIMAL_SIZE;
-		else
-			len = slen;
+		Ulong len = (s.len < MINIMAL_SIZE) ? MINIMAL_SIZE : s.len;
 		TextChunk* p = alloc(offsetof(TextChunk, b_str) + len + 1);
-		copySubstrToAllocation(p->b_str, (Text){s, (Unt)slen});
-		p->b_strlen = slen;
-		buf->bh_space = (int)(len - slen);
+		copySubstrToAllocation(p->b_str, s);
+		p->b_strlen = s.len;
+		buf->bh_space = (int)(len - s.len);
 		buf->bh_create_newblock = false;
 
 		p->next = buf->bh_curr->next;
@@ -508,11 +475,11 @@ deleteBufferTail(TextHeader* buf, int slen) {
 
 //Add number "n" to buffer "buf".
 private void
-addNumToBuf(TextHeader *buf, long n) {
+addNumToBuf(TextHeader *buf, Long n) {
 	Byte number[32];
 
 	int numberlen = eeSnprintf(number, sizeof(number), "%ld", n);
-	add_buff(buf, number, (long)numberlen);
+	add_buff(buf, (Text){number, numberlen});
 }
 
 //Add character 'c' to buffer "buf".
@@ -521,7 +488,7 @@ private void
 addCharToBuf(TextHeader *buf, Unt c) {
 	Byte bytes[MB_MAXBYTES + 1];
 	Byte temp[4];
-	long templen;
+	Long templen;
 
 	int len =  (IS_SPECIAL(c)) ? 1 : mb_char2bytes(c, bytes);
 	for (int i = 0; i < len; ++i) {
@@ -540,7 +507,7 @@ addCharToBuf(TextHeader *buf, Unt c) {
 			temp[1] = ZERO;
 			templen = 1;
 		}
-		add_buff(buf, temp, templen);
+		add_buff(buf, (Text){temp, templen});
 	}
 }
 
@@ -635,10 +602,10 @@ inpFlushBuffers(FlushBuffers flush_typeahead) {
 	} else {
 		//remove typeahead
 		if (flush_typeahead == FLUSH_INPUT) {
-			 //We have to get all characters because we may delete the first part of an escape
-			 //sequence. In an xterm we get one char at a time and we have to get them all.
-			 while (ingestChar(typeBufG.c, typeBufG.len - 1, 10L) != 0)
-				 {}
+			//We have to get all characters because we may delete the first part of an escape
+			//sequence. In an xterm we get one char at a time and we have to get them all.
+			while (ingestChar(typeBufG.c, typeBufG.len - 1, 10L) != 0)
+				{}
 		}
 		typeBufG.currPos = MAXMAPLEN;
 		typeBufG.validLen = 0;
@@ -697,14 +664,13 @@ saveRedobuff(SaveRedo* save_redo) {
 	save_redo->sr_old_redobuff = old_redobuff;
 	old_redobuff.first.next = NULL;
 
-	//Make a copy, so that ":normal ." in a function works.
-	Unt slen;
-	S s = get_buffcont(&save_redo->sr_redobuff, false, &slen);
-	if (s == NULL)
+	//Make a copy, so that ";normal ." in a function works.
+	Text s = get_buffcont(&save_redo->sr_redobuff, false);
+	if (s.len == 0)
 		return;
 
-	add_buff(&redobuff, s, (long)slen);
-	eeglFree(s);
+	add_buff(&redobuff, s);
+	eeglFree(s.c);
 }
 
 //Restore redobuff and old_redobuff from save_redobuff and save_old_redobuff.
@@ -721,7 +687,7 @@ restoreRedobuff(SaveRedo* save_redo) {
 pub void
 inpAppendToRedoBuff(S s) {
 	if (!block_redo)
-		add_buff(&redobuff, s, -1L);
+		add_buff(&redobuff, mbText(s));
 }
 
 //Append to Redo buffer literally, escaping special characters with CTRL-V.
@@ -743,7 +709,7 @@ inpAppendLitToRedoBuff(S str, int len) {      //"len" = length of "str" or -1 fo
 		if (*s == ZERO && (s[-1] == '0' || s[-1] == '^'))
 			--s;
 		if (s > start)
-			add_buff(&redobuff, start, (long)(s - start));
+			add_buff(&redobuff, (Text){start, (s - start)});
 
 		if (*s == ZERO || (len >= 0 && s - str >= len))
 			break;
@@ -755,7 +721,7 @@ inpAppendLitToRedoBuff(S str, int len) {      //"len" = length of "str" or -1 fo
 
 		//CTRL-V '0' must be inserted as CTRL-V 048
 		if (*s == ZERO && c == '0')
-			add_buff(&redobuff, u8"048", 3L);
+			add_buff(&redobuff, (Text){u8"048", 3});
 		else
 			addCharToBuf(&redobuff, c);
 	}
@@ -768,10 +734,10 @@ inpAppendSpecToRedoBuff(S s) {
 	if (block_redo)
 		return;
 
-	while (*s != ZERO) {
-		if (*s == K_SPECIAL && s[1] != ZERO && s[2] != ZERO) {
+	while (s[0] != ZERO) {
+		if (s[0] == K_SPECIAL && s[1] != ZERO && s[2] != ZERO) {
 			//Insert special key literally.
-			add_buff(&redobuff, s, 3L);
+			add_buff(&redobuff, (Text){s, 3});
 			s += 3;
 		} else
 			addCharToBuf(&redobuff, mb_cptr2char_adv(&s));
@@ -788,7 +754,7 @@ AppendCharToRedobuff(Unt c) {
 
 //Append a number to the redo buffer.
 pub void
-inpAppendNumberToRedoBuff(long n) {
+inpAppendNumberToRedoBuff(Long n) {
 	if (!block_redo)
 		addNumToBuf(&redobuff, n);
 }
@@ -796,19 +762,19 @@ inpAppendNumberToRedoBuff(long n) {
 //Append string "s" to the stuff buffer. CSI and K_SPECIAL must already have been escaped.
 pub void
 stuffReadbuff(S s) {
-	add_buff(&readbuf1, s, -1L);
+	add_buff(&readbuf1, mbText(s));
 }
 
 //Append string "s" to the redo stuff buffer.
 //CSI and K_SPECIAL must already have been escaped.
 pub void
 stuffRedoReadbuff(S s) {
-	add_buff(&readbuf2, s, -1L);
+	add_buff(&readbuf2, mbText(s));
 }
 
 pub void
-stuffReadbuffLen(S s, long len) {
-	add_buff(&readbuf1, s, len);
+stuffReadbuffLen(Text s) {
+	add_buff(&readbuf1, s);
 }
 
 //Stuff "s" into the stuff buffer, leaving special key codes unmodified and
@@ -818,7 +784,7 @@ stuffReadbuffSpec(S s) {
 	while (*s != ZERO) {
 		if (*s == K_SPECIAL && s[1] != ZERO && s[2] != ZERO) {
 		//Insert special key literally.
-		stuffReadbuffLen(s, 3L);
+		stuffReadbuffLen((Text){s, 3});
 		s += 3;
 		} else {
 			int c = mb_cptr2char_adv(&s);
@@ -838,7 +804,7 @@ stuffcharReadbuff(Unt c) {
 
 //Append a number to the stuff buffer.
 pub void
-stuffnumReadbuff(long n) {
+stuffnumReadbuff(Long n) {
 	addNumToBuf(&readbuf1, n);
 }
 
@@ -846,25 +812,25 @@ stuffnumReadbuff(long n) {
 //literally ("literally" true) or interpret is as typed characters.
 pub void
 stuffescaped(S arg, int literally) {
-	 int      c;
-	 S start;
+	Unt c;
+	S start;
 
-	 while (*arg != ZERO) {
-		 //Stuff a sequence of normal ASCII characters, that's fast.  Also
-		 //stuff K_SPECIAL to get the effect of a special key when "literally" is true.
-		 start = arg;
-		 while ((*arg >= ' ' && *arg < DEL) || (*arg == K_SPECIAL && !literally)) {
-			 ++arg;
-		 }
-		 if (arg > start)
-			 stuffReadbuffLen(start, (long)(arg - start));
+	while (arg[0] != ZERO) {
+		//Stuff a sequence of normal ASCII characters, that's fast.  Also
+		//stuff K_SPECIAL to get the effect of a special key when "literally" is true.
+		start = arg;
+		while ((*arg >= ' ' && *arg < DEL) || (*arg == K_SPECIAL && !literally)) {
+			++arg;
+		}
+		if (arg > start)
+			stuffReadbuffLen((Text){start, (arg - start)});
 
-		 //stuff a single special character
-		 if (*arg != ZERO) {
-			 c = mb_cptr2char_adv(&arg);
-			 if (literally && ((c < ' ' && c != TAB) || c == DEL))
-				 stuffcharReadbuff(Ctrl_V);
-			 stuffcharReadbuff(c);
+		//stuff a single special character
+		if (*arg != ZERO) {
+			c = mb_cptr2char_adv(&arg);
+			if (literally && ((c < ' ' && c != TAB) || c == DEL))
+				stuffcharReadbuff(Ctrl_V);
+			stuffcharReadbuff(c);
 		}
 	}
 }
@@ -873,7 +839,7 @@ stuffescaped(S arg, int literally) {
 //The redo buffer is left as it is.
 //If init is true, prepare for redo, return FAIL if nothing to redo, OK otherwise.
 //If old is true, use old_redobuff instead of redobuff.
-private int
+private Unt
 read_redo(int init, int old_redo) {
 	static TextChunk* bp;
 	static S p;
@@ -907,7 +873,7 @@ read_redo(int init, int old_redo) {
 			buf[i] = c;
 			if (i == n - 1) {  //last byte of a character
 				if (n != 1)
-					 c = mb_ptr2char(buf);
+					c = mb_ptr2char(buf);
 				break;
 			}
 			c = *p;
@@ -936,7 +902,7 @@ copy_redo(int old_redo) {
 //
 //return FAIL for failure, OK otherwise
 pub int
-start_redo(long count, int old_redo) {
+start_redo(Long count, int old_redo) {
 	//init the pointers; return if nothing to redo
 	if (read_redo(true, old_redo) == FAIL)
 		return FAIL;
@@ -957,18 +923,18 @@ start_redo(long count, int old_redo) {
 
 	//copy the buffer name, if present
 	if (c == '"') {
-		add_buff(&readbuf2, u8"\"", 1L);
+		add_buff(&readbuf2, (Text){u8"\"", 1});
 		c = read_redo(false, old_redo);
 
 		//if a numbered buffer is used, increment the number
 		if (c >= '1' && c < '9')
-			 ++c;
+			++c;
 		addCharToBuf(&readbuf2, c);
 
 		//the expression register should be re-evaluated
 		if (c == '=') {
-			 addCharToBuf(&readbuf2, ENTER);
-			 cmd_silent = true;
+			addCharToBuf(&readbuf2, ENTER);
+			cmd_silent = true;
 		}
 
 		c = read_redo(false, old_redo);
@@ -1004,12 +970,12 @@ start_redo_ins(void) {
 		return FAIL;
 	start_stuff();
 
-	int       c;
+	Unt c;
 	//skip the count and the command character
 	while ((c = read_redo(false, false)) != ZERO) {
 		if (firstOccurrence(u8"AaIiRrOo", c) != NULL) {
 			if (c == 'O' || c == 'o')
-				add_buff(&readbuf2, NL_STR, -1L);
+				add_buff(&readbuf2, tConst(NL_STR));
 			break;
 		}
 	}
@@ -1029,15 +995,15 @@ stop_redo_ins(void) {
 //alloc() cannot be used here: In out-of-memory situations it would be impossible to type anything.
 private void
 initTypebuf(void) {
-	 if (typeBufG.c)
-		 return;
+	if (typeBufG.c)
+		return;
 
-	 typeBufG.c = typeBufG_init;
-	 typeBufG.noremap = noremapbuf_init;
-	 typeBufG.len = TYPELEN_INIT;
-	 typeBufG.validLen = 0;
-	 typeBufG.currPos = MAXMAPLEN + 4;
-	 typeBufG.changeCnt = 1;
+	typeBufG.c = typeBufG_init;
+	typeBufG.noremap = noremapbuf_init;
+	typeBufG.len = TYPELEN_INIT;
+	typeBufG.validLen = 0;
+	typeBufG.currPos = MAXMAPLEN + 4;
+	typeBufG.changeCnt = 1;
 }
 
 //true when keys cannot be remapped.
@@ -1104,7 +1070,7 @@ insertIntoTypebuf(
 		newoff = MAXMAPLEN + 4;
 		extra = addlen + newoff + 4 * (MAXMAPLEN + 4);
 		if (typeBufG.validLen > 2147483647 - extra) {
-			//string is getting too long for a 32 bit int
+			//string is getting too Long for a 32 bit int
 			emsg(_(e_command_too_complex));    //also calls inpFlushBuffers
 			setcursor();
 			return FAIL;
@@ -1120,8 +1086,8 @@ insertIntoTypebuf(
 		MEMMOVE(s1 + newoff + offset, str, (Unt)addlen);
 		//copy the old chars, after the insertion point, including the ZERO at the end
 		MEMMOVE(s1 + newoff + offset + addlen,
-						  typeBufG.c + typeBufG.currPos + offset,
-						    (Unt)(typeBufG.validLen - offset + 1));
+						 typeBufG.c + typeBufG.currPos + offset,
+						   (Unt)(typeBufG.validLen - offset + 1));
 		if (typeBufG.c != typeBufG_init)
 			eeglFree(typeBufG.c);
 		typeBufG.c = s1;
@@ -1324,24 +1290,24 @@ ret_false:
 //Write typed characters to script file. If recording is on put the character in the record buffer
 private void
 gotchars(S chars, int len) {
-	 S s = chars;
-	 Unt i;
-	 int todo = len;
-	 static GotCharsState state;
+	S s = chars;
+	Unt i;
+	int todo = len;
+	static GotCharsState state;
 
-	 while (todo-- > 0) {
+	while (todo-- > 0) {
 		if (!gotchars_add_byte(&state, *s++))
-			 continue;
+			continue;
 
 		//Handle one byte at a time; no translation to be done.
 		for (i = 0; i < state.buflen; ++i)
-			 updateScript(state.buf[i]);
+			updateScript(state.buf[i]);
 
 		if (reg_recording != 0) {
-			 state.buf[state.buflen] = ZERO;
-			 add_buff(&recordbuff, state.buf, (long)state.buflen);
-			 //remember how many chars were last recorded
-			 lastRecordedLen += state.buflen;
+			state.buf[state.buflen] = ZERO;
+			add_buff(&recordbuff, (Text){state.buf, state.buflen});
+			//remember how many chars were last recorded
+			lastRecordedLen += state.buflen;
 		}
 		state.buflen = 0;
 	}
@@ -1379,11 +1345,13 @@ ungetchars(int len) {
 //is used. Do not sync:
 //- In Insert mode, unless cursor key has been used.
 //- While reading a script file.
-//- When no_u_sync is non-zero.
+//- When noUndoSyncG is non-zero.
 private void
 maySyncUndo(void) {
-	if ((!(stateG & (MODE_INSERT | MODE_COMMLINE)) || arrow_used) && scriptin[curscript] == NULL)
-		u_sync(false);
+	if (((stateG & (MODE_INSERT | MODE_COMMLINE)) == 0 || arrowUsedG)
+			&& scriptin[curscript] == NULL
+	)
+		haulUndoSync(false);
 }
 
 //Make "typeBufG" empty and allocate new buffers.
@@ -1465,19 +1433,19 @@ save_typeahead(TypeaheadSave *tp) {
 //When "overwrite" is false input typed later is kept.
 pub void
 restore_typeahead(TypeaheadSave* tp, Boole overwrite) {
-	 if (tp->typebuf_valid) {
+	if (tp->typebuf_valid) {
 		free_typeBufG();
 		typeBufG = tp->save_typebuf;
-	 }
+	}
 
-	 old_char = tp->old_char;
-	 oldModMask = tp->oldModMask;
+	old_char = tp->old_char;
+	oldModMask = tp->oldModMask;
 
-	 freeBuffer(&readbuf1);
-	 readbuf1 = tp->save_readbuf1;
-	 freeBuffer(&readbuf2);
-	 readbuf2 = tp->save_readbuf2;
-	 set_input_buf(tp->save_inputbuf, overwrite);
+	freeBuffer(&readbuf1);
+	readbuf1 = tp->save_readbuf1;
+	freeBuffer(&readbuf2);
+	readbuf2 = tp->save_readbuf2;
+	set_input_buf(tp->save_inputbuf, overwrite);
 }
 
 //Open a new script file for the ";source!" command.
@@ -1550,8 +1518,8 @@ closeScript(void) {
 #if defined(EXITFREE)
 pub void
 close_all_scripts(void) {
-	 while (scriptin[0] != NULL)
-		 closeScript();
+	while (scriptin[0] != NULL)
+		closeScript();
 }
 #endif
 
@@ -1575,28 +1543,28 @@ before_blocking(void) {
 //characters reaches 'updatecount' and 'updatecount' is non-zero.
 private void
 updateScript(int c) {
-	 static int count = 0;
+	static int count = 0;
 
-	 if (c != 0 && scriptout)
-		 putc(c, scriptout);
-	 if (c == 0 || (++count >= 200)) {
-		  ml_sync_all(c == 0, true);
-		  count = 0;
-	 }
-	 if (typedchars_pos < MAXMAPLEN) {
-		 typedchars[typedchars_pos] = c;
-		 typedchars_pos++;
-	 }
+	if (c != 0 && scriptout)
+		putc(c, scriptout);
+	if (c == 0 || (++count >= 200)) {
+		 ml_sync_all(c == 0, true);
+		 count = 0;
+	}
+	if (typedchars_pos < MAXMAPLEN) {
+		typedchars[typedchars_pos] = c;
+		typedchars_pos++;
+	}
 }
 
 //Convert "c_arg" plus "modifiers" to merge the effect of modifyOtherKeys into
 //the character.  Also for when the Kitty key protocol is used.
 pub Unt
 mergeModifierKey(Unt cArg, Unt* modifiers) {
-	 Unt c = cArg;
+	Unt c = cArg;
 
-	 //CTRL only uses the lower 5 bits of the character.
-	 if (*modifiers & MOD_MASK_CTRL) {
+	//CTRL only uses the lower 5 bits of the character.
+	if (*modifiers & MOD_MASK_CTRL) {
 		if ((c >= '`' && c <= 0x7f) || (c >= '@' && c <= '_')) {
 			c &= 0x1f;
 			if (c == ZERO) {
@@ -1791,7 +1759,7 @@ vgetc(void) {
 				modMaskG = 0;
 			} else
 				c = K_HOME;
-			 break;
+			break;
 		}
 		case K_XEND:
 		case K_ZEND: {
@@ -1823,9 +1791,9 @@ afterGotChar:
 	}
 	//Only filter keys that do not come from ":normal". Keys from feedkeys() are filtered.
 	if ((!ex_normal_busy || in_feedkeys) && popup_do_filter(c)) {
-		 if (c == Ctrl_C)
-			 { gotInterruptG = false; } //avoid looping
-		 c = K_IGNORE;
+		if (c == Ctrl_C)
+			{ gotInterruptG = false; } //avoid looping
+		c = K_IGNORE;
 	}
 
 	//Clear the next typedchars_pos
@@ -1844,7 +1812,7 @@ pub Unt
 safe_vgetc(void) {
 	Unt c = vgetc();
 	if (c == ZERO)
-		 c = get_keystroke();
+		c = get_keystroke();
 	return c;
 }
 
@@ -1885,12 +1853,12 @@ vpeekc(void) {
 //Like vpeekc(), but don't allow mapping.  Do allow checking for terminal codes.
 pub int
 vpeekc_nomap(void) {
-	 ++no_mapping;
-	 ++allowKeysG;
-	 int c = vpeekc();
-	 --no_mapping;
-	 --allowKeysG;
-	 return c;
+	++no_mapping;
+	++allowKeysG;
+	int c = vpeekc();
+	--no_mapping;
+	--allowKeysG;
+	return c;
 }
 
 //Check if any character is available, also half an escape sequence.
@@ -1908,14 +1876,14 @@ vpeekc_any(void) {
 //Return true if a character is available, false otherwise.
 pub int
 char_avail(void) {
-	 //When test_override("char_avail", 1) was called pretend there is no
-	 //typeahead.
-	 if (disable_char_avail_for_testing)
-		 { return false; }
-	 ++no_mapping;
-	 int retval = vpeekc();
-	 --no_mapping;
-	 return (retval != ZERO);
+	//When test_override("char_avail", 1) was called pretend there is no
+	//typeahead.
+	if (disable_char_avail_for_testing)
+		{ return false; }
+	++no_mapping;
+	int retval = vpeekc();
+	--no_mapping;
+	return (retval != ZERO);
 }
 
 //"getchar()" and "getcharstr()" functions
@@ -1946,28 +1914,28 @@ getcharCommon(Arr(Var) argvars, Var* returnVar, Boole allow_number) {
 			else
 				{ cursor_flag = cursor_str[0]; }
 		}
-	 }
+	}
 
-	 if (called_emsg != called_emsg_start)
-		 { return; }
+	if (called_emsg != called_emsg_start)
+		{ return; }
 
-	 //vpeekc() used to check for messages, but that caused problems, invoking
-	 //a callback where it was not expected.  Some plugins use getchar(1) in a
-	 //loop to await a message, therefore make sure we check for messages here.
-	 parse_queued_messages();
+	//vpeekc() used to check for messages, but that caused problems, invoking
+	//a callback where it was not expected.  Some plugins use getchar(1) in a
+	//loop to await a message, therefore make sure we check for messages here.
+	parse_queued_messages();
 
-	 if (cursor_flag == 'h')
-		 cursor_sleep();
-	 ei (cursor_flag == 'm')
-		 drawMoveCursor(msgRowG, msgColG);
+	if (cursor_flag == 'h')
+		cursor_sleep();
+	ei (cursor_flag == 'm')
+		drawMoveCursor(msgRowG, msgColG);
 
-	 ++no_mapping;
-	 ++allowKeysG;
-	 if (!simplify)
-		 ++noReduceKeysG;
-	 for (;;) {
+	++no_mapping;
+	++allowKeysG;
+	if (!simplify)
+		++noReduceKeysG;
+	for (;;) {
 		if (argvars[0].tag == VAR_UNKNOWN
-			  || (argvars[0].tag == VAR_NUMBER && argvars[0].number == -1))
+			 || (argvars[0].tag == VAR_NUMBER && argvars[0].number == -1))
 			//getchar(): blocking wait.
 			n = plainVgetcNopaste();
 		ei (varGetNumberChk(argvars, OUT &error))
@@ -1999,9 +1967,9 @@ getcharCommon(Arr(Var) argvars, Var* returnVar, Boole allow_number) {
 
 		//Turn a special key into three bytes, plus modifier.
 		if (modMaskG != 0) {
-			  temp[i++] = K_SPECIAL;
-			  temp[i++] = KS_MODIFIER;
-			  temp[i++] = modMaskG;
+			 temp[i++] = K_SPECIAL;
+			 temp[i++] = KS_MODIFIER;
+			 temp[i++] = modMaskG;
 		}
 		if (IS_SPECIAL(n)) {
 			temp[i++] = K_SPECIAL;
@@ -2029,9 +1997,9 @@ getcharCommon(Arr(Var) argvars, Var* returnVar, Boole allow_number) {
 			}
 		}
 	} ei (!allow_number)
-		 returnVar->tag = VAR_STRING;
-	 else
-		 returnVar->number = n;
+		returnVar->tag = VAR_STRING;
+	else
+		returnVar->number = n;
 }
 
 pub void
@@ -2115,9 +2083,9 @@ atAnInsertCompletionKey(void) {
 	int c = *p;
 
 	if (typeBufG.validLen > 3
-		 && (c == K_SPECIAL || c == CSI)  //CSI is used by the GUI
-		 && p[1] == KS_MODIFIER
-		 && (p[2] & MOD_MASK_CTRL))
+		&& (c == K_SPECIAL || c == CSI)  //CSI is used by the GUI
+		&& p[1] == KS_MODIFIER
+		&& (p[2] & MOD_MASK_CTRL))
 		c = p[3] & 0x1f;
 	return (ctrl_x_mode_not_default() && eeIsCtrlXKey(c))
 		|| (compl_status_local() && (c == Ctrl_N || c == Ctrl_P));
@@ -2206,7 +2174,7 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 		&& isMappingTableValid()
 		&& (typebufChar != '0' || isZeroJustANumberG == 0)
 		&& (typeBufG.mappedLen == 0 || isAbstractPlugMapping
-			  || ((typeBufG.noremap[typeBufG.currPos] & (RM_NONE|RM_ABBR)) == 0))
+			 || ((typeBufG.noremap[typeBufG.currPos] & (RM_NONE|RM_ABBR)) == 0))
 		&& !(stateG == MODE_HITRETURN && (typebufChar == ENTER || typebufChar == ' '))
 		&& stateG != MODE_ASKMORE
 		&& stateG != MODE_CONFIRM
@@ -2216,7 +2184,7 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 			nolmaplen = 2;
 		} else {
 			LANGMAP_ADJUST(typebufChar,
-			  (stateG & (MODE_COMMLINE | MODE_INSERT)) == 0
+			 (stateG & (MODE_COMMLINE | MODE_INSERT)) == 0
 			);
 			nolmaplen = 0;
 		}
@@ -2253,18 +2221,18 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 					Unt currChar = typeBufG.c[typeBufG.currPos + fin.matchLen];
 					if (nomap > 0) {
 						if (nomap == 2 && currChar == KS_MODIFIER)
-						   modifiers = 1;
+						  modifiers = 1;
 						ei (nomap == 1 && modifiers == 1)
-						   modifiers = currChar;
+						  modifiers = currChar;
 						--nomap;
 					} else {
 						if (currChar == K_SPECIAL)
-						   nomap = 2;
+						  nomap = 2;
 						ei (mergeModifierKey(currChar, &modifiers) == currChar) {
-						   //Only apply 'langmap' if merging modifiers into the key will not result
-						   //in another character, so that 'langmap' behaves consistently in
-						   //different terminals and GUIs.
-						   LANGMAP_ADJUST(currChar, true);
+						  //Only apply 'langmap' if merging modifiers into the key will not result
+						  //in another character, so that 'langmap' behaves consistently in
+						  //different terminals and GUIs.
+						  LANGMAP_ADJUST(currChar, true);
 						}
 						modifiers = 0;
 					}
@@ -2294,25 +2262,25 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 					//If only script-local mappings are allowed, check if the mapping starts with K_SNR
 					Byte* s = typeBufG.noremap + typeBufG.currPos;
 					if (*s == RM_SCRIPT
-						   && (fin.foundMapping->lhs[0] != K_SPECIAL
-						         || fin.foundMapping->lhs[1] != KS_EXTRA
-						         || fin.foundMapping->lhs[2] != KE_SNR))
+						  && (fin.foundMapping->lhs[0] != K_SPECIAL
+						        || fin.foundMapping->lhs[1] != KS_EXTRA
+						        || fin.foundMapping->lhs[2] != KE_SNR))
 						goto nextIter;
 
 					//If one of the typed keys cannot be remapped, skip the entry.
 					int n;
 					for (n = fin.matchLen; --n >= 0; ) {
 						if (*s++ & (RM_NONE|RM_ABBR))
-						   break;
+						  break;
 					}
 					if (!isAbstractPlugMapping && n >= 0)
 						goto nextIter;
 					if (fin.keylen > typeBufG.validLen) {
 						if (!timedout
-						      && !(fin.longestFull != NULL && fin.longestFull->nowait)) {
-						   //break at a partial match
-						   fin.keylen = KEYLEN_INCOMPLETE_MAPPING;
-						   break;
+						     && !(fin.longestFull != NULL && fin.longestFull->nowait)) {
+						  //break at a partial match
+						  fin.keylen = KEYLEN_INCOMPLETE_MAPPING;
+						  break;
 						}
 					} ei (fin.keylen > fin.currLen) {
 						//found a longer match
@@ -2376,10 +2344,10 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 	//The plugin author can then change their RHS while the user won't need to change anything
 
 	isAbstractPlugMapping =
-				 typeBufG.validLen >= 3
-			 && typeBufG.c[typeBufG.currPos    ] == K_SPECIAL
-			 && typeBufG.c[typeBufG.currPos + 1] == KS_EXTRA
-			 && typeBufG.c[typeBufG.currPos + 2] == KE_PLUG;
+				typeBufG.validLen >= 3
+			&& typeBufG.c[typeBufG.currPos    ] == K_SPECIAL
+			&& typeBufG.c[typeBufG.currPos + 1] == KS_EXTRA
+			&& typeBufG.c[typeBufG.currPos + 2] == KE_PLUG;
 
 	//}}}
 
@@ -2389,10 +2357,10 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 	//mapping.  Also check if there is a full mapping with <Esc>, unless timed
 	//out, since that is nearly always a partial match with a terminal code.
 	if ((fin.foundMapping == NULL
-			 || (fin.maxMLen + fin.wantTermcode > fin.currLen)
-			 || (fin.currLen == 1 && *fin.foundMapping->rhs == ESC && !timedout)
-		  )
-		  && fin.keylen != KEYLEN_INCOMPLETE_MAPPING
+			|| (fin.maxMLen + fin.wantTermcode > fin.currLen)
+			|| (fin.currLen == 1 && *fin.foundMapping->rhs == ESC && !timedout)
+		 )
+		 && fin.keylen != KEYLEN_INCOMPLETE_MAPPING
 	) {
 		int savedKeylen = fin.keylen;
 
@@ -2403,35 +2371,35 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 		//- and not an ESC sequence, not in insert mode,
 		//- and when not timed out.
 		if (no_mapping == 0 || allowKeysG != 0) {
-			  if ((typeBufG.mappedLen == 0
-						   || (typeBufG.noremap[typeBufG.currPos] == RM_YES))
+			 if ((typeBufG.mappedLen == 0
+						  || (typeBufG.noremap[typeBufG.currPos] == RM_YES))
 						&& !timedout) {
-				  fin.keylen = termTryParseTermcode(fin.maxMLen + 1, (Text){NULL, 0}, NULL);
-			  } else {
-				  fin.keylen = 0;
-			  }
+				 fin.keylen = termTryParseTermcode(fin.maxMLen + 1, (Text){NULL, 0}, NULL);
+			 } else {
+				 fin.keylen = 0;
+			 }
 
-			  //If no termcode matched but 'pastetoggle' matched partially
-			  //it's like an incomplete key sequence.
-			  if (fin.keylen == 0 && savedKeylen == KEYLEN_INCOMPLETE_KEYCODE && !timedout)
-				  fin.keylen = KEYLEN_INCOMPLETE_KEYCODE;
+			 //If no termcode matched but 'pastetoggle' matched partially
+			 //it's like an incomplete key sequence.
+			 if (fin.keylen == 0 && savedKeylen == KEYLEN_INCOMPLETE_KEYCODE && !timedout)
+				 fin.keylen = KEYLEN_INCOMPLETE_KEYCODE;
 
-			  //If no termcode matched, try to include the modifier into the
-			  //key. This is for when modifyOtherKeys is working.
-			  if (fin.keylen == 0 && !noReduceKeysG) {
-				  fin.keylen = checkSimplifyModifier(fin.maxMLen + 1);
+			 //If no termcode matched, try to include the modifier into the
+			 //key. This is for when modifyOtherKeys is working.
+			 if (fin.keylen == 0 && !noReduceKeysG) {
+				 fin.keylen = checkSimplifyModifier(fin.maxMLen + 1);
 
-				  if (fin.keylen < 0) {    //insertIntoTypebuf() failed
-					  return mrFail;
-				  }
-			  }
+				 if (fin.keylen < 0) {    //insertIntoTypebuf() failed
+					 return mrFail;
+				 }
+			 }
 
-			  //When getting a partial match, but the last characters were not
-			  //typed, don't wait for a typed character to complete the
-			  //termcode.  This helps a lot when a ":normal" command ends in an ESC.
-			  if (fin.keylen < 0 && typeBufG.validLen == typeBufG.mappedLen) {
-				  fin.keylen = 0;
-			  }
+			 //When getting a partial match, but the last characters were not
+			 //typed, don't wait for a typed character to complete the
+			 //termcode.  This helps a lot when a ":normal" command ends in an ESC.
+			 if (fin.keylen < 0 && typeBufG.validLen == typeBufG.mappedLen) {
+				 fin.keylen = 0;
+			 }
 		} else {
 			fin.keylen = 0;
 		}
@@ -2546,25 +2514,25 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 		if (mapRhs == NULL) {
 			i = FAIL;
 		} else {
-			  int noremap;
-			  last_used_map = fin.foundMapping;
-			  last_used_sid = -1;
+			 int noremap;
+			 last_used_map = fin.foundMapping;
+			 last_used_sid = -1;
 
-			  if (isNoremap != REMAP_YES) {
-				  noremap = isNoremap;
-			  } ei (
-					  isExpr
-					  ? ((keys != NULL && STRNCMP(mapRhs, keys, (Unt)fin.keylen) == 0)
-						  || (altKeys != NULL && STRNCMP(mapRhs, altKeys, (Unt)altKeylen) == 0)
-					  )
-					  : (STRNCMP(mapRhs, fin.foundMapping->lhs, (Unt)fin.keylen) == 0
-						  || (fin.foundMapping->alt != NULL
-						     && STRNCMP(
-						           mapRhs, fin.foundMapping->alt->lhs,
-						           (Unt)fin.foundMapping->alt->keylen
-						        ) == 0
-						     )
-					  )
+			 if (isNoremap != REMAP_YES) {
+				 noremap = isNoremap;
+			 } ei (
+					 isExpr
+					 ? ((keys != NULL && STRNCMP(mapRhs, keys, (Unt)fin.keylen) == 0)
+						 || (altKeys != NULL && STRNCMP(mapRhs, altKeys, (Unt)altKeylen) == 0)
+					 )
+					 : (STRNCMP(mapRhs, fin.foundMapping->lhs, (Unt)fin.keylen) == 0
+						 || (fin.foundMapping->alt != NULL
+						    && STRNCMP(
+						          mapRhs, fin.foundMapping->alt->lhs,
+						          (Unt)fin.foundMapping->alt->keylen
+						       ) == 0
+						    )
+					 )
 				) {
 					noremap = REMAP_SKIP;
 				} else {
@@ -2574,13 +2542,13 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 
 				if (isExpr)
 					eeglFree(mapRhs);
-		 }
+		}
 
-		 eeglFree(keys);
-		 eeglFree(altKeys);
-		 *foundKeylen = fin.keylen;
-		 return i == FAIL ? mrFail : mrRetry;
-	 }
+		eeglFree(keys);
+		eeglFree(altKeys);
+		*foundKeylen = fin.keylen;
+		return i == FAIL ? mrFail : mrRetry;
+	}
 
 	//}}}
 
@@ -2637,7 +2605,7 @@ vGetOrPeek(Boole advance) {
 	int countRead;
 	Unt specialChar;
 	int timedout = false; //waited for more than 'timeoutlen'
-						       //for mapping to complete or 'ttimeoutlen' for complete key code
+						      //for mapping to complete or 'ttimeoutlen' for complete key code
 	int mapdepth = 0;     //check for recursive mapping
 	int mode_deleted = false;   //set when mode has been deleted
 	int necursorCol, necursorRow;
@@ -2670,30 +2638,30 @@ vGetOrPeek(Boole advance) {
 	do {
 		//get a character: 1. from the stuffbuffer
 		if (TYPEAHEAD_CHAR != 0) {
-			 countRead = TYPEAHEAD_CHAR;
-			 if (advance) {
-				 TYPEAHEAD_CHAR = 0;
-			 }
+			countRead = TYPEAHEAD_CHAR;
+			if (advance) {
+				TYPEAHEAD_CHAR = 0;
+			}
 		} else
 			{ countRead = read_readbuffers(advance); }
 
 
 		if (countRead != ZERO && !gotInterruptG) {
-			  if (advance) {
-				  //keyWasTypedG = false;  When the command that stuffed something
-				  //was typed, behave like the stuffed command was typed.
-				  //needed for CTRL-W CTRL-] to open a fold, for example.
-				  keyWasStuffedG = true;
-			  }
-			  if (typeBufG.noAbbrCnt == 0) {
-				  typeBufG.noAbbrCnt = 1;   //no abbreviations now
-			  }
+			 if (advance) {
+				 //keyWasTypedG = false;  When the command that stuffed something
+				 //was typed, behave like the stuffed command was typed.
+				 //needed for CTRL-W CTRL-] to open a fold, for example.
+				 keyWasStuffedG = true;
+			 }
+			 if (typeBufG.noAbbrCnt == 0) {
+				 typeBufG.noAbbrCnt = 1;   //no abbreviations now
+			 }
 		} else {
 				for (;;) { //{{{inner loop
 					//Loop until we either find a matching mapped key, or we are sure that it is not
 					//a mapped key. If a mapped key sequence is found we go back to the start to try
 					//re-mapping.
-					long   wait_time;
+					Long   wait_time;
 					int   keylen = 0;
 					int   showcmd_idx;
 					check_end_reg_executing(advance);
@@ -2715,16 +2683,16 @@ vGetOrPeek(Boole advance) {
 						//get out of Insert mode. Otherwise we behave like having gotten a CTRL-C.
 						//As a result typing CTRL-C in insert mode will really insert a CTRL-C.
 						if ((countRead || typeBufG.mappedLen) && (stateG & (MODE_INSERT | MODE_COMMLINE))) {
-						   specialChar = ESC;
+						  specialChar = ESC;
 						} else {
-						   specialChar = Ctrl_C;
+						  specialChar = Ctrl_C;
 						}
 						inpFlushBuffers(FLUSH_INPUT);   //flush all typeahead
 
 						if (advance) {
-						   //Also record this character, it might be needed to get out of Insert mode.
-						   *typeBufG.c = specialChar;
-						   gotchars(typeBufG.c, 1);
+						  //Also record this character, it might be needed to get out of Insert mode.
+						  *typeBufG.c = specialChar;
+						  gotchars(typeBufG.c, 1);
 						}
 						cmd_silent = false;
 
@@ -2734,28 +2702,28 @@ vGetOrPeek(Boole advance) {
 						//Check for a mapping in "typeBufG".
 						MapResult result = handleMapping(OUT &keylen, timedout, OUT &mapdepth);
 						if (result == mrRetry) {
-						   //try mapping again
-						   continue;
+						  //try mapping again
+						  continue;
 						} ei (result == mrFail) {
-						   //failed, use the outer loop
-						   countRead = -1;
-						   break;
+						  //failed, use the outer loop
+						  countRead = -1;
+						  break;
 						} ei (result == mrGet) {
-						   //get a character: 2. from the typeahead buffer
-						   countRead = typeBufG.c[typeBufG.currPos];
-						   if (advance)  {  //remove chars from typeBufG
-						      cmd_silent = (typeBufG.silentCnt > 0);
-						      if (typeBufG.mappedLen > 0) {
-						         keyWasTypedG = false;
-						      } else {
-						         keyWasTypedG = true;
-						         //write char to script file(s)
-						         gotchars(typeBufG.c + typeBufG.currPos, 1);
-						      }
-						      keyNoremapG = typeBufG.noremap[typeBufG.currPos];
-						      del_typebuf(1, 0);
-						   }
-						   break;  //got character, break the inner loop
+						  //get a character: 2. from the typeahead buffer
+						  countRead = typeBufG.c[typeBufG.currPos];
+						  if (advance)  {  //remove chars from typeBufG
+						     cmd_silent = (typeBufG.silentCnt > 0);
+						     if (typeBufG.mappedLen > 0) {
+						        keyWasTypedG = false;
+						     } else {
+						        keyWasTypedG = true;
+						        //write char to script file(s)
+						        gotchars(typeBufG.c + typeBufG.currPos, 1);
+						     }
+						     keyNoremapG = typeBufG.noremap[typeBufG.currPos];
+						     del_typebuf(1, 0);
+						  }
+						  break;  //got character, break the inner loop
 						}
 						//mrNoMatch not enough characters, get more
 					}
@@ -2791,30 +2759,30 @@ vGetOrPeek(Boole advance) {
 					//getting stuck. When an incomplete mapping is present, behave like it timed
 					//out.
 					if (ex_normal_busy > 0) {
-						 static int tc = 0;
-						 if (typeBufG.validLen > 0) {
-						    timedout = true;
-						    continue;
-						 }
+						static int tc = 0;
+						if (typeBufG.validLen > 0) {
+						   timedout = true;
+						   continue;
+						}
 
-						 //Use CTRL-L to make edit() return. For the command line only CTRL-C always
-						 //breaks it.
-						 //For the commline portal: Alternate between ESC and CTRL-C: ESC for most
-						 //situations and CTRL-C to close the commline portal.
-						 if (terminal_is_active())
-						    specialChar = K_CANCEL;
-						 ei ((stateG & MODE_COMMLINE) || (commPortTypeG > 0 && tc == ESC))
-						    specialChar = Ctrl_C;
-						 else
-						    specialChar = ESC;
-						 tc = specialChar;
-						 //set a flag to indicate this wasn't a normal char
-						 if (advance)
-						    typebuf_was_empty = true;
+						//Use CTRL-L to make edit() return. For the command line only CTRL-C always
+						//breaks it.
+						//For the commline portal: Alternate between ESC and CTRL-C: ESC for most
+						//situations and CTRL-C to close the commline portal.
+						if (terminal_is_active())
+						   specialChar = K_CANCEL;
+						ei ((stateG & MODE_COMMLINE) || (commPortTypeG > 0 && tc == ESC))
+						   specialChar = Ctrl_C;
+						else
+						   specialChar = ESC;
+						tc = specialChar;
+						//set a flag to indicate this wasn't a normal char
+						if (advance)
+						   typebuf_was_empty = true;
 
-						 //no chars to block abbreviation for
-						 typeBufG.noAbbrCnt = 0;
-						 break;
+						//no chars to block abbreviation for
+						typeBufG.noAbbrCnt = 0;
+						break;
 					}
 
 					//get a character: 3. from the user - update display
@@ -2823,8 +2791,8 @@ vGetOrPeek(Boole advance) {
 					//do a blocking wait here. Need to update the screen to display the changed text
 					//so far.
 					if (((stateG & MODE_INSERT) != 0)
-						   && (stateG & MODE_COMMLINE) == 0 && advance && mustRedrawG != 0
-						   && !need_wait_return
+						  && (stateG & MODE_COMMLINE) == 0 && advance && mustRedrawG != 0
+						  && !need_wait_return
 					) {
 						drawUpdateScreen(0);
 						setcursor(); //put cursor back where it belongs
@@ -2835,46 +2803,46 @@ vGetOrPeek(Boole advance) {
 					showcmd_idx = 0;
 					int showing_partial = false;
 					if (typeBufG.validLen > 0 && advance) {
-						 if (((stateG & (MODE_NORMAL | MODE_INSERT)) || stateG == MODE_LANGMAP)
-						    && stateG != MODE_HITRETURN
+						if (((stateG & (MODE_NORMAL | MODE_INSERT)) || stateG == MODE_LANGMAP)
+						   && stateG != MODE_HITRETURN
 						) {
-						   //this looks nice when typing a dead character map
-						   if (stateG & MODE_INSERT
-						        && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
-						           == 1
-						   ) {
-						      edit_putchar(
-						            typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
-						      );
-						      setcursor(); //put cursor back where it belongs
-						      showing_partial = true;
-						   }
-						   //need to use the col and row from above here
-						   old_wcol = curPor->cursorCol;
-						   old_wrow = curPor->cursorRow;
-						   curPor->cursorCol = necursorCol;
-						   curPor->cursorRow = necursorRow;
-						   push_showcmd();
-						   if (typeBufG.validLen > SHOWCMD_COLS)
-						      showcmd_idx = typeBufG.validLen - SHOWCMD_COLS;
-						   while (showcmd_idx < typeBufG.validLen) {
-						      addByteToShowcmd(typeBufG.c[typeBufG.currPos + showcmd_idx++]);
-						   }
-						   curPor->cursorCol = old_wcol;
-						   curPor->cursorRow = old_wrow;
+						  //this looks nice when typing a dead character map
+						  if (stateG & MODE_INSERT
+						       && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
+						          == 1
+						  ) {
+						     edit_putchar(
+						           typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
+						     );
+						     setcursor(); //put cursor back where it belongs
+						     showing_partial = true;
+						  }
+						  //need to use the col and row from above here
+						  old_wcol = curPor->cursorCol;
+						  old_wrow = curPor->cursorRow;
+						  curPor->cursorCol = necursorCol;
+						  curPor->cursorRow = necursorRow;
+						  push_showcmd();
+						  if (typeBufG.validLen > SHOWCMD_COLS)
+						     showcmd_idx = typeBufG.validLen - SHOWCMD_COLS;
+						  while (showcmd_idx < typeBufG.validLen) {
+						     addByteToShowcmd(typeBufG.c[typeBufG.currPos + showcmd_idx++]);
+						  }
+						  curPor->cursorCol = old_wcol;
+						  curPor->cursorRow = old_wrow;
 						}
 
 						//This looks nice when typing a dead character map.
 						//There is no actual command line for get_number().
 						if ((stateG & MODE_COMMLINE) != 0
-						    && getCommlineInfo()->commBuf
-						    && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
-						       == 1
+						   && getCommlineInfo()->commBuf
+						   && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
+						      == 1
 						) {
-						   scrPutCharOnCommline(
-						          typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
-						   );
-						   showing_partial = true;
+						  scrPutCharOnCommline(
+						         typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
+						  );
+						  showing_partial = true;
 						}
 					}
 
@@ -2886,13 +2854,13 @@ vGetOrPeek(Boole advance) {
 
 					if (advance) {
 						if (typeBufG.validLen == 0
-						      || !(p_timeout || (p_ttimeout && keylen == KEYLEN_INCOMPLETE_KEYCODE)))
-						   //blocking wait
-						   wait_time = -1L;
+						     || !(p_timeout || (p_ttimeout && keylen == KEYLEN_INCOMPLETE_KEYCODE)))
+						  //blocking wait
+						  wait_time = -1L;
 						ei (keylen == KEYLEN_INCOMPLETE_KEYCODE && p_ttm >= 0)
-						   wait_time = p_ttm;
+						  wait_time = p_ttm;
 						else
-						   wait_time = p_tm;
+						  wait_time = p_tm;
 					} else
 						{ wait_time = 0; }
 					wait_tb_len = typeBufG.validLen;
@@ -2908,27 +2876,27 @@ vGetOrPeek(Boole advance) {
 						pop_showcmd();
 					}
 					if (showing_partial) {
-						 if (stateG & MODE_INSERT)
-						    edit_unputchar();
-						 if ((stateG & MODE_COMMLINE) && getCommlineInfo()->commBuf != NULL)
-						    scrUndoPutCharOnCommline();
-						 else
-						    setcursor(); //put cursor back where it belongs
+						if (stateG & MODE_INSERT)
+						   edit_unputchar();
+						if ((stateG & MODE_COMMLINE) && getCommlineInfo()->commBuf != NULL)
+						   scrUndoPutCharOnCommline();
+						else
+						   setcursor(); //put cursor back where it belongs
 					}
 
 					if (countRead < 0) {
 						continue;        //end of input script reached
 					} ei (countRead == ZERO)  {  //no character available
 						if (!advance) {
-						   break;
+						  break;
 						} ei (wait_tb_len > 0) { //timed out
-						   timedout = true;
-						   continue;
+						  timedout = true;
+						  continue;
 						}
 					} else {       //allow mapping for just typed characters
 						while (typeBufG.c[typeBufG.currPos + typeBufG.validLen] != ZERO) {
-						   typeBufG.noremap[typeBufG.currPos + typeBufG.validLen] = RM_YES;
-						   typeBufG.validLen++;
+						  typeBufG.noremap[typeBufG.currPos + typeBufG.validLen] = RM_YES;
+						  typeBufG.validLen++;
 						}
 					}
 				} //}}} inner loop
@@ -2984,13 +2952,13 @@ vGetOrPeek(Boole advance) {
 //
 //Return the number of obtained characters, or -1 when end of input script reached.
 private int
-ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
+ingestChar(S buf, int maxlen, Long wait_time) {  //"wait_time" milliseconds
 	int len = 0;
 	int retesc = false; //return ESC when we got an interrupt
 	int changeCnt = typeBufG.changeCnt;
 	if (wait_time == -1L || wait_time > 100L) { //flush output before waiting
-		 cursor_on();
-		 uiOutFlush();
+		cursor_on();
+		uiOutFlush();
 	}
 
 	//Don't reset these when at the hit-return prompt, otherwise a endless
@@ -3015,9 +2983,9 @@ ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
 			//When reading script file is interrupted, return an ESC to get back to normal mode.
 			//Otherwise return -1, because typeBufG.c[] has changed.
 			if (gotInterruptG)
-			  retesc = true;
+			 retesc = true;
 			else
-			  return -1;
+			 return -1;
 		} else {
 			buf[0] = scriptChar;
 			len = 1;
@@ -3030,15 +2998,15 @@ ingestChar(S buf, int maxlen, long wait_time) {  //"wait_time" milliseconds
 		//fill_input_buf() returns this when not able to read from stdin. Don't use buf[] here,
 		//closeScript() may have freed typeBufG.c[] and buf may be pointing inside typeBufG.c[].
 		if (gotInterruptG) {
-			 #define DUM_LEN (MAXMAPLEN * 3 + 3)
-			 Byte dummy[DUM_LEN + 1];
+			#define DUM_LEN (MAXMAPLEN * 3 + 3)
+			Byte dummy[DUM_LEN + 1];
 
-			 for (;;) {
-				 len = ui_inchar(dummy, DUM_LEN, 0L, 0);
-				 if (len == 0 || (len == 1 && dummy[0] == Ctrl_C))
-					 break;
-			 }
-			 return retesc;
+			for (;;) {
+				len = ui_inchar(dummy, DUM_LEN, 0L, 0);
+				if (len == 0 || (len == 1 && dummy[0] == Ctrl_C))
+					break;
+			}
+			return retesc;
 		}
 
 		//Always flush the output characters when getting input characters
@@ -3205,7 +3173,7 @@ may_add_last_used_map_to_redobuff(void) {
 	buflen = 3;
 
 	buflen += eeSnprintf(buf + 3, 20, "%d;", sid);
-	add_buff(&redobuff, buf, (long)buflen);
+	add_buff(&redobuff, (Text){buf, buflen});
 }
 
 //return FAIL or OK
@@ -3225,7 +3193,7 @@ do_cmdkey_command(Unt key, Unt flags) {
 	int res = doCommand(null, getCommandNameCb, null, flags);
 
 	if (save_scriptPosG.sid >= 0)
-		 { scriptPosG = save_scriptPosG; }
+		{ scriptPosG = save_scriptPosG; }
 
 	return res;
 }
@@ -3329,7 +3297,7 @@ same_leader(LineNr lnum, int leader1_len, S leader1_flags, int leader2_len, S le
 				break;
 		} else {
 			while (SPACE_OR_TAB(line1[idx1]))
-			  ++idx1;
+			 ++idx1;
 		}
 	}
 	eeglFree(line1);
@@ -3361,7 +3329,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 	int second_indent = -1;   //indent for second line (comment aware)
 	int first_par_line = true;
 	int smd_save;
-	long count;
+	Long count;
 	Boole needToSetIndent = true;   //set indent of next paragraph
 	LineNr first_line = curPor->cursor.lnum;
 	int force_format = false;
@@ -3426,11 +3394,11 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 			//For the first line of a paragraph, check indent of second line.
 			//Don't do this for comments and empty lines.
 			if (first_par_line
-				 && (do_second_indent || do_number_indent)
-				 && prev_is_end_par
-				 && curPor->cursor.lnum < curBook->mem.lineCount
+				&& (do_second_indent || do_number_indent)
+				&& prev_is_end_par
+				&& curPor->cursor.lnum < curBook->mem.lineCount
 			)  {
-			  if (do_second_indent && !LINEEMPTY(curPor->cursor.lnum + 1)) {
+			 if (do_second_indent && !LINEEMPTY(curPor->cursor.lnum + 1)) {
 					if (leader_len == 0 && next_leader_len == 0) {
 						//no comment found
 						second_indent = get_indent_lnum(curPor->cursor.lnum + 1);
@@ -3451,9 +3419,9 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 
 			//When the comment leader changes, it's the end of the paragraph.
 			if (curPor->cursor.lnum >= curBook->mem.lineCount
-				 || !same_leader(curPor->cursor.lnum,
+				|| !same_leader(curPor->cursor.lnum,
 						leader_len, leader_flags,
-						   next_leader_len, next_leader_flags)
+						  next_leader_len, next_leader_flags)
 			) {
 				//Special case: If the next line starts with a line comment and this line has a line
 				//comment after some text, the paragraf doesn't really end.
@@ -3464,7 +3432,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 			}
 
 			//If we have got to the end of a paragraph, or the line is
-			//getting long, format it.
+			//getting Long, format it.
 			if (is_end_par || force_format) {
 				if (needToSetIndent) {
 					int indent = 0; //amount of indent needed
@@ -3493,8 +3461,8 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 
 				insertchar0(
 						ZERO, INSCHAR_FORMAT + (doComments ? INSCHAR_DO_COM : 0)
-						   + (doComments && doCommentsList ? INSCHAR_COM_LIST : 0)
-						   + (avoid_fex ? INSCHAR_NO_FEX : 0),
+						  + (doComments && doCommentsList ? INSCHAR_COM_LIST : 0)
+						  + (avoid_fex ? INSCHAR_NO_FEX : 0),
 						second_indent
 				);
 
@@ -3524,14 +3492,14 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 				if (line_count < 0 && haulSaveCursor() == FAIL)
 					break;
 				if (next_leader_len > 0) {
-					(void)del_bytes((long)next_leader_len, false, false);
-					locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (long)-next_leader_len, 0);
+					(void)del_bytes((Long)next_leader_len, false, false);
+					locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (Long)-next_leader_len, 0);
 				} ei (second_indent > 0) { //the "leader" for FO_Q_SECOND
 					int indent = getwhitecols_curline();
 
 					if (indent > 0) {
 						(void)del_bytes(indent, false, false);
-						 locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (long)-indent, 0);
+						locAdjustMarkCol(curPor->cursor.lnum, (ColNr)0, 0L, (Long)-indent, 0);
 					}
 				}
 				curPor->cursor.lnum--;
@@ -3540,7 +3508,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 					break;
 				}
 				first_par_line = false;
-				//If the line is getting long, format it next time
+				//If the line is getting Long, format it next time
 				if (ml_get_curline_len() > max_len)
 					force_format = true;
 				else
@@ -3668,9 +3636,9 @@ utfc_ptr2char(S p, OUT Unt* pcc) {   //return: composing chars, last one is 0
 //composing characters. Use no more than p[maxlen].
 pub Unt
 utfc_ptr2char_len(
-	 S p,
-	 OUT Unt* pcc,   //composing chars, last one will be 0
-	 int maxlen
+	S p,
+	OUT Unt* pcc,   //composing chars, last one will be 0
+	int maxlen
 ) {
 	Unt c = mb_ptr2char(p);
 	int len = utf_ptr2len_len(p, maxlen);
@@ -3718,9 +3686,9 @@ mb_adjustpos(Book* book, Pos *lp) {
 	if (lp->col > 0 || lp->coladd > 1) {
 		p = memGetLine(book, lp->lnum, false);
 		if (*p == ZERO || memGetBookLen(book, lp->lnum) < lp->col)
-			 lp->col = 0;
+			lp->col = 0;
 		else
-			 lp->col -= mb_head_off(p, p + lp->col);
+			lp->col -= mb_head_off(p, p + lp->col);
 	}
 }
 
@@ -3984,7 +3952,7 @@ trans_characters(S buf, int bufsize) {
 	}
 }
 
-pub int
+pub Unt
 mb_ptr2cells(S p) {
 	//Need to convert to a character number.
 	if (*p >= 0x80) {
@@ -4005,17 +3973,17 @@ mb_ptr2cells_len(S p, int size) {
 	//Need to convert to a wide character.
 	if (size > 0 && *p >= 0x80) {
 		if (utfNeedTruncate(p, size))
-			 return 1;  //truncated
+			return 1;  //truncated
 		Unt c = mb_ptr2char(p);
 		//An illegal byte is displayed as <xx>.
 		if (utf_ptr2len(p) == 1 || c == ZERO)
-			 return 4;
+			return 4;
 		//If the char is ASCII it must be an overlong sequence.
 		if (c < 0x80)
-			 return bookChar2Cells(c);
+			return bookChar2Cells(c);
 		return mb_char2cells(c);
-	 }
-	 return 1;
+	}
+	return 1;
 }
 
 //Return the number of cells occupied by string "p".
@@ -4094,7 +4062,7 @@ inpInit() {
 		//UTF-8: bytes 0xa0 - 0xff are printable (latin1)
 		if (c >= 0xa0)
 			printableP[c] = 1;
-		 else //the rest is unprintable by default
+		else //the rest is unprintable by default
 			printableP[c] = 0;
 	}
 }
@@ -4117,7 +4085,6 @@ isCharPrintable_strict(Unt c) {
 		return utf_printable(c);
 	return printableP[c];
 }
-
 
 //}}}
 //{{{mouse-handling functions
@@ -4163,8 +4130,8 @@ private Boole mouse_ison = false;
 #define KG_CAPSSHIFT 8
 
 //Horiziontal and vertical steps used when scrolling. When negative scroll by a whole page.
-private long mouse_hor_step = 6;
-private long mouse_vert_step = 3;
+private Long mouse_hor_step = 6;
+private Long mouse_vert_step = 3;
 
 
 //Get class of a character for selection: same class means same word.
@@ -4201,7 +4168,7 @@ find_start_of_word(Pos*pos) {
 		col = pos->col - 1;
 		col -= (*mb_head_off)(line, line + col);
 		if (get_mouse_class(line + col) != cclass)
-			 break;
+			break;
 		pos->col = col;
 	}
 }
@@ -4268,7 +4235,7 @@ do_mouse(
 	Operator* oper,  //operator argument, can be NULL
 	Unt c,           //K_LEFTMOUSE, etc
 	Unt dir,         //Direction to 'put' if necessary
-	long count,
+	Long count,
 	int fixindent    //PUT_FIXINDENT if fixing indent necessary
 ){
 	static Boole do_always = false;   //ignore 'mouse' setting next time
@@ -4344,7 +4311,7 @@ do_mouse(
 		in_tabpanel = false;
 	} else {
 		if (!got_click)         //didn't get click, ignore
-			 return false;
+			return false;
 		if (!is_drag) {        //release, reset got_click
 			got_click = false;
 			if (in_tabpanel) {
@@ -4373,13 +4340,13 @@ do_mouse(
 	//multiple clicks and the middle mouse button.
 	//Accept shift-leftmouse drags when 'mousemodel' is "popup.*".
 	if ((modMaskG & (MOD_MASK_SHIFT | MOD_MASK_CTRL | MOD_MASK_ALT | MOD_MASK_META))
-		 && (!is_click
+		&& (!is_click
 			|| (modMaskG & MOD_MASK_MULTI_CLICK)
 			|| which_button == MOUSE_MIDDLE)
-		 && !((modMaskG & MOD_MASK_ALT) && which_button == MOUSE_RIGHT)
-	 ) {
+		&& !((modMaskG & MOD_MASK_ALT) && which_button == MOUSE_RIGHT)
+	) {
 		return false;
-	 }
+	}
 
 	//If the button press was used as the movement command for an operator
 	//(eg "d<MOUSE>"), or it is the middle button that is held down, ignore drag/release events.
@@ -4399,11 +4366,11 @@ do_mouse(
 			if (oper != NULL && oper->opTy != OP_NOP) {
 				clearopbeep(oper);
 				return false;
-			 }
+			}
 
-			 //If visual was active, yank the highlighted text and put it
-			 //before the mouse pointer position.
-			 //In Select mode replace the highlighted text with the clipboard.
+			//If visual was active, yank the highlighted text and put it
+			//before the mouse pointer position.
+			//In Select mode replace the highlighted text with the clipboard.
 			if (visIsActiveG) {
 				stuffcharReadbuff('y');
 				stuffcharReadbuff(K_MIDDLEMOUSE);
@@ -4513,8 +4480,8 @@ do_mouse(
 
 						//It's like clicking on the status line of a portal.
 						if (curPor != old_curPor)
-						    whEndVisualMode_keep_button();
-					 }
+						   whEndVisualMode_keep_button();
+					}
 				} else {
 					//Close the current or specified tab
 					Tab   *t;
@@ -4524,7 +4491,7 @@ do_mouse(
 						t = getTab(c1 - CLOSING_TAB);
 					if (t == curtab) {
 						if (firstTabG->next)
-						   tabClose();
+						  tabClose();
 					} ei (t)
 						tabCloseOther(t);
 				}
@@ -4537,18 +4504,18 @@ do_mouse(
 			if (is_click) {
 				//stop Visual mode for a left click in a portal, but not when on a status line
 				if (visIsActiveG)
-					 jump_flags |= MOUSE_MAY_STOP_VIS;
+					jump_flags |= MOUSE_MAY_STOP_VIS;
 			} else
 				jump_flags |= MOUSE_MAY_VIS;
 		} ei (which_button == MOUSE_RIGHT) {
 			if (is_click && visIsActiveG) {
 				//Remember the start and end of visual before moving the cursor.
 				if (LT_POS(curPor->cursor, visStartG)) {
-					 start_visual = curPor->cursor;
-					 end_visual = visStartG;
+					start_visual = curPor->cursor;
+					end_visual = visStartG;
 				} else {
-					 start_visual = visStartG;
-					 end_visual = curPor->cursor;
+					start_visual = visStartG;
+					end_visual = curPor->cursor;
 				}
 			}
 			jump_flags |= MOUSE_FOCUS;
@@ -4579,9 +4546,9 @@ do_mouse(
 		clearop(oper);
 
 	if (modMaskG == 0
-		 && !is_drag
-		 && (jump_flags & (MOUSE_FOLD_CLOSE | MOUSE_FOLD_OPEN))
-		 && which_button == MOUSE_LEFT
+		&& !is_drag
+		&& (jump_flags & (MOUSE_FOLD_CLOSE | MOUSE_FOLD_OPEN))
+		&& which_button == MOUSE_LEFT
 	) {
 		//open or close a fold at this line
 		if (jump_flags & MOUSE_FOLD_OPEN)
@@ -4604,7 +4571,7 @@ do_mouse(
 			mouseDraggingG = 2;
 		else
 			mouseDraggingG = 1;
-	 }
+	}
 
 	//When dragging the mouse above the portal, scroll down.
 	if (is_drag && mouseRowG < 0 && !in_status_line) {
@@ -4713,7 +4680,7 @@ do_mouse(
 	//Ctrl-Mouse click (or double click in a help portal) jumps to the tag
 	//under the mouse pointer.
 	ei ((modMaskG & MOD_MASK_CTRL) || (curBook->kind == BOOK_HELP
-			  && (modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK)
+			 && (modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK)
 	) {
 		if (stateG & MODE_INSERT)
 			stuffcharReadbuff(Ctrl_O);
@@ -4766,9 +4733,9 @@ do_mouse(
 				//{}, [], #if/#endif, etc. block.
 				end_visual = curPor->cursor;
 				while (gc = gchar_pos(&end_visual), SPACE_OR_TAB(gc))
-					 inc(&end_visual);
+					inc(&end_visual);
 				if (oper)
-					 oper->motion_type = MCHAR;
+					oper->motion_type = MCHAR;
 				if (oper
 					&& visModeG == VIS_V
 					&& !eeIsWordc(gchar_pos(&end_visual))
@@ -4804,8 +4771,8 @@ do_mouse(
 
 	//If Visual mode changed show it later.
 	if ((!visIsActiveG && old_active && isModeDisplayedG)
-			 || (visIsActiveG && p_smd && msg_silent == 0
-					 && (!old_active || visModeG != oldSubmode))
+			|| (visIsActiveG && p_smd && msg_silent == 0
+					&& (!old_active || visModeG != oldSubmode))
 	)
 		redrawCommlineG = true;
 
@@ -4834,10 +4801,10 @@ ins_mouse(int c) {
 			curBook = curPor->book;
 		}
 		whSetCanIndentExpr(true);
-	 }
+	}
 
-	 //redraw status lines (in case another portal became active)
-	 redraw_statuslines();
+	//redraw status lines (in case another portal became active)
+	redraw_statuslines();
 }
 
 //Common mouse wheel scrolling, shared between Insert mode and NV modes.
@@ -4857,12 +4824,12 @@ do_mousescroll(ActionArg* cap) {
 	if (cap->arg == MSCR_UP || cap->arg == MSCR_DOWN) {
 		//Vertical scrolling
 		if (!(stateG & MODE_INSERT) && (mouse_vert_step < 0 || shift_or_ctrl)) {
-			 //whole page up or down
-			 pagescroll(cap->arg == MSCR_UP ? FORWARD : BACKWARD, 1L, false);
+			//whole page up or down
+			pagescroll(cap->arg == MSCR_UP ? FORWARD : BACKWARD, 1L, false);
 		} else {
 			if (mouse_vert_step < 0 || shift_or_ctrl) {
 				//whole page up or down
-				cap->count1 = (long)(curPor->bottomLine - curPor->topLine);
+				cap->count1 = (Long)(curPor->bottomLine - curPor->topLine);
 			}
 			//Don't scroll more than half the portal height.
 			ei (curPor->height < mouse_vert_step * 2) {
@@ -4883,7 +4850,7 @@ do_mousescroll(ActionArg* cap) {
 		Long step = (mouse_hor_step < 0 || shift_or_ctrl) ? curPor->width : mouse_hor_step;
 		Long leftcol = (cap->arg == MSCR_RIGHT ? -step : step);
 		if (leftcol < 0)
-			 leftcol = 0;
+			leftcol = 0;
 	}
 	may_trigger_win_scrolled_resized();
 }
@@ -4923,8 +4890,8 @@ ins_mousescroll(int dir) {
 		int col = mouseColG;
 		curPor = mouseFindPortal(OUT &row, OUT &col, FIND_POPUP);
 		if (curPor == NULL) {
-			 curPor = old_curPor;
-			 return;
+			curPor = old_curPor;
+			return;
 		}
 		curBook = curPor->book;
 	}
@@ -5035,11 +5002,11 @@ get_mouse_button(Unt code, OUT Boole* is_click, OUT Boole* is_drag) {
 //about which mouse button is down, and whether the mouse was clicked, dragged or released.
 private int
 get_pseudo_mouse_code(Unt button, Boole is_click, Boole is_drag) {
-						   //eg MOUSE_LEFT
+						  //eg MOUSE_LEFT
 	for (int i = 0; mouse_table[i].pseudo_code; i++) {
 		if (button == mouse_table[i].button
-			 && is_click == mouse_table[i].is_click
-			 && is_drag == mouse_table[i].is_drag
+			&& is_click == mouse_table[i].is_click
+			&& is_drag == mouse_table[i].is_drag
 		) {
 			return mouse_table[i].pseudo_code;
 		}
@@ -5166,14 +5133,14 @@ jump_to_mouse(
 		clickInsidePopup = null;
 	}
 
-	if ((flags & MOUSE_DID_MOVE) && prevRow == mouseRowG && prevCol == mouseColG) {
+	if ((flags & MOUSE_DID_MOVE) != 0 && prevRow == mouseRowG && prevCol == mouseColG) {
 retnomove:
 		//before moving the cursor for a left click which is NOT in a status
 		//line, stop Visual mode
 		if (on_status_line)
-			 return IN_STATUS_LINE;
+			return IN_STATUS_LINE;
 		if (on_sep_line)
-			 return IN_SEP_LINE;
+			return IN_SEP_LINE;
 		if (flags & MOUSE_MAY_STOP_VIS) {
 			whEndVisualMode_keep_button();
 			drawCurBookLater(UPD_INVERTED);   //delete the inversion
@@ -5203,9 +5170,9 @@ retnomove:
 	Portal* old_curPor = curPor;
 	Pos old_cursor = curPor->cursor;
 
-	if (!(flags & MOUSE_FOCUS)) {
+	if ((flags & MOUSE_FOCUS) == 0) {
 		if (row >= 0 || col >= 0) //check if it makes sense
-			 return IN_UNKNOWN;
+			return IN_UNKNOWN;
 
 		//find the portal where the row is in and adjust "row" and "col" to be
 		//relative to top-left of the portal
@@ -5381,12 +5348,12 @@ retnomove:
 				else
 					count += plines(curPor->topLine);
 				if (!first && count > row - curPor->height + 1)
-					 break;
+					break;
 				first = false;
 				if (getFolds(curPor->topLine, NULL, OUT &curPor->topLine)
 					&& curPor->topLine == curBook->mem.lineCount
 				)
-					 break;
+					break;
 				if (curPor->topFill > 0)
 					--curPor->topFill;
 				else {
@@ -5403,8 +5370,9 @@ retnomove:
 			//far as it goes, moving the mouse in the top line should scroll
 			//the text down (done later when recomputing topLine).
 			if (mouseDraggingG > 0
-					 && curPor->cursor.lnum == curPor->book->mem.lineCount
-					 && curPor->cursor.lnum == curPor->topLine)
+					&& curPor->cursor.lnum == curPor->book->mem.lineCount
+					&& curPor->cursor.lnum == curPor->topLine
+			)
 				curPor->cacheState &= ~(VALID_TOPLINE);
 		}
 	}
@@ -5419,10 +5387,10 @@ retnomove:
 	) {
 		int off = drawGetOffset(prevRow) + prevCol;
 
-		//Only use screenColS[] after the portal was redrawn. Mainly matters for tests, a user
-		//would not click before redrawing.
+		//Only get the current virtual column after the portal was redrawn. Mainly matters for
+		//tests, a user would not click before redrawing.
 		if (curPor->redrawType <= UPD_VALID_NO_UPDATE)
-			 col_from_screen = drawGetScreenCol(off);
+			col_from_screen = drawGetScreenCol(off);
 		//Remember the character under the mouse, it might be a '-' or '+' in the fold column.
 		mouse_char = drawGetLine(off);
 	}
@@ -5461,7 +5429,7 @@ retnomove:
 
 	count = IN_BOOK;
 	if (curPor != old_curPor || curPor->cursor.lnum != old_cursor.lnum
-			 || curPor->cursor.col != old_cursor.col)
+			|| curPor->cursor.col != old_cursor.col)
 		count |= CURSOR_MOVED;      //Cursor has moved
 
 	if (mouse_char == fillCharsG.foldclosed)
@@ -5515,7 +5483,7 @@ private int held_button = MOUSE_RELEASE;
 
 pub void
 reset_held_button(void) {
-	 held_button = MOUSE_RELEASE;
+	held_button = MOUSE_RELEASE;
 }
 
 #define MOUSE_CLICK_MASK   0x03
@@ -5564,11 +5532,11 @@ termTryParseTermcode_mouse(S key_name, OUT Unt* modifiers){
 				timediff = motTimeDiffMs(&origClick, &click);
 			origClick = click;
 			if (mouse_code == orig_mouse_code
-				 && timediff < p_mouset
-				 && orig_num_clicks != 4
-				 && orig_mouse_col == mouseColG
-				 && orig_mouse_row == mouseRowG
-				 && (is_mouse_topline(curPor)
+				&& timediff < p_mouset
+				&& orig_num_clicks != 4
+				&& orig_mouse_col == mouseColG
+				&& orig_mouse_row == mouseRowG
+				&& (is_mouse_topline(curPor)
 				//Double click in tabs line also works when portal contents changes.
 				|| (mouseRowG == 0 && firstPor->windowRow > 0))
 			)
@@ -5605,18 +5573,18 @@ termTryParseTermcode_mouse(S key_name, OUT Unt* modifiers){
 	key_name[0] = KS_EXTRA;
 	if (wheel_code != 0 && (!is_release || release_is_ambiguous)) {
 		if (wheel_code & MOUSE_CTRL)
-			 *modifiers |= MOD_MASK_CTRL;
+			*modifiers |= MOD_MASK_CTRL;
 		if (wheel_code & MOUSE_ALT)
-			 *modifiers |= MOD_MASK_ALT;
+			*modifiers |= MOD_MASK_ALT;
 
 		if ((wheel_code & 1) != 0 && (wheel_code & 2) != 0)
-			 key_name[1] = (int)KE_MOUSELEFT;
+			key_name[1] = (int)KE_MOUSELEFT;
 		ei ((wheel_code & 2) != 0)
-			 key_name[1] = (int)KE_MOUSERIGHT;
+			key_name[1] = (int)KE_MOUSERIGHT;
 		ei ((wheel_code & 1) != 0)
-			 key_name[1] = (int)KE_MOUSEUP;
+			key_name[1] = (int)KE_MOUSEUP;
 		else
-			 key_name[1] = (int)KE_MOUSEDOWN;
+			key_name[1] = (int)KE_MOUSEDOWN;
 
 		held_button = MOUSE_RELEASE;
 	} else
@@ -5661,11 +5629,11 @@ mouse_comp_pos(
 		//Only "visibleRowsG" lines are cached, with folding we'll run out of entries
 		//and use the slow way.
 		if (plines_cache != NULL && cache_idx < visibleRowsG && plines_cache[cache_idx] > 0)
-			 count = plines_cache[cache_idx];
+			count = plines_cache[cache_idx];
 		else {
 			//Don't include filler lines in "count"
 			if (port->o.diff
-				 && !getFoldsPortal(port, lnum, NULL, NULL, true, NULL)
+				&& !getFoldsPortal(port, lnum, NULL, NULL, true, NULL)
 			) {
 				if (lnum == port->topLine)
 					row -= port->topFill;
@@ -5687,10 +5655,10 @@ mouse_comp_pos(
 				//Adjust for 'smoothscroll' clipping the top screen lines.
 				//A similar formula is used in curs_columns().
 				if (port->skipCol > width1)
-					 skip_lines = (port->skipCol - width1)
-						       / width1 + 1;
+					skip_lines = (port->skipCol - width1)
+						      / width1 + 1;
 				ei (port->skipCol > 0)
-					 skip_lines = 1;
+					skip_lines = 1;
 
 				count -= skip_lines;
 			}
@@ -5735,14 +5703,14 @@ mouse_comp_pos(
 //Return NULL when something is wrong.
 pub Portal*
 mouseFindPortal(OUT int* rowp, OUT int* colp, MouseFindKind popup) {
-	Portal   *po;
-	Portal   *pwp = NULL;
+	Portal* po;
 
 	if (popup != IGNORE_POPUP) {
+		Portal* pwp = NULL;
 		popup_reset_handled(POPUP_HANDLED_1);
 		while ((po = find_next_popup(true, POPUP_HANDLED_1)) != NULL) {
 			if ((int)*rowp >= po->windowRow && (int)*rowp < po->windowRow + popup_height(po)
-					 && (int)*colp >= po->windowCol && (int)*colp < po->windowCol + popup_width(po))
+					&& (int)*colp >= po->windowCol && (int)*colp < po->windowCol + popup_width(po))
 				pwp = po;
 		}
 		if (pwp) {
@@ -5757,8 +5725,8 @@ mouseFindPortal(OUT int* rowp, OUT int* colp, MouseFindKind popup) {
 	Frame* fp = topframeG;
 
 	if (*colp < firstPor->windowCol
-			 || *colp >= firstPor->windowCol + (int)fp->width
-			 || *rowp < firstPor->windowRow)
+			|| *colp >= firstPor->windowCol + (int)fp->width
+			|| *rowp < firstPor->windowRow)
 		return NULL;
 
 	*rowp -= firstPor->windowRow;
@@ -5792,15 +5760,15 @@ mouseFindPortal(OUT int* rowp, OUT int* colp, MouseFindKind popup) {
 //Convert a virtual (screen) column to a character column. The first column is zero.
 pub int
 vcol2col(Portal* po, LineNr lnum, int vcol, ColNr* coladdp) {
-	CharTableSize   cts;
+	CharTableSize cts;
 
 	//try to advance to the specified column
 	S line = memGetLine(po->book, lnum, false);
-	bookInitCharsForKeywordsSizeArg(&cts, po, lnum, 0, line, line);
+	bookInitCharsForKeywordsSizeArg(OUT &cts, po, lnum, 0, line, line);
 	while (cts.cts_vcol < vcol && *cts.cts_ptr != ZERO) {
 		int size = win_lbr_chartabsize(&cts);
 		if (cts.cts_vcol + size > vcol)
-			 break;
+			break;
 		cts.cts_vcol += size;
 		MB_PTR_ADV(cts.cts_ptr);
 	}
@@ -5892,7 +5860,7 @@ mch_setmouse(Boole on){
 		if (on) {   //enable mouse events, use mouse tracking if available
 			out_str_nf((S)(xterm_mouse_vers > 1
 				? (
-					 bevalterm_ison ? "\033[?1003h" :
+					bevalterm_ison ? "\033[?1003h" :
 						"\033[?1002h")
 				: "\033[?1000h")
 			);

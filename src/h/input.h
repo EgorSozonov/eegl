@@ -7,7 +7,7 @@ typedef enum {
 } FlushBuffers;
 #endif
 
-S get_recorded(void);
+Text get_recorded(void);
 Text get_inserted(void);
 Unt get_keystroke(void);
 int get_number(Boole allowColonToUpdate, int* mouse_used);
@@ -24,15 +24,15 @@ void inpAppendToRedoBuff(S s);
 void inpAppendLitToRedoBuff(S str, int len);
 void inpAppendSpecToRedoBuff(S s);
 void AppendCharToRedobuff(Unt c);
-void inpAppendNumberToRedoBuff(long n);
+void inpAppendNumberToRedoBuff(Long n);
 void stuffReadbuff(S s);
 void stuffRedoReadbuff(S s);
-void stuffReadbuffLen(S s, long len);
+void stuffReadbuffLen(Text s);
 void stuffReadbuffSpec(S s);
 void stuffcharReadbuff(Unt c);
-void stuffnumReadbuff(long n);
+void stuffnumReadbuff(Long n);
 void stuffescaped(S arg, int literally);
-int start_redo(long count, int old_redo);
+int start_redo(Long count, int old_redo);
 int start_redo_ins(void);
 void stop_redo_ins(void);
 int noremap_keys(void);
@@ -86,9 +86,9 @@ int mb_get_class(S p);
 Unt inpGetClassForBook(S p, Book* book);
 Unt utfc_ptr2char(S p, OUT Unt* pcc);
 Unt utfc_ptr2char_len(
-	 S p,
-	 OUT Unt* pcc,   //composing chars, last one will be 0
-	 int maxlen
+	S p,
+	OUT Unt* pcc,   //composing chars, last one will be 0
+	int maxlen
 );
 Unt utf_class(int c);
 void mb_adjust_cursor(void);
@@ -100,7 +100,7 @@ int utf_uint2cells(Unt c);
 S sanitizeStr(S s);
 void show_utf8(void);
 void trans_characters(S buf, int bufsize);
-int mb_ptr2cells(S p);
+Unt mb_ptr2cells(S p);
 int mb_ptr2cells_len(S p, int size);
 Unt mb_string2cells(S p, int len);
 S findWordStart(S ptr);
@@ -112,7 +112,7 @@ int do_mouse(
 	Operator* oper,  //operator argument, can be NULL
 	Unt c,           //K_LEFTMOUSE, etc
 	Unt dir,         //Direction to 'put' if necessary
-	long count,
+	Long count,
 	int fixindent    //PUT_FIXINDENT if fixing indent necessary
 );
 void ins_mouse(int c);

@@ -4859,16 +4859,16 @@ EXTERN Boole can_si INIT(= false);
 //one indent will be removed.
 EXTERN Boole can_si_back INIT(= false);
 
-EXTERN int   old_indent INIT(= 0);   //for ^^D command in insert mode
+EXTERN int oldIndentG INIT(= 0);   //for ^^D command in insert mode
 
-EXTERN Pos   saved_cursor      //w_cursor before formatting text.
+EXTERN Pos savedCursorG      //w_cursor before formatting text.
 #ifdef MAIN_C
 			 = {0, 0, 0}
 #endif
-			 ;
+;
 
 //Stuff for insert mode.
-EXTERN Pos   insertStartG;      //This is where the latest insert/append mode started.
+EXTERN Pos insertStartG;      //This is where the latest insert/append mode started.
 
 //This is where the latest insert/append mode started. In contrast to
 //Insstart, this won't be reset by certain keys and is needed for
@@ -4912,7 +4912,7 @@ EXTERN int reg_executing INIT(= 0);   //register being executed or zero
 EXTERN int pending_end_reg_executing INIT(= false);
 
 //Set when a modifyOtherKeys sequence was seen, then simplified mappings will
-//no longer be used.  To be combined with modify_otherkeys_state.
+//no longer be used. To be combined with modify_otherkeys_state.
 EXTERN int seenModifyOtherKeys INIT(= false);
 
 //The state for the modifyOtherKeys level
@@ -4939,17 +4939,17 @@ EXTERN Boole no_mapping INIT(= false);   //currently no mapping allowed
 EXTERN int isZeroJustANumberG INIT(= 0); //if "0" is interpreted as a number, not the action
 EXTERN int allowKeysG INIT(= 0);   //allow key codes when no_mapping is set
 EXTERN int noReduceKeysG INIT(= 0);  //do not apply Ctrl, Shift and Alt to the key
-EXTERN int no_u_sync INIT(= 0);      //Don't call u_sync()
-EXTERN int u_sync_once INIT(= 0);   //Call u_sync() once when evaluating an expression
+EXTERN int noUndoSyncG INIT(= 0);      //Don't call haulUndoSync()
+EXTERN int undoSyncOnceG INIT(= 0);   //Call u_sync() once when evaluating an expression
 
 EXTERN int restart_edit INIT(= 0);   //call edit when next cmd finished
-EXTERN int arrow_used; //Normally false, set to true after hitting cursor key in insert mode.
+EXTERN int arrowUsedG; //Normally false, set to true after hitting cursor key in insert mode.
 			      //Used by vgetorpeek() to decide when to call u_sync()
 
 EXTERN Boole no_abbr INIT(= true);   //true when no abbreviations loaded
 
 EXTERN int mapped_ctrl_c INIT(= false); //modes where CTRL-C is mapped
-EXTERN int ctrl_c_interrupts INIT(= true);   //CTRL-C sets gotInterruptG
+EXTERN int isCtrlCInterruptG INIT(= true);   //CTRL-C sets gotInterruptG
 
 EXTERN CommandModifier commModifierG;         //Command modifiers
 EXTERN int stickyCommandModifiersG INIT(= 0); //used by :execute
@@ -4963,8 +4963,8 @@ EXTERN Boole in_assert_fails INIT(= false);   //assert_fails() active
 
 EXTERN Boole  swapEnabledG INIT(= true); //Swap files enabled
 EXTERN Text swapDirG; //Directory for swap files
-EXTERN int   swap_exists_action INIT(= SEA_NONE); //For dialog when swap file already exists.
-EXTERN Boole   swap_exists_did_quit INIT(= false); //Selected "quit" at the dialog.
+EXTERN int swap_exists_action INIT(= SEA_NONE); //For dialog when swap file already exists.
+EXTERN Boole swap_exists_did_quit INIT(= false); //Selected "quit" at the dialog.
 
 EXTERN S ioBuffG;      //sprintf's are done in this buffer, size is IOSIZE
 EXTERN S nameBuffG;      //file names are expanded in this array, size is MAXPATHL
@@ -5000,10 +5000,6 @@ EXTERN Unt mustRedrawG INIT(= 0);       //type of redraw necessary (UPD_* consta
 EXTERN Boole skip_redraw INIT(= false); //skip redraw once
 EXTERN Boole do_redraw INIT(= false);   //extra redraw once
 EXTERN Boole diffNeedsRedrawG INIT(= false); //need to call diff_redraw()
-//flag set when 'redrawtime' timeout has been set
-EXTERN Boole redrawtime_limit_set INIT(= false);
-
-EXTERN Boole need_highlight_changed INIT(= true);
 
 #define NSCRIPT 15
 EXTERN FILE* scriptin[NSCRIPT];       //streams to read script from
