@@ -9,7 +9,6 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/eval.h"
-#include "h/draw.h"
 #include "h/fileio.h"
 #include "h/haul.h"
 #include "h/location.h"

@@ -9,7 +9,6 @@
 #include "h/data.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/draw.h"
 #include "h/eval.h"
 #define AVOID_DUPLICATION
 #include "h/fileio.h"

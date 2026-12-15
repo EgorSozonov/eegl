@@ -9,7 +9,6 @@
 #include "eegl.h"
 #include "h/data.h"
 #include "h/book.h"
-#include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
 #include "h/haul.h"
@@ -1693,10 +1692,10 @@ wait_return(Boole redraw) {
 		do_redraw = false;
 	}
 
-	//If the window size changed set_shellsize() will redraw the screen.
+	//If the window size changed uiSetWindowSize() will redraw the screen.
 	//Otherwise the screen is only redrawn if 'redraw' is set and no ':' typed.
 	tmpState = stateG;
-	stateG = oldState;          //restore stateG before set_shellsize
+	stateG = oldState;          //restore stateG before uiSetWindowSize
 	setmouse();
 	msg_check();
 

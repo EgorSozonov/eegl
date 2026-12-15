@@ -9,7 +9,6 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
 #include "h/haul.h"
@@ -4805,7 +4804,7 @@ freePortalLsizes(Portal* po) {
 		EE_CLEAR(po->lines);
 }
 
-//Called from win_new_shellsize() after visibleRowsG changed.
+//Called from uiNewWindowSize() after visibleRowsG changed.
 //This only does the current tab, others must be done when made active.
 //Note: When called together with portNewColumns(), call portNewColumns()
 //first to avoid this function updating firstPor->windowCol first.
@@ -4831,7 +4830,7 @@ portNewRows(void) {
 	needRedrawTabpanelG = true;
 }
 
-//Called from win_new_shellsize() after visibleColsG changed.
+//Called from uiNewWindowSize() after visibleColsG changed.
 pub void
 portNewColumns(void) {
 	if (!firstPor)   //not initialized yet

@@ -22,7 +22,6 @@
 #undef AVOID_DUPLICATION
 #include "h/data.h"
 #include "h/diff.h"
-#include "h/draw.h"
 #include "h/eval.h"
 #include "h/haul.h"
 #include "h/input.h"

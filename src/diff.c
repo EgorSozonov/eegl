@@ -13,7 +13,6 @@
 #include "h/data.h"
 #include "h/book.h"
 #include "h/input.h"
-#include "h/draw.h"
 #include "h/fileio.h"
 #include "h/diff.h"
 #include "h/eval.h"
@@ -25,6 +24,7 @@
 #include "h/portal.h"
 #include "h/script.h"
 #include "h/strings.h"
+#include "h/ui.h"
 #include "h/wheel.h"
 
 #include <assert.h> //for assert()

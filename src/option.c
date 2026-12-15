@@ -11,7 +11,6 @@
 #include "h/book.h"
 #include "h/input.h"
 #include "h/diff.h"
-#include "h/draw.h"
 #include "h/eval.h"
 #include "h/fileio.h"
 #include "h/haul.h"
@@ -1786,10 +1785,10 @@ optSetBinary(OptionChange* cha) {
 private void
 resizeOrPlanResizingWindow() {
 	if (fullScreenG)
-		set_shellsize((int)visibleColsG, (int)visibleRowsG, true);
+		uiSetWindowSize((int)visibleColsG, (int)visibleRowsG, true);
 	else {
 		//Postpone the resizing; check the size and cmdline position for messages.
-		check_shellsize();
+		uiCheckWindowSize();
 		if (commlineRowG > visibleRowsG - commlineHeightG && visibleRowsG > commlineHeightG)
 			commlineRowG = visibleRowsG - commlineHeightG;
 	}

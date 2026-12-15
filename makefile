@@ -337,7 +337,6 @@ BASIC_SRC_NO_DIR = \
    book.c \
    data.c \
    diff.c \
-   draw.c \
    eval.c \
    fileio.c \
    haul.c \
@@ -372,7 +371,6 @@ ALL_OBJ = \
  $(OBJDIR)/book.o \
  $(OBJDIR)/data.o \
  $(OBJDIR)/diff.o \
- $(OBJDIR)/draw.o \
  $(OBJDIR)/eval.o \
  $(OBJDIR)/fileio.o \
  $(OBJDIR)/haul.o \
@@ -977,8 +975,6 @@ $(OBJDIR)/book.o: src/book.c src/eegl.h
 $(OBJDIR)/data.o: src/data.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/diff.o: src/diff.c src/eegl.h src/commands.h
-$(OBJDIR)/draw.o: src/draw.c src/eegl.h \
- src/commands.h
 $(OBJDIR)/eval.o: src/eval.c src/eegl.h \
  src/commands.h
 $(OBJDIR)/fileio.o: src/fileio.c src/eegl.h \

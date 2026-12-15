@@ -7,7 +7,6 @@
 #include "eegl.h"
 #include "h/data.h"
 #include "h/book.h"
-#include "h/draw.h"
 #include "h/input.h"
 #define AVOID_DUPLICATION
 #include "h/eval.h"
