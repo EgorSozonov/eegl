@@ -855,20 +855,16 @@ private void vterm_state_focus_out(VState *state);
 private int cursor_color_equal(S lhs_color, S rhs_color);
 private void cursor_color_copy(OUT S* to_color, S from_color);
 private S cursor_color_get(S color);
+private void init_job_options(JobOptions *opt);
 private void setup_job_options(JobOptions *opt, int rows, int cols);
 private Boole mch_check_messages(void);
-private void term_flush_messages(void);
-private void closeFailedTerminalBook(Book* book, Book* old_curBook);
 private S get_terminaloname(Expand*, int idx);
 private S get_termkill_name(Expand*, int idx);
 private ChannelFdKind get_tty_part(Terminal* term);
-private void term_forward_output(Terminal *term);
 private void position_cursor(Portal *po, VTermPos* pos);
 private void update_cursor(Terminal* term, int redraw);
 private int sendMouse(VTerm *vterm, int button, int pressed);
 private int handleMouseEvent(VTerm *vterm, Unt key);
-private int term_convert_key(Terminal *term, Unt c, int modmask, S buf);
-private Boole term_job_running_check(Terminal* term, Boole check_job_status);
 private void add_scrollback_line_to_buffer(Terminal *term, S text, Unt len);
 private int equal_celattr(CellDeco *a, CellDeco *b);
 private int add_empty_scrollback(Terminal *term, CellDeco *fillDeco, int lnum);
@@ -877,14 +873,7 @@ private void update_snapshot(Terminal* term);
 private int forAllPortalsAndCurPort(OUT Portal **po, OUT int *did_curPor);
 private void may_move_terminal_to_buffer(Terminal* term, int redraw);
 private void set_terminal_mode(Terminal *term, int normal_mode);
-private int term_vgetc(void);
-private void term_paste_register(Unt prev_c);
 private void ui_cursor_shape_forced(Boole forced);
-private void may_output_cursor_props(void);
-private void may_set_cursor_props(Terminal* term);
-private void prepare_restoreCursor_props(void);
-private Unt raw_c_to_ctrl(Unt c);
-private void may_toggle_cursor(Terminal* term);
 private void set_dirty_snapshot(Terminal* term);
 private int handle_damage(VRect rect, Terminal* term);
 private void term_scroll_up(Terminal* term, int startRow, int count);
@@ -895,7 +884,6 @@ private void handleShellResize(void);
 private int handle_resize(int rows, int cols, void *user);
 private int handle_pushline(int cols, Arr(ScreenCell) cells, Terminal* term);
 private void handle_postponed_scrollback(Terminal *term);
-private void term_line2screenline(VScreen* screen, VTermPos* pos, Unt max_col);
 private void handle_drop_command(ListItem* item);
 private int is_permitted_term_api(S func, S pat);
 private void handle_call_command(Terminal* term, Channel* channel, ListItem* item);
@@ -915,7 +903,6 @@ private int create_vterm(Terminal* term, int rows, int cols);
 private void dump_term_color(FILE* fd, VTermColor color);
 private void dump_is_corrupt(ArrayList* gap);
 private void append_cell(ArrayList* gap, CellDeco* cell);
-private void term_free_vterm(Terminal* term);
 private void prepare_to_exit(void);
 private void mch_write(S s, int len);
 private int isEeglXterm(S name);
@@ -5535,24 +5522,8 @@ struct Terminal {
 #define TMODE_LOOP 2       //CTRL-W N used
 
 
-//Terminal active in terminal_loop().
-private Terminal *in_terminal_loop = NULL;
-
 #define MAX_ROW 999999       //used for dirtyRowEnd to update all rows
 #define KEY_BUF_LEN 200
-
-
-//The character that we know (or assume) that the terminal expects for the backspace key.
-private int term_backspace_char = BS;
-
-//Store the last set and the desired cursor properties, so that we only update
-//them when needed.  Doing it unnecessary may result in flicker.
-private S last_set_cursor_color = NULL;
-private S desired_cursor_color = NULL;
-private int   last_set_cursor_shape = -1;
-private int   desired_cursor_shape = -1;
-private int   last_set_cursor_blink = -1;
-private int   desired_cursor_blink = -1;
 
 private int
 cursor_color_equal(S lhs_color, S rhs_color) {
@@ -5576,7 +5547,7 @@ cursor_color_get(S color) {
 }
 
 //Initialize job options for a terminal job. Caller may overrule some of them.
-pub void
+private void
 init_job_options(JobOptions *opt) {
 	CLEAR_POINTER(opt);
 
@@ -5616,29 +5587,6 @@ setup_job_options(JobOptions *opt, int rows, int cols) {
 private Boole
 mch_check_messages(void) {
 	return waitForChar(0L, NULL, true);
-}
-
-
-//Flush messages on channels.
-private void
-term_flush_messages(void) {
-	mch_check_messages();
-	parse_queued_messages();
-}
-
-//Close a terminal book (and its portal). Used when creating the terminal fails.
-private void
-closeFailedTerminalBook(Book* book, Book* old_curBook) {
-	if (old_curBook) {
-		--curBook->countPortals;
-		curBook = old_curBook;
-		curPor->book = curBook;
-		++curBook->countPortals;
-	}
-	CHECK_CURBOOK;
-
-	//Wiping out the book will also close the portal
-	bookDo(DOBOOK_WIPE, DOBOOK_FIRST, FORWARD, book->fiNum, DOBOOK_FORCEIT);
 }
 
 private S
@@ -5729,17 +5677,6 @@ get_tty_part(Terminal* term) {
 			return parts[i];
 	}
 	return PART_IN;
-}
-
-//Read any vterm output and send it on the channel.
-private void
-term_forward_output(Terminal *term) {
-	VTerm* vterm = term->vterm;
-	Byte buf[KEY_BUF_LEN];
-	Unt curlen = vterm_output_read(vterm, buf, KEY_BUF_LEN);
-
-	if (curlen > 0)
-		channel_send(motJobGetChannel(term->job), get_tty_part(term), buf, (int)curlen, NULL);
 }
 
 private void
@@ -5835,224 +5772,6 @@ handleMouseEvent(VTerm *vterm, Unt key) {
 	case K_RIGHTRELEASE:   sendMouse(vterm, 3, 0); break;
 	}
 	return true;
-}
-
-//Convert typed key "c" with modifiers "modmask" into bytes to send to the job.
-//Return the number of bytes in "buf".
-private int
-term_convert_key(Terminal *term, Unt c, int modmask, S buf) {
-	VTerm       *vterm = term->vterm;
-	VTermKey       key = VTERM_KEY_NONE;
-	VTermModifier   mod = VTERM_MOD_NONE;
-	int          other = false;
-
-	switch (c) {
-	//don't use VTERM_KEY_ENTER, it may do an unwanted conversion
-
-	//don't use VTERM_KEY_BACKSPACE, it always becomes 0x7f DEL
-	case K_BS:      c = term_backspace_char; break;
-
-	case ESC:      key = VTERM_KEY_ESCAPE; break;
-	case K_DEL:      key = VTERM_KEY_DEL; break;
-	case K_DOWN:      key = VTERM_KEY_DOWN; break;
-	case K_S_DOWN:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_DOWN; break;
-	case K_END:      key = VTERM_KEY_END; break;
-	case K_S_END:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_END; break;
-	case K_C_END:      mod = VTERM_MOD_CTRL;
-				key = VTERM_KEY_END; break;
-	case K_F10:      key = VTERM_KEY_FUNCTION(10); break;
-	case K_F11:      key = VTERM_KEY_FUNCTION(11); break;
-	case K_F12:      key = VTERM_KEY_FUNCTION(12); break;
-	case K_F1:      key = VTERM_KEY_FUNCTION(1); break;
-	case K_F2:      key = VTERM_KEY_FUNCTION(2); break;
-	case K_F3:      key = VTERM_KEY_FUNCTION(3); break;
-	case K_F4:      key = VTERM_KEY_FUNCTION(4); break;
-	case K_F5:      key = VTERM_KEY_FUNCTION(5); break;
-	case K_F6:      key = VTERM_KEY_FUNCTION(6); break;
-	case K_F7:      key = VTERM_KEY_FUNCTION(7); break;
-	case K_F8:      key = VTERM_KEY_FUNCTION(8); break;
-	case K_F9:      key = VTERM_KEY_FUNCTION(9); break;
-	case K_HOME:      key = VTERM_KEY_HOME; break;
-	case K_S_HOME:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_HOME; break;
-	case K_C_HOME:      mod = VTERM_MOD_CTRL;
-				key = VTERM_KEY_HOME; break;
-	case K_INS:      key = VTERM_KEY_INS; break;
-	case K_K0:      key = VTERM_KEY_KP_0; break;
-	case K_K1:      key = VTERM_KEY_KP_1; break;
-	case K_K2:      key = VTERM_KEY_KP_2; break;
-	case K_K3:      key = VTERM_KEY_KP_3; break;
-	case K_K4:      key = VTERM_KEY_KP_4; break;
-	case K_K5:      key = VTERM_KEY_KP_5; break;
-	case K_K6:      key = VTERM_KEY_KP_6; break;
-	case K_K7:      key = VTERM_KEY_KP_7; break;
-	case K_K8:      key = VTERM_KEY_KP_8; break;
-	case K_K9:      key = VTERM_KEY_KP_9; break;
-	case K_KDEL:      key = VTERM_KEY_DEL; break; //TODO
-	case K_KDIVIDE:      key = VTERM_KEY_KP_DIVIDE; break;
-	case K_KEND:      key = VTERM_KEY_KP_1; break; //TODO
-	case K_KENTER:      key = VTERM_KEY_KP_ENTER; break;
-	case K_KHOME:      key = VTERM_KEY_KP_7; break; //TODO
-	case K_KINS:      key = VTERM_KEY_KP_0; break; //TODO
-	case K_KMINUS:      key = VTERM_KEY_KP_MINUS; break;
-	case K_KMULTIPLY:   key = VTERM_KEY_KP_MULT; break;
-	case K_KPAGEDOWN:   key = VTERM_KEY_KP_3; break; //TODO
-	case K_KPAGEUP:      key = VTERM_KEY_KP_9; break; //TODO
-	case K_KPLUS:      key = VTERM_KEY_KP_PLUS; break;
-	case K_KPOINT:      key = VTERM_KEY_KP_PERIOD; break;
-	case K_LEFT:      key = VTERM_KEY_LEFT; break;
-	case K_S_LEFT:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_LEFT; break;
-	case K_C_LEFT:      mod = VTERM_MOD_CTRL;
-				key = VTERM_KEY_LEFT; break;
-	case K_PAGEDOWN:   key = VTERM_KEY_PAGEDOWN; break;
-	case K_PAGEUP:      key = VTERM_KEY_PAGEUP; break;
-	case K_RIGHT:      key = VTERM_KEY_RIGHT; break;
-	case K_S_RIGHT:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_RIGHT; break;
-	case K_C_RIGHT:      mod = VTERM_MOD_CTRL;
-				key = VTERM_KEY_RIGHT; break;
-	case K_UP:      key = VTERM_KEY_UP; break;
-	case K_S_UP:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_UP; break;
-	case TAB:      key = VTERM_KEY_TAB; break;
-	case K_S_TAB:      mod = VTERM_MOD_SHIFT;
-				key = VTERM_KEY_TAB; break;
-
-	case K_MOUSEUP:      other = sendMouse(vterm, 5, 1); break;
-	case K_MOUSEDOWN:   other = sendMouse(vterm, 4, 1); break;
-	case K_MOUSELEFT:   other = sendMouse(vterm, 7, 1); break;
-	case K_MOUSERIGHT:   other = sendMouse(vterm, 6, 1); break;
-
-	case K_LEFTMOUSE:
-	case K_LEFTMOUSE_NM:
-	case K_LEFTDRAG:
-	case K_LEFTRELEASE:
-	case K_LEFTRELEASE_NM:
-	case K_MOUSEMOVE:
-	case K_MIDDLEMOUSE:
-	case K_MIDDLEDRAG:
-	case K_MIDDLERELEASE:
-	case K_RIGHTMOUSE:
-	case K_RIGHTDRAG:
-	case K_RIGHTRELEASE:
-		if (!handleMouseEvent(vterm, c))
-			return 0;
-		other = true;
-		break;
-
-	case K_X1MOUSE:      /* TODO */ return 0;
-	case K_X1DRAG:      /* TODO */ return 0;
-	case K_X1RELEASE:   /* TODO */ return 0;
-	case K_X2MOUSE:      /* TODO */ return 0;
-	case K_X2DRAG:      /* TODO */ return 0;
-	case K_X2RELEASE:   /* TODO */ return 0;
-
-	case K_IGNORE:      return 0;
-	case K_NOP:      return 0;
-	case K_UNDO:      return 0;
-	case K_HELP:      return 0;
-	case K_XF1:      key = VTERM_KEY_FUNCTION(1); break;
-	case K_XF2:      key = VTERM_KEY_FUNCTION(2); break;
-	case K_XF3:      key = VTERM_KEY_FUNCTION(3); break;
-	case K_XF4:      key = VTERM_KEY_FUNCTION(4); break;
-	case K_DROP:      return 0;
-	case K_CURSORHOLD:   return 0;
-	case K_PS:
-		vterm_keyboard_start_paste(vterm);
-		other = true;
-		break;
-	case K_PE:
-			vterm_keyboard_end_paste(vterm);
-			other = true;
-			break;
-	}
-
-	//add modifiers for the typed key
-	if (modmask & MOD_MASK_SHIFT)
-		mod |= VTERM_MOD_SHIFT;
-	if (modmask & MOD_MASK_CTRL)
-		mod |= VTERM_MOD_CTRL;
-	if (modmask & (MOD_MASK_ALT | MOD_MASK_META))
-		mod |= VTERM_MOD_ALT;
-
-	//Ctrl-Shift-i may have the key "I" instead of "i", but for the kitty
-	//keyboard protocol should use "i".  Applies to all ascii letters.
-	if (ASCII_ISUPPER(c)
-			 && vterm_is_kitty_keyboard(vterm)
-			 && mod == (VTERM_MOD_CTRL | VTERM_MOD_SHIFT))
-		c = TOLOWER_ASC(c);
-
-	//Convert special keys to vterm keys:
-	//- Write keys to vterm: vterm_keyboard_key()
-	//- Write output to channel.
-	if (key != VTERM_KEY_NONE)
-		//Special key, let vterm convert it.
-		vterm_keyboard_key(vterm, key, mod);
-	ei (!other)
-		//Normal character, let vterm convert it.
-		vterm_keyboard_unichar(vterm, c, mod);
-
-	//Read back the converted escape sequence.
-	return (int)vterm_output_read(vterm, buf, KEY_BUF_LEN);
-}
-
-//Return true if the job for "term" is still running. If "check_job_status" is true, update the
-//job status. NOTE: "term" may be freed by callbacks.
-private Boole
-term_job_running_check(Terminal* term, Boole check_job_status) {
-	//Also consider the job finished when the channel is closed, to avoid a
-	//race condition when updating the title.
-	if (!term || !term->job || !channel_is_open(motJobGetChannel(term->job)))
-		return false;
-
-	Job* job = term->job;
-
-	//Careful: Checking the job status may invoke callbacks, which close
-	//the book and terminate "term".  However, "job" will not be freed yet.
-	if (check_job_status)
-		job_status(job);
-	return motJobGetStatus(job) == JOB_STARTED
-			 || (motJobGetChannel(job) && motJobIsKeepOpen(job));
-}
-
-//Return true if the job for "term" is still running.
-pub Boole
-term_job_running(Terminal* term) {
-	return term_job_running_check(term, false);
-}
-
-//Return true if the job for "term" is still running, ignoring the job was "NONE".
-pub int
-term_job_running_not_none(Terminal *term) {
-	return term_job_running(term) && !term_none_open(term);
-}
-
-//Return true if "term" has an active channel and used ":term NONE".
-pub int
-term_none_open(Terminal *term) {
-	//Also consider the job finished when the channel is closed, to avoid a
-	//race condition when updating the title.
-	return term
-		&& term->job
-		&& channel_is_open(motJobGetChannel(term->job))
-		&& motJobIsKeepOpen(term->job);
-}
-
-//Used to confirm whether we would like to kill a terminal. Return OK when the user confirms to
-//kill it. Return FAIL if the user selects otherwise.
-pub int
-term_confirm_stop(Book* book) {
-	Byte buff[DIALOG_MSG_SIZE];
-
-	dialog_msg(buff, _("Kill job in \"%s\"?"), bookGetFname(book));
-	int ret = eeDialog_yesno(EE_QUESTION, NULL, buff, 1);
-	if (ret == EE_YES)
-		return OK;
-	else
-		return FAIL;
 }
 
 //Add the last line of the scrollback buffer to the buffer in the portal.
@@ -6287,121 +6006,18 @@ set_terminal_mode(Terminal *term, int normal_mode) {
 	EE_CLEAR(term->tl_status_text);
 }
 
-//When "modify_other_keys" is set, then vgetc() should not reduce a key with modifiers into a basic
-//key.  However, we may only find out after calling vgetc().
+//When "modify_other_keys" is set, then vgetc() should not reduce a key with modifiers into a
+//basic key. However, we may only find out after calling vgetc().
 typedef enum {
 	NRKS_NONE,   //initial value
 	NRKS_CHECK,  //modify_other_keys was off before calling vgetc()
-	NRKS_SET,    //noReduceKeysG was incremented in term_vgetc() or
-					 //check_noReduceKeysG(), must be decremented.
+	NRKS_SET,    //noReduceKeysG was incremented in check_noReduceKeysG(), must be decremented.
 } ReduceKeyState;
-
-private ReduceKeyState no_reduce_key_state = NRKS_NONE;
-
-//Get a key from the user with terminal mode mappings.
-//Note: while waiting a terminal may be closed and freed if the channel is
-//closed and ++close was used. This may even happen before we get here.
-private int
-term_vgetc(void) {
-	int save_State = stateG;
-
-	stateG = MODE_TERMINAL;
-	gotInterruptG = false;
-
-	no_reduce_key_state = NRKS_CHECK;
-
-	Unt c = vgetc();
-	gotInterruptG = false;
-	stateG = save_State;
-
-	if (no_reduce_key_state == NRKS_SET)
-		--noReduceKeysG;
-	no_reduce_key_state = NRKS_NONE;
-
-	return c;
-}
-
-//Handle CTRL-W "": send register contents to the job.
-private void
-term_paste_register(Unt prev_c) {
-	if (add_to_showcmd(prev_c) && add_to_showcmd('"'))
-		uiOutFlush();
-
-	term_vgetc();
-	clear_showcmd();
-
-	//job finished while waiting for a character
-}
-
-//Return true when waiting for a character in the terminal, the cursor of the terminal should be
-//displayed.
-pub int
-terminal_is_active(void) {
-	return in_terminal_loop != NULL;
-}
 
 //May update the shape of the cursor.
 private void
 ui_cursor_shape_forced(Boole forced) {
 	term_cursor_mode(forced);
-}
-
-private void
-may_output_cursor_props(void) {
-	if (!cursor_color_equal(last_set_cursor_color, desired_cursor_color)
-		 || last_set_cursor_shape != desired_cursor_shape
-		 || last_set_cursor_blink != desired_cursor_blink
-	) {
-		cursor_color_copy(OUT &last_set_cursor_color, desired_cursor_color);
-		last_set_cursor_shape = desired_cursor_shape;
-		last_set_cursor_blink = desired_cursor_blink;
-		term_cursor_color(cursor_color_get(desired_cursor_color));
-		if (desired_cursor_shape == -1 || desired_cursor_blink == -1)
-			//this will restore the initial cursor style, if possible
-			ui_cursor_shape_forced(true);
-		else
-			termSetCursorShape(desired_cursor_shape, desired_cursor_blink);
-	}
-}
-
-//Set the cursor color and shape, if not last set to these.
-private void
-may_set_cursor_props(Terminal* term) {
-	if (in_terminal_loop == term) {
-		cursor_color_copy(OUT &desired_cursor_color, term->tl_cursor_color);
-		desired_cursor_shape = term->tl_cursor_shape;
-		desired_cursor_blink = term->tl_cursor_blink;
-		may_output_cursor_props();
-	}
-}
-
-//Reset the desired cursor properties and restore them when needed.
-private void
-prepare_restoreCursor_props(void) {
-	cursor_color_copy(OUT &desired_cursor_color, NULL);
-	desired_cursor_shape = -1;
-	desired_cursor_blink = -1;
-	may_output_cursor_props();
-}
-
-//vgetc() may not include CTRL in the key when modify_other_keys is set.
-//Return the Ctrl-key value in that case.
-private Unt
-raw_c_to_ctrl(Unt c) {
-	if ((modMaskG & MOD_MASK_CTRL) && ((c >= '`' && c <= 0x7f) || (c >= '@' && c <= '_')))
-		return c & 0x1f;
-	return c;
-}
-
-private void
-may_toggle_cursor(Terminal* term) {
-	if (in_terminal_loop != term)
-		return;
-
-	if (term->tl_cursor_visible)
-		cursor_on();
-	else
-		cursor_off();
 }
 
 //Convert the decorations of a vterm cell into a Decoration
@@ -6526,26 +6142,22 @@ handle_settermprop(VTermProp prop, VTermValue* value, Terminal* term) {
 
 	case VTERM_PROP_CURSORVISIBLE:
 		 term->tl_cursor_visible = value->boolean;
-		 may_toggle_cursor(term);
 		 uiOutFlush();
 		 break;
 
 	case VTERM_PROP_CURSORBLINK:
 		 term->tl_cursor_blink = value->boolean;
-		 may_set_cursor_props(term);
 		 break;
 
 	case VTERM_PROP_CURSORSHAPE:
 		 term->tl_cursor_shape = value->number;
-		 may_set_cursor_props(term);
 		 break;
 
 	case VTERM_PROP_CURSORCOLOR:
 		strval = copySubstr((S)value->string.str, value->string.len);
-		if (strval == NULL)
+		if (!strval)
 			break;
 		cursor_color_copy(OUT &term->tl_cursor_color, strval);
-		may_set_cursor_props(term);
 		break;
 
 	case VTERM_PROP_ALTSCREEN:
@@ -6710,19 +6322,6 @@ handle_postponed_scrollback(Terminal *term) {
 	}
 
 	ga_clear(&term->scrollbackPostponed);
-}
-
-//Fill one screen line from a line of the terminal. Advance "pos" to past the last column.
-private void
-term_line2screenline(VScreen* screen, VTermPos* pos, Unt max_col) {
-	int off = screen_get_current_line_off();
-	for (pos->col = 0; pos->col < max_col; pos->col++, off++) {
-		ScreenCell cell;
-		if (vterm_screen_get_cell(screen, *pos, OUT &cell) == 0)
-			CLEAR_FIELD(cell);
-
-		drawMsgSetCharAtOffset(cell.chars[0], off, cell);
-	}
 }
 
 //Handles a "drop" command from the job in the terminal. "item" is the file name,
@@ -7002,40 +6601,6 @@ create_vterm(Terminal* term, int rows, int cols) {
 	return OK;
 }
 
-//Return the text to show for the book name and status.
-pub S
-term_get_status_text(Terminal* term) {
-	if (term->tl_status_text)
-		return term->tl_status_text;
-
-	S txt;
-	if (term->isNormalMode) {
-		if (term_job_running(term))
-			 txt = (S)_("Terminal");
-		else
-			 txt = (S)_("Terminal-finished");
-	} ei (term->title != NULL)
-		txt = term->title;
-	ei (term_none_open(term))
-		txt = (S)_("active");
-	ei (term_job_running(term))
-		txt = (S)_("running");
-	else
-		txt = (S)_("finished");
-	S fname = bookGetFname(term->book);
-	Unt len = 9 + STRLEN(fname) + STRLEN(txt);
-	term->tl_status_text = alloc(len);
-	if (term->tl_status_text != NULL)
-		eeSnprintf(term->tl_status_text, len, "%s [%s]", fname, txt);
-	return term->tl_status_text;
-}
-
-//Clear the cached value of the status text.
-pub void
-term_clear_status_text(Terminal* term) {
-	EE_CLEAR(term->tl_status_text);
-}
-
 private void
 dump_term_color(FILE* fd, VTermColor color) {
 	fprintf(fd, "%d", color + 1);
@@ -7054,19 +6619,6 @@ append_cell(ArrayList* gap, CellDeco* cell) {
 
 	*(((CellDeco *)gap->c) + gap->len) = *cell;
 	++gap->len;
-}
-
-//Free the terminal emulator part of "term".
-private void
-term_free_vterm(Terminal* term) {
-	if (term->vterm)
-		vterm_free(term->vterm);
-	term->vterm = NULL;
-}
-
-pub Job*
-term_getjob(Terminal* term) {
-	return term ? term->job : NULL;
 }
 
 private void
@@ -7450,78 +7002,75 @@ isEeglXterm(S name) {
 //#define MAGIC_32BIT 01036
 //
 //struct RawTerminfo {
-//  char* name;
-//  char** aliases;
+//  S name;
+//  Arr(S) aliases;
 //
-//  unsigned char bools[NCONTAINERS(unibi_boolean_end_ - unibi_boolean_begin_ - 1, CHAR_BIT)];
-//  int nums[unibi_numeric_end_ - unibi_numeric_begin_ - 1];
-//  char *strs[unibi_string_end_ - unibi_string_begin_ - 1];
+//  Byte bools[NCONTAINERS(unibi_boolean_end_ - unibi_boolean_begin_ - 1, CHAR_BIT)];
+//  Unt nums[unibi_numeric_end_ - unibi_numeric_begin_ - 1];
+//  S strs[unibi_string_end_ - unibi_string_begin_ - 1];
 //  char *alloc;
 //
-//  DYNARR_T(bool) ext_bools;
-//  DYNARR_T(num) ext_nums;
-//  DYNARR_T(str) ext_strs;
-//  DYNARR_T(str) ext_names;
+//  LBoole ext_bools;
+//  LUnt ext_nums;
+//  LS ext_strs;
+//  LS ext_names;
 //  char *ext_alloc;
 //};
 //
 //private Short
-//get_ushort16(char *p) {
-//  unsigned char *q = (unsigned char *)p;
-//  return q[0] + q[1] * 256;
+//get_ushort16(Arr(char) p) {
+//  Arr(Byte) q = (Arr(Byte))p;
+//  return q[0] + q[1] * 256; //little-endian
 //}
 //
 //private Short
 //get_short16(char *p) {
-//  unsigned short n = get_ushort16(p);
+//  Short n = get_ushort16(p);
 //  return n <= MAX15BITS ? n : 0xFFFF;
 //}
 //
 //private Unt
-//get_uint32(char *p) {
-//  unsigned char *q = (const unsigned char *)p;
-//  return q[0] + q[1] * 256u + q[2] * 256u * 256u + q[3] * 256u * 256u * 256u;
+//get_uint32(Arr(char) p) {
+//  Arr(Byte) q = (Arr(Byte))p;
+//  return q[0] + q[1] * 256u + q[2] * 256u * 256u + q[3] * 256u * 256u * 256u; //little-endian
 //}
 //
 //private int
-//get_int32(char *p) {
+//get_int32(Arr(char) p) {
 //  Unt n = get_uint32(p);
 //  return n <= MAX31BITS ? (int)n : -1;
 //}
 //
 //private void
-//fill_1(int *p, size_t n) {
+//fill_1(int *p, Unt n) {
 //  while (n--) {
 //     *p++ = -1;
 //  }
 //}
 //
 //private void
-//fill_null(char **p, size_t n) {
+//fill_null(char **p, Unt n) {
 //   while (n--) {
 //       *p++ = NULL;
 //   }
 //}
 //
-//static const char *off_of(const char *p, size_t n, short i) {
-//   return i < 0 || (size_t)i >= n ? NULL : p + i;
+//static const char *off_of(const char *p, Unt n, short i) {
+//   return i < 0 || (Unt)i >= n ? NULL : p + i;
 //}
 //
 //
 //private RawTerminfo *
-//unibi_from_mem(char *p, size_t n) {
+//unibi_from_mem(char *p, Unt n) {
 //  RawTerminfo *t = NULL;
-//  size_t numsize;
 //  Short magic, namlen, boollen, numlen, strslen, tablsz;
 //  char *strp, *namp;
-//  size_t namco;
-//  size_t i;
 //
 //  FAIL_IF(n < 12, EFAULT);
 //
 //  magic   = get_ushort16(p + 0);
 //  FAIL_IF(magic != MAGIC_16BIT && magic != MAGIC_32BIT, EINVAL);
-//  numsize = magic == MAGIC_16BIT ? 2 : 4;
+//  Unt numsize = magic == MAGIC_16BIT ? 2 : 4;
 //
 //  namlen  = get_ushort16(p + 2);
 //  boollen = get_ushort16(p + 4);
@@ -7533,14 +7082,13 @@ isEeglXterm(S name) {
 //
 //  FAIL_IF(n < namlen, EFAULT);
 //
-//  namco = mcount(p, namlen, '|') + 1;
+//  Unt namco = mcount(p, namlen, '|') + 1;
 //
 //  if (!(t = malloc(sizeof *t))) {
 //     return NULL;
 //  }
 //  {
-//     void *mem;
-//     mem = malloc(namco * sizeof *t->aliases + tablsz + namlen + 1);
+//     void *mem = malloc(namco * sizeof *t->aliases + tablsz + namlen + 1);
 //     t->alloc = mem;
 //     t->aliases = mem;
 //  }
@@ -7552,7 +7100,7 @@ isEeglXterm(S name) {
 //  n -= namlen;
 //
 //  {
-//     size_t k = 0;
+//     Unt k = 0;
 //     char *a, *z;
 //     a = namp;
 //
@@ -7567,15 +7115,15 @@ isEeglXterm(S name) {
 //     t->name = a;
 //  }
 //
-//  DYNARR(bool, init)(&t->ext_bools);
-//  DYNARR(num, init)(&t->ext_nums);
-//  DYNARR(str, init)(&t->ext_strs);
-//  DYNARR(str, init)(&t->ext_names);
+//  create_LBoole(init)(&t->ext_bools);
+//  create_LUnt(init)(&t->ext_nums);
+//  create_LS(init)(&t->ext_strs);
+//  t->ext_names = create_LS(init);
 //  t->ext_alloc = NULL;
 //
 //  DEL_FAIL_IF(n < boollen, EFAULT, t);
-//  memset(t->bools, '\0', sizeof t->bools);
-//  for (i = 0; i < boollen && i / CHAR_BIT < COUNTOF(t->bools); i++) {
+//  memset(t->bools, 0, sizeof t->bools);
+//  for (Unt i = 0; i < boollen && i / CHAR_BIT < COUNTOF(t->bools); i++) {
 //      if (p[i]) {
 //          t->bools[i / CHAR_BIT] |= 1 << i % CHAR_BIT;
 //      }
@@ -7589,11 +7137,11 @@ isEeglXterm(S name) {
 //  }
 //
 //  DEL_FAIL_IF(n < numlen * numsize, EFAULT, t);
-//  for (i = 0; i < numlen && i < COUNTOF(t->nums); i++) {
+//  for (Unt i = 0; i < numlen && i < COUNTOF(t->nums); i++) {
 //     if (numsize == 2) {
 //        t->nums[i] = get_short16(p + i * 2);
 //     } else {
-//        t->nums[i] = get_int32(p + i * 4);
+//        t->nums[i] = get_uint32(p + i * 4);
 //     }
 //  }
 //  fill_1(t->nums + i, COUNTOF(t->nums) - i);
@@ -7622,14 +7170,13 @@ isEeglXterm(S name) {
 //  }
 //
 //  if (n >= 10) {
-//     Short extboollen, extnumlen, extstrslen, extofflen, exttablsz;
-//     size_t extalllen;
+//     Unt extalllen;
 //
-//     extboollen = get_ushort16(p + 0);
-//     extnumlen  = get_ushort16(p + 2);
-//     extstrslen = get_ushort16(p + 4);
-//     extofflen  = get_ushort16(p + 6);
-//     exttablsz  = get_ushort16(p + 8);
+//     Short extboollen = get_ushort16(p + 0);
+//     Short extnumlen  = get_ushort16(p + 2);
+//     Short extstrslen = get_ushort16(p + 4);
+//     Short extofflen  = get_ushort16(p + 6);
+//     Short exttablsz  = get_ushort16(p + 8);
 //
 //     if (
 //         extboollen <= MAX15BITS
@@ -7694,13 +7241,13 @@ isEeglXterm(S name) {
 //        n -= extnumlen * numsize;
 //
 //        {
-//           char *ext_alloc2;
-//           size_t tblsz2;
+//           Arr(char) ext_alloc2;
+//           Unt tblsz2;
 //           const char *const tbl1 = p + extstrslen * 2 + extalllen * 2;
-//           size_t s_max = 0, s_sum = 0;
+//           Unt s_max = 0, s_sum = 0;
 //
-//           for (i = 0; i < extstrslen; i++) {
-//              const short v = get_short16(p + i * 2);
+//           for (Unt i = 0; i < extstrslen; i++) {
+//              Short v = get_short16(p + i * 2);
 //              if (v < 0 || (unsigned short)v >= exttablsz) {
 //                 t->ext_strs.data[i] = NULL;
 //              } else {
@@ -8213,7 +7760,7 @@ uiOutFlush(void) {
 //This should not be used for outputting text on the screen (use functions
 //like msg_puts() and screen_putchar() for that).
 pub void
-out_char(unsigned c) {
+out_char(Unt c) {
 	if (c == '\n')   //turn LF into CR-LF (CRMOD doesn't seem to do this)
 		out_char('\r');
 
@@ -12225,7 +11772,7 @@ read_error_exit(void) {
 }
 
 pub void
-ui_cursor_shape(void) {
+uiCursorShape(void) {
 	ui_cursor_shape_forced(false);
 }
 

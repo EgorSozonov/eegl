@@ -2461,7 +2461,7 @@ waitForMsg(void) {
 		eeglFree(kmsg);
 	}
 	setcursor();
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 	cursor_on();
 	uiOutFlush();
 	if (msg_scroll || emsg_on_display)
@@ -2500,7 +2500,7 @@ normalAction(Operator* oper) { //true when called from main()
 	Boole finishOpSaved = finish_op;
 	finish_op = (oper->opTy != OP_NOP);
 	if (finish_op != finishOpSaved) {
-		ui_cursor_shape();      //may show different cursor shape
+		uiCursorShape();      //may show different cursor shape
 	}
 	may_trigger_modechanged();
 
@@ -2669,7 +2669,7 @@ normal_end:
 	//Redraw the cursor with another shape, if we were in Operator-pending
 	//mode or did a replace action.
 	if (prev_finish_op || action.cmdchar == 'r' || (action.cmdchar == 'g' && action.nchar == 'r')) {
-		ui_cursor_shape();      //may show different cursor shape
+		uiCursorShape();      //may show different cursor shape
 	}
 
 	if (oper->opTy == OP_NOP && oper->regname == 0 && action.cmdchar != K_CURSORHOLD)
@@ -12075,7 +12075,7 @@ edit(Unt commChar, Boole startln, Long count){
 	if (didRestartEditP == 0)
 		change_warning(i == 0 ? 0 : i + 1);
 
-	 ui_cursor_shape();      //may show different cursor shape
+	 uiCursorShape();      //may show different cursor shape
 
 	//Get the current length of the redo buffer, those characters have to be
 	//skipped if we want to get to the inserted characters.
@@ -14058,7 +14058,7 @@ ins_esc(Long* count, int commChar, int nomove) {      //don't move cursor
 		curPor->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL);
 
 	setmouse();
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 
 	//When recording or for CTRL-O, need to display the new mode.
 	//Otherwise remove the mode message.

@@ -9493,7 +9493,7 @@ restore_current_state(SaveState* sst) {
 	//Restore the state (needed when called from a function executed for
 	//'indentexpr'). Update the mouse and cursor, they may have changed.
 	stateG = sst->save_State;
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 }
 
 //";normal[!] {commands}": Execute normal mode commands.
@@ -9562,7 +9562,7 @@ c_normal(Invocation* invo) {
 	restore_current_state(&saveState);
 	--ex_normal_busy;
 	setmouse();
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 
 	eeglFree(arg);
 }

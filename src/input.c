@@ -2769,9 +2769,7 @@ vGetOrPeek(Boole advance) {
 						//breaks it.
 						//For the commline portal: Alternate between ESC and CTRL-C: ESC for most
 						//situations and CTRL-C to close the commline portal.
-						if (terminal_is_active())
-						   specialChar = K_CANCEL;
-						ei ((stateG & MODE_COMMLINE) || (commPortTypeG > 0 && tc == ESC))
+						if ((stateG & MODE_COMMLINE) || (commPortTypeG > 0 && tc == ESC))
 						   specialChar = Ctrl_C;
 						else
 						   specialChar = ESC;
@@ -3470,7 +3468,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 				p_smd = smd_save;
 				//Cursor and mouse shape shapes may have been updated (e.g. by
 				//:normal) in insertchar0(), so they need to be updated here.
-				ui_cursor_shape();
+				uiCursorShape();
 				second_indent = -1;
 				//at end of par.: need to set indent of next par.
 				needToSetIndent = is_end_par;

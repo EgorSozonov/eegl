@@ -8416,7 +8416,7 @@ cmdline_toggle_langmap(Long *b_im_ptr) {
 				*b_im_ptr = B_IMODE_NONE;
 		}
 	}
-	ui_cursor_shape();   //may show different cursor shape
+	uiCursorShape();   //may show different cursor shape
 	//Show/unshow value of 'keymap' in status lines later.
 	drawAllStatusLinesOfCurBookLater();
 }
@@ -8797,7 +8797,7 @@ getCommandWorker(
 	}
 
 	setmouse();
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 
 	//When inside an autocommand for writing "exiting" may be set and
 	//terminal mode set to cooked.  Need to set raw mode here then.
@@ -9068,7 +9068,7 @@ getCommandWorker(
 		case K_INS:
 		case K_KINS:
 			commInfo.overstrike = !commInfo.overstrike;
-			ui_cursor_shape();   //may show different cursor shape
+			uiCursorShape();   //may show different cursor shape
 			may_trigger_modechanged();
 			drawAllStatusLinesOfCurBookLater();
 			redraw_statuslines();
@@ -9399,7 +9399,7 @@ returncmd:
 		may_trigger_modechanged();
 
 	setmouse();
-	ui_cursor_shape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 	sb_text_end_cmdline();
 
 theend:

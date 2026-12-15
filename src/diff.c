@@ -43,7 +43,7 @@ struct DiffBlock {
 	LineNr lnum[DB_COUNT];   //line number in book
 	LineNr count[DB_COUNT];   //nr of inserted/changed lines
 	Boole isLinematched;  //has the linematch algorithm run on this diff hunk to divide it into
-			  //smaller diff hunks?
+			 //smaller diff hunks?
 
 	int has_changes;      //has cached list of inline changes
 	ArrayList changes;      //list of inline changes (DifflineChange)
@@ -342,14 +342,14 @@ typedef struct {
 //struct for running the diff linematch algorithm
 pub STRUCT(DiffCmpPath);
 struct DiffCmpPath {
-	 //to keep track of the total score of this path
-	 int levScore;
-	 Unt pathInd;   //current index of this path
-	 int choiceMem[LN_DECISION_MAX + 1];
-	 int choice[LN_DECISION_MAX];
-	 //to keep track of this path traveled
-	 DiffCmpPath* decision[LN_DECISION_MAX];
-	 Unt optimalChoice;
+	//to keep track of the total score of this path
+	int levScore;
+	Unt pathInd;   //current index of this path
+	int choiceMem[LN_DECISION_MAX + 1];
+	int choice[LN_DECISION_MAX];
+	//to keep track of this path traveled
+	DiffCmpPath* decision[LN_DECISION_MAX];
+	Unt optimalChoice;
 };
 
 //}}}
@@ -384,26 +384,26 @@ private int matching_chars(const MmFile *m1, const MmFile *m2);
 private int count_n_matched_chars(MmFile **sp, const Unt n, int iwhite);
 private MmFile fastforward_buf_to_lnum(MmFile s, LineNr lnum);
 private void try_possible_paths(
-	 const int      *df_iters,
-	 const Unt   *paths,
-	 const int      npaths,
-	 const int      path_idx,
-	 int         *choice,
-	 DiffCmpPath   *diffcmppath,
-	 const int      *diff_len,
-	 const Unt   ndiffs,
-	 const MmFile   **diff_blk,
-	 int         iwhite
+	const int      *df_iters,
+	const Unt   *paths,
+	const int      npaths,
+	const int      path_idx,
+	int         *choice,
+	DiffCmpPath   *diffcmppath,
+	const int      *diff_len,
+	const Unt   ndiffs,
+	const MmFile   **diff_blk,
+	int         iwhite
 );
 private Unt unwrap_indexes(const int *values, const int *diff_len, const Unt ndiffs);
 private void populate_tensor(
-	 int         *df_iters,
-	 const Unt   ch_dim,
-	 DiffCmpPath   *diffcmppath,
-	 const int      *diff_len,
-	 const Unt   ndiffs,
-	 const MmFile   **diff_blk,
-	 int         iwhite)
+	int         *df_iters,
+	const Unt   ch_dim,
+	DiffCmpPath   *diffcmppath,
+	const int      *diff_len,
+	const Unt   ndiffs,
+	const MmFile   **diff_blk,
+	int         iwhite)
 ;
 private Unt linematch_nbuffers(
 	const MmFile** diff_blk,
@@ -502,8 +502,8 @@ private Long xdl_split( 	Ulong const *ha1, Long off1, Long lim1, Ulong const *ha
 	Long *kvdf, Long *kvdb, int need_min, XdpSplit *spl, Environment *xenv
 );
 private int xdl_recs_cmp(DiffData* dd1, Long off1, Long lim1,
-		 DiffData* dd2, Long off2, Long lim2,
-		 Long* kvdf, Long* kvdb, int need_min, Environment* xenv
+		DiffData* dd2, Long off2, Long lim2,
+		Long* kvdf, Long* kvdb, int need_min, Environment* xenv
 );
 private int xdl_do_diff(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe);
 private XdChange* xdl_add_change(XdChange* xscr, Long i1, Long i2, Long chg1, Long chg2);
@@ -553,7 +553,7 @@ private int xdl_fall_back_diff(
 private void* xdl_alloc_grow_helper(void* p, Long nr, Long* alloc, Unt size);
 private int xdl_init_classifier(Classifier *cf, Long size, Long flags);
 private void xdl_free_classifier(Classifier *cf);
-private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhash, 					 unsigned int hbits, Record *rec);
+private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhash, 					unsigned int hbits, Record *rec);
 private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, Long narec, XpParam const *xpp, 				Classifier *cf, XdFile *xdf
 );
 private void xdl_free_ctx(XdFile *xdf);
@@ -608,9 +608,9 @@ private int matching_chars(const MmFile *m1, const MmFile *m2);
 
 private Unt
 line_len(const MmFile *m) {
-	 Byte* s = m->ptr;
-	 Byte* end = memchr(s, '\n', (Unt)m->size);
-	 return end ? (Unt)(end - s) : (Unt)m->size;
+	Byte* s = m->ptr;
+	Byte* end = memchr(s, '\n', (Unt)m->size);
+	return end ? (Unt)(end - s) : (Unt)m->size;
 }
 
 #define MATCH_CHAR_MAX_LEN 800
@@ -703,13 +703,13 @@ count_n_matched_chars(MmFile **sp, const Unt n, int iwhite) {
 
 	for (Unt i = 0; i < n; i++) {
 		for (Unt j = i + 1; j < n; j++) {
-			 if (sp[i]->ptr != NULL && sp[j]->ptr != NULL) {
+			if (sp[i]->ptr != NULL && sp[j]->ptr != NULL) {
 			matched++;
 			//TODO(lewis6991): handle whitespace ignoring higher up in the
 			//stack
 			matched_chars += iwhite ? matching_chars_iwhite(sp[i], sp[j])
 						: matching_chars(sp[i], sp[j]);
-			 }
+			}
 		}
 	}
 
@@ -735,7 +735,7 @@ fastforward_buf_to_lnum(MmFile s, LineNr lnum) {
 		s.size--;
 	}
 
-	 return s;
+	return s;
 }
 
 ///try all the different ways to compare these lines and use the one that
@@ -751,32 +751,32 @@ fastforward_buf_to_lnum(MmFile s, LineNr lnum) {
 ///@param diff_blk
 private void
 try_possible_paths(
-	 const int      *df_iters,
-	 const Unt   *paths,
-	 const int      npaths,
-	 const int      path_idx,
-	 int         *choice,
-	 DiffCmpPath   *diffcmppath,
-	 const int      *diff_len,
-	 const Unt   ndiffs,
-	 const MmFile   **diff_blk,
-	 int         iwhite
+	const int      *df_iters,
+	const Unt   *paths,
+	const int      npaths,
+	const int      path_idx,
+	int         *choice,
+	DiffCmpPath   *diffcmppath,
+	const int      *diff_len,
+	const Unt   ndiffs,
+	const MmFile   **diff_blk,
+	int         iwhite
 ) {
 	if (path_idx == npaths) {
 		if ((*choice) > 0) {
-			 int from_vals[LN_MAX_BUFS] = { 0 };
-			 const int *to_vals = df_iters;
+			int from_vals[LN_MAX_BUFS] = { 0 };
+			const int *to_vals = df_iters;
 
-			 MmFile mm[LN_MAX_BUFS];  //stack memory for current_lines
-			 MmFile *current_lines[LN_MAX_BUFS];
-			 for (Unt k = 0; k < ndiffs; k++) {
+			MmFile mm[LN_MAX_BUFS];  //stack memory for current_lines
+			MmFile *current_lines[LN_MAX_BUFS];
+			for (Unt k = 0; k < ndiffs; k++) {
 				from_vals[k] = df_iters[k];
 				//get the index at all of the places
 				if ((*choice) & (1 << k)) {
-					 from_vals[k]--;
-					 mm[k] = fastforward_buf_to_lnum(*diff_blk[k], df_iters[k]);
+					from_vals[k]--;
+					mm[k] = fastforward_buf_to_lnum(*diff_blk[k], df_iters[k]);
 				} else
-					 CLEAR_FIELD(mm[k]);
+					CLEAR_FIELD(mm[k]);
 				current_lines[k] = &mm[k];
 			}
 			Unt unwrapped_idx_from = unwrap_indexes(from_vals, diff_len, ndiffs);
@@ -840,13 +840,13 @@ unwrap_indexes(const int *values, const int *diff_len, const Unt ndiffs) {
 ///@param diff_blk
 private void
 populate_tensor(
-	 int         *df_iters,
-	 const Unt   ch_dim,
-	 DiffCmpPath   *diffcmppath,
-	 const int      *diff_len,
-	 const Unt   ndiffs,
-	 const MmFile   **diff_blk,
-	 int         iwhite)
+	int         *df_iters,
+	const Unt   ch_dim,
+	DiffCmpPath   *diffcmppath,
+	const int      *diff_len,
+	const Unt   ndiffs,
+	const MmFile   **diff_blk,
+	int         iwhite)
 {
 	if (ch_dim == ndiffs) {
 		int npaths = 0;
@@ -985,7 +985,7 @@ test_charmatch_paths(DiffCmpPath* node, int lastdecision) {
 			for (Ulong i = 0; i < node->pathInd; i++) {
 				//recurse
 				Ulong t = test_charmatch_paths( node->decision[i], node->choice[i])
-						      + (lastdecision != node->choice[i] ? 1 : 0);
+						     + (lastdecision != node->choice[i] ? 1 : 0);
 				if (t < minimum_turns) {
 					node->optimalChoice = i;
 					minimum_turns = t;
@@ -1025,19 +1025,19 @@ private Boole needUpdateP = false; //c_diffupdate needs to be called
 #define ALL_WHITE_DIFF (DIFF_IWHITE | DIFF_IWHITEALL | DIFF_IWHITEEOL)
 #define ALL_INLINE (DIFF_INLINE_NONE | DIFF_INLINE_SIMPLE | DIFF_INLINE_CHAR | DIFF_INLINE_WORD)
 #define ALL_INLINE_DIFF (DIFF_INLINE_CHAR | DIFF_INLINE_WORD)
-private Unt diff_flags = DIFF_INTERNAL | DIFF_FILLER | DIFF_CLOSE_OFF;
+private Unt diffFlagsP = DIFF_INTERNAL | DIFF_FILLER | DIFF_CLOSE_OFF;
 
 private Long diff_algorithm = 0;
 
 #define LBUFLEN 50      //length of line in diff file
 
 private int diff_a_works = MAYBE; //true when "diff -a" works, false when it
-						                //doesn't work, MAYBE when not checked yet
+						               //doesn't work, MAYBE when not checked yet
 
 #define MAX_DIFF_ANCHORS 20
 
 #define FOR_ALL_DIFFBLOCKS_IN_TAB(t, dp) \
-	 for ((dp) = (t)->first_diff; (dp) != NULL; (dp) = (dp)->df_next)
+	for ((dp) = (t)->first_diff; (dp) != NULL; (dp) = (dp)->df_next)
 
 private void
 clear_diffblock(DiffBlock *dp) {
@@ -1163,7 +1163,7 @@ diff_mark_adjust(LineNr line1, LineNr line2, Long amount, Long amount_after){
 		Unt idx = bookIndexInTab(curBook, t);
 		if (idx != UNT)
 			adjustLineNumbers(t, idx, line1, line2, amount, amount_after);
-	 }
+	}
 }
 
 //Update line numbers in tab "t" for "curBook" with index "idx".
@@ -1215,7 +1215,7 @@ adjustLineNumbers(
 		//diff block, thus not touching an existing change, create a new diff
 		//block.  Don't do this when c_diffgetput() is busy.
 		if ((!dp || dp->lnum[idx] - 1 > line2
-				 || (line2 == MAXLNUM && dp->lnum[idx] > line1))
+				|| (line2 == MAXLNUM && dp->lnum[idx] > line1))
 			&& (!dprev || dprev->lnum[idx] + dprev->count[idx] < line1)
 			&& !isBusyP
 		) {
@@ -1231,8 +1231,8 @@ adjustLineNumbers(
 						dnext->lnum[i] = line1;
 					else
 						dnext->lnum[i] = line1
-						    + (dprev->lnum[i] + dprev->count[i])
-						    - (dprev->lnum[idx] + dprev->count[idx]);
+						   + (dprev->lnum[i] + dprev->count[i])
+						   - (dprev->lnum[idx] + dprev->count[idx]);
 					dnext->count[i] = deleted;
 				}
 			}
@@ -1261,7 +1261,7 @@ adjustLineNumbers(
 				//Currently in the middle of updating diff blocks. All we want
 				//is to adjust the line numbers and nothing else.
 				if (dp->lnum[idx] > line2)
-					 dp->lnum[idx] += amount_after;
+					dp->lnum[idx] += amount_after;
 
 				//Advance to next entry.
 				dprev = dp;
@@ -1283,50 +1283,50 @@ adjustLineNumbers(
 					off = 0;
 					if (dp->lnum[idx] >= line1) {
 						if (last <= line2) {
-						   //4. delete all lines of diff
-						   if (dp->df_next != NULL && dp->df_next->lnum[idx] - 1 <= line2) {
-						      //delete continues in next diff, only do lines until that one
-						      n = dp->df_next->lnum[idx] - lnum_deleted;
-						      deleted -= n;
-						      n -= dp->count[idx];
-						      lnum_deleted = dp->df_next->lnum[idx];
-						   } else
-						      n = deleted - dp->count[idx];
-						   dp->count[idx] = 0;
+						  //4. delete all lines of diff
+						  if (dp->df_next != NULL && dp->df_next->lnum[idx] - 1 <= line2) {
+						     //delete continues in next diff, only do lines until that one
+						     n = dp->df_next->lnum[idx] - lnum_deleted;
+						     deleted -= n;
+						     n -= dp->count[idx];
+						     lnum_deleted = dp->df_next->lnum[idx];
+						  } else
+						     n = deleted - dp->count[idx];
+						  dp->count[idx] = 0;
 						} else {
-						   //5. delete lines at or just before top of diff
-						   off = dp->lnum[idx] - lnum_deleted;
-						   n = off;
-						   dp->count[idx] -= line2 - dp->lnum[idx] + 1;
-						   check_unchanged = true;
+						  //5. delete lines at or just before top of diff
+						  off = dp->lnum[idx] - lnum_deleted;
+						  n = off;
+						  dp->count[idx] -= line2 - dp->lnum[idx] + 1;
+						  check_unchanged = true;
 						}
 						dp->lnum[idx] = line1;
 					} else {
 						if (last < line2) {
-						   //2. delete at end of diff
-						   dp->count[idx] -= last - lnum_deleted + 1;
-						   if (dp->df_next && dp->df_next->lnum[idx] - 1 <= line2) {
-						      //delete continues in next diff, only do lines until that one
-						      n = dp->df_next->lnum[idx] - 1 - last;
-						      deleted -= dp->df_next->lnum[idx] - lnum_deleted;
-						      lnum_deleted = dp->df_next->lnum[idx];
-						   } else
-						      n = line2 - last;
-						   check_unchanged = true;
+						  //2. delete at end of diff
+						  dp->count[idx] -= last - lnum_deleted + 1;
+						  if (dp->df_next && dp->df_next->lnum[idx] - 1 <= line2) {
+						     //delete continues in next diff, only do lines until that one
+						     n = dp->df_next->lnum[idx] - 1 - last;
+						     deleted -= dp->df_next->lnum[idx] - lnum_deleted;
+						     lnum_deleted = dp->df_next->lnum[idx];
+						  } else
+						     n = line2 - last;
+						  check_unchanged = true;
 						} else {
-						    //3. delete lines inside the diff
-						    n = 0;
-						    dp->count[idx] -= deleted;
+						   //3. delete lines inside the diff
+						   n = 0;
+						   dp->count[idx] -= deleted;
 						}
 					}
 
 					for (Unt i = 0; i < DB_COUNT; ++i) {
 						if (t->diffbuf[i] != NULL && i != idx) {
-						   if (dp->lnum[i] > off)
-						      dp->lnum[i] -= off;
-						   else
-						      dp->lnum[i] = 1;
-						   dp->count[i] += n;
+						  if (dp->lnum[i] > off)
+						     dp->lnum[i] -= off;
+						  else
+						     dp->lnum[i] = 1;
+						  dp->count[i] += n;
 						}
 					}
 				} else {
@@ -1343,7 +1343,7 @@ adjustLineNumbers(
 					//Check if inserted lines are equal, may reduce the size of the diff. TODO: also
 					//check for equal lines in the middle and perhaps split the block.
 					diff_check_unchanged(t, dp);
-			 }
+			}
 		}
 
 		//check if this block touches the previous one, may merge them.
@@ -1387,7 +1387,7 @@ adjustLineNumbers(
 			dp = dp->df_next;
 		}
 
-	 }
+	}
 
 	if (t == curtab) {
 		//Don't redraw right away, this updates the diffs, which can be slow.
@@ -1457,7 +1457,7 @@ diff_check_unchanged(Tab* t, DiffBlock *dp) {
 				if (off_new < 0 || off_new >= dp->count[i_new])
 					break;
 				if (diff_cmp(line_org, memGetLine(t->diffbuf[i_new],
-						   dp->lnum[i_new] + off_new, false)) != 0)
+						  dp->lnum[i_new] + off_new, false)) != 0)
 					break;
 			}
 			eeglFree(line_org);
@@ -1478,7 +1478,7 @@ diff_check_unchanged(Tab* t, DiffBlock *dp) {
 		if (dir == BACKWARD)
 			break;
 		dir = BACKWARD;
-	 }
+	}
 }
 
 //Check if a diff block doesn't contain invalid line numbers.
@@ -1507,13 +1507,13 @@ diff_redraw(int dofold)  {    //also recompute the folds
 	FOR_ALL_PORTALS(po) {
 		//when closing portals or wiping books skip invalid portal
 		if (!po->o.diff || !bookIsValid(po->book))
-			 continue;
+			continue;
 
 		redrawPortLater(po, UPD_SOME_VALID);
 		if (po != curPor)
-			 other = po;
+			other = po;
 		if (dofold && po->o.foldMethod == FOLD_DIFF)
-			 foldUpdateAll(po);
+			foldUpdateAll(po);
 		//A change may have made filler lines invalid, need to take care of
 		//that for other portals.
 		n = diff_check_fill(po, po->topLine);
@@ -1522,13 +1522,13 @@ diff_redraw(int dofold)  {    //also recompute the folds
 				po->topFill = (n < 0 ? 0 : n);
 			ei (n > 0 && n > po->topFill) {
 				po->topFill = n;
-		  if (po == curPor)
+		 if (po == curPor)
 				used_max_fill_curPor = true;
-		  ei (other != NULL)
+		 ei (other != NULL)
 				used_max_fill_other = true;
-		  }
-		  check_topfill(po, false);
-	  }
+		 }
+		 check_topfill(po, false);
+	 }
   }
 
   if (other && curPor->o.diff) {
@@ -1596,7 +1596,7 @@ diff_write_buffer(Book* book, DiffInp* din, LineNr start, LineNr end) {
 	S s;
 	for (lnum = start; lnum <= end; ++lnum) {
 		for (s = memGetLine(book, lnum, false); *s != ZERO; ) {
-			if (diff_flags & DIFF_ICASE) {
+			if (diffFlagsP & DIFF_ICASE) {
 				int   orig_len;
 				int   c_len = 1;
 				Byte cbuf[MB_MAXBYTES + 1];
@@ -1702,7 +1702,7 @@ diff_try_update(DiffIo* dio, int iOrig, NULLABLE Invocation* invo) {
 	Unt countAnchors = UNT;
 	LineNr anchors[DB_COUNT][MAX_DIFF_ANCHORS];
 	CLEAR_FIELD(anchors);
-	if ((diff_flags & DIFF_ANCHOR) != 0) {
+	if ((diffFlagsP & DIFF_ANCHOR) != 0) {
 		for (Unt idx = 0; idx < DB_COUNT; idx++) {
 			if (curtab->diffbuf[idx] == NULL)
 				continue;
@@ -1710,7 +1710,7 @@ diff_try_update(DiffIo* dio, int iOrig, NULLABLE Invocation* invo) {
 			if (parse_diffanchors(
 						curBook->o.diffAnchors, false, curtab->diffbuf[idx], anchors[idx],
 						OUT &bufCountAnchors
-				 ) != OK
+				) != OK
 			){
 				emsg(_(e_failed_to_find_all_diff_anchors));
 				countAnchors = 0;
@@ -1807,7 +1807,7 @@ theend:
 //anyway
 pub int
 diff_internal(void) {
-	return (diff_flags & DIFF_INTERNAL) != 0 && !p_dex;
+	return (diffFlagsP & DIFF_INTERNAL) != 0 && !p_dex;
 }
 
 //Return true if the internal diff failed for one of the diff books.
@@ -1849,7 +1849,7 @@ c_diffupdate(Invocation* invo) {  //"invo" can be NULL
 	Unt iNew;
 	for (iNew = iOrig + 1; iNew < DB_COUNT; ++iNew) {
 		if (curtab->diffbuf[iNew])
-			 break;
+			break;
 	}
 	if (iNew == DB_COUNT)
 		goto theend;
@@ -1966,13 +1966,13 @@ diff_file_internal(DiffIo* diffio) {
 
 	param.flags = diff_algorithm;
 
-	if ((diff_flags & DIFF_IWHITE) != 0)
+	if ((diffFlagsP & DIFF_IWHITE) != 0)
 		param.flags |= IGNORE_WHITESPACE_CHANGE;
-	if ((diff_flags & DIFF_IWHITEALL) != 0)
+	if ((diffFlagsP & DIFF_IWHITEALL) != 0)
 		param.flags |= IGNORE_WHITESPACE;
-	if ((diff_flags & DIFF_IWHITEEOL) != 0)
+	if ((diffFlagsP & DIFF_IWHITEEOL) != 0)
 		param.flags |= IGNORE_WHITESPACE_AT_EOL;
-	if ((diff_flags & DIFF_IBLANK) != 0)
+	if ((diffFlagsP & DIFF_IBLANK) != 0)
 		param.flags |= IGNORE_BLANK_LINES;
 
 	emit_cfg.ctxlen = diffio->dio_ctxlen;
@@ -2019,23 +2019,23 @@ diff_file(DiffIo* dio) {
 		memcpy(wr, "-a ", 3);
 		wr += 3;
 	}
-	if ((diff_flags & DIFF_IWHITE) != 0) {
+	if ((diffFlagsP & DIFF_IWHITE) != 0) {
 		memcpy(wr, "-b", 3);
 		wr += 3;
 	}
-	if ((diff_flags & DIFF_IWHITEALL) != 0) {
+	if ((diffFlagsP & DIFF_IWHITEALL) != 0) {
 		memcpy(wr, "-w", 3);
 		wr += 3;
 	}
-	if ((diff_flags & DIFF_IWHITEEOL) != 0) {
+	if ((diffFlagsP & DIFF_IWHITEEOL) != 0) {
 		memcpy(wr, "-Z", 3);
 		wr += 3;
 	}
-	if ((diff_flags & DIFF_IBLANK) != 0) {
+	if ((diffFlagsP & DIFF_IBLANK) != 0) {
 		memcpy(wr, "-B", 3);
 		wr += 3;
 	}
-	if ((diff_flags & DIFF_ICASE) != 0) {
+	if ((diffFlagsP & DIFF_ICASE) != 0) {
 		memcpy(wr, "-i", 3);
 		wr += 3;
 	}
@@ -2085,7 +2085,7 @@ c_diffpatch(Invocation* invo) {
 	//Get the absolute path of the patchfile, changing directory below.
 	S fullname = fiExpandAndCopy(invo->arg, false);
 	S esc_name = copyStr_shellescape(
-			 fullname != NULL ? fullname : invo->arg, true, true
+			fullname != NULL ? fullname : invo->arg, true, true
 	);
 	Unt buflen = STRLEN(tmp_orig) + STRLEN(esc_name) + STRLEN(tmp_new) + 16;
 	S buf = alloc(buflen);
@@ -2147,7 +2147,7 @@ c_diffpatch(Invocation* invo) {
 		//don't use a new tab page, each tab page has its own diffs
 		commModifierG.cmod_tab = 0;
 
-		if (splitPortal(0, (diff_flags & DIFF_VERTICAL) != 0 ? WSP_VERT : 0) != FAIL) {
+		if (splitPortal(0, (diffFlagsP & DIFF_VERTICAL) != 0 ? WSP_VERT : 0) != FAIL) {
 			//Pretend it was a ":split fname" command
 			invo->id = C_split;
 			invo->arg = tmp_new;
@@ -2198,7 +2198,7 @@ c_diffsplit(Invocation* invo) {
 	//don't use a new tab, each tab has its own diffs
 	commModifierG.cmod_tab = 0;
 
-	if (splitPortal(0, (diff_flags & DIFF_VERTICAL) != 0 ? WSP_VERT : 0) == FAIL)
+	if (splitPortal(0, (diffFlagsP & DIFF_VERTICAL) != 0 ? WSP_VERT : 0) == FAIL)
 		return;
 
 	//Pretend it was a ";split fname" command
@@ -2253,7 +2253,7 @@ diffPortOptions(Portal* po, int addbuf) {     //Add book to diff.
 	newFoldLevel();
 	curPor = old_curPor;
 
-	if ((diff_flags & DIFF_FOLLOWWRAP) == 0) {
+	if ((diffFlagsP & DIFF_FOLLOWWRAP) == 0) {
 		po->skipCol = 0;
 	}
 	if (!po->o.diff) {
@@ -2289,15 +2289,15 @@ c_diffoff(Invocation* invo) {
 	Portal* po;
 	FOR_ALL_PORTALS(po) {
 		if (invo->forceit ? po->o.diff : po == curPor) {
-			 //Set @diff off. If option values were saved in diffPortOptions(), restore the ones
-			 //whose settings seem to have been left over from diff mode.
-			 set_diff_option(po, false);
+			//Set @diff off. If option values were saved in diffPortOptions(), restore the ones
+			//whose settings seem to have been left over from diff mode.
+			set_diff_option(po, false);
 
 			if (po->o.diffSaved) {
 				po->o.foldMethod = po->o.foldMethodSaved;
 
 				if (po->o.foldLevel == 0)
-					 po->o.foldLevel = po->o.foldLevelSaved;
+					po->o.foldLevel = po->o.foldLevelSaved;
 
 				if (po->o.foldEnable)
 					po->o.foldEnable = po->o.foldEnableSave;
@@ -2383,7 +2383,7 @@ diff_read(
 				line = ((Byte **)dout->dout_ga.c)[line_hunk_idx++];
 			} else {
 				if (eeFgets(linebuf, LBUFLEN, fd))
-					 break;      //end of file
+					break;      //end of file
 				line = linebuf;
 			}
 
@@ -2393,17 +2393,17 @@ diff_read(
 				//+++ file2       2018-03-20 13:23:41.183156066 +0100
 				//@@ -1,3 +1,5 @@
 				if ((STRNCMP(line, "@@ ", 3) == 0))
-					 diffstyle = DIFF_UNIFIED;
+					diffstyle = DIFF_UNIFIED;
 				ei ((STRNCMP(line, "--- ", 4) == 0)
 					&& (eeFgets(linebuf, LBUFLEN, fd) == 0)
 					&& (STRNCMP(line, "+++ ", 4) == 0)
 					&& (eeFgets(linebuf, LBUFLEN, fd) == 0)
 					&& (STRNCMP(line, "@@ ", 3) == 0))
-					 diffstyle = DIFF_UNIFIED;
+					diffstyle = DIFF_UNIFIED;
 				else
-					 //Format not recognized yet, skip over this line.  Cygwin
-					 //diff may put a warning at the start of the file.
-					 continue;
+					//Format not recognized yet, skip over this line.  Cygwin
+					//diff may put a warning at the start of the file.
+					continue;
 			}
 
 			if (diffstyle == DIFF_UNIFIED) {
@@ -2435,7 +2435,7 @@ diff_read(
 			//First find last block that overlaps.
 			for (dpl = dp; dpl->df_next != NULL; dpl = dpl->df_next)
 				if (hunk->origLnum + hunk->origCount < dpl->df_next->lnum[iOrig])
-					 break;
+					break;
 
 			//If the newly found block starts before the old one, set the
 			//start back a number of lines.
@@ -2468,7 +2468,7 @@ diff_read(
 				//grow existing block to include the overlap completely
 				off = hunk->newLnum + hunk->newCount - (dp->lnum[iNew] + dp->count[iNew]);
 				if (off > 0)
-					 dp->count[iNew] += off;
+					dp->count[iNew] += off;
 			}
 
 			//Adjust the size of the block to include all the lines to the
@@ -2486,7 +2486,7 @@ diff_read(
 			}
 			for (i = iOrig; i < iNew; ++i) {
 				if (curtab->diffbuf[i] != NULL)
-					 dp->count[i] = dpl->lnum[i] + dpl->count[i] - dp->lnum[i] + off;
+					dp->count[i] = dpl->lnum[i] + dpl->count[i] - dp->lnum[i] + off;
 			}
 
 			//Delete the diff blocks that have been merged into one.
@@ -2512,7 +2512,7 @@ diff_read(
 			//original buffer, otherwise there would have been a change already.
 			for (i = iOrig + 1; i < iNew; ++i) {
 				if (curtab->diffbuf[i] != NULL)
-					 diff_copy_entry(dprev, dp, iOrig, i);
+					diff_copy_entry(dprev, dp, iOrig, i);
 			}
 		}
 		notset = false;      //"*dp" has been set
@@ -2559,7 +2559,7 @@ diff_clear(Tab* t) {
 //return true if the options are set to use diff linematch
 private int
 diff_linematch(DiffBlock *dp) {
-	if ((diff_flags & DIFF_LINEMATCH) == 0)
+	if ((diffFlagsP & DIFF_LINEMATCH) == 0)
 		return 0;
 
 	//are there more than three diff books?
@@ -2693,7 +2693,7 @@ calculate_topfill_and_topline(
 	int max_virt_lines = 0;
 	for (DiffBlock *dp = thistopdiff; dp != NULL; dp = dp->df_next) {
 		if (dp->lnum[toidx] + dp->count[toidx] <= curlinenum_to)
-			 max_virt_lines += get_max_diff_length(dp);
+			max_virt_lines += get_max_diff_length(dp);
 		else {
 			if (dp->lnum[toidx] <= curlinenum_to)
 				max_virt_lines += curlinenum_to - dp->lnum[toidx];
@@ -2701,7 +2701,7 @@ calculate_topfill_and_topline(
 		}
 	}
 
-	if ((diff_flags & DIFF_FILLER) != 0)
+	if ((diffFlagsP & DIFF_FILLER) != 0)
 		//should always be non-negative as max_virt_lines is larger
 		(*topfill) = max_virt_lines - virtual_lines_passed;
 	(*topline) = curlinenum_to;
@@ -2787,7 +2787,7 @@ run_linematch_algorithm(DiffBlock* dp) {
 	//we will get the output of the linematch algorithm in the format of an
 	//array of integers (*decisions) and the length of that array (decisions_length)
 	int *decisions = NULL;
-	const int iwhite = (diff_flags & (DIFF_IWHITEALL | DIFF_IWHITE)) > 0 ? 1 : 0;
+	const int iwhite = (diffFlagsP & (DIFF_IWHITEALL | DIFF_IWHITE)) > 0 ? 1 : 0;
 	Unt decisions_length = linematch_nbuffers(diffbufs, diff_length, ndiffs, &decisions, iwhite);
 
 	for (Unt i = 0; i < ndiffs; i++)
@@ -2813,10 +2813,10 @@ run_linematch_algorithm(DiffBlock* dp) {
 //lines above it. This happens when using linematch or using diff anchors (at the anchored lines).
 pub int
 diff_check_with_linestatus(Portal *po, LineNr lnum, OUT LineDiffStatus* linestatus) {
-	DiffBlock   *dp;
-	int      maxcount;
+	DiffBlock* dp;
+	int maxcount;
 	Book* book = po->book;
-	int      cmp;
+	int cmp;
 
 	if (linestatus)
 		*linestatus = LINE_STATUS_UNCHANGED;
@@ -2859,7 +2859,7 @@ diff_check_with_linestatus(Portal *po, LineNr lnum, OUT LineDiffStatus* linestat
 	int num_fill = 0;
 	while (lnum == dp->lnum[idx] + dp->count[idx]) {
 		//Only calculate fill lines if 'diffopt' contains "filler". Otherwise return 0 filler lines
-		if ((diff_flags & DIFF_FILLER) != 0) {
+		if ((diffFlagsP & DIFF_FILLER) != 0) {
 			maxcount = get_max_diff_length(dp);
 			num_fill += maxcount - dp->count[idx];
 		}
@@ -2889,7 +2889,7 @@ diff_check_with_linestatus(Portal *po, LineNr lnum, OUT LineDiffStatus* linestat
 				else {
 					if (dp->count[i] != dp->count[idx]) {
 						if (linestatus)
-						   *linestatus = LINE_STATUS_CHANGED;   //nr of lines changed.
+						  *linestatus = LINE_STATUS_CHANGED;   //nr of lines changed.
 						return num_fill;
 					}
 					cmp = true;
@@ -2934,8 +2934,8 @@ diff_equal_entry(DiffBlock *dp, Unt idx1, Unt idx2) {
 		eeglFree(line);
 		if (cmp != 0)
 			return false;
-	 }
-	 return true;
+	}
+	return true;
 }
 
 //Compare the characters at "p1" and "p2".  If they are equal (possibly
@@ -2948,13 +2948,13 @@ diff_equal_char(S p1, S p2, OUT int* len) {
 		return false;
 	if (l > 1) {
 		if (STRNCMP(p1, p2, l) != 0
-			&& ((diff_flags & DIFF_ICASE) == 0
-				 || utf_fold(mb_ptr2char(p1)) != utf_fold(mb_ptr2char(p2)))) {
-			 return false;
+			&& ((diffFlagsP & DIFF_ICASE) == 0
+				|| utf_fold(mb_ptr2char(p1)) != utf_fold(mb_ptr2char(p2)))) {
+			return false;
 		}
 		*len = l;
 	} else {
-		if ((*p1 != *p2) && ((diff_flags & DIFF_ICASE) == 0 || TOLOWER_LOC(*p1) != TOLOWER_LOC(*p2)))
+		if ((*p1 != *p2) && ((diffFlagsP & DIFF_ICASE) == 0 || TOLOWER_LOC(*p1) != TOLOWER_LOC(*p2)))
 			return false;
 		*len = 1;
 	}
@@ -2964,12 +2964,12 @@ diff_equal_char(S p1, S p2, OUT int* len) {
 //Compare strings "s1" and "s2" according to 'diffopt'. Return non-zero when they are different.
 private int
 diff_cmp(S s1, S s2){
-	if ((diff_flags & DIFF_IBLANK) != 0 && (*skipwhite(s1) == ZERO || *skipwhite(s2) == ZERO))
+	if ((diffFlagsP & DIFF_IBLANK) != 0 && (*skipwhite(s1) == ZERO || *skipwhite(s2) == ZERO))
 		return 0;
 
-	if ((diff_flags & (DIFF_ICASE | ALL_WHITE_DIFF)) == 0)
+	if ((diffFlagsP & (DIFF_ICASE | ALL_WHITE_DIFF)) == 0)
 		return STRCMP(s1, s2);
-	if ((diff_flags & DIFF_ICASE) != 0 && (diff_flags & ALL_WHITE_DIFF) == 0)
+	if ((diffFlagsP & DIFF_ICASE) != 0 && (diffFlagsP & ALL_WHITE_DIFF) == 0)
 		return caseInsensitiveCompareMaxCol(s1, s2);
 
 	S p1 = s1;
@@ -2977,8 +2977,8 @@ diff_cmp(S s1, S s2){
 
 	//Ignore white space changes and possibly ignore case.
 	while (*p1 != ZERO && *p2 != ZERO) {
-		if (((diff_flags & DIFF_IWHITE) && SPACE_OR_TAB(*p1) && SPACE_OR_TAB(*p2))
-			|| ((diff_flags & DIFF_IWHITEALL) && (SPACE_OR_TAB(*p1) || SPACE_OR_TAB(*p2)))
+		if (((diffFlagsP & DIFF_IWHITE) && SPACE_OR_TAB(*p1) && SPACE_OR_TAB(*p2))
+			|| ((diffFlagsP & DIFF_IWHITEALL) && (SPACE_OR_TAB(*p1) || SPACE_OR_TAB(*p2)))
 		) {
 			p1 = skipwhite(p1);
 			p2 = skipwhite(p2);
@@ -3003,7 +3003,7 @@ diff_cmp(S s1, S s2){
 pub int
 diff_check_fill(Portal* po, LineNr lnum){
 	//be quick when there are no filler lines
-	if ((diff_flags & DIFF_FILLER) == 0)
+	if ((diffFlagsP & DIFF_FILLER) == 0)
 		return 0;
 	int n = diff_check_with_linestatus(po, lnum, NULL);
 	if (n <= 0)
@@ -3017,12 +3017,11 @@ pub void
 diff_set_topline(Portal* fromPort, Portal* toPort){
 	Book* fromBook = fromPort->book;
 	LineNr   lnum = fromPort->topLine;
-	Unt      toidx;
-	DiffBlock   *dp;
+	DiffBlock* dp;
 
 	Unt fromidx = bookIndex(fromBook);
 	if (fromidx == UNT)
-		return;      //safety check
+		return; //safety check
 
 	if (curtab->diff_invalid)
 		c_diffupdate(NULL);      //update after a big change
@@ -3039,7 +3038,7 @@ diff_set_topline(Portal* fromPort, Portal* toPort){
 		toPort->topLine = toPort->book->mem.lineCount - (fromBook->mem.lineCount - lnum);
 	} else {
 		//Find index for "towin".
-		toidx = bookIndex(toPort->book);
+		Unt toidx = bookIndex(toPort->book);
 		if (toidx == UNT)
 			return;      //safety check
 
@@ -3147,8 +3146,8 @@ parse_diffanchors(
 pub int
 diffanchors_changed(S newVal, Boole buflocal) {
 	int diffResult = parse_diffanchors(newVal, true, curBook, NULL, NULL);
-	if (diffResult == OK && (diff_flags & DIFF_ANCHOR) != 0) {
-		Tab   *t;
+	if (diffResult == OK && (diffFlagsP & DIFF_ANCHOR) != 0) {
+		Tab* t;
 		FOR_ALL_TABS(t) {
 			if (!buflocal)
 				t->diff_invalid = true;
@@ -3212,19 +3211,19 @@ diffopt_changed(S newVal) {
 			diff_flags_new |= DIFF_VERTICAL;
 		} ei (STRNCMP(p, "hiddenoff", 9) == 0) {
 			p += 9;
-			 diff_flags_new |= DIFF_HIDDEN_OFF;
+			diff_flags_new |= DIFF_HIDDEN_OFF;
 		} ei (STRNCMP(p, "closeoff", 8) == 0) {
-			 p += 8;
-			 diff_flags_new |= DIFF_CLOSE_OFF;
+			p += 8;
+			diff_flags_new |= DIFF_CLOSE_OFF;
 		} ei (STRNCMP(p, "followwrap", 10) == 0) {
-			 p += 10;
-			 diff_flags_new |= DIFF_FOLLOWWRAP;
+			p += 10;
+			diff_flags_new |= DIFF_FOLLOWWRAP;
 		} ei (STRNCMP(p, "indent-heuristic", 16) == 0) {
-			 p += 16;
-			 diff_indent_heuristic = INDENT_HEURISTIC;
+			p += 16;
+			diff_indent_heuristic = INDENT_HEURISTIC;
 		} ei (STRNCMP(p, "internal", 8) == 0) {
-			 p += 8;
-			 diff_flags_new |= DIFF_INTERNAL;
+			p += 8;
+			diff_flags_new |= DIFF_INTERNAL;
 		} ei (STRNCMP(p, "algorithm:", 10) == 0) {
 			//Note: Keep this in sync with p_dip_algorithm_values.
 			p += 10;
@@ -3243,13 +3242,13 @@ diffopt_changed(S newVal) {
 			} else
 				return FAIL;
 		} ei (STRNCMP(p, "inline:", 7) == 0) {
-			 //Note: Keep this in sync with p_dip_inline_values.
-			 p += 7;
-			 if (STRNCMP(p, "none", 4) == 0) {
+			//Note: Keep this in sync with p_dip_inline_values.
+			p += 7;
+			if (STRNCMP(p, "none", 4) == 0) {
 				p += 4;
 				diff_flags_new &= ~(ALL_INLINE);
 				diff_flags_new |= DIFF_INLINE_NONE;
-			 } ei (STRNCMP(p, "simple", 6) == 0) {
+			} ei (STRNCMP(p, "simple", 6) == 0) {
 				p += 6;
 				diff_flags_new &= ~(ALL_INLINE);
 				diff_flags_new |= DIFF_INLINE_SIMPLE;
@@ -3275,7 +3274,7 @@ diffopt_changed(S newVal) {
 		if (*p != ',' && *p != ZERO)
 			return FAIL;
 		if (*p == ',')
-			 ++p;
+			++p;
 	}
 finishedParsing:
 
@@ -3286,13 +3285,13 @@ finishedParsing:
 		return FAIL;
 
 	//If flags were added or removed, or the algorithm was changed, need to update the diff.
-	if (diff_flags != diff_flags_new || diff_algorithm != diff_algorithm_new) {
+	if (diffFlagsP != diff_flags_new || diff_algorithm != diff_algorithm_new) {
 		FOR_ALL_TABS(t) {
 			t->diff_invalid = true;
 		}
 	}
 
-	diff_flags = diff_flags_new;
+	diffFlagsP = diff_flags_new;
 	diff_context = diff_context_new == 0 ? 1 : diff_context_new;
 	linematch_lines = linematch_lines_new;
 	diff_algorithm = diff_algorithm_new;
@@ -3309,26 +3308,26 @@ finishedParsing:
 //Return true if 'diffopt' contains "horizontal".
 pub int
 diffopt_horizontal(void) {
-	return (diff_flags & DIFF_HORIZONTAL) != 0;
+	return (diffFlagsP & DIFF_HORIZONTAL) != 0;
 }
 
 //Return true if 'diffopt' contains "hiddenoff".
 pub int
 diffopt_hiddenoff(void) {
-	return (diff_flags & DIFF_HIDDEN_OFF) != 0;
+	return (diffFlagsP & DIFF_HIDDEN_OFF) != 0;
 }
 
 //Return true if 'diffopt' contains "closeoff".
 pub int
 diffopt_closeoff(void) {
-	return (diff_flags & DIFF_CLOSE_OFF) != 0;
+	return (diffFlagsP & DIFF_CLOSE_OFF) != 0;
 }
 
 //Called when a line has been updated. Used for updating inline diff in Insert
 //mode without waiting for global diff update later.
 pub void
 diff_update_line(LineNr lnum) {
-	if ((diff_flags & ALL_INLINE_DIFF) == 0)
+	if ((diffFlagsP & ALL_INLINE_DIFF) == 0)
 		//We only care if we are doing inline-diff where we cache the diff results
 		return;
 
@@ -3339,7 +3338,7 @@ diff_update_line(LineNr lnum) {
 	DiffBlock* dp;
 	FOR_ALL_DIFFBLOCKS_IN_TAB(curtab, dp) {
 		if (lnum <= dp->lnum[idx] + dp->count[idx])
-			 break;
+			break;
 	}
 
 	//clear the inline change cache as it's invalid
@@ -3380,7 +3379,7 @@ diff_change_parse(DiffLine* diffline, DifflineChange* change, int* change_start,
 		if (change->dc_start[i] != change->dc_end[i]
 			|| change->dc_end_lnum_off[i] != change->dc_start_lnum_off[i]
 		){
-			 return false;
+			return false;
 		}
 	}
 	return true;
@@ -3409,7 +3408,7 @@ diff_find_change_simple(
 	S p2;
 	int l;
 
-	S line_org = ((diff_flags & DIFF_INLINE_NONE) == 0 )
+	S line_org = ((diffFlagsP & DIFF_INLINE_NONE) == 0 )
 		? copyStr(memGetLine(po->book, lnum, false)) //Copy, the next ml_get() will invalidate it
 		: null; //We only care about the return value, not the actual string comparisons.
 
@@ -3421,7 +3420,7 @@ diff_find_change_simple(
 			if (off >= dp->count[i])
 				continue;
 			added = false;
-			if ((diff_flags & DIFF_INLINE_NONE) != 0)
+			if ((diffFlagsP & DIFF_INLINE_NONE) != 0)
 				break; //early terminate as we only care about the return value
 
 			S line_new = memGetLine(curtab->diffbuf[i], dp->lnum[i] + off, false);
@@ -3429,15 +3428,15 @@ diff_find_change_simple(
 			//Search for start of difference
 			si_org = si_new = 0;
 			while (line_org[si_org] != ZERO) {
-				if (((diff_flags & DIFF_IWHITE)
-						 && SPACE_OR_TAB(line_org[si_org])
-						         && SPACE_OR_TAB(line_new[si_new]))
-					|| ((diff_flags & DIFF_IWHITEALL)
-						 && (SPACE_OR_TAB(line_org[si_org])
-						       || SPACE_OR_TAB(line_new[si_new]))))
-				{
-					 si_org = (int)(skipwhite(line_org + si_org) - line_org);
-					 si_new = (int)(skipwhite(line_new + si_new) - line_new);
+				if (((diffFlagsP & DIFF_IWHITE) != 0
+						&& SPACE_OR_TAB(line_org[si_org]) && SPACE_OR_TAB(line_new[si_new])
+					)
+					|| ((diffFlagsP & DIFF_IWHITEALL) != 0
+						&& (SPACE_OR_TAB(line_org[si_org]) || SPACE_OR_TAB(line_new[si_new]))
+						)
+				) {
+					si_org = (int)(skipwhite(line_org + si_org) - line_org);
+					si_new = (int)(skipwhite(line_new + si_new) - line_new);
 				} else {
 					if (!diff_equal_char(line_org + si_org, line_new + si_new, OUT &l))
 						break;
@@ -3458,24 +3457,24 @@ diff_find_change_simple(
 				ei_org = (int)STRLEN(line_org);
 				ei_new = (int)STRLEN(line_new);
 				while (ei_org >= *startp && ei_new >= si_new && ei_org >= 0 && ei_new >= 0) {
-					 if (((diff_flags & DIFF_IWHITE)
+					if (((diffFlagsP & DIFF_IWHITE)
 						&& SPACE_OR_TAB(line_org[ei_org])
-						         && SPACE_OR_TAB(line_new[ei_new]))
-						 || ((diff_flags & DIFF_IWHITEALL)
+						        && SPACE_OR_TAB(line_new[ei_new]))
+						|| ((diffFlagsP & DIFF_IWHITEALL)
 						&& (SPACE_OR_TAB(line_org[ei_org])
-						       || SPACE_OR_TAB(line_new[ei_new])))
+						      || SPACE_OR_TAB(line_new[ei_new])))
 					) {
 						while (ei_org >= *startp && SPACE_OR_TAB(line_org[ei_org]))
-						   --ei_org;
+							--ei_org;
 						while (ei_new >= si_new && SPACE_OR_TAB(line_new[ei_new]))
-						   --ei_new;
+							--ei_new;
 					} else {
 						p1 = line_org + ei_org;
 						p2 = line_new + ei_new;
 						p1 -= (*mb_head_off)(line_org, p1);
 						p2 -= (*mb_head_off)(line_new, p2);
 						if (!diff_equal_char(p1, p2, OUT &l))
-						    break;
+							break;
 						ei_org -= l;
 						ei_new -= l;
 					}
@@ -3517,7 +3516,7 @@ diff_refine_inline_char_highlight(DiffBlock* dp_orig, ArrayList* linemap, int id
 			//Only use first book to calculate the gap because the gap is
 			//unchanged text, which would be the same in all books.
 			if (dp->lnum[idx1] + dp->count[idx1] - 1 >= linemap[idx1].len
-				 || dp->df_next->lnum[idx1] - 1 >= linemap[idx1].len
+				|| dp->df_next->lnum[idx1] - 1 >= linemap[idx1].len
 			) {
 				dp = dp->df_next;
 				continue;
@@ -3556,7 +3555,7 @@ diff_refine_inline_char_highlight(DiffBlock* dp_orig, ArrayList* linemap, int id
 			dp = dp->df_next;
 		}
 		if (!has_unmerged_gaps || !has_merged_gaps)
-			 break;
+			break;
 	} while (pass++ < 4); //use limited number of passes to avoid excessive looping
 }
 
@@ -3617,9 +3616,9 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 		}
 
 		if (file1_idx == -1)
-			 file1_idx = i;
+			file1_idx = i;
 
-		ArrayList   *curstr = (file1_idx != i) ? &file2_str : &file1_str;
+		ArrayList* curstr = (file1_idx != i) ? &file2_str : &file1_str;
 
 		LineNr numlines = 0;
 		curstr->len = 0;
@@ -3640,52 +3639,52 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 			S s;
 			for (s = curline; *s != ZERO;) {
 				int new_in_keyword = false;
-				if (diff_flags & DIFF_INLINE_WORD) {
-					 //Always use the first book's 'iskeyword' to have a consistent diff. For multibyte
-					 //chars, only treat alphanumeric chars (class 2) as "word", as other classes such as emojis and
-					 //CJK ideographs do not usually benefit from word diff as
-					 //Eegl doesn't have a good way to segment them.
-					 new_in_keyword = (inpGetClassForBook(s, curtab->diffbuf[file1_idx]) == 2);
+				if (diffFlagsP & DIFF_INLINE_WORD) {
+					//Always use the first book's 'iskeyword' to have a consistent diff. For multibyte
+					//chars, only treat alphanumeric chars (class 2) as "word", as other classes such as emojis and
+					//CJK ideographs do not usually benefit from word diff as
+					//Eegl doesn't have a good way to segment them.
+					new_in_keyword = (inpGetClassForBook(s, curtab->diffbuf[file1_idx]) == 2);
 				}
 				if (in_keyword && !new_in_keyword) {
-					 ga_append(curstr, NL);
-					 numlines++;
+					ga_append(curstr, NL);
+					numlines++;
 				}
 
 				if (SPACE_OR_TAB(*s)) {
-					if (diff_flags & DIFF_IWHITEALL) {
+					if (diffFlagsP & DIFF_IWHITEALL) {
 						in_keyword = false;
 						s = skipwhite(s);
 						continue;
-					} ei ((diff_flags & DIFF_IWHITEEOL) || (diff_flags & DIFF_IWHITE)) {
+					} ei ((diffFlagsP & DIFF_IWHITEEOL) || (diffFlagsP & DIFF_IWHITE)) {
 						if (!last_white) {
-						   eol_len = curstr->len;
-						   eol_linemap_len = linemap[i].len;
-						   eol_numlines = numlines;
-						   last_white = true;
+							eol_len = curstr->len;
+							eol_linemap_len = linemap[i].len;
+							eol_numlines = numlines;
+							last_white = true;
 						}
 					}
 				} else {
-					if ((diff_flags & DIFF_IWHITEEOL) || (diff_flags & DIFF_IWHITE)) {
+					if ((diffFlagsP & DIFF_IWHITEEOL) || (diffFlagsP & DIFF_IWHITE)) {
 						last_white = false;
 						eol_len = -1;
 						eol_linemap_len = -1;
 						eol_numlines = -1;
 					}
-			  }
+			 }
 
-			  int char_len = 1;
-			  if (*s == NL)
+			 int char_len = 1;
+			 if (*s == NL)
 					//NL is internal substitute for ZERO
 					ga_append(curstr, ZERO);
-			  else {
+			 else {
 					char_len = utfCharLen(s);
 
-					if (SPACE_OR_TAB(*s) && (diff_flags & DIFF_IWHITE))
+					if (SPACE_OR_TAB(*s) && (diffFlagsP & DIFF_IWHITE))
 						//Treat the entire white space span as a single char.
 						char_len = skipwhite(s) - s;
 
-					if (diff_flags & DIFF_ICASE) {
+					if (diffFlagsP & DIFF_ICASE) {
 						int c;
 						Byte cbuf[MB_MAXBYTES + 1];
 						//xdiff doesn't support ignoring case, fold-case the text manually.
@@ -3695,9 +3694,9 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 						int c_fold_len = mb_char2bytes(c, cbuf);
 						ga_concat_len(curstr, cbuf, c_fold_len);
 						if (char_len > c_len) {
-						    //There may be remaining composing characters. Write those back in.
-						    //Composing characters don't need case folding.
-						    ga_concat_len(curstr, s + c_len, char_len - c_len);
+							//There may be remaining composing characters. Write those back in.
+							//Composing characters don't need case folding.
+							ga_concat_len(curstr, s + c_len, char_len - c_len);
 						}
 					} else
 						ga_concat_len(curstr, s, char_len);
@@ -3732,7 +3731,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 				numlines++;
 			}
 
-			if ((diff_flags & DIFF_IWHITEEOL) || (diff_flags & DIFF_IWHITE)) {
+			if ((diffFlagsP & DIFF_IWHITEEOL) || (diffFlagsP & DIFF_IWHITE)) {
 				//Need to trim trailing whitespace. Do this simply by
 				//resetting arrays back to before we encountered them.
 				if (eol_len != -1) {
@@ -3742,7 +3741,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 				}
 			}
 
-			if (!(diff_flags & DIFF_IWHITEALL)) {
+			if (!(diffFlagsP & DIFF_IWHITEALL)) {
 				//Add an empty line token mapped to the end-of-line in the
 				//original file. This helps diff newline differences among
 				//files, which will be visualized when using 'list' as the eol
@@ -3755,7 +3754,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 				linemap_entry.byte_start = s - curline;
 				linemap_entry.num_bytes = sizeof(NL);
 				if (ga_grow(&linemap[i], 1) != OK)
-					 goto done;
+					goto done;
 				((LinemapEntry*)(linemap[i].c))[linemap[i].len] = linemap_entry;
 				linemap[i].len += 1;
 			}
@@ -3780,7 +3779,7 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 	}
 	DiffBlock* new_diff = curtab->first_diff;
 
-	if (diff_flags & DIFF_INLINE_CHAR && file1_idx != -1)
+	if (diffFlagsP & DIFF_INLINE_CHAR && file1_idx != -1)
 		diff_refine_inline_char_highlight(new_diff, linemap, file1_idx);
 
 	//After the diff, use the linemap to obtain the original line/col of the
@@ -3810,13 +3809,13 @@ diff_find_change_inline_diff(DiffBlock* dp) {
 				change.dc_end_lnum_off[i] = INT_MAX;
 			} else {
 				change.dc_end[i] = ((LinemapEntry*)linemap[i].c)[diff_lnum_end-1].byte_start +
-					 ((LinemapEntry*)linemap[i].c)[diff_lnum_end-1].num_bytes;
+					((LinemapEntry*)linemap[i].c)[diff_lnum_end-1].num_bytes;
 				change.dc_end_lnum_off[i] = ((LinemapEntry*)linemap[i].c)[diff_lnum_end-1].lineoff;
 			}
 		}
 		if (ga_grow(&dp->changes, 1) != OK) {
-			 dp->changes.len = 0;
-			 goto done;
+			dp->changes.len = 0;
+			goto done;
 		}
 		((DifflineChange*)(dp->changes.c))[dp->changes.len] = change;
 		dp->changes.len += 1;
@@ -3862,7 +3861,7 @@ diff_find_change(Portal* po, LineNr lnum, DiffLine* diffline){
 		return false;
 	int off = lnum - dp->lnum[idx];
 
-	if (!(diff_flags & ALL_INLINE_DIFF) || diff_internal_failed()) {
+	if (!(diffFlagsP & ALL_INLINE_DIFF) || diff_internal_failed()) {
 		//Use simple algorithm
 		int   change_start = MAXCOL;   //first col of changed area
 		int   change_end = -1;   //last col of changed area
@@ -3968,10 +3967,10 @@ diff_infold(Portal* po, LineNr lnum) {
 	FOR_ALL_DIFFBLOCKS_IN_TAB(curtab, dp) {
 		//If this change is below the line there can't be any further match.
 		if (dp->lnum[idx] - diff_context > lnum)
-			 break;
+			break;
 		//If this change ends before the line we have a match.
 		if (dp->lnum[idx] + dp->count[idx] + diff_context > lnum)
-			 return false;
+			return false;
 	}
 	return true;
 }
@@ -3995,10 +3994,10 @@ nvDiffGetPut(int put, Long count) {
 		invo.id = C_diffput;
 	else
 		invo.id = C_diffget;
-	 invo.addrCount = 0;
-	 invo.line1 = curPor->cursor.lnum;
-	 invo.line2 = curPor->cursor.lnum;
-	 c_diffgetput(&invo);
+	invo.addrCount = 0;
+	invo.line1 = curPor->cursor.lnum;
+	invo.line2 = curPor->cursor.lnum;
+	c_diffgetput(&invo);
 }
 
 //Return true if "diff" appears in the list of diff blocks of the current tab.
@@ -4007,7 +4006,7 @@ valid_diff(DiffBlock *diff) {
 	DiffBlock   *dp;
 	FOR_ALL_DIFFBLOCKS_IN_TAB(curtab, dp) {
 		if (dp == diff)
-			 return true;
+			return true;
 	}
 	return false;
 }
@@ -4059,8 +4058,8 @@ c_diffgetput(Invocation* invo) {
 		//Check that there isn't a third book in the list
 		for (i = idx_other + 1; i < DB_COUNT; ++i)
 			if (curtab->diffbuf[i] != curBook
-				 && curtab->diffbuf[i] != NULL
-				 && (invo->id != C_diffput || curtab->diffbuf[i]->o.modifiable)
+				&& curtab->diffbuf[i] != NULL
+				&& (invo->id != C_diffput || curtab->diffbuf[i]->o.modifiable)
 			) {
 				emsg(_(e_more_than_two_buffers_in_diff_mode_dont_know_which_one_to_use));
 				return;
@@ -4102,10 +4101,10 @@ c_diffgetput(Invocation* invo) {
 		LineDiffStatus linestatus = LINE_STATUS_UNCHANGED;
 		if (invo->line1 == curBook->mem.lineCount
 			&& (diff_check_with_linestatus(curPor, invo->line1, OUT &linestatus) == 0
-				 && linestatus == LINE_STATUS_UNCHANGED)
+				&& linestatus == LINE_STATUS_UNCHANGED)
 			&& (invo->line1 == 1 ||
-				 (diff_check_with_linestatus(curPor, invo->line1 - 1, OUT &linestatus) >= 0
-				  && linestatus == LINE_STATUS_UNCHANGED))
+				(diff_check_with_linestatus(curPor, invo->line1 - 1, OUT &linestatus) >= 0
+				 && linestatus == LINE_STATUS_UNCHANGED))
 		)
 			++invo->line2;
 		ei (invo->line1 > 0)
@@ -4122,9 +4121,9 @@ c_diffgetput(Invocation* invo) {
 		//Set curPor/curBook to book and save a few things.
 		auCommPrepareBook(&aco, curtab->diffbuf[idx_other]);
 		if (curBook != curtab->diffbuf[idx_other])
-			 //Could not find a portal for this book, the rest is likely to fail.
-			 goto theend;
-	 }
+			//Could not find a portal for this book, the rest is likely to fail.
+			goto theend;
+	}
 
 	//May give the warning for a changed book here, which can trigger the FileChangedRO
 	//autocommand, which may do nasty things and mess everything up.
@@ -4143,8 +4142,8 @@ c_diffgetput(Invocation* invo) {
 			//the cursor. Since a range wasn't specified, we just want to grab one diff block rather
 			//than all of them in the vicinity.
 			while (dp->df_next
-				 && dp->df_next->lnum[idx_cur] == dp->lnum[idx_cur] + dp->count[idx_cur]
-				 && dp->df_next->lnum[idx_cur] == invo->line1 + off + 1
+				&& dp->df_next->lnum[idx_cur] == dp->lnum[idx_cur] + dp->count[idx_cur]
+				&& dp->df_next->lnum[idx_cur] == invo->line1 + off + 1
 			) {
 				dprev = dp;
 				dp = dp->df_next;
@@ -4183,12 +4182,12 @@ c_diffgetput(Invocation* invo) {
 					if (idx_cur == idx_from) {  //;diffput
 					i = dp->count[idx_cur] - start_skip - end_skip;
 					if (count > i)
-						 count = i;
+						count = i;
 					} else {        //;diffget
 						count -= end_skip;
 						end_skip = dp->count[idx_from] - start_skip - count;
 						if (end_skip < 0)
-						    end_skip = 0;
+						   end_skip = 0;
 					}
 				} else
 					end_skip = 0;
@@ -4205,7 +4204,7 @@ c_diffgetput(Invocation* invo) {
 			for (i = 0; i < dp->count[idx_from] - start_skip - end_skip; ++i) {
 				LineNr nr = dp->lnum[idx_from] + start_skip + i;
 				if (nr > curtab->diffbuf[idx_from]->mem.lineCount)
-					 break;
+					break;
 				p = copyStr(memGetLine(curtab->diffbuf[idx_from], nr, false));
 				ml_append(lnum + i - 1, p, 0, false);
 				eeglFree(p);
@@ -4224,8 +4223,8 @@ c_diffgetput(Invocation* invo) {
 				Unt i;
 				for (i = 0; i < DB_COUNT; ++i) {
 					if (curtab->diffbuf[i]
-						    && i != idx_from && i != idx_to
-						    && !diff_equal_entry(dp, idx_from, i)
+						   && i != idx_from && i != idx_to
+						   && !diff_equal_entry(dp, idx_from, i)
 					)
 						break;
 				}
@@ -4367,7 +4366,7 @@ diff_move_to(int dir, Long count) {
 			if (!dp)
 				break;
 			if ((dir == FORWARD && lnum < dp->lnum[idx])
-				 || (dir == BACKWARD && (dp->df_next == NULL || lnum <= dp->df_next->lnum[idx]))
+				|| (dir == BACKWARD && (dp->df_next == NULL || lnum <= dp->df_next->lnum[idx]))
 			) {
 				lnum = dp->lnum[idx];
 				break;
@@ -4409,30 +4408,30 @@ diff_get_corresponding_line_int(Book* book, LineNr lnum1) {
 
 	FOR_ALL_DIFFBLOCKS_IN_TAB(curtab, dp) {
 		if (dp->lnum[idx1] > lnum1)
-			 return lnum1 - baseline;
+			return lnum1 - baseline;
 		if ((dp->lnum[idx1] + dp->count[idx1]) > lnum1) {
-			 //Inside the diffblock
-			 baseline = lnum1 - dp->lnum[idx1];
-			 if (baseline > dp->count[idx2])
+			//Inside the diffblock
+			baseline = lnum1 - dp->lnum[idx1];
+			if (baseline > dp->count[idx2])
 			baseline = dp->count[idx2];
 
-			 return dp->lnum[idx2] + baseline;
+			return dp->lnum[idx2] + baseline;
 		}
 		if (    (dp->lnum[idx1] == lnum1)
-			  && (dp->count[idx1] == 0)
-			  && (dp->lnum[idx2] <= curPor->cursor.lnum)
-			  && ((dp->lnum[idx2] + dp->count[idx2]) > curPor->cursor.lnum)
+			 && (dp->count[idx1] == 0)
+			 && (dp->lnum[idx2] <= curPor->cursor.lnum)
+			 && ((dp->lnum[idx2] + dp->count[idx2]) > curPor->cursor.lnum)
 		)
-			 //Special case: if the cursor is just after a zero-count
-			 //block (i.e. all filler) and the target cursor is already
-			 //inside the corresponding block, leave the target cursor
-			 //unmoved. This makes repeated CTRL-W W operations work as expected.
-			 return curPor->cursor.lnum;
+			//Special case: if the cursor is just after a zero-count
+			//block (i.e. all filler) and the target cursor is already
+			//inside the corresponding block, leave the target cursor
+			//unmoved. This makes repeated CTRL-W W operations work as expected.
+			return curPor->cursor.lnum;
 		baseline = (dp->lnum[idx1] + dp->count[idx1]) - (dp->lnum[idx2] + dp->count[idx2]);
 	}
 
-	 //If we get here then the cursor is after the last diff
-	 return lnum1 - baseline;
+	//If we get here then the cursor is after the last diff
+	return lnum1 - baseline;
 }
 
 //Return the line number in the current portal that is closest to "lnum1" in
@@ -4463,7 +4462,7 @@ diffLnumPort(LineNr lnum, Portal *po) {
 	//search for a change that includes "lnum" in the list of diffblocks.
 	FOR_ALL_DIFFBLOCKS_IN_TAB(curtab, dp) {
 		if (lnum <= dp->lnum[idx] + dp->count[idx])
-			 break;
+			break;
 	}
 
 	//When after the last change, compute relative to the last line number.
@@ -4485,7 +4484,7 @@ diffLnumPort(LineNr lnum, Portal *po) {
 //Return FAIL if there is no diff information in "line".
 private int
 parse_diff_unified(S line, Hunk* hunk) {
-	Long    oldline, oldcount, newline, newcount;
+	Long oldline, oldcount, newline, newcount;
 
 	//Parse unified diff hunk header: @@ -oldline,oldcount +newline,newcount @@
 	S p = line;
@@ -4504,7 +4503,7 @@ parse_diff_unified(S line, Hunk* hunk) {
 			} else
 				newcount = 1;
 		} else
-			 return FAIL;   //invalid diff format
+			return FAIL;   //invalid diff format
 
 		if (oldcount == 0)
 			oldline += 1;
@@ -4573,7 +4572,7 @@ f_diff_hlID(Arr(Var) argvars, OUT Var* returnVar) {
 
 	CLEAR_FIELD(diffline);
 
-	if (diff_flags & ALL_INLINE_DIFF) {
+	if (diffFlagsP & ALL_INLINE_DIFF) {
 		//Remember the results if using simple since it's recalculated per
 		//call. Otherwise just call diff_find_change() every time since
 		//internally the DiffResult is cached internally.
@@ -4584,10 +4583,10 @@ f_diff_hlID(Arr(Var) argvars, OUT Var* returnVar) {
 	if (lnum < 0)   //ignore type error in {lnum} arg
 		lnum = 0;
 	if (!cache_results
-		 || lnum != prev_lnum
-		 || changedtick != CHANGEDTICK(curBook)
-		 || fnum != curBook->fiNum
-		 || diff_flags != prev_diff_flags
+		|| lnum != prev_lnum
+		|| changedtick != CHANGEDTICK(curBook)
+		|| fnum != curBook->fiNum
+		|| diffFlagsP != prev_diff_flags
 	){
 		//New line, buffer, change: need to get the values.
 		LineDiffStatus linestatus = LINE_STATUS_UNCHANGED;
@@ -4614,7 +4613,7 @@ f_diff_hlID(Arr(Var) argvars, OUT Var* returnVar) {
 			prev_lnum = lnum;
 			changedtick = CHANGEDTICK(curBook);
 			fnum = curBook->fiNum;
-			prev_diff_flags = diff_flags;
+			prev_diff_flags = diffFlagsP;
 		}
 	}
 
@@ -4671,9 +4670,9 @@ parse_diff_optarg(
 	S output_fmt = bagGetString(d, tConst("output"), false);
 	if (output_fmt) {
 		if (STRNCMP(output_fmt, "unified", 7) == 0)
-			 *diff_output_fmt = DIO_OUTPUT_UNIFIED;
+			*diff_output_fmt = DIO_OUTPUT_UNIFIED;
 		ei (STRNCMP(output_fmt, "indices", 7) == 0)
-			 *diff_output_fmt = DIO_OUTPUT_INDICES;
+			*diff_output_fmt = DIO_OUTPUT_INDICES;
 		else {
 			showErrFmtMsg(_(e_unsupported_diff_output_format_str), output_fmt);
 			return FAIL;
@@ -4741,8 +4740,8 @@ get_diff_hunk_indices(Hunk* hunk) {
 pub void
 f_diff(Arr(Var) argvars, OUT Var* returnVar) {
 	if (confirmVarIsNonnullList(argvars, 0) == FAIL
-		  || confirmVarIsNonnullList(argvars, 1) == FAIL
-		  || check_for_opt_nonnull_dict_arg(argvars, 2) == FAIL
+		 || confirmVarIsNonnullList(argvars, 1) == FAIL
+		 || check_for_opt_nonnull_dict_arg(argvars, 2) == FAIL
 	)
 		return;
 
@@ -4754,23 +4753,23 @@ f_diff(Arr(Var) argvars, OUT Var* returnVar) {
 	List* orig_list = argvars[0].list;
 	List* new_list = argvars[1].list;
 
-	//Save the 'diffopt' option value and restore it after getting the diff.
-	int save_diff_flags = diff_flags;
+	//Save the @diff.opt option value and restore it after getting the diff.
+	int save_diff_flags = diffFlagsP;
 	Long save_diff_algorithm = diff_algorithm;
-	diff_flags = DIFF_INTERNAL;
+	diffFlagsP = DIFF_INTERNAL;
 	diff_algorithm = 0;
 	dio.dio_outfmt = DIO_OUTPUT_UNIFIED;
 	if (argvars[2].tag != VAR_UNKNOWN
 		&& parse_diff_optarg(
-				&argvars[2], &diff_flags, &diff_algorithm, &dio.dio_outfmt, OUT &dio.dio_ctxlen
+				&argvars[2], &diffFlagsP, &diff_algorithm, &dio.dio_outfmt, OUT &dio.dio_ctxlen
 			) == FAIL
 	)
 		return;
 
 	//Concatenate the List of strings into a single string using newline
-	//separator.  Internal diff library expects a single string.
-	list_to_diffin(orig_list, &dio.orig, diff_flags & DIFF_ICASE);
-	list_to_diffin(new_list, &dio.new, diff_flags & DIFF_ICASE);
+	//separator. Internal diff library expects a single string.
+	list_to_diffin(orig_list, &dio.orig, diffFlagsP & DIFF_ICASE);
+	list_to_diffin(new_list, &dio.new, diffFlagsP & DIFF_ICASE);
 
 	//If @diffexpr is set, then the internal diff is not used.  Set
 	//@diffexpr to an empty string temporarily.
@@ -4804,7 +4803,7 @@ f_diff(Arr(Var) argvars, OUT Var* returnVar) {
 			hunk = ((Hunk **)dio.dio_diff.dout_ga.c)[hunk_idx++];
 
 			hunkBag = get_diff_hunk_indices(hunk);
-			if (hunkBag == NULL)
+			if (!hunkBag)
 				goto done;
 
 			listAppendBag(l, hunkBag);
@@ -4822,8 +4821,8 @@ done:
 	else
 		ga_clear(&dio.dio_diff.dout_ga);
 	clear_diffin(&dio.orig);
-	//Restore the 'diffopt' option value.
-	diff_flags = save_diff_flags;
+	//Restore the @diff.opt value.
+	diffFlagsP = save_diff_flags;
 	diff_algorithm = save_diff_algorithm;
 }
 
@@ -4897,7 +4896,7 @@ done:
 //elements) as necessary. Free p and return -1 on failure, 0 on success
 #define XDL_ALLOC_GROW(p, nr, alloc)   \
 	(-!((nr) <= (alloc) ||      \
-		 ((p) = xdl_alloc_grow_helper((p), (nr), &(alloc), sizeof(*(p))))))
+		((p) = xdl_alloc_grow_helper((p), (nr), &(alloc), sizeof(*(p))))))
 
 
 //}}}
@@ -5011,14 +5010,14 @@ private Long xdl_split(
 				v = (i1 - off1) + (i2 - off2) - dd;
 
 				if (v > XDL_K_HEUR * ec && v > best &&
-					 off1 + xenv->snake_cnt <= i1 && i1 < lim1 &&
-					 off2 + xenv->snake_cnt <= i2 && i2 < lim2) {
+					off1 + xenv->snake_cnt <= i1 && i1 < lim1 &&
+					off2 + xenv->snake_cnt <= i2 && i2 < lim2) {
 					for (k = 1; ha1[i1 - k] == ha2[i2 - k]; k++)
 						if (k == xenv->snake_cnt) {
-						   best = v;
-						   spl->i1 = i1;
-						   spl->i2 = i2;
-						   break;
+						  best = v;
+						  spl->i1 = i1;
+						  spl->i2 = i2;
+						  break;
 						}
 				}
 			}
@@ -5040,10 +5039,10 @@ private Long xdl_split(
 				) {
 					for (k = 0; ha1[i1 + k] == ha2[i2 + k]; k++) {
 						if (k == xenv->snake_cnt - 1) {
-						   best = v;
-						   spl->i1 = i1;
-						   spl->i2 = i2;
-						   break;
+						  best = v;
+						  spl->i1 = i1;
+						  spl->i2 = i2;
+						  break;
 						}
 					}
 				}
@@ -5105,8 +5104,8 @@ private Long xdl_split(
 //(marking changed lines) is done in the two boundary reaching checks.
 private int
 xdl_recs_cmp(DiffData* dd1, Long off1, Long lim1,
-		 DiffData* dd2, Long off2, Long lim2,
-		 Long* kvdf, Long* kvdb, int need_min, Environment* xenv
+		DiffData* dd2, Long off2, Long lim2,
+		Long* kvdf, Long* kvdb, int need_min, Environment* xenv
 ) {
 	Ulong const *ha1 = dd1->ha, *ha2 = dd2->ha;
 
@@ -5702,8 +5701,8 @@ xdl_diff(MmFile* mf1, MmFile* mf2, XpParam* xpp, XdEmitConf* xecfg, XdEmitCb* ec
 		return -1;
 	}
 	if (xdl_change_compact(&xe.xdf1, &xe.xdf2, xpp->flags) < 0 ||
-		 xdl_change_compact(&xe.xdf2, &xe.xdf1, xpp->flags) < 0 ||
-		 xdl_build_script(&xe, &xscr) < 0) {
+		xdl_change_compact(&xe.xdf2, &xe.xdf1, xpp->flags) < 0 ||
+		xdl_build_script(&xe, &xscr) < 0) {
 
 		xdl_free_env(&xe);
 		return -1;
@@ -6174,7 +6173,7 @@ private void xdl_free_classifier(Classifier *cf) {
 
 
 private int xdl_classify_record(unsigned int pass, Classifier *cf, Record **rhash,
-					 unsigned int hbits, Record *rec) {
+					unsigned int hbits, Record *rec) {
 	XdlClass *rcrec;
 
 	S line = rec->ptr;
@@ -6260,7 +6259,7 @@ private int xdl_prepare_ctx(unsigned int pass, MmFile *mf, Long narec, XpParam c
 		goto abort;
 
 	if ((XDF_DIFF_ALG(xpp->flags) != PATIENCE_DIFF) &&
-		 (XDF_DIFF_ALG(xpp->flags) != XDF_HISTOGRAM_DIFF)) {
+		(XDF_DIFF_ALG(xpp->flags) != XDF_HISTOGRAM_DIFF)) {
 		if (!XDL_ALLOC_ARRAY(rindex, nrec + 1))
 			goto abort;
 		if (!XDL_ALLOC_ARRAY(ha, nrec + 1))
@@ -6311,7 +6310,7 @@ xdl_prepare_env(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe) {
 	//number of lines, as the hash table (rhash) won't be filled up/grown. The number of lines
 	//(nrecs) will be updated correctly anyway by xdl_prepare_ctx().
 	sample = (XDF_DIFF_ALG(xpp->flags) == XDF_HISTOGRAM_DIFF
-		  ? XDL_GUESS_NLINES2 : XDL_GUESS_NLINES1);
+		 ? XDL_GUESS_NLINES2 : XDL_GUESS_NLINES1);
 
 	enl1 = xdl_guess_lines(mf1, sample) + 1;
 	enl2 = xdl_guess_lines(mf2, sample) + 1;
@@ -6331,8 +6330,8 @@ xdl_prepare_env(MmFile *mf1, MmFile *mf2, XpParam const *xpp, XdfEnv *xe) {
 	}
 
 	if ((XDF_DIFF_ALG(xpp->flags) != PATIENCE_DIFF) &&
-		 (XDF_DIFF_ALG(xpp->flags) != XDF_HISTOGRAM_DIFF) &&
-		 xdl_optimize_ctxs(&cf, &xe->xdf1, &xe->xdf2) < 0
+		(XDF_DIFF_ALG(xpp->flags) != XDF_HISTOGRAM_DIFF) &&
+		xdl_optimize_ctxs(&cf, &xe->xdf1, &xe->xdf2) < 0
 	) {
 		xdl_free_ctx(&xe->xdf2);
 		xdl_free_ctx(&xe->xdf1);
@@ -6430,7 +6429,7 @@ private int xdl_cleanup_records(Classifier *cf, XdFile *xdf1, XdFile *xdf2) {
 	}
 
 	for (nreff = 0, i = xdf1->dstart, recs = &xdf1->recs[xdf1->dstart];
-		  i <= xdf1->dend; i++, recs++
+		 i <= xdf1->dend; i++, recs++
 	) {
 		if (dis1[i] == 1 || (dis1[i] == 2 && !xdl_clean_mmatch(dis1, i, xdf1->dstart, xdf1->dend))) {
 			xdf1->rindex[nreff] = i;
@@ -6442,9 +6441,9 @@ private int xdl_cleanup_records(Classifier *cf, XdFile *xdf1, XdFile *xdf2) {
 	xdf1->nreff = nreff;
 
 	for (nreff = 0, i = xdf2->dstart, recs = &xdf2->recs[xdf2->dstart];
-		  i <= xdf2->dend; i++, recs++) {
+		 i <= xdf2->dend; i++, recs++) {
 		if (dis2[i] == 1 ||
-			 (dis2[i] == 2 && !xdl_clean_mmatch(dis2, i, xdf2->dstart, xdf2->dend))) {
+			(dis2[i] == 2 && !xdl_clean_mmatch(dis2, i, xdf2->dstart, xdf2->dend))) {
 			xdf2->rindex[nreff] = i;
 			xdf2->ha[nreff] = (*recs)->ha;
 			nreff++;
@@ -6466,7 +6465,7 @@ private int xdl_trim_ends(XdFile *xdf1, XdFile *xdf2) {
 	recs1 = xdf1->recs;
 	recs2 = xdf2->recs;
 	for (i = 0, lim = XDL_MIN(xdf1->nrec, xdf2->nrec); i < lim;
-		  i++, recs1++, recs2++)
+		 i++, recs1++, recs2++)
 		if ((*recs1)->ha != (*recs2)->ha)
 			break;
 

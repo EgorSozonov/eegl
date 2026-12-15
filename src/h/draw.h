@@ -33,12 +33,12 @@ HI(CurrentLineNr, HI_IS_LINK, 0, 0, 0, HILITE_None)      //current line number
 HI(CurrentSign, HI_IS_LINK, 0, 0, 0, HILITE_None)        //current line sign column
 HI(CurrentFold, HI_IS_LINK, 0, 0, 0, HILITE_None)        //current line fold
 HI(YesNoQuestions, HI_IS_LINK, 0, 0, 0, HILITE_None)     //return to continue message
-						                                       //and yes/no questions
+						                                      //and yes/no questions
 HI(StatusLine, HI_HAS_DECO, 0, 0, DECO_INVERSE, 0)       //status lines
 HI(StatusLinesInactive, HI_HAS_DECO, 0, 0, DECO_INVERSE, 0) //status line of non-current portal
 HI(VertSplit, HI_HAS_DECO, 0, 0, DECO_INVERSE, 0) //column to separate vertically split portals
 HI(OutputOfAutocmd, HI_IS_LINK, 0, 0, 0, HILITE_None)    //Titles for output from
-						                                       //";set all", ";autocmd" etc
+						                                      //";set all", ";autocmd" etc
 HI(VisualMode, HI_HAS_DECO, 0, 0, DECO_BOLD, 0)          //Visual mode
 HI(WildcardMenu, HI_IS_LINK, 0, 0, 0, HILITE_None)       //Wildmenu hilite
 HI(FoldedLine, HI_IS_LINK, 0, 0, 0, HILITE_None)         //Folded line
@@ -52,11 +52,11 @@ HI(Pmenu, HI_HAS_FG|HI_HAS_BG, 0, 4, 0, 0)               //popup menu normal ite
 HI(PmenuSelected, HI_HAS_BG, 0, 4 + 232, 0, 0)           //popup menu selected item
 HI(PmenuMatchedText, HI_IS_LINK, 0, 0, 0, HILITE_None)   //popup menu matched text in normal item
 HI(PmenuMatchedInSelected, HI_IS_LINK, 0, 0, 0, HILITE_None) //popup menu matched text in
-						                                           //selected item
+						                                          //selected item
 HI(PmenuNormalItem, HI_IS_LINK, 0, 0, 0, HILITE_None)    //popup menu normal item "kind"
 HI(PmenuSelectedItem, HI_IS_LINK, 0, 0, 0, HILITE_None)  //popup menu selected item "kind"
 HI(PmenuExtraText, HI_IS_LINK, 0, 0, 0, HILITE_None)     //popup menu normal item "menu"
-						                                       //(extra text)
+						                                      //(extra text)
 HI(PmenuSelectedExtraText, HI_IS_LINK, 0, 0, 0, HILITE_None)//popup menu selected item "menu"
 																				//(extra text)
 HI(PmenuScrollbar, HI_HAS_BG, 0, 12 + 232, 0, 0)         //popup menu scrollbar
@@ -66,7 +66,7 @@ HI(TabpanelSelected, HI_IS_LINK, 0, 0, 0, HILITE_None)   //tabpanel selected
 HI(TabpanelFill, HI_IS_LINK, 0, 0, 0, HILITE_None)       //tabpanel filler
 HI(CursorLine, HI_HAS_BG, 0, 8 + 232, 0, 0)              //@cursorline
 HI(LocationPortalSelected, HI_IS_LINK, 0, 0, 0, HILITE_PmenuSelectedItem) //location portal line
-						                                                        //currently selected
+						                                                       //currently selected
 HI(TerminalStatusLine, HI_IS_LINK, 0, 0, 0, HILITE_None)  //status lines of terminal portals
 HI(TerminalNoncurrentStatusLine, HI_IS_LINK, 0, 0, 0, HILITE_None)//status lines of
 																						//not-current terminal
@@ -76,8 +76,8 @@ HI(TerminalGreen, HI_HAS_FG, 10, 0, 0, 0)    //status lines of not-current termi
 HI(TerminalBlue, HI_HAS_FG, 4, 0, 0, 0)      //status lines of not-current terminal portals
 HI(MessageArea, HI_IS_LINK, 0, 0, 0, HILITE_None)        //message area
 HI(MetaSpecialKeys, HI_IS_LINK, 0, 0, 0, HILITE_None)    //Meta & special keys listed with
-						                                       //";map", text that is
-						                                       //displayed different
+						                                      //";map", text that is
+						                                      //displayed different
 HI(LineNr, HI_HAS_FG, 3, 0, 0, 0)              //line number for ";number" and ";#" commands
 HI(LineNrAbove, HI_IS_LINK, 0, 0, 0, HILITE_LineNr)
 HI(LineNrBelow, HI_IS_LINK, 0, 0, 0, HILITE_LineNr)
@@ -122,14 +122,6 @@ HILITE_NULL
 void drawInit();
 int screen_get_current_line_off(void);
 void resetActiveDeco(void);
-void drawFlushLine(
-	int row,
-	int coloff,
-	int endcol,
-	int clear_width,
-	ColNr last_vcol,
-	Unt flags
-);
 int stl_connected(Portal* po);
 int drawGetKeymapStr(Portal* po, OUT Text buf);
 void screen_putchar(int c, Unt row, Unt col, char decoFlags);
@@ -206,7 +198,7 @@ int redrawing(void);
 void computeColumnsForRulerAndCommand(void);
 int screen_screencol(void);
 int screen_screenrow(void);
-S set_chars_option(S newVal, Boole is_listchars, OUT ErrBuilder* errb);
+S set_chars_option(S newVal, Boole isListchars, OUT ErrBuilder* errb);
 S drawSetFillChars(S newVal, OUT ErrBuilder* errb);
 S drawSetListChars(S newVal, OUT ErrBuilder* errb);
 S get_fillchars_name(Expand *, int idx);

@@ -382,7 +382,7 @@ OPTION("tags", tags, S, "./tags,tags", P_EXPAND|P_EXPAND_3_BS|P_ONECOMMA|P_NODUP
 OPTION("tag.case", tagCase, Byte, TC_FOLLOWIC, 0, &setTagcase, &expand_set_tagcase)
 OPTION("dictionary", dictionary, S, null, P_EXPAND|P_ONECOMMA|P_NODUP|P_NDNAME,
       NULL, NULL)
-OPTION("diffanchors", diffAnchors, S, null, P_ONECOMMA, &did_set_diffanchors, NULL)
+OPTION("diff.anchors", diffAnchors, S, null, P_ONECOMMA, &did_set_diffanchors, NULL)
 OPTION("thesaurus", thesaurus, S, null, P_EXPAND|P_ONECOMMA|P_NODUP|P_NDNAME, NULL, NULL)
 OPTION("thesaurus.func", thesaurusFn, CallbackPtr, null, P_FUNC,
       &did_set_thesaurusfunc, null)
