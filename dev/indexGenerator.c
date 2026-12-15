@@ -43,9 +43,9 @@ int actionComparer(void const* a, void const* b ){
 
 void
 createActionIndices() {
-   FILE* tgt = fopen("src/indices/actions.h", "w");
+   FILE* tgt = fopen("src/h/actions.h", "w");
    if (tgt == NULL) {
-      perror("Couldn't open src/indices/actions.h for writing");
+      perror("Couldn't open src/h/actions.h for writing");
       exit(1);
    }
 
@@ -142,9 +142,9 @@ printLastLastInd1(int v1, int v0, int letter, FILE* tgt) {
 
 int
 createCommandIndices() {
-   FILE* tgt = fopen("src/indices/commands.h", "w");
+   FILE* tgt = fopen("src/h/commands.h", "w");
    if (tgt == NULL) {
-      perror("Couldn't open src/indices/commands.h for writing!");
+      perror("Couldn't open src/h/commands.h for writing!");
       exit(1);
    }
 
@@ -295,9 +295,9 @@ toLowerAscii(Byte a) {
 
 void
 createOptionIndices() {
-   FILE* tgt = fopen("src/indices/options.h", "w");
+   FILE* tgt = fopen("src/h/options.h", "w");
    if (!tgt) {
-      perror("Couldn't open src/indices/options.h for writing");
+      perror("Couldn't open src/h/options.h for writing");
       exit(1);
    }
 
@@ -370,9 +370,9 @@ createOptionIndices() {
    fprintf(tgt, "#define OPTION_COUNT %d\n", count);
    fclose(tgt);
 
-   FILE* countsTgt = fopen("src/indices/optionCounts.h", "w");
+   FILE* countsTgt = fopen("src/h/optionCounts.h", "w");
    if (!countsTgt) {
-      perror("Couldn't open src/indices/optionCounts.h for writing");
+      perror("Couldn't open src/h/optionCounts.h for writing");
       exit(1);
    }
    fprintf(countsTgt, "//Automatically generated code by the `make indices` command.\n\n");

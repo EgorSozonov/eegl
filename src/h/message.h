@@ -64,7 +64,7 @@ void emsg_namelen(S msg, S name, int len);
 int delete_first_msg(void);
 int messagesopt_changed(S new);
 void c_messages(Invocation *invo);
-void wait_return(Boole redraw);
+void messWaitEnterKey(Boole redraw);
 void set_keep_msg(Byte *s, char flags);
 void msgmore(Long n);
 void set_keep_msg_from_hist(void);

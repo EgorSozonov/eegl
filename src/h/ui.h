@@ -231,7 +231,6 @@ void ui_focus_change(int in_focus);
 void mch_calc_cell_size(CellSize* cs_out);
 int mch_get_shellsize(void);
 void drawInit();
-int screen_get_current_line_off(void);
 void resetActiveDeco(void);
 int stl_connected(Portal* po);
 int drawGetKeymapStr(Portal* po, OUT Text buf);
@@ -260,7 +259,7 @@ void fillRowsWithTwoChars(
 void drawCheckShouldBeDelay(Boole check_msg_scroll);
 Boole screen_valid(Boole doclear);
 void drawAllocScreen(Boole doclear);
-void free_screenlines(void);
+void free_screenlines();
 int screenclear(void);
 void drawResetCursorPosition(void);
 void drawMoveCursor(int row, int col);

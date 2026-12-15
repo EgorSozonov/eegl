@@ -756,7 +756,7 @@ c_intro(Invocation*){
 	screenclear();
 	draw_tabpanel(uiGetIsTabpanelRight());
 	intro_message(true);
-	wait_return(true);
+	messWaitEnterKey(true);
 }
 
 //}}}
@@ -854,20 +854,20 @@ libMain(void) {
 	if ((anyEmsgG || msg_didout) && *termCodesG[KS_TI] != ZERO && paramsP.edit_type != EDIT_STDIN)
 		newlineOnExitG = true;
 
-	//When done something that is not allowed or given an error message, call wait_return(). This
-	//must be done before uiInitTerminal(), because it may switch to another screen. It must be
-	//done after termSetMode(TMODE_RAW), because we want to react on a single key stroke.
+	//When done something that is not allowed or given an error message, call messWaitEnterKey().
+	//This must be done before uiInitTerminal(), because it may switch to another screen. It must
+	//be done after termSetMode(TMODE_RAW), because we want to react on a single key stroke.
 	//Call termSetMode and uiInitTerminal here, so the KS_KS and KS_TI may be defined by
 	//termInitTerminfo()
 	termSetMode(TMODE_RAW);
 	TIME_MSG("setting raw mode");
 
 	if (need_wait_return || msg_didany) {
-		wait_return(true);
+		messWaitEnterKey(true);
 		TIME_MSG("waiting for return");
 	}
 
-	uiInitTerminal();       //start termcap if not done by wait_return()
+	uiInitTerminal();       //start termcap if not done by messWaitEnterKey()
 	TIME_MSG("start termcap");
 
 	setmouse();            //may start using the mouse
@@ -1286,8 +1286,8 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 			didCheckTimestampsG = false;
 			if (needCheckTimestampsG)
 				check_timestamps(false);
-			if (need_wait_return)   //if wait_return() still needed ...
-				wait_return(false);   //... call it now
+			if (need_wait_return)   //if messWaitEnterKey() still needed ...
+				messWaitEnterKey(false);   //... call it now
 		}
 
 		//Reset "gotInterruptG" now that we got back to the main loop.  Except when
@@ -1307,7 +1307,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 		//it's not safe unless may_trigger_safestate_main() is called
 		wasSafeP = false;
 
-		//If skip redraw is set (for ":" in wait_return()), don't redraw now.
+		//If skip redraw is set (for ":" in messWaitEnterKey()), don't redraw now.
 		//If there is nothing in the stuff_buffer or do_redraw is true, update cursor and redraw.
 		if (skip_redraw) {
 			skip_redraw = false;
@@ -1516,7 +1516,7 @@ exitEegl(int exitval) {
 	if (anyEmsgG) {
 		//give the user a chance to read the (error) message
 		no_wait_return = false;
-		wait_return(false);
+		messWaitEnterKey(false);
 	}
 
 	//Position the cursor again, the autocommands may have moved it

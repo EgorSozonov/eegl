@@ -827,7 +827,7 @@ isVerboseFileDefined() {
 
 //msg(s) - displays the string 's' on the status line
 //When terminal not initialized (yet) mch_errmsg(..) is used.
-//return true if wait_return() not called
+//return true if messWaitEnterKey() not called
 pub int
 msg(S s) {
 	return msgAndKeep(s, 0, false);
@@ -973,7 +973,7 @@ other_sourcing_name(void) {
 
 //Like msg(), but truncate to a single line if "force" is true. This
 //truncates in another way as for normal messages. Careful: The string may be changed by
-//msg_may_trunc()! Returns a pointer to the printed message, if wait_return() not called.
+//msg_may_trunc()! Returns a pointer to the printed message, if messWaitEnterKey() not called.
 pub S
 msgTruncDeco(S s, char flags) {
 	//Add message to history before truncating
@@ -1141,7 +1141,7 @@ ignore_error(Arr(Byte const) msg) {
 
 //Display an error message
 //Call message() to do the real work. When terminal not initialized (yet), use mch_errmsg(..).
-//Return true if wait_return() not called.
+//Return true if messWaitEnterKey() not called.
 //Note: caller must check 'emsg_not_now()' before calling this.
 private int
 emsgImpl(S s) {
@@ -1210,7 +1210,7 @@ emsgImpl(S s) {
 	flags = getDecoFlags(HILITE_ErrorMsg);       //set highlight mode for error messages
 	if (msg_scrolled != 0)
 		need_wait_return = true;    //needed in case emsg() is called after
-					 //wait_return() has reset need_wait_return and a redraw is expected because
+					 //messWaitEnterKey() has reset need_wait_return and a redraw is expected because
 					 //msg_scrolled is non-zero
 
 	emsg_to_channel_log = true;
@@ -1226,7 +1226,8 @@ emsgImpl(S s) {
 	return r;
 }
 
-//Print error message "s".  Should already be translated. Return true if wait_return() not called
+//Print error message "s".  Should already be translated. Return true if messWaitEnterKey()
+//not called
 pub int
 emsg(S s) {
 	//Skip this if not giving error messages at the moment.
@@ -1240,7 +1241,7 @@ emsg(S s) {
 //Print error message "s" with format string and variable arguments.
 //"s" should already be translated.
 //Note: caller must not use "ioBuffG" for "s"!
-//Return true if wait_return() not called.
+//Return true if messWaitEnterKey() not called.
 pub int
 showErrFmtMsg0(char const* s, ...) {
 	//Skip this if not giving error messages at the moment.
@@ -1555,7 +1556,7 @@ msg_end_prompt(void) {
 //If "redraw" is false, just redraw the screen.
 //If "redraw" is -1, don't redraw at all.
 pub void
-wait_return(Boole redraw) {
+messWaitEnterKey(Boole redraw) {
 	Unt c;
 	int oldState;
 	int tmpState;
@@ -1566,7 +1567,7 @@ wait_return(Boole redraw) {
 	if (redraw)
 		drawSetMustRedraw(UPD_CLEAR);
 
-	//If using ":silent cmd", don't wait for a return.  Also don't set
+	//If using ";silent cmd", don't wait for a return.  Also don't set
 	//need_wait_return to do it later.
 	if (msg_silent != 0)
 		return;
@@ -2372,7 +2373,7 @@ toDisplay(S str, int maxlen, Byte flags, Boole recurse){
 
 			if (messagePort == NULL) {
 				inc_msg_scrolled();
-				need_wait_return = true; //may need wait_return() in main()
+				need_wait_return = true; //may need messWaitEnterKey() in main()
 				redrawCommlineG = true;
 				if (commlineRowG > 0)
 					--commlineRowG;
@@ -2625,15 +2626,15 @@ msgClearCommline(void) {
 }
 
 //end putting a message on the screen
-//call wait_return() if the message does not fit in the available space
-//return true if wait_return() not called.
+//call messWaitEnterKey() if the message does not fit in the available space
+//return true if messWaitEnterKey() not called.
 pub int
 msg_end(void) {
 	//If the string is larger than the portal, or the ruler option is set and we run into it, we
 	//have to redraw the portal. Do not do this if we are abandoning the file or editing the
 	//command line.
 	if (!isExitingG && need_wait_return && !(stateG & MODE_COMMLINE)) {
-		wait_return(false);
+		messWaitEnterKey(false);
 		return false;
 	}
 	uiOutFlush();
@@ -3143,7 +3144,7 @@ show_sb_text(void) {
 	if (!mp || !mp->sb_prev) {
 	} else {
 		do_more_prompt('G');
-		wait_return(false);
+		messWaitEnterKey(false);
 	}
 }
 

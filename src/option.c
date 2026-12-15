@@ -3485,7 +3485,7 @@ private Option OPTIONS_BOOK[] = {
 //}}}
 //{{{option indices and offsets
 
-#include "indices/options.h"
+#include "h/options.h"
 //static NameIndex const NAME_INDICES[]
 //static NameIndex const FIRST_LETTER_INDICES[27]
 //static NameIndex const NAME_INDICES_TERMINAL[]

@@ -1369,14 +1369,14 @@ do_filter(
 	}
 
 	//The writing and reading of temp files will not be shown.
-	++no_wait_return;      //don't call wait_return() while busy
+	++no_wait_return;      //don't call messWaitEnterKey() while busy
 	if (itmp && bookWrite(curBook, itmp, NULL, line1, line2, invo,
 						false, false, false, true) != OK
 	) {
 		msg_putchar('\n');      //keep message from bookWrite()
 		--no_wait_return;
 		if (!aborting())
-			//will call wait_return()
+			//will call messWaitEnterKey()
 			(void)showErrFmtMsg(_(e_cant_create_file_str), itmp);
 		goto filterend;
 	}
@@ -1409,14 +1409,14 @@ do_filter(
 	}
 	LineNr read_linecount = curBook->mem.lineCount;
 
-	//When chCallShell() fails wait_return() is called to give the user a
+	//When chCallShell() fails messWaitEnterKey() is called to give the user a
 	//chance to read the error messages. Otherwise errors are ignored, so you
 	//can see the error messages from the command that appear on stdout; use 'u' to fix the text
 	//Switch to cooked mode when not redirecting stdin, avoids that something like ";r !cat" hangs.
 	//Pass on the SHELL_DOOUT flag when the output is being redirected.
 	if (chCallShell(text(cmd_buf), SHELL_FILTER | SHELL_COOKED | shell_flags).status != 0) {
 		redraw_later_clear();
-		wait_return(false);
+		messWaitEnterKey(false);
 	}
 	eeglFree(cmd_buf);
 
@@ -1493,7 +1493,7 @@ error:
 		//put cursor back in same position for ";w !cmd"
 		curPor->cursor = cursor_save;
 		--no_wait_return;
-		wait_return(false);
+		messWaitEnterKey(false);
 	}
 
 filterend:
@@ -1547,7 +1547,7 @@ do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
 	didCheckTimestampsG = false;
 	needCheckTimestampsG = true;
 
-	//put the message cursor at the end of the screen, avoids wait_return()
+	//put the message cursor at the end of the screen, avoids messWaitEnterKey()
 	//to overwrite the text that the external command showed
 	if (!termIsScreenBeingSwapped()) {
 		msgRowG = visibleRowsG - 1;
@@ -1558,12 +1558,12 @@ do_shell(S cmd, Unt flags) {   //may be SHELL_DOOUT when output is redirected
 		if (msg_silent == 0)
 			redraw_later_clear();
 	} else {
-		//For ";sh" there is no need to call wait_return(), just redraw.
+		//For ";sh" there is no need to call messWaitEnterKey(), just redraw.
 		//Otherwise there is probably text on the screen that the user wants
-		//to read before redrawing, so call wait_return().
+		//to read before redrawing, so call messWaitEnterKey().
 
 		if (!keep_termcap)   //if keep_termcap is true didn't stop termcap
-			uiInitTerminal();   //start termcap if not done by wait_return()
+			uiInitTerminal();   //start termcap if not done by messWaitEnterKey()
 	}
 	fflush(stderr);
 
@@ -1595,7 +1595,7 @@ prompt_for_number(int *mouse_used) {
 
 	int i = get_number(true, mouse_used);
 	if (keyWasTypedG) {
-		//don't call wait_return() now
+		//don't call messWaitEnterKey() now
 		if (msgRowG > 0)
 			commlineRowG = msgRowG - 1;
 		need_wait_return = false;
@@ -2280,7 +2280,7 @@ c_append(Invocation* invo) {
 	check_cursor_lnum();
 	beginline(BL_SOL | BL_FIX);
 
-	need_wait_return = false;   //don't use wait_return() now
+	need_wait_return = false;   //don't use messWaitEnterKey() now
 	ex_no_reprint = true;
 }
 
@@ -2941,7 +2941,7 @@ c_substitute(Invocation* invo) {
 						i = msg_scroll;
 						msg_scroll = 0;      //truncate msg when needed
 						msg_no_more = true;
-						//write message same highlighting as for wait_return()
+						//write message same highlighting as for messWaitEnterKey()
 						smsgDeco(
 							getDecoFlags(HILITE_YesNoQuestions),
 							_("replace with %s (y/n/a/q/l/^E/^Y)?"), replacement
@@ -4325,8 +4325,8 @@ haulCheckChanged_any(Boole checkOnlyHidden, Boole unload) {
 	isExitingG = false;
 	//When ";confirm" used, don't give an error message.
 	if (!(p_confirm || (commModifierG.cmod_flags & CMOD_CONFIRM))) {
-		//There must be a wait_return() for this message, bookDo()
-		//may cause a redraw.  But wait_return() is a no-op when vgetc()
+		//There must be a messWaitEnterKey() for this message, bookDo()
+		//may cause a redraw.  But messWaitEnterKey() is a no-op when vgetc()
 		//is busy (Quit used from window menu), then make sure we don't cause a scroll up.
 		if (vgetcBusyG > 0) {
 			 msgRowG = commlineRowG;
@@ -4339,7 +4339,7 @@ haulCheckChanged_any(Boole checkOnlyHidden, Boole unload) {
 		) {
 			 save = no_wait_return;
 			 no_wait_return = false;
-			 wait_return(false);
+			 messWaitEnterKey(false);
 			 no_wait_return = save;
 		}
 	}
@@ -4412,7 +4412,7 @@ private int ex_pressedreturn = false;
 #define DO_DECLARE_COMMANDS
 #include "commands.h"
 #undef DO_DECLARE_COMMANDS
-#include "indices/commands.h"
+#include "h/commands.h"
 
 private Byte dollar_command[2] = {'$', ZERO};
 
@@ -4590,7 +4590,7 @@ current_tab_nr(Tab *tab) {
 //
 //flags:
 //DOCMD_VERBOSE  - The command will be included in the error message.
-//DOCMD_NOWAIT   - Don't call wait_return() and friends.
+//DOCMD_NOWAIT   - Don't call messWaitEnterKey() and friends.
 //DOCMD_REPEAT   - Repeat execution until fgetline() returns NULL.
 //DOCMD_KEYTYPED - Don't reset keyWasTypedG.
 //DOCMD_EXCRESET - Reset the exception environment (used for debugging).
@@ -4665,7 +4665,7 @@ doCommand(
 			if (count == 1 && fgetline ==  &scrGetTypedCommand)
 				msg_didout = true;
 			if (!fgetline || (nextCommline = fgetline(':', cookie,  0, GETLINE_CONCAT_CONT)) == NULL) {
-				//Don't call wait_return() for aborted command line. The NULL
+				//Don't call messWaitEnterKey() for aborted command line. The NULL
 				//returned for the end of a sourced file or executed function doesn't do this.
 				if (keyWasTypedG && (flags & DOCMD_REPEAT) == 0)
 					need_wait_return = false;
@@ -4777,10 +4777,10 @@ doCommand(
 			need_wait_return = false;
 			msg_didany = false;      //don't wait when restarting edit
 		} ei (need_wait_return) {
-			//The msg_start() above clears msg_didout. The wait_return() we do
+			//The msg_start() above clears msg_didout. The messWaitEnterKey() we do
 			//here should not overwrite the command that may be shown before doing that.
 			msg_didout |= msg_didout_before_start;
-			wait_return(false);
+			messWaitEnterKey(false);
 		}
 	}
 
@@ -10363,7 +10363,7 @@ ask_yesno(S str, int direct) {
 	++allowKeysG;          //no mapping here, but recognize keys
 
 	while (r != 'y' && r != 'n') {
-		//same hiliting as for wait_return()
+		//same hiliting as for messWaitEnterKey()
 		smsgDeco(getDecoFlags(HILITE_YesNoQuestions), "%s (y/n)?", str);
 		if (direct)
 			r = get_keystroke();
@@ -13273,12 +13273,12 @@ changed(void) {
 
 			//The memOpenSwapFile() can cause an ATTENTION message.
 			//Wait two seconds, to make sure the user reads this unexpected
-			//message.  Since we could be anywhere, call wait_return() now,
+			//message.  Since we could be anywhere, call messWaitEnterKey() now,
 			//and don't let the emsg() set msg_scroll.
 			if (need_wait_return && emsg_silent == 0 && !in_assert_fails) {
 				uiOutFlush();
 				ui_delay(2002L, true);
-				wait_return(true);
+				messWaitEnterKey(true);
 				msg_scroll = save_msg_scroll;
 			} else
 				need_wait_return = save_need_wait_return;
