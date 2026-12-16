@@ -301,7 +301,7 @@ int showmode(void);
 void unshowmode(int force);
 void clearmode(void);
 Unt statusLineNextChar(OUT Decoration* deco, Portal* po);
-int redrawing(void);
+Boole redrawing(void);
 void computeColumnsForRulerAndCommand(void);
 int screen_screencol(void);
 int screen_screenrow(void);
@@ -338,7 +338,7 @@ int text_prop_position(
 	OUT Text* extraBytes, //virtual text
 	OUT int* numDecoCells //decoration cells, NULL if not used
 );
-void draw_tabpanel(Boole isRight);
+void drawTabpanel(Boole isRight);
 int uiValidateTabpanelopt(S new);
 int tabpanel_width(void);
 int tabpanel_leftcol(void);
@@ -351,7 +351,6 @@ void f_screencol(Arr(Var), Var* returnVar);
 void f_screenrow(Arr(Var), Var* returnVar);
 void f_screenstring(Arr(Var) argvars, Var* returnVar);
 void drawMsgScrollUp(void);
-void drawMsgSetCharAtOffset(Unt c, int off, ScreenCell cell);
 ColNr drawGetScreenCol(int offset);
 ColNr drawGetOffset(int row);
 Boole drawHasLines();

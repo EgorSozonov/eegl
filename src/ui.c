@@ -1092,8 +1092,8 @@ private void vterm_keyboard_end_paste(VTerm *vt);
 private void * vMalloc(Unt size);
 private VTerm * vterm_build(VTermBuilder* builder);
 private VTerm * vterm_new_with_allocator(int rows, int cols);
-private void vterm_free(VTerm *vt);
-private void vterm_get_size(const VTerm *vt, Unt *rowsp, Unt *colsp);
+private void vterm_free(VTerm* vt);
+private void vterm_get_size(VTerm* vt, OUT Unt* rowsp, OUT Unt* colsp);
 private void vterm_set_size(VTerm* vt, int rows, int cols);
 private void vterm_push_output_bytes(VTerm* vt, Arr(Byte) bytes, Unt len);
 private void vterm_push_output_vsprintf(VTerm *vt, const char* format, va_list args);
@@ -1232,7 +1232,7 @@ private S get_termkill_name(Expand*, int idx);
 private ChannelFdKind get_tty_part(Terminal* term);
 private void position_cursor(Portal *po, VTermPos* pos);
 private void update_cursor(Terminal* term, int redraw);
-private int sendMouse(VTerm *vterm, int button, int pressed);
+private int sendMouse(VTerm* vterm, int button, int pressed);
 private int handleMouseEvent(VTerm *vterm, Unt key);
 private void add_scrollback_line_to_buffer(Terminal *term, S text, Unt len);
 private int equal_celattr(CellDeco *a, CellDeco *b);
@@ -1512,7 +1512,7 @@ private void drawTextLen_for_tabpanel(
 	Tabpanel* tapa,
 	Boole isRight
 );
-private void draw_tabpanel_default(int tplmode, Tabpanel* tapa);
+private void drawTabpanel_default(int tplmode, Tabpanel* tapa);
 private void drawTabpanelUserdefined(int tplmode, Tabpanel* tapa);
 private void fillRowsWithTwoCharsWithTailingArea(
 	Unt tplmode,
@@ -1567,148 +1567,8 @@ private HiliteGroup* resolveLinksByGroup(HiliteGroup* group);
 private Bag * getDecorationDict(int hlDeco);
 private Bag* toDict(Short hiId, int resolveLinks);
 //}}}
-//{{{encoding
-#define UNICODE_INVALID 0xFFFD
-
-#if defined(DEBUG) && DEBUG > 1
-# define DEBUG_PRINT_UTF8
-#endif
-
-struct UTF8DecoderData {
-  //number of bytes remaining in this codepoint
-  int bytes_remaining;
-
-  //number of bytes total in this codepoint once it's finished
-  //(for detecting overlongs)
-  int bytes_total;
-
-  int this_cp;
-};
-
-//private void init_utf8(void *data_) {
-// struct UTF8DecoderData *data = data_;
-// data->bytes_remaining = 0;
-// data->bytes_total     = 0;
-//}
-
-//private void decode_utf8(void *data_,
-//                       uint32_t cp[], int *cpi, int cplen,
-//                       const char bytes[], Unt *pos, Unt bytelen)
-//{
-// struct UTF8DecoderData *data = data_;
-//
-//#ifdef DEBUG_PRINT_UTF8
-// printf("BEGIN UTF-8\n");
-//#endif
-//
-// for(; *pos < bytelen && *cpi < cplen; (*pos)++) {
-//     unsigned char c = bytes[*pos];
-//
-//#ifdef DEBUG_PRINT_UTF8
-//     printf(" pos=%zd c=%02x rem=%d\n", *pos, c, data->bytes_remaining);
-//#endif
-//
-//     if (c < 0x20) // C0
-//        return;
-//     ei (c >= 0x20 && c < 0x7f) {
-//        if (data->bytes_remaining) {
-//           data->bytes_remaining = 0;
-//           cp[(*cpi)++] = UNICODE_INVALID;
-//           //avoid going over the end
-//           if (*cpi >= cplen)
-//              break;
-//        }
-//        cp[(*cpi)++] = c;
-//#ifdef DEBUG_PRINT_UTF8
-//        printf(" UTF-8 char: U+%04x\n", c);
-//#endif
-//     } ei(c == 0x7f) // DEL
-//        return;
-//     ei(c >= 0x80 && c < 0xc0) {
-//        if (!data->bytes_remaining) {
-//           cp[(*cpi)++] = UNICODE_INVALID;
-//           continue;
-//        }
-//
-//        data->this_cp <<= 6;
-//        data->this_cp |= c & 0x3f;
-//        data->bytes_remaining--;
-//
-//        if (!data->bytes_remaining) {
-//#ifdef DEBUG_PRINT_UTF8
-//           printf(" UTF-8 raw char U+%04x bytelen=%d ", data->this_cp, data->bytes_total);
-//#endif
-//           // Check for overlong sequences
-//           switch(data->bytes_total) {
-//           case 2:
-//              if (data->this_cp <  0x0080) data->this_cp = UNICODE_INVALID;
-//              break;
-//           case 3:
-//              if (data->this_cp <  0x0800) data->this_cp = UNICODE_INVALID;
-//              break;
-//           case 4:
-//              if (data->this_cp < 0x10000) data->this_cp = UNICODE_INVALID;
-//              break;
-//           case 5:
-//              if (data->this_cp < 0x200000) data->this_cp = UNICODE_INVALID;
-//              break;
-//           case 6:
-//              if (data->this_cp < 0x4000000) data->this_cp = UNICODE_INVALID;
-//              break;
-//           }
-//           // Now look for plain invalid ones
-//           if ((data->this_cp >= 0xD800 && data->this_cp <= 0xDFFF)
-//                 || data->this_cp == 0xFFFE || data->this_cp == 0xFFFF
-//           )
-//              data->this_cp = UNICODE_INVALID;
-//#ifdef DEBUG_PRINT_UTF8
-//           printf(" char: U+%04x\n", data->this_cp);
-//#endif
-//           cp[(*cpi)++] = data->this_cp;
-//        }
-//     } ei(c >= 0xc0 && c < 0xe0) {
-//        if (data->bytes_remaining)
-//          cp[(*cpi)++] = UNICODE_INVALID;
-//
-//        data->this_cp = c & 0x1f;
-//        data->bytes_total = 2;
-//        data->bytes_remaining = 1;
-//     } ei(c >= 0xe0 && c < 0xf0) {
-//        if (data->bytes_remaining)
-//          cp[(*cpi)++] = UNICODE_INVALID;
-//
-//        data->this_cp = c & 0x0f;
-//        data->bytes_total = 3;
-//        data->bytes_remaining = 2;
-//     } ei(c >= 0xf0 && c < 0xf8) {
-//        if (data->bytes_remaining)
-//          cp[(*cpi)++] = UNICODE_INVALID;
-//
-//        data->this_cp = c & 0x07;
-//        data->bytes_total = 4;
-//        data->bytes_remaining = 3;
-//     } ei(c >= 0xf8 && c < 0xfc) {
-//        if (data->bytes_remaining)
-//          cp[(*cpi)++] = UNICODE_INVALID;
-//
-//        data->this_cp = c & 0x03;
-//        data->bytes_total = 5;
-//        data->bytes_remaining = 4;
-//     } ei(c >= 0xfc && c < 0xfe) {
-//        if (data->bytes_remaining)
-//          cp[(*cpi)++] = UNICODE_INVALID;
-//
-//        data->this_cp = c & 0x01;
-//        data->bytes_total = 6;
-//        data->bytes_remaining = 5;
-//     } else {
-//        cp[(*cpi)++] = UNICODE_INVALID;
-//     }
-//  }
-//}
-
-//}}}
 //{{{keyboard
+
 private int
 vterm_is_modify_other_keys(VTerm *vt) {
   return vt->state->mode.modify_other_keys;
@@ -1718,7 +1578,6 @@ private int
 vterm_is_kitty_keyboard(VTerm *vt) {
   return vt->state->mode.kitty_keyboard;
 }
-
 
 private void
 vterm_keyboard_unichar(VTerm* vt, Unt c, VTermModifier mod) {
@@ -1852,41 +1711,39 @@ private keycodes_s keycodes_kp[] = {
 
 private void
 vterm_keyboard_key(VTerm *vt, VTermKey key, VTermModifier mod) {
-  if (key == VTERM_KEY_NONE)
-	return;
+	if (key == VTERM_KEY_NONE)
+		return;
 
   keycodes_s k;
-  if (key < VTERM_KEY_FUNCTION_0) {
-	if (key >= sizeof(keycodes)/sizeof(keycodes[0]))
-		return;
-	k = keycodes[key];
-  }
-  ei(key >= VTERM_KEY_FUNCTION_0 && key <= VTERM_KEY_FUNCTION_MAX) {
-	if ((key - VTERM_KEY_FUNCTION_0) >= sizeof(keycodes_fn)/sizeof(keycodes_fn[0]))
-		return;
-	k = keycodes_fn[key - VTERM_KEY_FUNCTION_0];
-  }
-  ei(key >= VTERM_KEY_KP_0) {
-	if ((key - VTERM_KEY_KP_0) >= sizeof(keycodes_kp)/sizeof(keycodes_kp[0]))
-		return;
-	k = keycodes_kp[key - VTERM_KEY_KP_0];
-  }
+	if (key < VTERM_KEY_FUNCTION_0) {
+		if (key >= sizeof(keycodes)/sizeof(keycodes[0]))
+			return;
+		k = keycodes[key];
+	} ei(key >= VTERM_KEY_FUNCTION_0 && key <= VTERM_KEY_FUNCTION_MAX) {
+		if ((key - VTERM_KEY_FUNCTION_0) >= sizeof(keycodes_fn)/sizeof(keycodes_fn[0]))
+			return;
+		k = keycodes_fn[key - VTERM_KEY_FUNCTION_0];
+  } ei(key >= VTERM_KEY_KP_0) {
+		if ((key - VTERM_KEY_KP_0) >= sizeof(keycodes_kp)/sizeof(keycodes_kp[0]))
+			return;
+		k = keycodes_kp[key - VTERM_KEY_KP_0];
+	}
 
 	switch(k.type) {
 	case KEYCODE_NONE:
-	break;
+		break;
 
 	case KEYCODE_TAB:
-	if (vterm_is_kitty_keyboard(vt) && mod != 0)
-		vterm_push_output_sprintf_ctrl(vt, C1_CSI, "9;%du", mod+1);
-	//Shift-Tab is CSI Z but plain Tab is 0x09
-	ei(mod == VTERM_MOD_SHIFT)
-		vterm_push_output_sprintf_ctrl(vt, C1_CSI, "Z");
-	ei(mod & VTERM_MOD_SHIFT)
-		vterm_push_output_sprintf_ctrl(vt, C1_CSI, "1;%dZ", mod+1);
-	else
-		goto case_LITERAL;
-	break;
+		if (vterm_is_kitty_keyboard(vt) && mod != 0)
+			vterm_push_output_sprintf_ctrl(vt, C1_CSI, "9;%du", mod+1);
+		//Shift-Tab is CSI Z but plain Tab is 0x09
+		ei(mod == VTERM_MOD_SHIFT)
+			vterm_push_output_sprintf_ctrl(vt, C1_CSI, "Z");
+		ei(mod & VTERM_MOD_SHIFT)
+			vterm_push_output_sprintf_ctrl(vt, C1_CSI, "1;%dZ", mod+1);
+		else
+			goto case_LITERAL;
+		break;
 
 	case KEYCODE_ENTER:
 		//Enter is CRLF in newline mode, but just LF in linefeed
@@ -2017,7 +1874,7 @@ vterm_new_with_allocator(int rows, int cols) {
 }
 
 private void
-vterm_free(VTerm *vt) {
+vterm_free(VTerm* vt) {
 	if (vt->screen)
 		vterm_screen_free(vt->screen);
 
@@ -2031,7 +1888,7 @@ vterm_free(VTerm *vt) {
 }
 
 private void
-vterm_get_size(const VTerm *vt, Unt *rowsp, Unt *colsp) {
+vterm_get_size(VTerm* vt, OUT Unt* rowsp, OUT Unt* colsp) {
 	if (rowsp)
 		*rowsp = vt->rows;
 	if (colsp)
@@ -2237,67 +2094,6 @@ bisearch(Unt ucs, Interval* table, int max) {
 
 	return 0;
 }
-
-//The following two functions define the column width of an ISO 10646 character as follows:
-// - The null character (U+0000) has a column width of 0.
-//
-// - Other C0/C1 control characters and DEL will lead to a return value of -1.
-//
-// - Non-spacing and enclosing combining characters (general
-//   category code Mn or Me in the Unicode database) have a column width of 0.
-//
-// - SOFT HYPHEN (U+00AD) has a column width of 1.
-//
-// - Other format characters (general category code Cf in the Unicode
-//   database) and ZERO WIDTH SPACE (U+200B) have a column width of 0.
-//
-// - Hangul Jamo medial vowels and final consonants (U+1160-U+11FF) have a column width of 0.
-//
-// - Spacing characters in the East Asian Wide (W) or East Asian
-//   Full-width (F) category as defined in Unicode Technical
-//   Report #11 have a column width of 2.
-//
-// - All remaining characters (including all printable
-//   ISO 8859-1 and WGL4 characters, Unicode control characters,
-//   etc.) have a column width of 1.
-//
-//This implementation assumes that Unt characters are encoded in ISO 10646.
-
-//#ifdef WCWIDTH_FUNCTION
-////use a provided wcwidth() function
-//pub int WCWIDTH_FUNCTION(Unt ucs);
-//#else
-//# define WCWIDTH_FUNCTION mk_wcwidth
-//
-//private int
-//mk_wcwidth(Unt ucs) {
-//	//test for 8-bit control characters
-//	if (ucs == 0)
-//		return 0;
-//	if (ucs < 32 || (ucs >= 0x7f && ucs < 0xa0))
-//		return -1;
-//
-//	//binary search in table of non-spacing characters
-//	if (bisearch(ucs, combining, sizeof(combining) / sizeof(Interval) - 1))
-//		return 0;
-//
-//	//if we arrive here, ucs is not a combining or C0/C1 control character
-//
-//	return 1 +
-//	(ucs >= 0x1100 &&
-//	(ucs <= 0x115f                    //Hangul Jamo init. consonants
-//			|| ucs == 0x2329 || ucs == 0x232a
-//			|| (ucs >= 0x2e80 && ucs <= 0xa4cf && ucs != 0x303f) //CJK ... Yi
-//			|| (ucs >= 0xac00 && ucs <= 0xd7a3) //Hangul Syllables
-//			|| (ucs >= 0xf900 && ucs <= 0xfaff) //CJK Compatibility Ideographs
-//			|| (ucs >= 0xfe10 && ucs <= 0xfe19) //Vertical forms
-//			|| (ucs >= 0xfe30 && ucs <= 0xfe6f) //CJK Compatibility Forms
-//			|| (ucs >= 0xff00 && ucs <= 0xff60) //Fullwidth Forms
-//			|| (ucs >= 0xffe0 && ucs <= 0xffe6)
-//			|| (ucs >= 0x20000 && ucs <= 0x2fffd)
-//			|| (ucs >= 0x30000 && ucs <= 0x3fffd)));
-//}
-//#endif
 
 //sorted list of non-overlapping intervals of East Asian Ambiguous
 //characters, generated by "uniset +WIDTH-A -cat=Me -cat=Mn -cat=Cf c"
@@ -3693,7 +3489,7 @@ private void
 vterm_screen_enable_altscreen(VScreen *screen, int altscreen) {
 	if (!screen->buffers[BUFIDX_ALTSCREEN] && altscreen) {
 		Unt rows, cols;
-		vterm_get_size(screen->vt, &rows, &cols);
+		vterm_get_size(screen->vt, OUT &rows, OUT &cols);
 
 		screen->buffers[BUFIDX_ALTSCREEN] = alloc_buffer(screen, rows, cols);
 	}
@@ -3846,7 +3642,6 @@ vterm_input_write(VTerm* vt, S bytes, Unt len) {
 	}
 
 #define ENTER_STATE(st)        do { vt->parser.state = st; string_start = NULL; } while(0)
-#define ENTER_NORMAL_STATE()   ENTER_STATE(VT_NORMAL)
 
 #define IS_STRING_STATE()      (vt->parser.state >= VT_OSC_COMMAND)
 
@@ -3865,7 +3660,7 @@ vterm_input_write(VTerm* vt, S bytes, Unt len) {
 		}
 		if (c == 0x18 || c == 0x1a) { //CAN, SUB
 			vt->parser.in_esc = false;
-			ENTER_NORMAL_STATE();
+			ENTER_STATE(VT_NORMAL);
 			if (vt->parser.emit_nul)
 				do_control(vt, c);
 			continue;
@@ -3970,7 +3765,7 @@ vterm_input_write(VTerm* vt, S bytes, Unt len) {
 			}
 			//else was invalid CSI
 
-			ENTER_NORMAL_STATE();
+			ENTER_STATE(VT_NORMAL);
 			break;
 
 		case VT_OSC_COMMAND:
@@ -4013,7 +3808,7 @@ vterm_input_write(VTerm* vt, S bytes, Unt len) {
 		case VT_SOS:
 			if (c == 0x07 || (c1_allowed && c == 0x9c)) {
 				string_fragment(vt, string_start, string_len, true);
-				ENTER_NORMAL_STATE();
+				ENTER_STATE(VT_NORMAL);
 			}
 			break;
 
@@ -4025,7 +3820,7 @@ vterm_input_write(VTerm* vt, S bytes, Unt len) {
 				} ei(c >= 0x30 && c < 0x7f) {
 					do_escape(vt, c);
 					vt->parser.in_esc = 0;
-					ENTER_NORMAL_STATE();
+					ENTER_STATE(VT_NORMAL);
 				} else {
 					DEBUG_LOG1("TODO: Unhandled byte %02x in Escape\n", c);
 				}
@@ -6192,8 +5987,8 @@ update_cursor(Terminal* term, int redraw) {
 
 //Send a mouse position and click to the vterm
 private int
-sendMouse(VTerm *vterm, int button, int pressed) {
-	VTermModifier   mod = VTERM_MOD_NONE;
+sendMouse(VTerm* vterm, int button, int pressed) {
+	VTermModifier mod = VTERM_MOD_NONE;
 	int row = mouseRowG - curPor->windowRow;
 	int col = mouseColG - curPor->windowCol;
 
@@ -14537,7 +14332,7 @@ showmode(void) {
 				if (visIsActiveG) {
 					S p;
 					//Don't concatenate separate words to avoid translation problems.
-					switch ((visModeG == Ctrl_V) * 2 + (visModeG == 'V')) {
+					switch ((visModeG == VIS_CTRL_V) * 2 + (visModeG == VIS_LINE)) {
 					case 0:   p = N_(" VISUAL"); break;
 					case 1:   p = N_(" VISUAL LINE"); break;
 					case 2:   p = N_(" VISUAL BLOCK"); break;
@@ -14638,10 +14433,10 @@ statusLineNextChar(OUT Decoration* deco, Portal* po) {
 }
 
 //Return true if redrawing should currently be done.
-pub int
+pub Boole
 redrawing(void) {
 	if (disable_redraw_for_testing)
-		return 0;
+		return false;
 	else
 		return (isRedrawingDisabledG == 0 || ignore_redraw_flag_for_testing);
 }
@@ -15079,37 +14874,36 @@ drawUpdateScreen(Unt type_arg) {
 	if (type == UPD_INVERTED)
 		update_curswant();
 	if (curPor->redrawType < type
-		&& !((type == UPD_VALID
+		&& !(type == UPD_VALID
 					&& curPor->lines[0].isValid
 					&& curPor->topFill == curPor->topFillOld
 					&& curPor->bottFill == curPor->bottFillOld
 					&& curPor->topLine == curPor->lines[0].bookLnum
-				)
-				|| (
-					type == UPD_INVERTED
-					&& visIsActiveG
-					&& curPor->prevVisualEnd == curPor->cursor.lnum
-					&& curPor->prevVisualMode == visModeG
-					&& (curPor->cacheState & VALID_VIRTCOL)
-					&& curPor->oldCursWant == curPor->cursWant
-				)
+			)
+			&& !(
+				type == UPD_INVERTED
+				&& visIsActiveG
+				&& curPor->prevVisualEnd == curPor->cursor.lnum
+				&& curPor->prevVisualMode == visModeG
+				&& (curPor->cacheState & VALID_VIRTCOL)
+				&& curPor->oldCursWant == curPor->cursWant
 			)
 	) {
 		curPor->redrawType = type;
 	}
 
 	if (needRedrawTabpanelG || type >= UPD_NOT_VALID)
-		draw_tabpanel(uiGetIsTabpanelRight());
+		drawTabpanel(uiGetIsTabpanelRight());
 
 	//Correct stored syntax hiliting info for changes in each displayed book. Each book must only
 	//be done once.
 	FOR_ALL_PORTALS(po) {
 		if (po->book->needsRedraw) {
-			Portal* wwp;
+			Portal* po1;
 
 			//Check if we already did this book
-			for (wwp = firstPor; wwp != po; wwp = wwp->next) {
-				if (wwp->book == po->book)
+			for (po1 = firstPor; po1 != po; po1 = po1->next) {
+				if (po1->book == po->book)
 					break;
 			}
 		}
@@ -15305,7 +15099,7 @@ drawShowRuler(Boole always) {
 		ruler(curPor, always);
 
 	if (needRedrawTabpanelG)
-		draw_tabpanel(uiGetIsTabpanelRight());
+		drawTabpanel(uiGetIsTabpanelRight());
 }
 
 //Update all portals into the current book.
@@ -15318,35 +15112,34 @@ drawUpdateCurBook(Unt type) {
 //Copy "text" to glif using "deco". Return the next screen column.
 private int
 text_to_screenline(Portal* po, S text, int col) {
-	int off = (int)(currScreenLineP - glifP);
 
 	Unt characterCombiner[MAX_COMBINED_SYMBOLS];
-	int idx = off + col;
+	int idx = col;
 
 	//Store multibyte characters in glifP[] et al. correctly.
-	for (S p = text; p[0] != ZERO; ) {
+	int cLen;
+	for (S p = text; p[0] != ZERO; p += cLen) {
 		int cells = mb_ptr2cells(p);
-		int c_len = utfCharLen(p);
+		cLen = utfCharLen(p);
 		if (col + cells > (int)po->width)
 			break;
-		mP.glif[idx] = *p;
+		stagingP.glif[idx] = *p;
 		int u8c = utfc_ptr2char(p, characterCombiner);
 		if (*p < 0x80 && characterCombiner[0] == 0) {
-			composedP[idx] = 0;
+			mP.composed[idx] = 0;
 		} else {
 			//Non-basic multilingual plane character: display as ? or fullwidth ?.
-			composedP[idx] = u8c;
+			stagingP.composed[idx] = u8c;
 			for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
-				composingP[MAX_COMBINED_SYMBOLS*idx + i] = characterCombiner[i];
+				stagingP.composing[MAX_COMBINED_SYMBOLS*idx + i] = characterCombiner[i];
 				if (characterCombiner[i] == 0)
 					break;
 			}
 		}
 		if (cells > 1)
-			mP.glif[idx + 1] = 0;
+			stagingP.glif[idx + 1] = 0;
 		col += cells;
 		idx += cells;
-		p += c_len;
 	}
 	return col;
 }
@@ -15463,7 +15256,7 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 
 	int txtcol = col;   //remember where text starts
 
-	//5. move the text to currScreenLineP.  Fill up with "fold" from @fillchars.
+	//5. move the text to stagingP. Fill up with "fold" from @fillchars.
 	//   Right-left text is put in columns 0 - number-col, normal text is put
 	//   in columns number-col - portal-width.
 	col = text_to_screenline(po, text, col);
@@ -15472,12 +15265,12 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 	while (col < (int)po->width) {
 		int c = fillCharsG.fold;
 		if (c >= 0x80) {
-			composedP[off + col] = c;
-			composingP[MAX_COMBINED_SYMBOLS*(off + col)] = 0;
-			glifP[off + col] = 0x80; //avoid storing zero
+			stagingP.composed[off + col] = c;
+			stagingP.composing[MAX_COMBINED_SYMBOLS*(off + col)] = 0;
+			stagingP.glif[off + col] = 0x80; //avoid storing zero
 		} else {
-			composedP[off + col] = 0;
-			glifP[off + col] = c;
+			stagingP.composed[off + col] = 0;
+			stagingP.glif[off + col] = c;
 		}
 		col++;
 	}
@@ -15499,13 +15292,13 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 		}
 		if (lnum >= top->lnum
 			&& lnume <= bot->lnum
-			&& (visModeG != 'v'
+			&& (visModeG != VIS_V
 				|| ((lnum > top->lnum || (lnum == top->lnum && top->col == 0))
 						&& (lnume < bot->lnum
 						   || (lnume == bot->lnum && (bot->col) >= memGetBookLen(po->book, lnume))))
 				)
 		) {
-			if (visModeG == Ctrl_V) {
+			if (visModeG == VIS_CTRL_V) {
 				//Visual block mode: hilite the chars part of the block
 				if (po->oldCursorFcol + txtcol < (ColNr)po->width) {
 					if (po->oldCursorLcol != MAXCOL && po->oldCursorLcol + txtcol < (ColNr)po->width)
@@ -16314,7 +16107,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 
 			//If in block mode and changed column or curPor->cursWant: update all lines.
 			//First compute the actual start and end column.
-			if (visModeG == Ctrl_V) {
+			if (visModeG == VIS_CTRL_V) {
 				ColNr fromc, toc;
 				bookGetLeftRightVcols(po, &visStartG, &curPor->cursor, OUT &fromc, OUT &toc);
 				++toc;
@@ -16414,7 +16207,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		po->oldVisualCol = visStartG.col;
 		po->oldCursWant = curPor->cursWant;
 	} else {
-		po->prevVisualMode = 0;
+		po->prevVisualMode = VIS_NULL;
 		po->prevVisualEnd = 0;
 		po->oldVisualLnum = 0;
 		po->oldVisualCol = 0;
@@ -16609,7 +16402,7 @@ redraw_statuslines(void) {
 	}
 
 	if (needRedrawTabpanelG)
-		draw_tabpanel(uiGetIsTabpanelRight());
+		drawTabpanel(uiGetIsTabpanelRight());
 }
 
 //Redraw all status lines at the bottom of frame "frp".
@@ -16871,19 +16664,19 @@ text_prop_position(
 private void
 smoothFlushScreenLine(Portal* po, DrawCtx* m, Boole clear_end) {
 	if (m->l.portalRow == 0 && po->skipCol > 0) {
-		int off = (int)(???);
+		int off = 0;
 		int skip = 0;
 
 		//Do not overwrite the line number, change "123 text" to "123<<<xt"
-		while (skip < (int)po->width && ISDIGIT(mP.glif[off])) {
+		while (skip < (int)po->width && ISDIGIT(stagingP.glif[off])) {
 			++off;
 			++skip;
 		}
 
 		for (int i = 0; i < 3 && i + skip < (int)po->width; ++i) {
-			mP.glif[off] = '<';
-			mP.composed[off] = 0;
-			mP.deco[off].flags = getFullDecoration(HILITE_None).flags;
+			stagingP.glif[off] = '<';
+			stagingP.composed[off] = 0;
+			stagingP.deco[off].flags = getFullDecoration(HILITE_None).flags;
 			++off;
 		}
 	}
@@ -16940,7 +16733,6 @@ finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
 private void
 drawLineOnScreen_start(OUT DrawCtx* m, Boole save_extra) {
 	m->l.screenAfterWrapping.col = 0;
-	m->l.t = (Unt)(???);
 	m->needLinebreak = false;
 
 	if (save_extra) {
@@ -16990,7 +16782,7 @@ drawLineContent(
 		//needed when a '$' was displayed for 'list'.
 		if (listCharsG.eol == sc->listCharEndOfLine
 			&& ((sc->areaDeco.hiId != HILITE_NULL && m->l.virtualCol == m->l.invert.start
-						&& (visModeG != Ctrl_V
+						&& (visModeG != VIS_CTRL_V
 								|| c->lnum == visStartG.lnum
 								|| c->lnum == curPor->cursor.lnum)
 						&& currSymb == ZERO
@@ -17013,8 +16805,8 @@ drawLineContent(
 				m->l.screenAfterWrapping.col += n;
 			} else {
 				//Add a blank character to hilite.
-				mP.glif[m->l.t] = ' ';
-				composedP[m->l.t] = 0;
+				stagingP.glif[m->l.t] = ' ';
+				stagingP.composed[m->l.t] = 0;
 			}
 			if (sc->areaDeco.hiId == HILITE_NULL) {
 				//Use decos from the match with highest priority among 'search_hl' and the match list
@@ -17022,8 +16814,8 @@ drawLineContent(
 				get_search_match_hl(port, &screenSearchP, (Long)(m->ptr - m->line), &charHiId);
 				m->charDeco = getFullDecoration(charHiId);
 			}
-			mP.deco[m->l.t] = m->charDeco;
-			mP.column[m->l.t] = m->l.virtualCol;
+			stagingP.deco[m->l.t] = m->charDeco;
+			stagingP.column[m->l.t] = m->l.virtualCol;
 			++m->l.screenAfterWrapping.col;
 			++m->l.t;
 			++m->l.virtualCol;
@@ -17054,13 +16846,13 @@ drawLineContent(
 	//Store character to be displayed.
 	if (m->state < DRAWING_TEXT || m->cellsToSkip <= 0) {
 		//Store the character.
-		mP.glif[m->l.t] = currSymb;
+		stagingP.glif[m->l.t] = currSymb;
 		if (sc->mb_utf8) {
-			composedP[m->l.t] = sc->multiByte;
+			stagingP.composed[m->l.t] = sc->multiByte;
 			if ((currSymb & 0xff) == 0)
-				mP.glif[m->l.t] = 0x80;   //avoid storing zero
+				stagingP.glif[m->l.t] = 0x80;   //avoid storing zero
 			for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
-				composingP[MAX_COMBINED_SYMBOLS * m->l.t + i] = sc->characterCombiner[i];
+				stagingP.composing[MAX_COMBINED_SYMBOLS * m->l.t + i] = sc->characterCombiner[i];
 				if (sc->characterCombiner[i] == 0)
 					return false;
 			}
@@ -17068,24 +16860,23 @@ drawLineContent(
 			composedP[m->l.t] = 0;
 
 		if (sc->multiDeco.hiId < HILITE_NULL) {
-			mP.deco[m->l.t].flags = sc->multiDeco.flags;
+			stagingP.deco[m->l.t].flags = sc->multiDeco.flags;
 			sc->multiDeco = EMPTY_DECO;
 		} else
-			mP.deco[m->l.t].flags = m->charDeco.flags;
+			stagingP.deco[m->l.t].flags = m->charDeco.flags;
 
-		columnP[m->l.t] = (m->state > DRAWING_NR && m->fillerTodo <= 0) ? m->l.virtualCol : -1;
+		stagingP.column[m->l.t] = (m->state > DRAWING_NR && m->fillerTodo <= 0)
+			? m->l.virtualCol : -1;
 
 		if (mb_char2cells(sc->multiByte) > 1) {
 			//Need to fill two screen columns.
 			++m->l.t;
 			++m->l.screenAfterWrapping.col;
 			//UTF-8: Put a 0 in the second screen char.
-			mP.glif[m->l.t] = 0;
+			stagingP.glif[m->l.t] = 0;
 
-			if (m->state > DRAWING_NR && m->fillerTodo <= 0)
-				columnP[m->l.t] = ++m->l.virtualCol;
-			else
-				columnP[m->l.t] = -1;
+			stagingP.column[m->l.t] = (m->state > DRAWING_NR && m->fillerTodo <= 0)
+				? ++m->l.virtualCol : -1;
 
 			//When "m->l.invert.end" is halfway a character, set it to the end
 			//of the character, otherwise hiliting won't stop.
@@ -17159,7 +16950,8 @@ drawLineContent(
 			//doesn't auto-wrap, we overwrite the character.
 			if (screenCursColG != (int)port->width) {
 				charToScreen(
-					mP.lineStart[m->l.screenAfterWrapping.lnum - 1] + (Unt)topframeG->width - 1,
+					stagingP.lineStart[m->l.screenAfterWrapping.lnum - 1]
+						+ (Unt)topframeG->width - 1,
 					m->l.screenAfterWrapping.lnum - 1,
 					(int)(topframeG->width - 1)
 				);
@@ -17668,7 +17460,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			&& (port->o.list
 				|| ((m->l.invert.start >= 0 || c->invertColPrev >= 0)
 						&& m->l.invert.end > m->l.virtualCol
-						&& visModeG != Ctrl_V
+						&& visModeG != VIS_CTRL_V
 						&& (m->l.screenAfterWrapping.col < (int)port->width)
 						&& !(c->noInvertCursor
 							&& c->lnum == port->cursor.lnum
@@ -17728,7 +17520,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			}
 			sc->mb_utf8 = false;   //don't draw as UTF-8
 		} ei (visIsActiveG
-			&& (visModeG == Ctrl_V || visModeG == 'v')
+			&& (visModeG == VIS_CTRL_V || visModeG == VIS_V)
 			&& virtual_active()
 			&& m->l.invert.end != MAXCOL
 			&& m->l.virtualCol < m->l.invert.end
@@ -18112,7 +17904,7 @@ drawLineOnScreen(
 			}
 
 			c.isLineVisible = (lnum >= top->lnum && lnum <= bot->lnum);
-			if (visModeG == Ctrl_V) {
+			if (visModeG == VIS_CTRL_V) {
 				//block mode
 				if (c.isLineVisible) {
 					m.l.invert.start = port->oldCursorFcol;
@@ -18133,7 +17925,7 @@ drawLineOnScreen(
 							m.l.invert.end = m.l.invert.start + 1;
 					}
 				}
-				if (visModeG != 'V' && lnum == bot->lnum) {
+				if (visModeG != VIS_LINE && lnum == bot->lnum) {
 					if (bot->col == MAXCOL)
 						m.l.invert.end = MAXCOL;
 					else {
@@ -18492,7 +18284,7 @@ drawTextLen_for_tabpanel(
 
 //default tabpanel drawing behavior if @tabpanel is empty.
 private void
-draw_tabpanel_default(int tplmode, Tabpanel* tapa) {
+drawTabpanel_default(int tplmode, Tabpanel* tapa) {
 	int modified;
 	Unt countPortals;
 	Unt len = 0;
@@ -18582,7 +18374,7 @@ drawTabpanelUserdefined(int tplmode, Tabpanel* tapa) {
 
 //draw the tabpanel.
 pub void
-draw_tabpanel(Boole isRight) {
+drawTabpanel(Boole isRight) {
 	int saved_keyWasTypedG = keyWasTypedG;
 	int saved_gotInterruptG = gotInterruptG;
 	Unt maxwidth = tabpanel_width();
@@ -18743,7 +18535,7 @@ drawTabpanelPart(
 			tapa.user_defined = NULL;
 			tapa.prow = &row;
 			tapa.pcol = &col;
-			draw_tabpanel_default(tplmode, &tapa);
+			drawTabpanel_default(tplmode, &tapa);
 		}
 
 		unletImpl(u8"g:actual_curtabpage", true);
@@ -18987,32 +18779,9 @@ drawMsgScrollUp(void) {
 	}
 }
 
-pub void
-drawMsgSetCharAtOffset(Unt c, int off, ScreenCell cell) {
-	if (c == ZERO) {
-		mP.glif[off] = ' ';
-		mP.composed[off] = ZERO;
-	} else {
-		//composing chars
-		for (Unt i = 0; i + 1 < MAX_COMBINED_SYMBOLS; ++i) {
-			composingP[MAX_COMBINED_SYMBOLS * off + i] = cell.chars[i + 1];
-			if (cell.chars[i + 1] == 0)
-				break;
-		}
-		if (c >= 0x80 || (MAX_COMBINED_SYMBOLS > 0 && composingP[MAX_COMBINED_SYMBOLS * off] != 0)) {
-			mP.glif[off] = ' ';
-			mP.composed[off] = c;
-		} else {
-			glifP[off] = c;
-			mP.composed[off] = ZERO;
-		}
-	}
-	mP.deco[off] = cellToDecoration(cell.deco.flags, cell.deco.fg, cell.deco.bg);
-}
-
 pub ColNr
 drawGetScreenCol(int offset) {
-	return columnP[offset];
+	return mP.column[offset];
 }
 
 pub ColNr

@@ -303,7 +303,7 @@ void f_listener_flush(Arr(Var) argVars, OUT Var*);
 void f_listener_remove(Arr(Var) argVars, OUT Var* returnVar);
 void may_haulInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int added);
 void haulInvokeListenersOnChangedText(Book* book);
-void remove_listeners(Book* book);
+void bookClearListeners(Book* book);
 void haulChangedBytes(LineNr lnum, ColNr col);
 void haulInsertedBytes(LineNr lnum, ColNr col, int added);
 void haulAppendedLines(LineNr lnum, Long count);

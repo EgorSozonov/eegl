@@ -7360,7 +7360,7 @@ freeBook(Book* book){
 	//b:changedtick uses an item in Book, remove it now
 	dictitem_remove(book->bVars, (DictItem *)&book->changedTick, u8"free book");
 	unref_var_dict(book->bVars);
-	remove_listeners(book);
+	bookClearListeners(book);
 	chaFreeBook(book);
 	eeglFree(book->promptText);
 	evFreeCallback(&book->promptCallback);
@@ -7421,7 +7421,7 @@ freeAttachedData(Book* book, Boole free_options) {     //free options as well
 		hash_init(&book->bVars->hashTable);
 		init_changedtick(book);
 		CHANGEDTICK(book) = tick;
-		remove_listeners(book);
+		bookClearListeners(book);
 	}
 	uc_clear(&book->userCommands);      //clear local user commands
 	llDeleteSigns(book, u8"*");   //delete any signs

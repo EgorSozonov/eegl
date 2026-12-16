@@ -224,7 +224,7 @@ private void nv_put(ActionArg* aArg);
 private void nv_put_opt(ActionArg* aArg, int fix_indent);
 private void n_swapchar(ActionArg* aArg);
 private void nOpenAction(ActionArg* aArg);
-private void n_start_visual_mode(int c);
+private void n_start_visual_mode(VisMode c);
 private void vVisualOperators(ActionArg* aArg);
 private void v_swap_corners(int cmdchar);
 private int plines_correct_topline(Portal* po, LineNr lnum, int limit_winheight);
@@ -2751,7 +2751,7 @@ whEndVisualMode_keep_button(void) {
 
 	//Save the current visStartG area for '< and '> marks, and "gv"
 	curBook->visual = (VisualInfo){
-		.vi_mode = visModeG, .vi_start = visStartG, .vi_end = curPor->cursor,
+		.visMode = visModeG, .vi_start = visStartG, .vi_end = curPor->cursor,
 		.vi_curswant = curPor->cursWant, .kind = visModeG
 	};
 	if (!virtual_active())
@@ -2785,7 +2785,7 @@ reset_VIsual(void) {
 pub void
 whRestoreVisualMode(void) {
 	if (visModeSavedP != VIS_NULL) {
-		 curBook->visual.vi_mode = visModeSavedP;
+		 curBook->visual.visMode = visModeSavedP;
 		 visModeSavedP = VIS_NULL;
 	}
 }
@@ -3595,7 +3595,7 @@ normal_search(
 pub void
 start_selection(void) {
 	//if 'selectmode' contains "key", start Select mode
-	n_start_visual_mode('v');
+	n_start_visual_mode(VIS_V);
 }
 
 //Used after a movement action: If the cursor ends up on the ZERO after the end of the line,
@@ -5709,7 +5709,7 @@ nv_visual(ActionArg* aArg) {
 			if (visReselVcolG == MAXCOL) {
 				curPor->cursWant = MAXCOL;
 				doColAdvance((ColNr)MAXCOL);
-			} ei (visModeG == Ctrl_V) {
+			} ei (visModeG == VIS_CTRL_V) {
 				//Update curswant on the original line, that is where "col" is valid.
 				LineNr lnum = curPor->cursor.lnum;
 				curPor->cursor.lnum = visStartG.lnum;
@@ -5721,11 +5721,11 @@ nv_visual(ActionArg* aArg) {
 				curPor->setCursWant = true;
 			drawCurBookLater(UPD_INVERTED);   //show the inversion
 		} else {
-			n_start_visual_mode(aArg->cmdchar);
+			n_start_visual_mode(visMode);
 			VIsual_select_exclu_adj = false;
 			if (aArg->count0 > 0 && --aArg->count1 > 0) {
 				//With a count select that many characters or lines.
-				if (visModeG == VIS_LINE || visModeG == Ctrl_V)
+				if (visModeG == VIS_LINE || visModeG == VIS_CTRL_V)
 					nv_right(aArg);
 				ei (visModeG == VIS_LINE)
 					nv_down(aArg);
@@ -5772,10 +5772,10 @@ nv_gv_cmd(ActionArg*) {
 	//set cursor to the start of the Visual area, tpos to the end
 	Pos tpos;
 	if (visIsActiveG) {
-		i = visModeG;
-		visModeG = curBook->visual.vi_mode;
-		curBook->visual.vi_mode = i;
-		curBook->visual.kind = i;
+		VisMode temp = visModeG;
+		visModeG = curBook->visual.visMode;
+		curBook->visual.visMode = temp;
+		curBook->visual.kind = temp;
 		i = curPor->cursWant;
 		curPor->cursWant = curBook->visual.vi_curswant;
 		curBook->visual.vi_curswant = i;
@@ -5785,7 +5785,7 @@ nv_gv_cmd(ActionArg*) {
 		curPor->cursor = curBook->visual.vi_start;
 		curBook->visual.vi_start = visStartG;
 	} else {
-		visModeG = curBook->visual.vi_mode;
+		visModeG = curBook->visual.visMode;
 		curPor->cursWant = curBook->visual.vi_curswant;
 		tpos = curBook->visual.vi_end;
 		curPor->cursor = curBook->visual.vi_start;
@@ -6575,7 +6575,7 @@ nv_edit(ActionArg* aArg) {
 	} ei (aArg->cmdchar == K_PS && visIsActiveG) {
 		Pos old_pos = curPor->cursor;
 		Pos old_visual = visStartG;
-		int old_visual_mode = visModeG;
+		VisMode old_visual_mode = visModeG;
 
 		//In Visual mode the selected text is deleted.
 		if (visModeG == VIS_LINE || curPor->cursor.lnum != visStartG.lnum)    {
@@ -6590,7 +6590,7 @@ nv_edit(ActionArg* aArg) {
 		aArg->cmdchar = K_PS;
 
 		if (*ml_get_cursor() != ZERO) {
-			if (old_visual_mode == 'V') {
+			if (old_visual_mode == VIS_LINE) {
 				//In linewise Visual mode insert before the beginning of the next line. When the last
 				//line in the book was deleted then create a new line, otherwise there is not need to
 				//move cursor. Detect this by checking if cursor moved above Visual area.
@@ -6936,10 +6936,10 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 			flags |= PUT_LINE;
 		ei (visModeG == VIS_LINE)
 			flags |= PUT_LINE_SPLIT;
-		if (visModeG == Ctrl_V && dir == FORWARD)
+		if (visModeG == VIS_CTRL_V && dir == FORWARD)
 			flags |= PUT_LINE_FORWARD;
 		dir = BACKWARD;
-		if ((visModeG != 'V' && curPor->cursor.col < curBook->opStart.col)
+		if ((visModeG != VIS_LINE && curPor->cursor.col < curBook->opStart.col)
 				|| (visModeG == VIS_LINE && curPor->cursor.lnum < curBook->opStart.lnum))
 			//cursor is at the end of the line or end of file, put forward.
 			dir = FORWARD;
@@ -7056,7 +7056,7 @@ nOpenAction(ActionArg* aArg) {
 
 //Start Visual mode "c".
 private void
-n_start_visual_mode(int c) {
+n_start_visual_mode(VisMode c) {
 	visModeG = c;
 	visIsActiveG = true;
 	visReselectG = true;
@@ -7113,7 +7113,7 @@ v_swap_corners(int cmdchar) {
 	Pos old_cursor;
 	ColNr left, right;
 
-	if (cmdchar == 'O' && visModeG == Ctrl_V) {
+	if (cmdchar == 'O' && visModeG == VIS_CTRL_V) {
 		old_cursor = curPor->cursor;
 		bookGetLeftRightVcols(curPor, &old_cursor, &visStartG, &left, &right);
 		curPor->cursor.lnum = visStartG.lnum;

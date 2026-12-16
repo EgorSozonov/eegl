@@ -4323,7 +4323,7 @@ cs_help(Invocation*, S) {
 		cmdp++;
 	}
 
-	 wait_return(true);
+	 messWaitEnterKey(true);
 	 return 0;
 }
 
@@ -5140,7 +5140,7 @@ cs_show(Invocation*, S) {
 		}
 	}
 
-	wait_return(false);
+	messWaitEnterKey(false);
 	return CSCOPE_SUCCESS;
 }
 
@@ -5156,7 +5156,7 @@ cs_end(void) {
 //"cscope_connection([{num} , {dbpath} [, {prepend}]])" function
 //Check the existence of a cscope connection.
 pub void
-f_cscope_connection(Arr(Var) argvars, Var *returnVar) {
+f_cscope_connection(Arr(Var) argvars, OUT Var* returnVar) {
 	int num = 0;
 	S dbpath = NULL;
 	S prepend = NULL;

@@ -303,7 +303,7 @@ private void block_insert(
 private int doGetCursorPos2(ColNr col, ColNr coladd);
 private void mb_adjust_opend(Operator *oper);
 private void replaceAndMoveBack(Unt c);
-private int op_replace(Operator *oper, Unt c);
+private int op_replace(Operator* oper, Unt c);
 private void op_tilde(Operator* oper);
 private Boole swapchars(Unt opTy, Pos* pos, int length);
 private int get_last_leader_offset(S line, Byte **flags);
@@ -9377,7 +9377,7 @@ c_redrawtabpanel(Invocation*) {
 	int save_isRedrawingDisabledG = isRedrawingDisabledG;
 	isRedrawingDisabledG = 0;
 
-	draw_tabpanel(uiGetIsTabpanelRight());
+	drawTabpanel(uiGetIsTabpanelRight());
 
 	isRedrawingDisabledG = save_isRedrawingDisabledG;
 	uiOutFlush();
@@ -11523,7 +11523,7 @@ private void
 serialize_visualinfo(BufInfo *bi, VisualInfo *info) {
 	serialize_pos(bi, info->vi_start);
 	serialize_pos(bi, info->vi_end);
-	undo_write_bytes(bi, (Ulong)info->vi_mode, 4);
+	undo_write_bytes(bi, (Ulong)info->visMode, 4);
 	undo_write_bytes(bi, (Ulong)info->vi_curswant, 4);
 }
 
@@ -11532,7 +11532,7 @@ private void
 unserialize_visualinfo(BufInfo *bi, VisualInfo *info) {
 	deserializePos(bi, &info->vi_start);
 	deserializePos(bi, &info->vi_end);
-	info->vi_mode = undo_read_4c(bi);
+	info->visMode = undo_read_4c(bi);
 	info->vi_curswant = undo_read_4c(bi);
 }
 
@@ -13313,7 +13313,7 @@ doOnChangeToText(void) {
 	needRedrawTabpanelG = true;
 }
 
-private Long next_listener_id = 0;
+private Long nextListenerIdP = 0;
 
 //Check if the change at "lnum" is above or overlaps with an existing
 //change. If above then flush changes and invoke listeners.
@@ -13338,11 +13338,9 @@ checkRecordedChanges(Book* book, LineNr lnum, LineNr lnume, Long xtra) {
 	}
 }
 
-//Record a change for listeners added with listener_add(). Always for the current book.
+//Record a change for listeners added with f_listener_add(). Always for the current book.
 private void
 may_record_change(LineNr lnum, ColNr col, LineNr lnume, Long xtra) {
-	Bag* dict;
-
 	if (!curBook->listener)
 		return;
 
@@ -13356,13 +13354,13 @@ may_record_change(LineNr lnum, ColNr col, LineNr lnume, Long xtra) {
 		curBook->recordedChanges->lock = VAR_FIXED;
 	}
 
-	dict = allocBag();
-	bagAddNumber(dict, u8"lnum", (Long)lnum);
-	bagAddNumber(dict, u8"end", (Long)lnume);
-	bagAddNumber(dict, u8"added", (Long)xtra);
-	bagAddNumber(dict, u8"col", (Long)col + 1);
+	Bag* bag = allocBag();
+	bagAddNumber(bag, u8"lnum", (Long)lnum);
+	bagAddNumber(bag, u8"end", (Long)lnume);
+	bagAddNumber(bag, u8"added", (Long)xtra);
+	bagAddNumber(bag, u8"col", (Long)col + 1);
 
-	listAppendBag(curBook->recordedChanges, dict);
+	listAppendBag(curBook->recordedChanges, bag);
 }
 
 //Return something that fits into an int.
@@ -13371,17 +13369,14 @@ trim_to_int(Long x) {
 	return x > INT_MAX ? INT_MAX : x < INT_MIN ? INT_MIN : x;
 }
 
-
-//listener_add() function
 pub void
 f_listener_add(Arr(Var) argVars, OUT Var* returnVar) {
-	Listener* lnr;
-	Book* book = curBook;
 
 	Callback callback = get_callback(&argVars[0]);
-	if (callback.name == NULL)
+	if (!callback.name)
 		return;
 
+	Book* book = curBook;
 	if (argVars[1].tag != VAR_UNKNOWN) {
 		book = evGetBookArg(&argVars[1]);
 		if (book) {
@@ -13390,11 +13385,7 @@ f_listener_add(Arr(Var) argVars, OUT Var* returnVar) {
 		}
 	}
 
-	lnr = ALLOC_CLEAR_ONE(Listener);
-	if (!lnr) {
-		evFreeCallback(&callback);
-		return;
-	}
+	Listener* lnr = ALLOC_CLEAR_ONE(Listener);
 	lnr->next = book->listener;
 	book->listener = lnr;
 
@@ -13402,7 +13393,7 @@ f_listener_add(Arr(Var) argVars, OUT Var* returnVar) {
 	if (callback.needsFreeing)
 		eeglFree(callback.name);
 
-	lnr->id = ++next_listener_id;
+	lnr->id = ++nextListenerIdP;
 	returnVar->number = lnr->id;
 }
 
@@ -13462,7 +13453,7 @@ may_haulInvokeListenersOnChangedText(Book* book, LineNr lnum, LineNr lnume, int 
 	checkRecordedChanges(book, lnum, lnume, added);
 }
 
-//Called when a sequence of changes is done: invoke listeners added with listener_add().
+//Called when a sequence of changes is done: invoke listeners added with f_listener_add().
 pub void
 haulInvokeListenersOnChangedText(Book* book) {
 	Listener* lnr;
@@ -13510,7 +13501,7 @@ haulInvokeListenersOnChangedText(Book* book) {
 	argv[4].list = book->recordedChanges;
 	++textlock;
 
-	for (lnr = book->listener; lnr != NULL; lnr = lnr->next) {
+	for (lnr = book->listener; lnr; lnr = lnr->next) {
 		call_callback(&lnr->callback, -1, &returnVar, 5, argv);
 		clearVar(&returnVar);
 	}
@@ -13538,9 +13529,9 @@ haulInvokeListenersOnChangedText(Book* book) {
 
 //Remove all listeners associated with "book".
 pub void
-remove_listeners(Book* book) {
+bookClearListeners(Book* book) {
 	Listener* next;
-	for (Listener* lnr = book->listener; lnr != NULL; lnr = next) {
+	for (Listener* lnr = book->listener; lnr; lnr = next) {
 		next = lnr->next;
 		evFreeCallback(&lnr->callback);
 		eeglFree(lnr);
@@ -15783,14 +15774,14 @@ replaceAndMoveBack(Unt c) {
 
 //Replace a whole area with one character.
 private int
-op_replace(Operator *oper, Unt c) {
-	int         n, numc;
-	int         num_chars;
+op_replace(Operator* oper, Unt c) {
+	int n, numc;
+	int num_chars;
 	Byte      *newp, *oldp;
 	Unt      newlen, oldlen;
 	BlockDef   bd;
 	Byte      *after_p = NULL;
-	int         had_ctrl_v_cr = false;
+	int had_ctrl_v_cr = false;
 
 	if ((curBook->mem.flags & ML_EMPTY ) || oper->empty)
 		return OK;       //nothing to do
@@ -17184,7 +17175,7 @@ addSubtractImpl(
 		int i;
 
 		//get the number value (unsigned)
-		if (visual && visModeG != 'V')
+		if (visual && visModeG != VIS_LINE)
 			 maxlen = (curBook->visual.vi_curswant == MAXCOL ? linelen - col : length);
 
 		Boole overflow = false;
@@ -17451,7 +17442,7 @@ cursor_pos_info(Bag* dict) {
 				max_pos = visStartG;
 			}
 
-			if (visModeG == Ctrl_V) {
+			if (visModeG == VIS_CTRL_V) {
 				oparg.isVisual = 1;
 				oparg.block_mode = true;
 				oparg.opTy = OP_NOP;
@@ -17548,7 +17539,8 @@ cursor_pos_info(Bag* dict) {
 				else
 					eeSnprintf(
 						 ioBuffG, IOSIZE,
-						 _("Selected %s%ld of %ld Lines; %ld of %ld Words; %ld of %ld Chars; %ld of %ld Bytes"),
+						 _("Selected %s%ld of %ld Lines; %ld of %ld Words; %ld of %ld Chars;"
+							 " %ld of %ld Bytes"),
 						 buf1, line_count_selected,
 						 (Long)curBook->mem.lineCount,
 						 word_count_cursor,
@@ -17780,7 +17772,7 @@ get_op_vcol(Operator* oper, ColNr redo_visStartG_vcol, int initial) { //adjust p
 
 //Information for redoing the previous Visual selection.
 typedef struct {
-	int mode;   //'v', 'V', or Ctrl-V
+	VisMode mode;
 	LineNr lineCount;   //number of lines
 	ColNr vcol;   //number of cols or end column
 	Long count;   //count for Visual operator
@@ -17801,7 +17793,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 	int restart_edit_save;
 
 	//The visual area is remembered for redo
-	static RedoVisual redo_visStartG = {ZERO, 0, 0, 0,0};
+	static RedoVisual redo_visStart = {ZERO, 0, 0, 0,0};
 
 	old_cursor = curPor->cursor;
 
@@ -17869,27 +17861,27 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 
 		if (isRedoVisualBusy) {
 			//Redo of an operation on a Visual area. Use the same size from
-			//redo_visStartG.lineCount and redo_visStartG.vcol.
+			//redo_visStart.lineCount and redo_visStart.vcol.
 			oper->start = curPor->cursor;
-			curPor->cursor.lnum += redo_visStartG.lineCount - 1;
+			curPor->cursor.lnum += redo_visStart.lineCount - 1;
 			if (curPor->cursor.lnum > curBook->mem.lineCount)
 				curPor->cursor.lnum = curBook->mem.lineCount;
-			visModeG = redo_visStartG.mode;
-			if (redo_visStartG.vcol == MAXCOL || visModeG == VIS_V) {
+			visModeG = redo_visStart.mode;
+			if (redo_visStart.vcol == MAXCOL || visModeG == VIS_V) {
 				if (visModeG == VIS_V) {
-					if (redo_visStartG.lineCount <= 1) {
+					if (redo_visStart.lineCount <= 1) {
 						validate_virtcol();
-						curPor->cursWant = curPor->virtCol + redo_visStartG.vcol - 1;
+						curPor->cursWant = curPor->virtCol + redo_visStart.vcol - 1;
 					} else
-						curPor->cursWant = redo_visStartG.vcol;
+						curPor->cursWant = redo_visStart.vcol;
 				} else {
 					curPor->cursWant = MAXCOL;
 				}
 				doColAdvance(curPor->cursWant);
 			}
-			aArg->count0 = redo_visStartG.count;
-			if (redo_visStartG.count != 0)
-				aArg->count1 = redo_visStartG.count;
+			aArg->count0 = redo_visStart.count;
+			if (redo_visStart.count != 0)
+				aArg->count1 = redo_visStart.count;
 			else
 				aArg->count1 = 1;
 		} ei (visIsActiveG) {
@@ -17897,14 +17889,14 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				//Save the current visual area for '< and '> marks, and "gv"
 				curBook->visual.vi_start = visStartG;
 				curBook->visual.vi_end = curPor->cursor;
-				curBook->visual.vi_mode = visModeG;
+				curBook->visual.visMode = visModeG;
 				whRestoreVisualMode();
 				curBook->visual.vi_curswant = curPor->cursWant;
 				curBook->visual.kind = visModeG;
 			}
 
 			oper->start = visStartG;
-			if (visModeG == 'V') {
+			if (visModeG == VIS_LINE) {
 				oper->start.col = 0;
 				oper->start.coladd = 0;
 			}
@@ -17951,7 +17943,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		virtual_op = virtual_active();
 
 		if (visIsActiveG || isRedoVisualBusy) {
-			get_op_vcol(oper, redo_visStartG.vcol, true);
+			get_op_vcol(oper, redo_visStart.vcol, true);
 
 			if (!isRedoVisualBusy && !clipbYank) {
 				//Prepare to reselect and redo Visual: this is based on the size of the Visual text
@@ -17959,13 +17951,13 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				if (curPor->cursWant == MAXCOL)
 					 visReselVcolG = MAXCOL;
 				else {
-					if (visModeG != Ctrl_V) {
+					if (visModeG != VIS_CTRL_V) {
 						bookGetVirtualColInVirtualMode(
 							curPor, &(oper->end), NULL, NULL, &oper->end_vcol
 						);
 					}
-					if (visModeG == Ctrl_V || oper->line_count <= 1) {
-						if (visModeG != Ctrl_V) {
+					if (visModeG == VIS_CTRL_V || oper->line_count <= 1) {
+						if (visModeG != VIS_CTRL_V) {
 							bookGetVirtualColInVirtualMode(
 								 curPor, &(oper->start), &oper->start_vcol, NULL, NULL
 							);
@@ -18016,11 +18008,11 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 						prep_redo(oper->regname, 0L, ZERO, 'v', opchar, extra_opchar, nchar);
 				}
 				if (!isRedoVisualBusy) {
-					redo_visStartG.mode = visModeReselG;
-					redo_visStartG.vcol = visReselVcolG;
-					redo_visStartG.lineCount = visReselLineCountG;
-					redo_visStartG.count = aArg->count0;
-					redo_visStartG.extraArg = aArg->arg;
+					redo_visStart.mode = visModeReselG;
+					redo_visStart.vcol = visReselVcolG;
+					redo_visStart.lineCount = visReselLineCountG;
+					redo_visStart.count = aArg->count0;
+					redo_visStart.extraArg = aArg->arg;
 				}
 			}
 
@@ -18029,11 +18021,11 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			//false.  This makes "d}P" and "v}dP" work the same.
 			if (oper->motion_force == ZERO || oper->motion_type == MLINE)
 				oper->inclusive = true;
-			if (visModeG == 'V')
+			if (visModeG == VIS_LINE)
 				oper->motion_type = MLINE;
 			else {
 				oper->motion_type = MCHAR;
-				if (visModeG != Ctrl_V && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
+				if (visModeG != VIS_CTRL_V && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
 					oper->inclusive = false;
 					//Try to include the newline, unless it's an operator that works on lines only.
 					if (!op_on_lines(oper->opTy) && oper->end.lnum < curBook->mem.lineCount) {
@@ -18207,14 +18199,14 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 			break;
 
 		case OP_FUNCTION: {
-			RedoVisual save_redo_visStartG = redo_visStartG;
+			RedoVisual save_redo_visStart = redo_visStart;
 
 			//call 'operatorfunc'
 			op_function(oper);
 
 			//Restore the info for redoing Visual mode, the function may
 			//invoke another operator and unintentionally change it.
-			redo_visStartG = save_redo_visStartG;
+			redo_visStart = save_redo_visStart;
 			break;
 		}
 
@@ -18272,7 +18264,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 		case OP_ADD:
 		case OP_SUB:
 			visIsActiveG = true;
-			op_addsub(oper, aArg->count1, redo_visStartG.extraArg);
+			op_addsub(oper, aArg->count1, redo_visStart.extraArg);
 			visIsActiveG = false;
 			poRefreshCursorCol();
 			break;

@@ -14459,9 +14459,9 @@ pum_redraw_in_same_position(void) {
 //Reposition the popup menu to adjust for portal layout changes.
 pub void
 pum_may_redraw(void) {
-	PopupItem   *array = displayedItemsS;
-	Unt      len = menuLen;
-	int      selected = selectedItemInd;
+	PopupItem* array = displayedItemsS;
+	Unt len = menuLen;
+	int selected = selectedItemInd;
 
 	if (!pum_visible() || pum_will_redraw)
 		return;  //nothing to do

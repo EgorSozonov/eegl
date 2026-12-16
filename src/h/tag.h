@@ -43,4 +43,4 @@ void c_cscope(Invocation* invo);
 void c_scscope(Invocation* invo);
 void c_cstag(Invocation* invo);
 void cs_end(void);
-void f_cscope_connection(Arr(Var) argvars, Var *returnVar);
+void f_cscope_connection(Arr(Var) argvars, OUT Var* returnVar);

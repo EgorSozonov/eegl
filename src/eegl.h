@@ -1905,7 +1905,7 @@ struct PortInfo {
 typedef struct {
 	Pos vi_start;   //start pos of last VIsual
 	Pos vi_end;      //end position of last Visual
-	VisMode vi_mode;   //Visual_mode of last Visual
+	VisMode visMode;   //Visual_mode of last Visual
 	ColNr vi_curswant;   //MAXCOL from w_curswant
 	VisMode kind; //linewise, block or vertical visual mode?
 } VisualInfo;
@@ -3120,10 +3120,12 @@ typedef struct {
 	void (*finishNativeCb)(void); //native C function to call when the job finishes
 	Callback   jo_callback;
 
-	void (*outNativeCb)(Arr(Byte)); //callbacks for the "stdout" file descriptor. If the native one is present,
+	void (*outNativeCb)(Arr(Byte)); //callbacks for the "stdout" file descriptor. If the native one
+	                                //is present,
 	Callback   jo_out_cb; //only it is called.
 
-	void (*errNativeCb)(Arr(Byte)); //callbacks for the "error" file descriptor. If the native one is present,
+	void (*errNativeCb)(Arr(Byte)); //callbacks for the "error" file descriptor.
+	                                //If the native one is present,
 	Callback   jo_err_cb; //only it is called.
 
 	Callback   closeCb;
@@ -3678,7 +3680,7 @@ struct Portal { //:Portal
 								 //to the current virtual column
 	LineNr lastCursorLine;//where last time @cursorline was drawn
 								 //The next seven are used to update the Visual hiliting:
-	Byte prevVisualMode;  //last known VIsual_mode
+	VisMode prevVisualMode; //last known VIsual_mode
 	LineNr prevVisualEnd; //last known end of visual part
 	ColNr oldCursorFcol;  //first column for block visual part
 	ColNr oldCursorLcol;  //last column for block visual part

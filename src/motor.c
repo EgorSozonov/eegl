@@ -754,7 +754,7 @@ do_intro_line(int row, S mesg, int add_version){
 pub void
 c_intro(Invocation*){
 	screenclear();
-	draw_tabpanel(uiGetIsTabpanelRight());
+	drawTabpanel(uiGetIsTabpanelRight());
 	intro_message(true);
 	messWaitEnterKey(true);
 }

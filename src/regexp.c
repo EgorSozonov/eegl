@@ -1412,7 +1412,7 @@ private int
 reg_match_visual(void) {
 	Pos   top, bot;
 	Portal* wp = exe.portal ? exe.portal : curPor;
-	int mode;
+	VisMode mode;
 	ColNr start, end;
 	ColNr start2, end2;
 	ColNr cols;
@@ -1443,7 +1443,7 @@ reg_match_visual(void) {
 		//a substitute command may have removed some lines
 		if (bot.lnum > curBook->mem.lineCount)
 			bot.lnum = curBook->mem.lineCount;
-		mode = curBook->visual.vi_mode;
+		mode = curBook->visual.visMode;
 		curswant = curBook->visual.vi_curswant;
 	}
 	LineNr lnum = exe.lnum + exe.reg_firstlnum;
@@ -1451,11 +1451,11 @@ reg_match_visual(void) {
 		return false;
 
 	ColNr col = (ColNr)(exe.input - exe.line);
-	if (mode == 'v') {
+	if (mode == VIS_V) {
 		if ((lnum == top.lnum && col < top.col)
 				|| (lnum == bot.lnum && col >= bot.col + 1))
 			return false;
-	} ei (mode == Ctrl_V) {
+	} ei (mode == VIS_CTRL_V) {
 		bookGetVirtualColInVirtualMode(wp, &top, &start, NULL, &end);
 		bookGetVirtualColInVirtualMode(wp, &bot, &start2, NULL, &end2);
 		if (start2 < start)

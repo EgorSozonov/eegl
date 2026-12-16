@@ -7697,9 +7697,9 @@ setmark_pos(int c, Pos *pos, int fnum) {
 			book->visual.vi_start = *pos;
 		else
 			book->visual.vi_end = *pos;
-		if (book->visual.vi_mode == ZERO)
+		if (book->visual.visMode == VIS_NULL)
 			//Visual_mode has not yet been set, use a sane default.
-			book->visual.vi_mode = 'v';
+			book->visual.visMode = VIS_V;
 		return OK;
 	}
 
@@ -7940,7 +7940,7 @@ markGetBookFnum(Book* book, int c, int changefile, int* fnum) {
 		else
 			posp = endp;
 		//For Visual line mode, set mark at begin or end of line
-		if (book->visual.vi_mode == 'V') {
+		if (book->visual.visMode == VIS_LINE) {
 			pos_copy = *posp;
 			posp = &pos_copy;
 			if (c == '<')
@@ -13104,7 +13104,7 @@ current_search(Long   count, Boole forward) {  //true for forward, false for bac
 	} ei (visIsActiveG && LT_POS(curPor->cursor, visStartG) && forward)
 		curPor->cursor = pos;   //put the cursor on the start of the match
 	visIsActiveG = true;
-	visModeG = 'v';
+	visModeG = VIS_V;
 
 	if (p_fdo & FDO_SEARCH && keyWasTypedG)
 		foldOpenCursor();
