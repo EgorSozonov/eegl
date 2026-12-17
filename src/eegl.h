@@ -3541,15 +3541,15 @@ struct Tab {        //:Tab
 //The entry tells how the logical line is currently displayed in the portal. This is updated
 //when displaying the portal. When the display is changed (e.g., when clearing the screen)
 //validLines is changed to exclude invalid entries.
-//When making changes to the book, wl_valid is reset to indicate wl_size may not reflect what
-//is actually in the book.  When wl_valid is false, the entries can only be used to count the
-//number of displayed lines used. wl_lnum and wl_lastlnum are invalid too.
+//When making changes to the book, isValid is reset to indicate wl_size may not reflect what
+//is actually in the book. When isValid is false, the entries can only be used to count the
+//number of displayed lines used. bookLnum and lastBookLnum are invalid too.
 typedef struct w_line {
-	LineNr bookLnum;   //book line number for logical line
-	Short height;   //height in screen lines
-	Boole isValid;   //whether values are valid for text in book
-	Boole isFolded;   //whether this is a range of folded lines
-	LineNr lastBookLnum;   //last book line number for logical line
+	LineNr bookLnum;     //book line number for logical line
+	//Short height;        //height in screen lines
+	Boole isValid;       //whether values are valid for text in book
+	Boole isFolded;      //whether this is a range of folded lines
+	LineNr lastBookLnum; //last book line number for logical line
 } PortLine;
 
 //Portals are kept in a tree of frames. Each frame has a column (FR_COL)
@@ -3758,11 +3758,11 @@ struct Portal { //:Portal
 	int cursorRow, cursorCol; //cursor position in portal
 
 	//Info about the lines currently in the portal is remembered to avoid recomputing it every
-	//time.  The allocated size of lines[] is visibleRowsG. Only the validLines entries are
-	//actually valid. When the display is up-to-date lines[0].wl_lnum is equal to topLine
-	//and lines[validLines - 1].wl_lnum is equal to bottomLine.
-	//Between changing text and updating the display lines[] represents what is currently
-	//displayed.  wl_valid is reset to indicate this. This is used for efficient redrawing.
+	//time. The allocated size of lines[] is visibleRowsG. Only the first validLines entries are
+	//actually valid. When the display is up-to-date, lines[0].lnum == bookLine
+	//and lines[validLines - 1].lnum == bottomLine.
+	//Between changing text and updating the display, lines[] represents what is currently
+	//displayed. isValid is reset to indicate this. This is used for efficient redrawing.
 	int validLines;     //number of valid entries
 	Arr(PortLine) lines;
 

@@ -148,7 +148,7 @@ void validate_virtcol_win(Portal* po);
 void validate_cheight(void);
 void whValidateCursor_col(void);
 int normalPortalColumnOffset(Portal *po);
-void curs_columns(int may_scroll);
+void uiComputeCursorColumns(int may_scroll);
 void textpos2screenpos(
 	Portal* po,
 	Pos* pos,
@@ -168,9 +168,9 @@ void scrollup_clamp(void);
 void normSetEmptyRowCount(Portal* po, int used);
 void scroll_cursor_bot(int min_scroll, int set_topbot);
 void scroll_cursor_halfway(int atend, int prefer_above);
-void cursor_correct(void);
+void uiCorrectCursor(void);
 int pagescroll(int dir, Long count, int half);
-void do_check_cursorbind(void);
+void whCheckCursorBind(void);
 MapBlock* getMappingTableList(int state, int c);
 MapBlock * whGetBufMappingTableList(int state, Unt c);
 int isMappingTableValid(void);

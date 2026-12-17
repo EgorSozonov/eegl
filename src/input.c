@@ -5627,7 +5627,7 @@ mouse_comp_pos(
 				int skip_lines = 0;
 
 				//Adjust for @smoothscroll clipping the top screen lines.
-				//A similar formula is used in curs_columns().
+				//A similar formula is used in uiComputeCursorColumns().
 				if (port->skipCol > width1)
 					skip_lines = (port->skipCol - width1) / width1 + 1;
 				ei (port->skipCol > 0)

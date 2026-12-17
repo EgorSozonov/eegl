@@ -5777,7 +5777,7 @@ scroll_to_fraction(Portal* po, int prevHeight) {
 	}
 
 	if (po == curPor)
-		curs_columns(false);   //validate cursorRow
+		uiComputeCursorColumns(false);   //validate cursorRow
 
 	if (prevHeight > 0)
 		po->prevFraction = po->cursorRow;
@@ -5796,7 +5796,7 @@ portalNewWidth(Portal* po, int width) {
 	invalidate_botline_win(po);
 
 	if (po == curPor)
-		curs_columns(true);   //validate cursorRow
+		uiComputeCursorColumns(true);   //validate cursorRow
 
 	redrawPortLater(po, UPD_NOT_VALID);
 	po->statusLineNeedsRedraw = true;
@@ -12696,7 +12696,7 @@ private int
 check_popup_unhidden(Portal* po) {
 	if (po->pup.propType > 0 && portalIsValid(po->pup.propPort)) {
 		TextProp  prop;
-		LineNr    lnum;
+		LineNr lnum;
 
 		if ((po->pup.flags & POPF_HIDDEN_FORCE) == 0
 			&& find_visible_prop(

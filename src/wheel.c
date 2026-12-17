@@ -237,7 +237,7 @@ private int check_top_offset(void);
 private void update_curswant_force(void);
 private void curs_rows(Portal* po);
 private int virtcol2col(Portal* po, LineNr lnum, int vcol);
-private void cursor_correct_sms(void);
+private void uiCorrectCursor_sms(void);
 private void adjustSkipCol(void);
 private void topline_back_winheight(LineOffset* lp, int winheight);
 private void topline_back(LineOffset *lp);
@@ -2682,7 +2682,7 @@ normal_end:
 		whValidateCursor();   //may need to update leftCol
 		normPostProcessScrollbind(true);
 		whValidateCursor();   //may need to update leftCol
-		do_check_cursorbind();
+		whCheckCursorBind();
 	}
 
 	//May restart edit(), if we got here with CTRL-O in Insert mode (but not
@@ -3336,7 +3336,7 @@ check_scrollbind(LineNr topline_diff) {
 			}
 
 			redraw_later(UPD_VALID);
-			cursor_correct();
+			uiCorrectCursor();
 			curPor->statusLineNeedsRedraw = true;
 		}
 	}
@@ -4691,7 +4691,7 @@ nv_scroll(ActionArg* aArg) {
 
 	//Correct for 'so', except when an operator is pending.
 	if (aArg->oper->opTy == OP_NOP)
-		cursor_correct();
+		uiCorrectCursor();
 	beginline(BL_SOL | BL_FIX);
 }
 
@@ -7689,7 +7689,7 @@ whValidateCursor(void) {
 	check_cursor_lnum();
 	check_cursor_moved(curPor);
 	if ((curPor->cacheState & (VALID_WCOL|VALID_WROW)) != (VALID_WCOL|VALID_WROW))
-		curs_columns(true);
+		uiComputeCursorColumns(true);
 }
 
 //Compute po->cursorLineRow and po->cursorLineHeight, based on the current value of po->bookLine.
@@ -7814,7 +7814,7 @@ whValidateCursor_col(void) {
 
 	//Long line wrapping, adjust curPor->cursorRow
 	if (col >= (ColNr)curPor->width && width > 0)
-		//use same formula as what is used in curs_columns()
+		//use same formula as what is used in uiComputeCursorColumns()
 		col -= ((col - curPor->width) / width + 1) * width;
 	if (col < 0)
 		col = 0;
@@ -7835,7 +7835,7 @@ normalPortalColumnOffset(Portal *po) {
 //Compute curPor->cursorCol and curPor->virtCol.
 //Also update curPor->cursorRow and curPor->cursorLineRow. Also update curPor->leftCol.
 pub void
-curs_columns(int may_scroll) { //when true, may scroll horizontally
+uiComputeCursorColumns(int may_scroll) { //when true, may scroll horizontally
 	int diff;
 	int off_left, off_right;
 	int n;
@@ -7850,7 +7850,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 	whUpdateTopline();
 
 	//Next make sure that cursorLineRow is valid.
-	if (!(curPor->cacheState & VALID_CROW))
+	if ((curPor->cacheState & VALID_CROW) == 0)
 		curs_rows(curPor);
 
 	//will be set by bufGetVirtualColInVirtualMode() but not reset
@@ -7863,7 +7863,9 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		curPor->virtCol = 0;
 		startcol = 0;
 	} else
-		bookGetVirtualColInVirtualMode(curPor, &curPor->cursor, &startcol, &(curPor->virtCol), &endcol);
+		bookGetVirtualColInVirtualMode(
+				curPor, &curPor->cursor, &startcol, &(curPor->virtCol), &endcol
+		);
 
 	int extra = normalPortalColumnOffset(curPor);  //offset for first screen line
 	curPor->cursorCol = curPor->virtCol + extra;
@@ -8091,7 +8093,7 @@ textpos2screenpos(
 
 			//Long line wrapping, adjust row
 			if (col >= (ColNr)po->width && width > 0) {
-				//use same formula as what is used in curs_columns()
+				//use same formula as what is used in uiComputeCursorColumns()
 				int rowoff = ((col - po->width) / width + 1);
 				col -= rowoff * width;
 				row += rowoff;
@@ -8189,7 +8191,7 @@ f_virtcol2col(Arr(Var) argvars, OUT Var* returnVar) {
 //Make sure the cursor is in the visible part of the topline after scrolling
 //the screen with @smoothscroll.
 private void
-cursor_correct_sms(void) {
+uiCorrectCursor_sms(void) {
 	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->bookLine)
 		return;
 
@@ -8266,7 +8268,7 @@ scroll_redraw(int up, Long count) {
 	if (curPor->o.scrollOff > 0) {
 		//Adjust the cursor position for 'scrolloff'.  Mark topLine as
 		//valid, otherwise the screen jumps back at the end of the file.
-		cursor_correct();
+		uiCorrectCursor();
 		check_cursor_moved(curPor);
 		curPor->cacheState |= VALID_TOPLINE;
 
@@ -8292,7 +8294,7 @@ scroll_redraw(int up, Long count) {
 		}
 	}
 
-	cursor_correct_sms();
+	uiCorrectCursor_sms();
 	if (curPor->cursor.lnum != prev_lnum)
 		doColAdvance(curPor->cursWant);
 	redraw_later(UPD_VALID);
@@ -8912,7 +8914,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 			if (width1 > 0) {
 				int skip_lines = 0;
 
-				//A similar formula is used in curs_columns().
+				//A similar formula is used in uiComputeCursorColumns().
 				if (curPor->skipCol > width1)
 					skip_lines += (curPor->skipCol - width1) / width1 + 1;
 				ei (curPor->skipCol > 0)
@@ -9033,7 +9035,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 
 	//Make sure cursor is still visible after adjusting skipcol for "zb".
 	if (set_topbot)
-		cursor_correct_sms();
+		uiCorrectCursor_sms();
 }
 
 //Recompute topline to put the cursor halfway the portal
@@ -9096,7 +9098,7 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 
 	//If not using smoothscroll, we have to iteratively find how many lines to scroll down to
 	//roughly fit the cursor. This may not be right in the middle if the lines' physical height > 1
-	//(e.g. 'wrap' is on).
+	//(e.g. when they soft-wrap due to length).
 	//Depending on "prefer_above" we add a line above or below first.
 	//Loop twice to avoid duplicating code.
 	int done = false;
@@ -9160,20 +9162,16 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 //from the top and bottom, if possible. If not possible, put it at the same position as
 //scroll_cursor_halfway(). When called topline must be valid!
 pub void
-cursor_correct(void) {
-	int      above = 0;       //screen lines above topline
-	LineNr   topline;
-	int      below = 0;       //screen lines below botline
-	LineNr   botline;
-	int      above_wanted, below_wanted;
-	LineNr   cln;          //Cursor Line Number
-	int      max_off;
-	Long   so = curPor->o.scrollOff;
+uiCorrectCursor(void) {
+	int above = 0;       //screen lines above topline
+	int below = 0;       //screen lines below botline
+	int max_off;
+	Long so = curPor->o.scrollOff;
 
 	//How many lines we would like to have above/below the cursor depends on
 	//whether the first/last line of the file is on screen.
-	above_wanted = so;
-	below_wanted = so;
+	int above_wanted = so;
+	int below_wanted = so;
 	if (mouseDraggingG > 0) {
 		above_wanted = mouseDraggingG - 1;
 		below_wanted = mouseDraggingG - 1;
@@ -9193,7 +9191,7 @@ cursor_correct(void) {
 	}
 
 	//If there are sufficient file-lines above and below the cursor, we can return now.
-	cln = curPor->cursor.lnum;
+	LineNr cln = curPor->cursor.lnum; // cursor line number
 	if (cln >= curPor->bookLine + above_wanted
 		&& cln < curPor->bottomLine - below_wanted
 		&& !hasAnyFolding(curPor)
@@ -9205,8 +9203,8 @@ cursor_correct(void) {
 	//the top and the bottom until:
 	//- the desired context lines are found
 	//- the lines from the top is past the lines from the bottom
-	topline = curPor->bookLine;
-	botline = curPor->bottomLine - 1;
+	LineNr topline = curPor->bookLine;
+	LineNr botline = curPor->bottomLine - 1;
 	//count filler lines as context
 	above = curPor->topFill;
 	below = curPor->fillerRowCount;
@@ -9260,7 +9258,7 @@ cursor_correct(void) {
 private int
 get_scroll_overlap(int dir) {
 	LineOffset loff;
-	int       min_height = curPor->height - 2;
+	int min_height = curPor->height - 2;
 
 	validate_botline();
 	if ((dir == BACKWARD && curPor->bookLine == 1)
@@ -9298,9 +9296,9 @@ get_scroll_overlap(int dir) {
 
 	int h4 = loff.height;
 	if (h4 == MAXCOL || h4 + h3 + h2 > min_height || h3 + h2 + h1 > min_height)
-	return min_height + 1;  //1 line overlap
+		return min_height + 1;  //1 line overlap
 	else
-	return min_height;      //2 lines overlap
+		return min_height;      //2 lines overlap
 }
 
 //Scroll "count" lines with 'smoothscroll' in direction "dir". Return true
@@ -9308,10 +9306,10 @@ get_scroll_overlap(int dir) {
 //lines when 'smoothscroll' is disabled.
 private int
 scrollSmoothly(int dir, Long count, Long *curscount) {
-	int      prev_sms = curPor->o.smoothScroll;
-	ColNr   prev_skipcol = curPor->skipCol;
-	LineNr   prev_topline = curPor->bookLine;
-	int      prev_topfill = curPor->topFill;
+	int prev_sms = curPor->o.smoothScroll;
+	ColNr prev_skipcol = curPor->skipCol;
+	LineNr prev_topline = curPor->bookLine;
+	int prev_topfill = curPor->topFill;
 
 	curPor->o.smoothScroll = true;
 	scroll_redraw(dir == FORWARD, count);
@@ -9348,13 +9346,13 @@ scrollSmoothly(int dir, Long count, Long *curscount) {
 //Return FAIL for failure, OK otherwise.
 pub int
 pagescroll(int dir, Long count, int half) {
-	int      nochange = true;
-	int      buflen = curBook->mem.lineCount;
-	ColNr   prev_col = curPor->cursor.col;
-	ColNr   prev_curswant = curPor->cursWant;
-	LineNr   prev_lnum = curPor->cursor.lnum;
-	Operator   oa = { 0 };
-	ActionArg   ca = { 0 };
+	int nochange = true;
+	int buflen = curBook->mem.lineCount;
+	ColNr prev_col = curPor->cursor.col;
+	ColNr prev_curswant = curPor->cursWant;
+	LineNr prev_lnum = curPor->cursor.lnum;
+	Operator oa = { 0 };
+	ActionArg ca = { 0 };
 	ca.oper = &oa;
 
 	if (half) {
@@ -9405,7 +9403,7 @@ pagescroll(int dir, Long count, int half) {
 	}
 
 	if (curPor->o.scrollOff > 0)
-		cursor_correct();
+		uiCorrectCursor();
 	//Move cursor to first line of closed fold.
 	foldAdjustCursor();
 
@@ -9425,9 +9423,9 @@ pagescroll(int dir, Long count, int half) {
 }
 
 pub void
-do_check_cursorbind(void) {
+whCheckCursorBind(void) {
 	static Portal* prev_curPor = NULL;
-	static Pos   prev_cursor = {0, 0, 0};
+	static Pos prev_cursor = {0, 0, 0};
 
 	if (curPor == prev_curPor && EQUAL_POS(curPor->cursor, prev_cursor))
 		return;
@@ -12161,7 +12159,7 @@ edit(Unt commChar, Boole startln, Long count){
 
 		if (curPor->o.diff) {
 			normPostProcessScrollbind(true);
-			do_check_cursorbind();
+			whCheckCursorBind();
 		}
 		if (count <= 1)
 			update_curswant();

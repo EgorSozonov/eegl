@@ -2888,7 +2888,7 @@ c_substitute(Invocation* invo) {
 					setmouse();      //disable mouse in xterm
 					curPor->cursor.col = regmatch.startpos[0].col;
 					if (curPor->o.diff)
-						do_check_cursorbind();
+						whCheckCursorBind();
 
 
 					//Loop until 'y', 'n', 'q', CTRL-E or CTRL-Y typed.
@@ -8671,7 +8671,7 @@ c_syncbind(Invocation*) {
 				scrolldown(-y, true);
 			curPor->scbindPos = topline;
 			redraw_later(UPD_VALID);
-			cursor_correct();
+			uiCorrectCursor();
 			curPor->statusLineNeedsRedraw = true;
 		}
 	}
