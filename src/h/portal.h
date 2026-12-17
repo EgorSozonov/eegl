@@ -134,6 +134,8 @@ int getLastPortId(void);
 int portalLocked(Portal* po);
 void didChangePortalSettingCurPor(void);
 void didChangePortalSetting(Portal *po);
+void portAllocateStuff();
+void portClearNextPopupMask();
 Portal * getPortalById(int id);
 Portal * getPortAndTab(int id, OUT Tab** result);
 Portal * portFindByNr(Var* vp, Tab* t);

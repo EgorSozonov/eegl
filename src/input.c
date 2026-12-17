@@ -3566,7 +3566,7 @@ inputInitCharLens(void) {
 //1 for punctuation
 //2 for an alphanumeric word character
 //>2 for other word characters, including CJK and emoji
-pub int
+pub Unt
 mb_get_class(S p) {
 	return inpGetClassForBook(p, curBook);
 }

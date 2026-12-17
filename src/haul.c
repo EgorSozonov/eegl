@@ -16917,7 +16917,7 @@ doCharwiseBlockPrep(
 	if (lnum == start.lnum) {
 		startcol = start.col;
 		if (virtual_op) {
-			getvcol(curPor, &start, &cs, NULL, &ce);
+			bookGetVCol(OUT curPor, OUT &start, OUT &cs, NULL, OUT &ce);
 			if (ce != cs && start.coladd > 0) {
 				//Part of a tab selected -- but don't double-count it.
 				bdp->start_char_vcols = ce - cs + 1;
@@ -16932,7 +16932,7 @@ doCharwiseBlockPrep(
 	if (lnum == end.lnum) {
 		endcol = end.col;
 		if (virtual_op) {
-			getvcol(curPor, &end, &cs, NULL, &ce);
+			bookGetVCol(OUT curPor, OUT &end, OUT &cs, NULL, OUT &ce);
 			if (p[endcol] == ZERO || (cs + end.coladd < ce
 				//Don't add space for double-wide char; endcol will be on last byte of multi-byte char
 				&& (*mb_head_off)(p, p + endcol) == 0))
@@ -18567,7 +18567,7 @@ doColAdvance2(
 			//The width of the last character is used to set coladd.
 			if (!one_more) {
 				ColNr scol, ecol;
-				getvcol(curPor, pos, OUT &scol, NULL, OUT &ecol);
+				bookGetVCol(OUT curPor, OUT pos, OUT &scol, NULL, OUT &ecol);
 				pos->coladd = ecol - scol;
 			}
 		} else {
@@ -18903,7 +18903,7 @@ get_number_indent(LineNr lnum) {
 
 	if (pos.lnum == 0 || *ml_get_pos(&pos) == ZERO)
 		 return -1;
-	getvcol(curPor, &pos, &col, NULL, NULL);
+	bookGetVCol(OUT curPor, OUT &pos, OUT &col, NULL, NULL);
 	return (int)col;
 }
 
@@ -19085,8 +19085,8 @@ opChangeIndent(
 	int i;
 
 	//for the following tricks we don't want list mode
-	int save_p_list = curPor->o.list;
-	curPor->o.list = false;
+	int save_p_list = curPor->o.showListChars;
+	curPor->o.showListChars = false;
 	ignore_text_props = true;
 	ColNr vc = bookGetVcolNoList(&curPor->cursor);
 	int vcol = vc;
@@ -19168,7 +19168,7 @@ opChangeIndent(
 		insstart_less = MAXCOL;
 	}
 
-	curPor->o.list = save_p_list;
+	curPor->o.showListChars = save_p_list;
 
 	if (necursor_col <= 0)
 		curPor->cursor.col = 0;
@@ -19227,8 +19227,8 @@ c_retab(Invocation *eap) {
 	LineNr   last_line = 0;      //last changed line
 	int      is_indent_only = 0;   //Only process leading whitespace
 
-	save_list = curPor->o.list;
-	curPor->o.list = 0;       //don't want list mode here
+	save_list = curPor->o.showListChars;
+	curPor->o.showListChars = 0;       //don't want list mode here
 
 	ptr = eap->arg;
 	if (STRNCMP(ptr, "-indentonly", 11) == 0 && IS_WHITE_OR_ZERO(ptr[11])) {
@@ -19348,7 +19348,7 @@ c_retab(Invocation *eap) {
 	if (first_line != 0)
 		haulChangedLines(first_line, 0, last_line + 1, 0L);
 
-	curPor->o.list = save_list;   //restore 'list'
+	curPor->o.showListChars = save_list;   //restore 'list'
 
 	curBook->o.shiftWidth = new_ts;
 	doColAdvance(curPor->cursWant);

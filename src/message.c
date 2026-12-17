@@ -92,7 +92,7 @@ private void printWithDecoAndMaxLen(Arr(Byte const) str, int maxlen, char flags)
 private void put_messagePort(Portal *wp, int where, Byte *t_s, Byte *end, LineNr lnum);
 private void toDisplay(S str, int maxlen, Byte flags, Boole recurse);
 private void t_puts(int* t_col, S theText, S sentinel, Byte flags);
-private void msg_screen_putchar(int c, char flags);
+private void msg_put_char(Unt c, char flags);
 private void msg_moremsg(int full);
 private int msg_check_screen(void);
 private void redir_write(Byte *str, int maxlen);
@@ -629,10 +629,10 @@ str2specialbuf(Byte *sp, OUT Byte *builder, int len) {
 //print line for :print or :list command
 pub void
 msg_prt_line(S s, int list) {
-	Unt      c;
-	int      n_extra = 0;
-	Unt      c_extra = 0;
-	int      c_final = 0;
+	Unt c;
+	int n_extra = 0;
+	Unt c_extra = 0;
+	int c_final = 0;
 	S p_extra = NULL;       //init to make SASC shut up
 	int      n;
 	char      flags = 0;
@@ -640,7 +640,7 @@ msg_prt_line(S s, int list) {
 	int      l;
 	Byte builder[MB_MAXBYTES + 1];
 
-	if (curPor->o.list)
+	if (curPor->o.showListChars)
 		list = true;
 
 	if (list) {
@@ -741,7 +741,7 @@ drawText_mbyte(S s, int l, char flags) {
 	int cw = mb_ptr2cells(s);
 	if (cw > 1 && ( msgColG == visibleColsG - 1)) {
 		//Doesn't fit, print a highlighted '>' to fill it up.
-		msg_screen_putchar('>', getDecoFlags(HILITE_None));
+		msg_put_char('>', getDecoFlags(HILITE_None));
 		return s;
 	}
 
@@ -2434,7 +2434,7 @@ toDisplay(S str, int maxlen, Byte flags, Boole recurse){
 			if (messagePort)
 				msgColG = (msgColG + 7) % 8;
 			else do
-				msg_screen_putchar(' ', flags);
+				msg_put_char(' ', flags);
 			while (msgColG & 7);
 		} else    {
 			cw = mb_ptr2cells(s);
@@ -2451,7 +2451,7 @@ toDisplay(S str, int maxlen, Byte flags, Boole recurse){
 				if (l > 1)
 					s = drawText_mbyte(s, l, flags) - 1;
 				else
-					msg_screen_putchar(*s, flags);
+					msg_put_char(*s, flags);
 			} else {
 				//postpone this character until later
 				if (t_col == 0)
@@ -2522,9 +2522,9 @@ msg_use_printf(void){
 //Put a character on the screen at the current message position and advance to the next position.
 //Only for printable ASCII!
 private void
-msg_screen_putchar(int c, char flags) {
+msg_put_char(Unt c, char flags) {
 	msg_didout = true;      //remember that line is not empty
-	screen_putchar(c, msgRowG, msgColG, flags); {
+	drawPutchar(c, msgRowG, msgColG, flags); {
 		if (++msgColG >= visibleColsG) {
 			msgColG = 0;
 			++msgRowG;

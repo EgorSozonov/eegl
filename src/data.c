@@ -8525,7 +8525,7 @@ fuzzyMatchStr_with_pos(S str, S pat) {
 //Find the end of the word. Assumes it starts inside a word. Return a pointer to after the word
 pub S
 find_word_end(S ptr) {
-	int start_class = mb_get_class(ptr);
+	Unt start_class = mb_get_class(ptr);
 	if (start_class > 1) {
 		while (*ptr != ZERO) {
 			ptr += utfCharLen(ptr);
@@ -12374,7 +12374,7 @@ free_all_mem(void) {
 	//Free all books. Reset 'autochdir' to avoid accessing things that were freed already.
 	Book* book;
 	for (book = firstBook; book; ) {
-		BookRef    bufref;
+		BookRef bufref;
 		bookStoreInRef(OUT &bufref, book);
 		Book* nextBook = book->next;
 		bookClose(NULL, book, DOBUF_WIPE, false, false);
@@ -12405,7 +12405,7 @@ free_all_mem(void) {
 	//message history
 	for (;;) {
 		if (delete_first_msg() == FAIL)
-			 break;
+			break;
 	}
 
 	channel_free_all();
@@ -12419,7 +12419,7 @@ free_all_mem(void) {
 	free_cur_term();
 
 	//screenlines (can't display anything now!)
-	free_screenlines();
+	uiFreeDrawStuff();
 
 	clear_hl_tables();
 

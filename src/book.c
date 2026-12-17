@@ -5871,9 +5871,9 @@ bookTranscharByte(Unt c) {
 }
 
 //Return the number of characters 'c' will take on the screen, taking into account the size of
-//a tab Use a define to make it fast, this is used very often!!! Also see getvcol() below.
+//a tab Use a define to make it fast, this is used very often!!! Also see bookGetVCol() below.
 # define RET_PORT_BOOK_CHARSIZE(po, book, p, col) \
-	if ((p)[0] == TAB && (!(po)->o.list || listCharsG.tab1)) { \
+	if ((p)[0] == TAB && (!(po)->o.showListChars || listCharsG.tab1)) { \
 		int ts = (book)->o.shiftWidth; \
 		return (int)(ts - (col % ts)); \
 	} else \
@@ -5938,7 +5938,7 @@ linetabsize(Portal *po, LineNr lnum) {
 //Like linetabsize(), but counts the size of 'listchars' "eol".
 pub int
 linetabsize_eol(Portal *po, LineNr lnum) {
-	return linetabsize(po, lnum) + ((po->o.list && listCharsG.eol != ZERO) ? 1 : 0);
+	return linetabsize(po, lnum) + ((po->o.showListChars && listCharsG.eol != ZERO) ? 1 : 0);
 }
 
 //Like linetabsize(), but exclude 'above'/'after'/'right'/'below' aligned
@@ -6151,7 +6151,7 @@ win_lbr_chartabsize(CharTableSize* cts){
 		return win_nolbr_chartabsize(cts);
 	}
 
-	int has_lcs_eol = po->o.list && listCharsG.eol != ZERO;
+	int has_lcs_eol = po->o.showListChars && listCharsG.eol != ZERO;
 
 	//First get the normal size, without text properties
 	int size = win_chartabsize(po, s, vcol);
@@ -6258,7 +6258,7 @@ win_nolbr_chartabsize(CharTableSize* cts){
 	S s = cts->cts_ptr;
 	ColNr col = cts->cts_vcol;
 
-	if (s[0] == TAB && (!po->o.list || listCharsG.tab1)) {
+	if (s[0] == TAB && (!po->o.showListChars || listCharsG.tab1)) {
 		int n = po->book->o.shiftWidth;
 		return (int)(n - (col % n));
 	}
@@ -6288,12 +6288,12 @@ inPortalBorder(Portal *po, ColNr vcol) {
 //
 //This is used very often, keep it fast!
 pub void
-getvcol(
-	Portal* po,
-	Pos* pos,
-	ColNr* start,
-	ColNr* cursor,
-	ColNr* end
+bookGetVCol(
+	OUT Portal* po,
+	OUT Pos* pos,
+	OUT ColNr* start,
+	OUT ColNr* cursor,
+	OUT ColNr* end
 ) {
 	int incr;
 	int head;
@@ -6311,7 +6311,7 @@ getvcol(
 	//When @list is not set and there are no text properties with "text", use a simple loop.
 	//Also use this when 'list' is set but tabs take their normal size.
 	Unt c;
-	if ((!po->o.list || listCharsG.tab1 != ZERO) && !cts.cts_has_prop_with_text) {
+	if ((!po->o.showListChars || listCharsG.tab1 != ZERO) && !cts.cts_has_prop_with_text) {
 		for (;;) {
 			head = 0;
 			c = *ptr;
@@ -6364,7 +6364,7 @@ getvcol(
 	}
 	clear_chartabsize_arg(&cts);
 
-	if (*ptr == ZERO && pos->col < MAXCOL && pos->col > ptr - line)
+	if (ptr[0] == ZERO && pos->col < MAXCOL && pos->col > ptr - line)
 		pos->col = ptr - line;
 
 	if (start)
@@ -6374,7 +6374,7 @@ getvcol(
 	if (cursor) {
 		if (*ptr == TAB
 			&& (stateG & MODE_NORMAL)
-			&& !po->o.list
+			&& !po->o.showListChars
 			&& !virtual_active()
 			&& !(visIsActiveG
 					&& LTOREQ_POS(*pos, visStartG))
@@ -6397,15 +6397,15 @@ getvcol(
 //Get virtual cursor column in the current portal, pretending @list is off.
 pub ColNr
 bookGetVcolNoList(Pos* posp) {
-	Boole list_save = curPor->o.list;
+	Boole list_save = curPor->o.showListChars;
 
-	curPor->o.list = false;
+	curPor->o.showListChars = false;
 	ColNr vcol;
 	if (posp->coladd)
 		bookGetVirtualColInVirtualMode(curPor, posp, NULL, OUT &vcol, NULL);
 	else
-		getvcol(curPor, posp, NULL, OUT &vcol, NULL);
-	curPor->o.list = list_save;
+		bookGetVCol(OUT curPor, OUT posp, NULL, OUT &vcol, NULL);
+	curPor->o.showListChars = list_save;
 	return vcol;
 }
 
@@ -6422,7 +6422,7 @@ bookGetVirtualColInVirtualMode(
 		//For virtual mode, only want one value
 
 		ColNr col;
-		getvcol(po, pos, OUT &col, NULL, NULL);
+		bookGetVCol(OUT po, OUT pos, OUT &col, NULL, NULL);
 
 		ColNr coladd = pos->coladd;
 		ColNr endadd = 0;
@@ -6447,7 +6447,7 @@ bookGetVirtualColInVirtualMode(
 		if (end)
 			 *end = col + endadd;
   } else
-	  getvcol(po, pos, start, cursor, end);
+	  bookGetVCol(OUT po, OUT pos, OUT start, OUT cursor, OUT end);
 }
 
 //Get the leftmost and rightmost virtual column of pos1 and pos2. Used for Visual block mode.

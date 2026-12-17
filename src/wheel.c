@@ -2861,9 +2861,7 @@ find_ident_at_pos(
 ) {
 	int col = 0;   //init to shut up GCC
 	int i;
-	int this_class = 0;
-	int prev_class;
-	int prevcol;
+	Unt this_class = 0;
 	int bn = 0;      //bracket nesting
 
 	//if i == 0: try to find an identifier
@@ -2892,8 +2890,8 @@ find_ident_at_pos(
 		else
 			this_class = mb_get_class(ptr + col);
 		while (col > 0 && this_class != 0) {
-			prevcol = col - 1 - (*mb_head_off)(ptr, ptr + col - 1);
-			prev_class = mb_get_class(ptr + prevcol);
+			int prevcol = col - 1 - (*mb_head_off)(ptr, ptr + col - 1);
+			Unt prev_class = mb_get_class(ptr + prevcol);
 			if (this_class != prev_class
 				&& (i == 0
 					|| prev_class == 0
@@ -3626,7 +3624,7 @@ unadjust_for_sel_inner(Pos *pp) {
 		--pp->col;
 		mb_adjustpos(curBook, pp);
 		if (virtual_active()) {
-			getvcol(curPor, pp, &cs, NULL, &ce);
+			bookGetVCol(OUT curPor, OUT pp, OUT &cs, NULL, OUT &ce);
 			pp->coladd = ce - cs;
 		}
 	} ei (pp->lnum > 1) {
@@ -4996,7 +4994,7 @@ nv_csearch(ActionArg* aArg) {
 		&& (t_cmd || aArg->oper->opTy != OP_NOP)
 	) {
 		ColNr scol, ecol;
-		getvcol(curPor, &curPor->cursor, OUT &scol, NULL, OUT &ecol);
+		bookGetVCol(OUT curPor, OUT &curPor->cursor, OUT &scol, NULL, OUT &ecol);
 		curPor->cursor.coladd = ecol - scol;
 	} else
 		curPor->cursor.coladd = 0;
@@ -8084,7 +8082,7 @@ textpos2screenpos(
 			row += po->windowRow + 1;
 			coloff = po->windowCol + 1 + off;
 		} else {
-			getvcol(po, pos, &scol, &ccol, &ecol);
+			bookGetVCol(OUT po, OUT pos, OUT &scol, OUT &ccol, OUT &ecol);
 
 			//similar to what is done in whValidateCursor_col()
 			col = scol;
@@ -12894,7 +12892,7 @@ edit_putchar(int c, Boole needDoHilite) {
 		screen_getbytes(pc_row, pc_col, pc_bytes, OUT &charDecoFlagsP);
 		pc_status = PC_STATUS_SET;
 	}
-	screen_putchar(c, pc_row, pc_col, decoFl);
+	drawPutchar(c, pc_row, pc_col, decoFl);
 }
 
 //Set the insert start position for when using a prompt book.
@@ -14645,7 +14643,7 @@ ins_tab(void) {
 		Pos* cursor;
 		ColNr want_vcol, vcol;
 		int change_col = -1;
-		int save_list = curPor->o.list;
+		int save_list = curPor->o.showListChars;
 		S tab = u8"\t";
 		CharTableSize   cts;
 
@@ -14654,7 +14652,7 @@ ins_tab(void) {
 		cursor = &curPor->cursor;
 
 		//When 'L' is not in 'cpoptions' a tab always takes up 'ts' spaces.
-		curPor->o.list = false;
+		curPor->o.showListChars = false;
 
 		//Find first white before the cursor
 		Pos fpos = curPor->cursor;
@@ -14664,8 +14662,8 @@ ins_tab(void) {
 		}
 
 		//compute virtual column numbers of first white and cursor
-		getvcol(curPor, &fpos, OUT &vcol, NULL, NULL);
-		getvcol(curPor, cursor, OUT &want_vcol, NULL, NULL);
+		bookGetVCol(OUT curPor, OUT &fpos, OUT &vcol, NULL, NULL);
+		bookGetVCol(OUT curPor, OUT cursor, OUT &want_vcol, NULL, NULL);
 
 		bookInitCharsForKeywordsSizeArg(&cts, curPor, 0, vcol, tab, tab);
 
@@ -14730,7 +14728,7 @@ ins_tab(void) {
 				cursor->col -= i;
 			}
 		}
-		curPor->o.list = save_list;
+		curPor->o.showListChars = save_list;
 	}
 	return false;
 }
@@ -14825,7 +14823,7 @@ get_nolist_virtcol(void) {
 			|| !curPor->book->mem.mfile
 			|| curPor->cursor.lnum > curPor->book->mem.lineCount)
 		return 0;
-	if (curPor->o.list)
+	if (curPor->o.showListChars)
 		return bookGetVcolNoList(&curPor->cursor);
 	validate_virtcol();
 	return curPor->virtCol;
@@ -18984,9 +18982,9 @@ ins_compl_delete(void) {
 	//In insert mode: Delete the typed part.
 	//In replace mode: Put the old characters back, if any.
 	int col = compl_col + (compl_status_adding() ? compl_length : 0);
-	Text   remaining = {NULL, 0};
-	int       orig_col;
-	int   has_preinsert = ins_compl_preinsert_effect();
+	Text remaining = {NULL, 0};
+	int orig_col;
+	int has_preinsert = ins_compl_preinsert_effect();
 	if (has_preinsert) {
 		col += (int)ins_compl_leader_len();
 		curPor->cursor.col = compl_ins_end_col;
@@ -19537,12 +19535,10 @@ get_normal_compl_info(S line, int startcol, ColNr curs_col) {
 	} else {
 		//Search the point of change class of multibyte character
 		//or not a word single byte character backward.
-		int head_off;
-
 		startcol -= (*mb_head_off)(line, line + startcol);
-		int base_class = mb_get_class(line + startcol);
+		Unt base_class = mb_get_class(line + startcol);
 		while (--startcol >= 0) {
-			head_off = (*mb_head_off)(line, line + startcol);
+			int head_off = mb_head_off(line, line + startcol);
 			if (base_class != mb_get_class(line + startcol - head_off))
 				break;
 			startcol -= head_off;

@@ -286,7 +286,7 @@ private void get_borderchars(Bag* bag, Portal* po);
 private void get_moved_list(Bag* bag, Portal* po);
 private int invoke_popup_filter(Portal* po, int c);
 private void popup_update_mask(Portal* po, int width, int height);
-private int popupMaskGed(Portal* po, int width, int height, int screencol, int screenline);
+private int popupMasked(Portal* po, int width, int height, int screencol, int screenline);
 private void update_popupTransparencyG(Portal* po, int val);
 private int check_popup_unhidden(Portal* po);
 private inline int popup_need_position_adjust(Portal* po);
@@ -346,6 +346,12 @@ private void bexpr_eval(
 );
 //}}}
 //{{{portals
+
+//Array with size Rows x Columns containing zindex of popups.
+private Arr(Short) popupMaskNextP = NULL;
+
+//Flag set to true when popup_mask needs to be updated.
+private int needRefreshPopupMaskP = true;
 
 #define TCL_LEFT      0
 #define TCL_USELAST   1
@@ -5617,7 +5623,7 @@ plines_win_nofold(Portal *wp, LineNr lnum) {
 
 	//If list mode is on, then the '$' at the end of the line may take up one
 	//extra column.
-	if (wp->o.list && listCharsG.eol != ZERO)
+	if (wp->o.showListChars && listCharsG.eol != ZERO)
 		col += 1;
 
 	//Add column offset for 'number', 'relativenumber' and 'foldcolumn'.
@@ -5684,7 +5690,7 @@ plinesUpToCol(Portal *wp, LineNr lnum, Long column) {
 	//This only fixes an error when the TAB wraps from one screen line to the next (when
 	//'columns' is not a multiple of 'ts') -- webb.
 	Long col = cts.cts_vcol;
-	if (*cts.cts_ptr == TAB && (stateG & MODE_NORMAL) && (!wp->o.list || listCharsG.tab1))
+	if (*cts.cts_ptr == TAB && (stateG & MODE_NORMAL) && (!wp->o.showListChars || listCharsG.tab1))
 		col += win_lbr_chartabsize(&cts) - 1;
 	clear_chartabsize_arg(&cts);
 
@@ -6243,6 +6249,17 @@ didChangePortalSetting(Portal *po) {
 	changed_line_abv_curs_po(po);
 	po->cacheState &= ~(VALID_BOTLINE|VALID_BOTLINE_AP|VALID_TOPLINE);
 	redrawPortLater(po, UPD_NOT_VALID);
+}
+
+pub void
+portAllocateStuff() {
+	popupMaskNextP = LALLOC_MULT(Short, visibleRowsG * visibleColsG);
+	needRefreshPopupMaskP = true;
+}
+
+pub void
+portClearNextPopupMask() {
+	EE_CLEAR(popupMaskNextP);
 }
 
 
@@ -9816,27 +9833,26 @@ f_foldtextresult(Arr(Var) argvars, Var* returnVar) {
 }
 
 //}}}
-//{{{popup portals. See :help popup
+//{{{popup portals. See ;help popup
 
 //Tab that was used to fill popup_mask.
 private Tab* popupMaskTabS INIT(= NULL);
 
 #define NOTIFICATION_TIMEOUT 3000 //milliseconds for notification kind of popups
 
-
 //Values for w_popup_flags.
-#define POPF_IS_POPUP    0x01   //this is a popup portal
-#define POPF_HIDDEN      0x02   //popup is not displayed
+#define POPF_IS_POPUP     0x01   //this is a popup portal
+#define POPF_HIDDEN       0x02   //popup is not displayed
 #define POPF_HIDDEN_FORCE 0x04  //popup is explicitly set to not be displayed
-#define POPF_CURSORLINE  0x08   //popup is highlighting at the cursorline
-#define POPF_ON_CMDLINE  0x10   //popup overlaps command line
-#define POPF_DRAG        0x20   //popup can be moved by dragging border
-#define POPF_DRAGALL     0x40   //popup can be moved by dragging everywhere
-#define POPF_RESIZE      0x80   //popup can be resized by dragging
-#define POPF_MAPPING    0x100   //mapping keys
-#define POPF_INFO       0x200   //used for info of popup menu
-#define POPF_INFO_MENU  0x400   //align info popup with popup menu
-#define POPF_POSINVERT  0x800   //vertical position can be inverted
+#define POPF_CURSORLINE   0x08   //popup is highlighting at the cursorline
+#define POPF_ON_CMDLINE   0x10   //popup overlaps command line
+#define POPF_DRAG         0x20   //popup can be moved by dragging border
+#define POPF_DRAGALL      0x40   //popup can be moved by dragging everywhere
+#define POPF_RESIZE       0x80   //popup can be resized by dragging
+#define POPF_MAPPING     0x100   //mapping keys
+#define POPF_INFO        0x200   //used for info of popup menu
+#define POPF_INFO_MENU   0x400   //align info popup with popup menu
+#define POPF_POSINVERT   0x800   //vertical position can be inverted
 
 typedef struct {
 	S pp_name;
@@ -9995,7 +10011,7 @@ set_mousemoved_columns(Portal* po, Unt flags) {
 	S text;
 	int col;
 	Pos pos;
-	ColNr   mcol;
+	ColNr mcol;
 
 	if (find_word_under_cursor(mouseRowG, mouseColG, true, flags,
 				  &textwp, &pos.lnum, &text, NULL, &col) != OK)
@@ -10004,11 +10020,11 @@ set_mousemoved_columns(Portal* po, Unt flags) {
 	//convert text column to mouse column
 	pos.col = col;
 	pos.coladd = 0;
-	getvcol(textwp, &pos, &mcol, NULL, NULL);
+	bookGetVCol(OUT textwp, OUT &pos, OUT &mcol, NULL, NULL);
 	po->pup.mouseMinCol = mcol;
 
 	pos.col = col + (ColNr)STRLEN(text) - 1;
-	getvcol(textwp, &pos, NULL, NULL, &mcol);
+	bookGetVCol(OUT textwp, OUT &pos, NULL, NULL, OUT &mcol);
 	po->pup.mouseMaxCol = mcol;
 	eeglFree(text);
 }
@@ -10661,7 +10677,7 @@ applyParams(Portal* po, Bag* params, int create) {
 		po->cacheState &= ~VALID_BOTLINE;
 	}
 
-	needRefreshPopupMaskG = true;
+	needRefreshPopupMaskP = true;
 	highlightCurrentLine(po);
 
 	return OK;
@@ -11151,7 +11167,7 @@ adjustPosition(Portal* po) {
 		redrawPortLater(po, UPD_NOT_VALID);
 		if (po->pup.flags & POPF_ON_CMDLINE)
 			mustClearCommlineG = true;
-		needRefreshPopupMaskG = true;
+		needRefreshPopupMaskP = true;
 	}
 }
 
@@ -11609,7 +11625,7 @@ createPopup(Arr(Var) argvars, OUT Var* returnVar, PopupKind kind) { //:createPop
 	po->vsepWidth = 0;
 
 	redraw_all_later(UPD_NOT_VALID);
-	needRefreshPopupMaskG = true;
+	needRefreshPopupMaskP = true;
 
 	return po;
 }
@@ -11917,7 +11933,7 @@ popup_hide(Portal* po) {
 	if (po->windowRow + popup_height(po) >= (int)commlineRowG)
 		mustClearCommlineG = true;
 	redraw_all_later(UPD_NOT_VALID);
-	needRefreshPopupMaskG = true;
+	needRefreshPopupMaskP = true;
 }
 
 //popup_hide({id})
@@ -11939,7 +11955,7 @@ popup_show(Portal* po) {
 
 	po->pup.flags &= ~POPF_HIDDEN;
 	redraw_all_later(UPD_NOT_VALID);
-	needRefreshPopupMaskG = true;
+	needRefreshPopupMaskP = true;
 }
 
 //popup_show({id})
@@ -12013,7 +12029,7 @@ popup_free(Portal* po) {
 		messagePortP = NULL;
 
 	redraw_all_later(UPD_NOT_VALID);
-	needRefreshPopupMaskG = true;
+	needRefreshPopupMaskP = true;
 }
 
 private void
@@ -12036,7 +12052,7 @@ portErrorIfPopup() {
 //Return OK if the popup was closed, FAIL otherwise.
 pub int
 popup_close(int id, int force) {
-	Portal   *prev = NULL;
+	Portal* prev = NULL;
 	//go through global popups
 	for (Portal* po = firstPopupPortG; po; prev = po, po = po->next) {
 		if (po->id == id) {
@@ -12632,7 +12648,7 @@ popup_update_mask(Portal* po, int width, int height) {
 //Return true if "col" / "line" matches with an entry in pup.mask.
 //"col" and "line" are screen coordinates.
 private int
-popupMaskGed(Portal* po, int width, int height, int screencol, int screenline) {
+popupMasked(Portal* po, int width, int height, int screencol, int screenline) {
 	int col = screencol - po->windowCol + po->pup.leftOff;
 	int line = screenline - po->windowRow;
 
@@ -12740,7 +12756,7 @@ may_update_popup_mask(int type) {
 	//Need to recompute when switching tabs. Also recompute when the type is UPD_CLEAR or
 	//UPD_NOT_VALID, something basic (such as the screen size) must have changed.
 	if (popupMaskTabS != curtab || type >= UPD_NOT_VALID) {
-		needRefreshPopupMaskG = true;
+		needRefreshPopupMaskP = true;
 		redraw_all_popups = true;
 	}
 
@@ -12748,27 +12764,27 @@ may_update_popup_mask(int type) {
 	//to a text property has become visible.
 	FOR_ALL_POPUPPORTS(po) {
 		if (po->pup.flags & POPF_HIDDEN)
-			needRefreshPopupMaskG |= check_popup_unhidden(po);
+			needRefreshPopupMaskP |= check_popup_unhidden(po);
 		ei (popup_need_position_adjust(po))
-			needRefreshPopupMaskG = true;
+			needRefreshPopupMaskP = true;
 	}
 	FOR_ALL_POPUPPORTS_IN_TAB(curtab, po) {
 		if (po->pup.flags & POPF_HIDDEN)
-			needRefreshPopupMaskG |= check_popup_unhidden(po);
+			needRefreshPopupMaskP |= check_popup_unhidden(po);
 		ei (popup_need_position_adjust(po))
-			needRefreshPopupMaskG = true;
+			needRefreshPopupMaskP = true;
 	}
 
-	if (!needRefreshPopupMaskG)
+	if (!needRefreshPopupMaskP)
 		return;
 
 	//Need to update the mask, something has changed.
-	needRefreshPopupMaskG = false;
+	needRefreshPopupMaskP = false;
 	popupMaskTabS = curtab;
 	popup_visible = false;
 
 	//If redrawing all portals, just update "popupMaskG".
-	//If redrawing only what is needed, update "popupMaskNextG" and then
+	//If redrawing only what is needed, update "popupMaskNextP" and then
 	//compare with "popupMaskG" to see what changed.
 	redrawingAllPortals = true;
 	FOR_ALL_PORTALS(po) {
@@ -12778,15 +12794,13 @@ may_update_popup_mask(int type) {
 	if (redrawingAllPortals)
 		mask = popupMaskG;
 	else
-		mask = popupMaskNextG;
+		mask = popupMaskNextP;
 	memset(mask, 0, (Unt)screenLinesRowsG * screenLinesColsG * sizeof(short));
 
 	//Find the portal with the lowest zindex that hasn't been handled yet,
 	//so that the portal with a higher zindex overwrites the value in popupMaskG.
 	popup_reset_handled(POPUP_HANDLED_4);
 	while ((po = find_next_popup(true, POPUP_HANDLED_4)) != NULL) {
-		int width;
-		int height;
 
 		popup_visible = true;
 
@@ -12798,8 +12812,8 @@ may_update_popup_mask(int type) {
 				continue;
 		}
 
-		width = popup_width(po);
-		height = popup_height(po);
+		int width = popup_width(po);
+		int height = popup_height(po);
 		popup_update_mask(po, width, height);
 		for (line = po->windowRow;
 			line < po->windowRow + height && line < screenLinesRowsG; ++line)
@@ -12809,35 +12823,36 @@ may_update_popup_mask(int type) {
 			) {
 				if (po->pup.zIndex < POPUPMENU_ZINDEX
 						&& pum_visible()
-						&& pum_under_menu(line, col, false))
+						&& pum_under_menu(line, col, false)
+				)
 					mask[line * screenLinesColsG + col] = POPUPMENU_ZINDEX;
-				ei (po->pup.maskCells == NULL || !popupMaskGed(po, width, height, col, line))
+				ei (po->pup.maskCells == NULL || !popupMasked(po, width, height, col, line))
 					mask[line * screenLinesColsG + col] = po->pup.zIndex;
 			}
 	}
 
 	//Only check which lines are to be updated if not already updating all lines.
-	if (mask == popupMaskNextG) {
-		int       *plines_cache = ALLOC_CLEAR_MULT(int, visibleRowsG);
-		Portal       *prev_wp = NULL;
+	if (mask == popupMaskNextP) {
+		int* plines_cache = ALLOC_CLEAR_MULT(int, visibleRowsG);
+		Portal* prev_wp = NULL;
 
 		for (line = 0; line < screenLinesRowsG; ++line) {
-			int       col_done = 0;
+			int col_done = 0;
 
 			for (col = 0; col < screenLinesColsG; ++col) {
 				int off = line * screenLinesColsG + col;
 
-				if (popupMaskG[off] != popupMaskNextG[off]) {
-					popupMaskG[off] = popupMaskNextG[off];
+				if (popupMaskG[off] != popupMaskNextP[off]) {
+					popupMaskG[off] = popupMaskNextP[off];
 
 					if (line >= (int)commlineRowG) {
 						//the command line needs to be cleared if text below the popup is now visible.
-						if (!msg_scrolled && popupMaskNextG[off] == 0)
+						if (!msg_scrolled && popupMaskNextP[off] == 0)
 						    mustClearCommlineG = true;
 					} ei (col >= col_done) {
-						LineNr   lnum;
-						int      line_cp = line;
-						int      col_cp = col;
+						LineNr lnum;
+						int line_cp = line;
+						int col_cp = col;
 
 						//The screen position "line" / "col" needs to be redrawn. Figure out what
 						//portal that is and update redrawTop and redrawBott.  Only needs to be done
@@ -13125,13 +13140,13 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 				int scroll_col = po->windowCol + total_width - 1 - po->pup.border[1];
 
 				if (line >= 0 && line < (int)po->height)
-					screen_putchar(
+					drawPutchar(
 						' ', row, scroll_col,
 						(line >= sb_thumb_top && line < sb_thumb_top + sb_thumb_height)
 						   ? thumbFlags : scrollDeco
 					);
 				else
-					screen_putchar(' ', row, scroll_col, popupDeco.flags);
+					drawPutchar(' ', row, scroll_col, popupDeco.flags);
 			}
 			//right border
 			if (po->pup.border[1] > 0) {
@@ -13943,7 +13958,7 @@ displayText(
 			);
 		}
 
-		screen_putchar(trunc, row, col + cells + over_cell, truncDeco);
+		drawPutchar(trunc, row, col + cells + over_cell, truncDeco);
 	}
 
 	EE_CLEAR(text);
@@ -14022,7 +14037,7 @@ pum_draw_scrollbar(int row, int i, int thumb_pos, int thumb_height){
 		return;
 	char deco = (i >= thumb_pos && i < thumb_pos + thumb_height) ?
 			getDecoFlags(HILITE_PmenuScrollBarThumb) : getDecoFlags(HILITE_PmenuScrollbar);
-	screen_putchar(' ', row, pumColP + pum_width, deco);
+	drawPutchar(' ', row, pumColP + pum_width, deco);
 }
 
 //Redraw the popup menu, using "firstItemIndu8" and "selectedItemInd".
@@ -14089,7 +14104,7 @@ pum_redraw(void) {
 
 		//prepend a space if there is room
 		if (pumColP > 0)
-			screen_putchar(' ', row, pumColP - 1, deco.flags);
+			drawPutchar(' ', row, pumColP - 1, deco.flags);
 
 		//Display each entry, use 2 spaces for a Tab. Do this 3 times and order from p_cia
 		col = pumColP;

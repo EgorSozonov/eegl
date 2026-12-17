@@ -203,9 +203,6 @@ S scrGetTypedCommand(
 	GetlineAlgo options
 );
 int cmdline_overstrike(void);
-int cmdline_at_end(void);
-ColNr cmdline_getvcol_cursor(void);
-int reallocateCommBuf(int len);
 void scrPutCharOnCommline(Unt c, int shift);
 void scrUndoPutCharOnCommline(void);
 int scrPutOnCommline(S str, int len, int redraw);
@@ -214,7 +211,6 @@ void redrawCommline(void);
 void redrawCommlineEx(int do_compute_cmdrow);
 void redrawcmd(void);
 void compute_cmdrow(void);
-void cursorcmd(void);
 void gotoCommline(int clr);
 S copyStr_fnameescape(S fname, Unt what);
 void escape_fname(Byte **pp);

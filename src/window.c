@@ -1372,13 +1372,13 @@ do_put(
 		ColNr   endcol2 = 0;
 
 		if (dir == FORWARD && c != ZERO) {
-			getvcol(curPor, &curPor->cursor, NULL, NULL, &col);
+			bookGetVCol(OUT curPor, OUT &curPor->cursor, NULL, NULL, OUT &col);
 
 			// move to start of next multi-byte character
 			curPor->cursor.col += utfCharLen(ml_get_cursor());
 			++col;
 		} else
-			getvcol(curPor, &curPor->cursor, &col, NULL, &endcol2);
+			bookGetVCol(OUT curPor, OUT &curPor->cursor, OUT &col, NULL, OUT &endcol2);
 
 		col += curPor->cursor.coladd;
 		curPor->cursor.coladd = 0;
@@ -1559,7 +1559,7 @@ do_put(
 					pos.lnum = lnum;
 					pos.col = col;
 					pos.coladd = 0;
-					getvcol(curPor, &pos, NULL, &vcol, NULL);
+					bookGetVCol(OUT curPor, OUT &pos, NULL, OUT &vcol, NULL);
 				}
 			}
 

@@ -234,7 +234,7 @@ void drawInit();
 void resetActiveDeco(void);
 int stl_connected(Portal* po);
 int drawGetKeymapStr(Portal* po, OUT Text buf);
-void screen_putchar(int c, Unt row, Unt col, char decoFlags);
+void drawPutchar(int c, Unt row, Unt col, char decoFlags);
 void screen_getbytes(int row, int col, Byte* bytes, OUT Byte* decoFlags);
 void drawText(S text, Unt row, Unt col, Byte decoFlags);
 void drawTextLen(
@@ -258,8 +258,8 @@ void fillRowsWithTwoChars(
 );
 void drawCheckShouldBeDelay(Boole check_msg_scroll);
 Boole screen_valid(Boole doclear);
-void drawAllocScreen(Boole doclear);
-void free_screenlines();
+void drawAllocScreen(Boole doClear);
+void uiFreeDrawStuff();
 int screenclear(void);
 void drawResetCursorPosition(void);
 void drawMoveCursor(int row, int col);

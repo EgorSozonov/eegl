@@ -3546,7 +3546,7 @@ struct Tab {        //:Tab
 //number of displayed lines used. bookLnum and lastBookLnum are invalid too.
 typedef struct w_line {
 	LineNr bookLnum;     //book line number for logical line
-	//Short height;        //height in screen lines
+	Short height;        //height in screen lines
 	Boole isValid;       //whether values are valid for text in book
 	Boole isFolded;      //whether this is a range of folded lines
 	LineNr lastBookLnum; //last book line number for logical line
@@ -4492,13 +4492,9 @@ EXTERN S projectDirG INIT(= null);   //project directory if started in project m
 
 //Array with size Rows x Columns containing zindex of popups.
 EXTERN Arr(Short) popupMaskG INIT(= NULL);
-EXTERN Arr(Short) popupMaskNextG INIT(= NULL);
 
 //Array with flags for transparent cells of current popup.
 EXTERN Arr(Byte) popupTransparencyG INIT(= NULL);
-
-//Flag set to true when popup_mask needs to be updated.
-EXTERN int needRefreshPopupMaskG INIT(= true);
 
 //Zindex in for draw.c:screen_char(): if lower than the value in "popup_mask"
 //drawing the character is skipped.
@@ -4563,7 +4559,7 @@ EXTERN S emsg_assert_fails_context INIT(= NULL);
 EXTERN int anyEmsgG; //incremented by emsg() when a message is displayed or thrown
 EXTERN int uncaught_emsg; //number of times emsg() was called and did show a message
 EXTERN int called_emsg;          //always incremented by emsg()
-EXTERN int inEchoPortalG;          //executing ":echowindow"
+EXTERN int inEchoPortalG;          //executing ";echowindow"
 EXTERN int ex_exitval INIT(= 0);       //exit value for ex mode
 EXTERN int emsg_on_display INIT(= false);   //there is an error message
 EXTERN Boole anyRegexEmsgG INIT(= false);  //did eeRegexec() call emsg()?

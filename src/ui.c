@@ -382,8 +382,8 @@ typedef struct {
 
 	Decoration extraDeco; //decorations for extraBytes, should be combined with portalDeco if
 						       //needed
-	Unt extraChar;   //extra char, virtual text
-	Unt finalChar;   //final char, mandatory if set
+	Unt extraChar;    //extra char, virtual text
+	Unt finalChar;    //final char, mandatory if set
 	Text extraBytes;      //virtual text. This is only used when extraChar and finalChar are ZERO
 	Boole textPropHasExtra; //extraBytes.len set for textprop
 	Boole start_extra_for_textprop; //textPropHasExtra was just set
@@ -394,15 +394,15 @@ typedef struct {
 	Byte extra[4 + MB_MAXBYTES]; //relative line num must fit in here, as well any text sign
 	Text savedExtra; //saved "extra" items for when state becomes DRAWING_TEXT (again)
 
-	HiliteId diffHiId;      //type of diff hiliting
-	int fillerLines;  //nr of filler lines to be drawn
-	int fillerTodo;   //nr of filler lines still to do + 1
+	HiliteId diffHiId; //type of diff hiliting
+	int fillerLines;   //nr of diff filler lines (@diff.opt = filler) to be drawn.
+	int fillerTodo;    //nr of diff filler lines still to do + 1
 	SignHilite signHilites;
 	//do consider wrapping in linebreak mode only after encountering a non whitespace char
 	Boole needLinebreak;
 	Unt textPropNext;  //next text property to use
 	Boole syntaxHilitingOn;
-	int* anyEmsgSave;
+	int anyEmsgSave;
 	int cellsToSkip;   //nr of cells to skip for leftCol or skipCol
 	Long bufferLen;    //length of the currently built part of the text line
 	int changeIndex;
@@ -429,7 +429,6 @@ typedef struct {
 	Unt textPropCount;
 	int invertColPrev; //start of inverting after cursor
 	Decoration visualDeco;
-	Boole noInvertCursor;
 	DiffLine* lineChanges;
 	int* changeStart;
 	int* changeEnd;
@@ -531,9 +530,9 @@ typedef struct {
 //
 //Multi-byte characters are converted to Unicode and stored in composed[].
 //glif[] contains the first byte only. For an ASCII character without composing chars
-//composedP[] will be 0 and composingP[][] is not used.
+//composed[] will be 0 and composing[][] is not used.
 //When the character occupies two display cells, the next byte in glif[] is 0.
-//composingP[][] contain up to 'maxcombine' composing characters (drawn on top of the first
+//composing[][] contain up to 'maxcombine' composing characters (drawn on top of the first
 //character). There is 0 after the last one used.
 //Dimensions of all arrays in the main Draw: visibleRowsG x visibleColumnsG
 //Dimensions of all arrays in the staging Draw: 1 x visibleColumnsG
@@ -543,7 +542,7 @@ typedef struct {
 	Arr(Unt) composed;
 	Arr(ColNr) column;//virtual columns for each line
 	Arr(Unt) lineStart;  //offset from glif[] for the start of line 'n'. That value is used
-	                     //for composingP[], decoP[] and columnP[].
+	                     //for composing[], deco[] and column[].
 	                     //Note: before the screen is initialized, these can be null.
 	Arr(Decoration) deco;
 	Arr(Boole) wrap;     //line wraps to next line
@@ -551,7 +550,7 @@ typedef struct {
 
 
 //"lineStart[n]" is the offset from glif[] for the start of text line 'n' (not the displayed
-//line). That value is used for composingP[], decoP[] and columnP[]. Note: before the screen
+//line). That value is used for composing[], deco[] and column[]. Note: before the screen
 //is initialized, these can be null.
 
 #define TPLMODE_GET_CURTAB_ROW 0 //set pcurtab_row. don't redraw tabpanel.
@@ -1440,7 +1439,9 @@ private void screen_draw_rectangle(int row, int col, int height, int width, Bool
 private void redraw_block(int row, int end, Portal* po);
 private void space_to_screenline(int off, Byte decoFlags);
 private void clear_tabInds(void);
-private void freeDrawObject(Draw* draw);
+private void drawAllocateArrays(OUT Draw* d, Unt rowCount, Boole doClear);
+private void freeDrawObject(OUT Draw* draw);
+private void free_screenlines();
 private int screenclear2(Boole doclear);
 private void lineclear(Unt off, int width, Unt hiId);
 private void lineinvalid(Unt off, int width);
@@ -1483,6 +1484,9 @@ private Boole drawLineContent(
 		DrawCtx* m, Portal* port, Subcontext* c, SubSubcontext* sc, Unt currSymb
 );
 private void drawDiff(DrawCtx* m, Subcontext* c, Portal* port);
+private void drawTextPropsNew(
+	DrawCtx* m, Subcontext* c, OUT Subcontext* sc
+);
 private PropType* drawTextProps(
 	DrawCtx* m, Subcontext* c, OUT SubSubcontext* sc,
 	Boole inLineBreak, PropType* textPropType,
@@ -1493,9 +1497,7 @@ private PropType* drawTextProps(
 private Unt getNextCharFromExtra(DrawCtx* m, OUT SubSubcontext* sc, Portal* port,
 		Short searchDecoSaved, Decoration areaDecoSaved, OUT Boole* inLineBreak
 );
-private Unt getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* sc,
-		PropType* textPropType, Decoration textPropDeco
-);
+private Unt getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* sc);
 private void drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port);
 private int drawLineOnScreen(
 	Portal* po,
@@ -7878,7 +7880,7 @@ uiOutFlush(void) {
 
 //out_char(c): put a byte into the output buffer. Flush it if it becomes full.
 //This should not be used for outputting text on the screen (use functions
-//like msg_puts() and screen_putchar() for that).
+//like msg_puts() and drawPutchar() for that).
 pub void
 out_char(Unt c) {
 	if (c == '\n')   //turn LF into CR-LF (CRMOD doesn't seem to do this)
@@ -7906,7 +7908,7 @@ out_char_nf(Unt c) {
 //but tputs() from the termcap library is likely to strip off leading digits, that it mistakes
 //for padding information, and "%i", "%d", etc.
 //This should only be used for writing terminal codes, not for outputting normal text (use
-//functions like msg_puts() and screen_putchar() for that).
+//functions like msg_puts() and drawPutchar() for that).
 pub void
 out_str_nf(S s) {
 	//avoid terminal strings being split up
@@ -7924,7 +7926,7 @@ out_str_nf(S s) {
 //out_str(s): Put a character string a byte at a time into the output buffer.
 //Use tputs(), the termcap parser. (jw)
 //This should only be used for writing terminal codes, not for outputting
-//normal text (use functions like msg_puts() and screen_putchar() for that).
+//normal text (use functions like msg_puts() and drawPutchar() for that).
 pub void
 out_str(S s) {
 	if (!s || s[0] == ZERO)
@@ -12053,13 +12055,12 @@ private Draw stagingP;
 //One screen line to be displayed. Points into glifP.
 //private S currScreenLineP = null;
 
-//private Arr(Unt) composingP;
+//private Arr(Unt) composing;
 
-//Using Unicode characters, the character in composingP[] contains the Unicode for
+//Using Unicode characters, the character in composing[] contains the Unicode for
 //the character at this position, or ZERO when the character in glifP[] is to be
 //used (ASCII char). The composing characters are to be drawn on top of the original character.
-//ScreenLinesC[0][off] is only to be used when composingP[off] != 0.
-private Arr(Unt) composedP;   //decoded UTF-8 characters
+//ScreenLinesC[0][off] is only to be used when composing[off] != 0.
 
 //The decorations that are actually active for writing to the screen.
 private Decoration activeDecoP;
@@ -12148,7 +12149,7 @@ drawVoidAtPortalEnd(
 }
 
 //Return if the composing characters at "offFrom" and "offTo" differ.
-//Only to be used when composedP[offFrom] != 0.
+//Only to be used when composed[offFrom] != 0.
 private Boole
 comp_char_differs(int offFrom, int offTo) {
 	for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
@@ -12531,7 +12532,7 @@ theend:
 
 //Output a single character directly to the screen and update glif.
 pub void
-screen_putchar(int c, Unt row, Unt col, char decoFlags) {
+drawPutchar(int c, Unt row, Unt col, char decoFlags) {
 	Byte buf[MB_MAXBYTES + 1];
 
 	buf[mb_char2bytes(c, buf)] = ZERO;
@@ -12540,10 +12541,10 @@ screen_putchar(int c, Unt row, Unt col, char decoFlags) {
 
 //Convert the character at screen position "off" to a sequence of bytes.
 //Include the composing characters. "buf" must at least have the length MB_MAXBYTES + 1.
-//Only to be used when composedP[off] != 0. Return the produced number of bytes.
+//Only to be used when composed[off] != 0. Return the produced number of bytes.
 private int
 utfc_char2bytes(int off, S buf) {
-	int len = mb_char2bytes(composedP[off], buf);
+	int len = mb_char2bytes(mP.composed[off], buf);
 	for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
 		if (mP.composing[MAX_COMBINED_SYMBOLS*off + i] == 0)
 			break;
@@ -12568,12 +12569,12 @@ screen_getbytes(int row, int col, Byte* bytes, OUT Byte* decoFlags) {
 	bytes[0] = mP.glif[off];
 	bytes[1] = ZERO;
 
-	if (composedP[off] != 0)
+	if (mP.composed[off] != 0)
 		bytes[utfc_char2bytes(off, bytes)] = ZERO;
 }
 
 //Return true if composing characters for screen posn "off" differs from
-//composing characters in "characterCombiner". Only to be used when composedP[off] != 0.
+//composing characters in "characterCombiner". Only to be used when composed[off] != 0.
 private Boole
 screen_comp_differs(int off, Unt* characterCombiner) {
 	for (Unt i = 0; i < MAX_COMBINED_SYMBOLS; ++i) {
@@ -12800,12 +12801,12 @@ charToScreen(Unt off, int row, int col) {
 	if (activeDecoP.hiId != hiId)
 		startDrawingHilite(hiId);
 
-	if (composedP[off] != 0) {
+	if (mP.composed[off] != 0) {
 		Byte buf[MB_MAXBYTES + 1];
-		if (utf_ambiguous_width(composedP[off])) {
+		if (utf_ambiguous_width(mP.composed[off])) {
 			//not sure where the cursor is after drawing the ambiguous width character
 			screenCursColG = 9999;
-		} ei (mb_char2cells(composedP[off]) > 1)
+		} ei (mb_char2cells(mP.composed[off]) > 1)
 			++screenCursColG;
 
 		//Convert the UTF-8 character to bytes and write it.
@@ -12928,7 +12929,7 @@ fillRowsWithTwoChars(
 		c = c1;
 		for (col = start_col; col < end_col; ++col) {
 			if ((mP.glif[off] != c
-				|| ((int)composedP[off] != (c >= 0x80 ? c : 0))
+				|| ((int)mP.composed[off] != (c >= 0x80 ? c : 0))
 				|| mP.deco[off].flags != deco.flags
 				|| mustRedrawG == UPD_CLEAR  //screen clear pending
 				|| force_next
@@ -13014,7 +13015,91 @@ screen_valid(Boole doclear) {
 	return (mP.glif != NULL);
 }
 
-//Resize the shell to visibleRowsG and visibleColsG.
+private void
+drawAllocateArrays(OUT Draw* d, Unt rowCount, Boole doClear) {
+	Arr(Byte) newScreenLines = LALLOC_MULT(Byte, rowCount * visibleColsG);
+
+	//array of  blocks of MAX_COMBINED_SYMBOLS
+	Arr(Unt) new_screenLinesCG =
+		LALLOC_CLEAR_MULT(Unt, MAX_COMBINED_SYMBOLS * rowCount * visibleColsG);
+	Arr(Unt) new_screenLinesUCG = LALLOC_MULT(Unt, rowCount * visibleColsG);
+	Arr(Decoration) newScreenDecos = LALLOC_MULT(Decoration, rowCount * visibleColsG);
+	//Clear columnP to avoid a warning for uninitialized memory in jump_to_mouse().
+	Arr(ColNr) newScreenCols = LALLOC_CLEAR_MULT(ColNr, rowCount * visibleColsG);
+	Arr(Unt) newLineStarts = LALLOC_MULT(Unt, rowCount);
+	Arr(Boole) newLineWraps = LALLOC_MULT(Boole, rowCount);
+
+	for (Unt newRow = 0; newRow < rowCount; ++newRow) {
+		newLineStarts[newRow] = newRow * visibleColsG;
+		newLineWraps[newRow] = false;
+
+		(void)memset(
+			newScreenLines + newRow * visibleColsG, ' ', (Unt)visibleColsG * sizeof(Byte)
+		);
+		(void)memset(
+			new_screenLinesUCG + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(Unt)
+		);
+		(void)memset(
+			new_screenLinesCG + MAX_COMBINED_SYMBOLS * newRow * visibleColsG,
+			0,
+			MAX_COMBINED_SYMBOLS * (Unt)visibleColsG * sizeof(Unt)
+		);
+		(void)memset(
+				newScreenDecos + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(char)
+		);
+		(void)memset(
+				newScreenCols + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(ColNr)
+		);
+
+		//If the screen is not going to be cleared, copy as much as possible from the old
+		//screen to the new one and clear the rest (used when resizing the portal at the
+		//"--more--" prompt or when executing an external command, for the GUI).
+		if (!doClear) {
+			int old_row = newRow + (screenLinesRowsG - rowCount);
+			if (old_row >= 0 && mP.glif) {
+				int len = (screenLinesColsG < visibleColsG) ? screenLinesColsG : visibleColsG;
+
+				//When switching to utf-8, don't copy characters, they may be invalid now.
+				if (mP.glif) {
+					MEMMOVE(newScreenLines + newLineStarts[newRow],
+					  mP.glif + mP.lineStart[old_row], (Unt)len * sizeof(Byte)
+					);
+				}
+				if (mP.composed) {
+					MEMMOVE(
+						new_screenLinesUCG + newLineStarts[newRow],
+						mP.composed + mP.lineStart[old_row],
+						(Unt)len * sizeof(Unt)
+					);
+					MEMMOVE(
+						new_screenLinesCG + MAX_COMBINED_SYMBOLS * newLineStarts[newRow],
+						mP.composing + MAX_COMBINED_SYMBOLS * mP.lineStart[old_row],
+						(Unt)len * sizeof(Unt) * MAX_COMBINED_SYMBOLS
+					);
+				}
+				MEMMOVE(
+					newScreenDecos + newLineStarts[newRow],
+					mP.deco + mP.lineStart[old_row], (Unt)len
+				);
+				MEMMOVE(
+					newScreenCols + newLineStarts[newRow],
+					mP.deco + mP.lineStart[old_row], (Unt)len * sizeof(ColNr)
+				);
+			}
+		}
+	}
+
+   freeDrawObject(OUT d);
+	d->glif = newScreenLines;
+	d->composed = new_screenLinesUCG;
+	d->composing = new_screenLinesCG;
+	d->deco = newScreenDecos;
+	d->column = newScreenCols;
+	d->lineStart = newLineStarts;
+	d->wrap = newLineWraps;
+}
+
+//Resize the window to visibleRowsG and visibleColsG.
 //Allocate glif[] and associated items.
 //
 //There may be some time between setting visibleRowsG and visibleColsG and (re)allocating
@@ -13023,14 +13108,13 @@ screen_valid(Boole doclear) {
 //in glif[]. Use visibleRowsG and visibleColsG for positioning text etc. where the
 //final size of the window is needed.
 pub void
-drawAllocScreen(Boole doclear) {
-	static Boole entered = false;      //avoid recursiveness
-	static Boole doneOutofmemMsg = false;   //did outofmem message
+drawAllocScreen(Boole doClear) {
+	static Boole recursion = false;
 
 retry:
 	//Allocation of the screen buffers is done only when the size changes and
 	//when visibleRowsG and visibleColsG have been set and we have started doing full screen stuff.
-	if ((mP.glif
+	if ((mP.glif && stagingP.glif
 				&& visibleRowsG == screenLinesRowsG
 				&& visibleColsG == screenLinesColsG
 				&& mP.composed
@@ -13043,12 +13127,12 @@ retry:
 	}
 
 	//It's possible that we produce an out-of-memory message below, which
-	//will cause this function to be called again.  To break the loop, just return here.
-	if (entered)
+	//will cause this function to be called again. To break the loop, just return here.
+	if (recursion)
 		return;
 
 	int retry_count = 0;
-	entered = true;
+	recursion = true;
 
 	//Note: the portal sizes are updated before reallocating the arrays, so we must not redraw here!
 	++isRedrawingDisabledG;
@@ -13069,6 +13153,7 @@ retry:
 	Portal* po;
 	FOR_ALL_TAB_PORTALS(t, po)
 		freePortalLsizes(po);
+
 	for (Unt i = 0; i < AUCMD_PORTAL_COUNT; ++i) {
 		if (autoCommPortG[i].port)
 			freePortalLsizes(autoCommPortG[i].port);
@@ -13082,22 +13167,9 @@ retry:
 		FOR_ALL_POPUPPORTS_IN_TAB(t, po)
 			freePortalLsizes(po);
 	}
-
-	Arr(Byte) newScreenLines = LALLOC_MULT(Byte, (visibleRowsG + 1) * visibleColsG);
-
-	//array of  blocks of MAX_COMBINED_SYMBOLS
-	Arr(Unt) new_screenLinesCG =
-		LALLOC_CLEAR_MULT(Unt, MAX_COMBINED_SYMBOLS * (visibleRowsG + 1) * visibleColsG);
-	Arr(Unt) new_screenLinesUCG = LALLOC_MULT(Unt, (visibleRowsG + 1) * visibleColsG);
-	Arr(Decoration) newScreenDecos = LALLOC_MULT(Decoration, (visibleRowsG + 1) * visibleColsG);
-	//Clear columnP to avoid a warning for uninitialized memory in jump_to_mouse().
-	Arr(ColNr) newScreenCols = LALLOC_CLEAR_MULT(ColNr, (visibleRowsG + 1) * visibleColsG);
-	Arr(Unt) newLineStarts = LALLOC_MULT(unsigned, visibleRowsG);
-	Arr(Boole) newLineWraps = LALLOC_MULT(Boole, visibleRowsG);
-	Arr(Unt) new_tabInds = LALLOC_MULT(Unt, visibleColsG);
-	Arr(Short) newPopupMask = LALLOC_MULT(Short, visibleRowsG * visibleColsG);
-	Arr(Short) newPopupMaskNext = LALLOC_MULT(Short, visibleRowsG * visibleColsG);
-	Arr(Byte) newPopupTransparency = LALLOC_MULT(Byte, visibleRowsG * visibleColsG);
+	drawAllocateArrays(&mP, visibleRowsG, doClear);
+	drawAllocateArrays(&stagingP, 1, doClear);
+	portAllocateStuff();
 
 	FOR_ALL_TAB_PORTALS(t, po) {
 		allocLinesPortal(po);
@@ -13118,131 +13190,33 @@ retry:
 		}
 	}
 
-	Boole found_null = false;
-	if (!new_screenLinesCG) {
-		found_null = true;
-	}
-	if (!newScreenLines
-		|| (!new_screenLinesUCG || found_null)
-		|| !newScreenDecos
-		|| !newScreenCols
-		|| !newLineStarts
-		|| !newLineWraps
-		|| !new_tabInds
-		|| !newPopupMask
-		|| !newPopupMaskNext
-		|| !newPopupTransparency
-	) {
-		if (mP.glif || !doneOutofmemMsg) {
-			//guess the size
-			do_outofmem_msg((Ulong)((visibleRowsG + 1) * visibleColsG));
-			doneOutofmemMsg = true;
-		}
-		EE_CLEAR(newScreenLines);
-		EE_CLEAR(new_screenLinesUCG);
-		EE_CLEAR(new_screenLinesCG);
-		EE_CLEAR(newScreenDecos);
-		EE_CLEAR(newScreenCols);
-		EE_CLEAR(newLineStarts);
-		EE_CLEAR(newLineWraps);
-		EE_CLEAR(new_tabInds);
-		EE_CLEAR(newPopupMask);
-		EE_CLEAR(newPopupMaskNext);
-		EE_CLEAR(newPopupTransparency);
-	} else {
-		doneOutofmemMsg = false;
+	Arr(Short) newPopupMask = LALLOC_MULT(Short, visibleRowsG * visibleColsG);
+	Arr(Byte) newPopupTransparency = LALLOC_MULT(Byte, visibleRowsG * visibleColsG);
 
-		for (int newRow = 0; newRow < visibleRowsG; ++newRow) {
-			newLineStarts[newRow] = newRow * visibleColsG;
-			newLineWraps[newRow] = false;
-
-			(void)memset(
-				newScreenLines + newRow * visibleColsG, ' ', (Unt)visibleColsG * sizeof(Byte)
-			);
-			(void)memset(
-				new_screenLinesUCG + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(Unt)
-			);
-			(void)memset(
-				new_screenLinesCG + MAX_COMBINED_SYMBOLS * newRow * visibleColsG,
-				0,
-				MAX_COMBINED_SYMBOLS * (Unt)visibleColsG * sizeof(Unt)
-			);
-			(void)memset(
-					newScreenDecos + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(char)
-			);
-			(void)memset(
-					newScreenCols + newRow * visibleColsG, 0, (Unt)visibleColsG * sizeof(ColNr)
-			);
-
-			//If the screen is not going to be cleared, copy as much as possible from the old
-			//screen to the new one and clear the rest (used when resizing the portal at the
-			//"--more--" prompt or when executing an external command, for the GUI).
-			if (!doclear) {
-				int old_row = newRow + (screenLinesRowsG - visibleRowsG);
-				if (old_row >= 0 && mP.glif) {
-					int len = (screenLinesColsG < visibleColsG) ? screenLinesColsG : visibleColsG;
-
-					//When switching to utf-8, don't copy characters, they may be invalid now.
-					if (composedP) {
-						MEMMOVE(newScreenLines + newLineStarts[newRow],
-						  mP.glif + mP.lineStart[old_row], (Unt)len * sizeof(Byte)
-						);
-					}
-					if (composedP) {
-						MEMMOVE(
-						  new_screenLinesUCG + newLineStarts[newRow],
-						  composedP + mP.lineStart[old_row],
-						  (Unt)len * sizeof(Unt)
-						);
-						MEMMOVE(
-						  new_screenLinesCG + MAX_COMBINED_SYMBOLS * newLineStarts[newRow],
-						  mP.composing + MAX_COMBINED_SYMBOLS * mP.lineStart[old_row],
-						  (Unt)len * sizeof(Unt) * MAX_COMBINED_SYMBOLS
-						);
-					}
-					MEMMOVE(
-						newScreenDecos + newLineStarts[newRow],
-						mP.deco + mP.lineStart[old_row], (Unt)len
-					);
-					MEMMOVE(
-						newScreenCols + newLineStarts[newRow],
-						mP.deco + mP.lineStart[old_row], (Unt)len * sizeof(ColNr)
-					);
-				}
-			}
-		}
+	for (Unt newRow = 0; newRow < visibleRowsG; ++newRow) {
 		memset(newPopupMask, 0, visibleRowsG * visibleColsG * sizeof(short));
 		memset(newPopupTransparency, 0, visibleRowsG * visibleColsG * sizeof(char));
 	}
 
 	free_screenlines();
 
-	//NOTE: this may result in all pointers nullifying.
-	mP.glif = newScreenLines;
-	mP.composed = new_screenLinesUCG;
-	mP.composing = new_screenLinesCG;
-	mP.deco = newScreenDecos;
-	mP.column = newScreenCols;
-	mP.lineStart = newLineStarts;
-	mP.wrap = newLineWraps;
+	Arr(Unt) new_tabInds = LALLOC_MULT(Unt, visibleColsG);
+
 	tabIndsG = new_tabInds;
 	popupMaskG = newPopupMask;
-	popupMaskNextG = newPopupMaskNext;
 	popupTransparencyG = newPopupTransparency;
-	needRefreshPopupMaskG = true;
 
 	//It's important that screenLinesRowsG and screenLinesColsG reflect the actual
-	//size of glif[].  Set them before calling anything.
+	//size of glif[]. Set them before calling anything.
 	screenLinesRowsG = visibleRowsG;
 	screenLinesColsG = visibleColsG;
 
 	drawSetMustRedraw(UPD_CLEAR);   //need to clear the screen later
-	if (doclear)
+	if (doClear)
 		screenclear2(true);
 	clear_tabInds();
 
-
-	entered = false;
+	recursion = false;
 	if (isRedrawingDisabledG > 0)
 		--isRedrawingDisabledG;
 
@@ -13257,7 +13231,7 @@ retry:
 }
 
 private void
-freeDrawObject(Draw* draw) {
+freeDrawObject(OUT Draw* draw) {
 	EE_CLEAR(draw->composed);
 	EE_CLEAR(draw->composing);
 	EE_CLEAR(draw->glif);
@@ -13267,14 +13241,19 @@ freeDrawObject(Draw* draw) {
 	EE_CLEAR(draw->wrap);
 }
 
-pub void
+private void
 free_screenlines() {
-   freeDrawObject(&mP);
-   freeDrawObject(&stagingP);
 	EE_CLEAR(tabIndsG);
 	EE_CLEAR(popupMaskG);
-	EE_CLEAR(popupMaskNextG);
 	EE_CLEAR(popupTransparencyG);
+	portClearNextPopupMask();
+}
+
+pub void
+uiFreeDrawStuff() {
+	freeDrawObject(OUT &mP);
+	freeDrawObject(OUT &stagingP);
+	free_screenlines();
 }
 
 //Clear the screen. May delay if there is something the user should read. Allocated the screen for
@@ -13364,7 +13343,7 @@ linecopy(int to, int from, Portal* po) {
 
 	MEMMOVE(mP.glif + offTo, mP.glif + offFrom, po->width * sizeof(Byte));
 
-	MEMMOVE(composedP + offTo, composedP + offFrom, po->width * sizeof(Unt));
+	MEMMOVE(mP.composed + offTo, mP.composed + offFrom, po->width * sizeof(Unt));
 	MEMMOVE(
 		mP.composing + MAX_COMBINED_SYMBOLS*offTo,
 		mP.composing + MAX_COMBINED_SYMBOLS*offFrom,
@@ -13509,7 +13488,7 @@ drawMoveCursor(int row, int col) {
 			}
 			//Don't use an UTF-8 char for positioning, it's slow.
 			for (i = wouldbe_col; i < col; ++i) {
-				if (composedP[mP.lineStart[row] + i] != 0) {
+				if (mP.composed[mP.lineStart[row] + i] != 0) {
 					cost = 999;
 					break;
 				}
@@ -14195,10 +14174,10 @@ ruler(Portal* po, int always) {
 
 		//In list mode virtcol needs to be recomputed
 		ColNr virtcol = po->virtCol;
-		if (po->o.list && listCharsG.tab1 == ZERO) {
-			po->o.list = false;
+		if (po->o.showListChars && listCharsG.tab1 == ZERO) {
+			po->o.showListChars = false;
 			bookGetVirtualColInVirtualMode(po, &po->cursor, NULL, &virtcol, NULL);
-			po->o.list = true;
+			po->o.showListChars = true;
 		}
 
 		//row number, column number is appended
@@ -15059,7 +15038,7 @@ redrawPortalStatusLine(Portal* po, Boole ignore_pum) {
 	if (po->vsepWidth != 0 && redrawing()) {
 		Unt fillchar = stl_connected(po)
 			? statusLineNextChar(OUT &deco, po) : fillchar_vsep(OUT &deco);
-		screen_putchar(fillchar, row, P_ENDCOL(po), deco.flags);
+		drawPutchar(fillchar, row, P_ENDCOL(po), deco.flags);
 	}
 	busy = false;
 }
@@ -15143,7 +15122,7 @@ text_to_screenline(Portal* po, S text, int col) {
 private void
 copyTextWithDecos(int off, S buf, int len, VTermDeco flags) {
 	MEMMOVE(mP.glif + off, buf, (Unt)len);
-	memset(composedP + off, 0, sizeof(Unt) * (Unt)len);
+	memset(mP.composed + off, 0, sizeof(Unt) * (Unt)len);
 	for (int i = 0; i < len; ++i)
 		mP.deco[off + i].flags = flags;
 }
@@ -16697,7 +16676,7 @@ finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
 
 		while ((m->l.screenAfterWrapping.col < (int)po->width)) {
 			mP.glif[m->l.t] = ' ';
-			composedP[m->l.t] = 0;
+			mP.composed[m->l.t] = 0;
 
 			Decoration deco = (m->lineDeco.hiId != HILITE_NULL) ? m->portalDeco : m->lineDeco;
 			mP.deco[m->l.t].flags = deco.flags;
@@ -16713,6 +16692,7 @@ finalizeDrawingLineOnScreen(Portal* po, DrawCtx* m) {
 		}
 	}
 
+	_bp(true);
 	//Set increasing virtual columns in columnP[] to set correct curswant
 	//(or "coladd" for 'virtualedit') when clicking after end of line.
 	m->flushFlags |= SLF_INC_VCOL;
@@ -16759,21 +16739,21 @@ applyCursorlineHilite(DrawCtx* m) {
 	overlayDeco(OUT &m->lineDeco, OVERLAY_DECO_ALTERED_BG);
 }
 
-
 //Actual text of the line. Return false if need to break from the loop in drawLineLoop
 private Boole
 drawLineContent(
 		DrawCtx* m, Portal* port, Subcontext* c, SubSubcontext* sc, Unt currSymb
 ) {
 	//At end of the text line or just after the last character.
+
 	if ((m->didLine || sc->didLineDeco == 1) && !m->eol_hl_off) {
 		//flag to indicate whether prevcol equals startcol of search_hl or one of the matches
-		int prevcol_hl_flag = get_prevcol_hl_flag(
+		Boole prevcol_hl_flag = get_prevcol_hl_flag(
 			port, &screenSearchP, (Long)(m->ptr - m->line) - (currSymb == ZERO)
 		);
 		//Invert at least one char, used for Visual and empty line or hilite match at end of
 		//line. If it's beyond the last char on the screen, just overwrite that one (tricky!)  Not
-		//needed when a '$' was displayed for 'list'.
+		//needed when a '$' was displayed for @list.
 		if (listCharsG.eol == sc->listCharEndOfLine
 			&& ((sc->areaDeco.hiId != HILITE_NULL && m->l.virtualCol == m->l.invert.start
 						&& (visModeG != VIS_CTRL_Q
@@ -16784,7 +16764,8 @@ drawLineContent(
 				 //hilite @hlsearch match at end of line
 				 || (prevcol_hl_flag
 						&& !(port->o.cursorLine && c->lnum == port->cursor.lnum
-							&& !(port == curPor && visIsActiveG))
+							&& !(port == curPor && visIsActiveG)
+						)
 						&& m->diffHiId == 0
 						&& sc->didLineDeco <= 1
 					 )
@@ -16851,7 +16832,7 @@ drawLineContent(
 					return false;
 			}
 		} else
-			composedP[m->l.t] = 0;
+			mP.composed[m->l.t] = 0;
 
 		if (sc->multiDeco.hiId < HILITE_NULL) {
 			stagingP.deco[m->l.t].flags = sc->multiDeco.flags;
@@ -16905,9 +16886,7 @@ drawLineContent(
 			&& (m->state != DRAWING_TEXT
 				|| m->ptr[0] != ZERO
 				|| m->fillerTodo > 0
-				|| sc->textPropAbove
-				|| m->textPropNext <= c->lastTextpropTextInd
-				|| (port->o.list && listCharsG.eol != ZERO && sc->listCharEndOfLine != UNT)
+				|| (port->o.showListChars && listCharsG.eol != ZERO && sc->listCharEndOfLine != UNT)
 				|| (m->extraBytes.len != 0 && (m->extraChar != ZERO || m->extraBytes.c[0] != ZERO)))
 	){
 		smoothFlushScreenLine(port, m, true);
@@ -16929,7 +16908,6 @@ drawLineContent(
 
 		if (screenCursRowG == m->l.screenAfterWrapping.lnum - 1
 			&& m->fillerTodo <= 0
-			&& !sc->textPropAbove
 			&& port->width == visibleColsG
 		) {
 			//Remember that the line wraps, used for modeless copy.
@@ -16952,7 +16930,7 @@ drawLineContent(
 			}
 
 			out_char(
-				mP.glif[mP.lineStart[m->l.screenAfterWrapping.lnum - 1] + (topframeG->width - 1)]
+				mP.glif[mP.lineStart[m->l.screenAfterWrapping.lnum - 1] + topframeG->width - 1]
 			);
 
 			//force a redraw of the first char on the next line
@@ -17005,13 +16983,19 @@ drawDiff(DrawCtx* m, Subcontext* c, Portal* port) {
 			? HILITE_DiffAddedTextInChanged : HILITE_DiffChangedTextInChanged;
 	if ((m->diffHiId == HILITE_DiffChangedTextInChanged
 				|| m->diffHiId == HILITE_DiffAddedTextInChanged)
-			&& ((m->ptr - m->line >= *c->changeEnd && m->extraBytes.len == 0)
-					|| (m->extraBytes.len > 0 && m->textPropHasExtra))
+			&& ((m->ptr - m->line >= *c->changeEnd && m->extraBytes.len == 0))
 	)
 		m->diffHiId = HILITE_None;      //changed line
 	m->lineDeco = getFullDecoration(m->diffHiId);
 	if (port->o.cursorLine && c->lnum == port->cursor.lnum)
 		applyCursorlineHilite(m);
+}
+
+private void
+drawTextPropsNew(
+	DrawCtx* m, Subcontext* c, OUT Subcontext* sc
+) {
+	return;
 }
 
 private PropType*
@@ -17273,9 +17257,7 @@ getNextCharFromExtra(DrawCtx* m, OUT SubSubcontext* sc, Portal* port,
 }
 
 private Unt
-getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* sc,
-		PropType* textPropType, Decoration textPropDeco
-) {
+getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* sc) {
 	S prev_ptr = m->ptr;
 
 	//Get a character from the line itself.
@@ -17366,7 +17348,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 
 	if (c->hasExtraHiliting) {
 		m->bufferLen = (Long)(m->ptr - m->line);
-		if (port->o.list) {
+		if (port->o.showListChars) {
 			m->inMultispace = currSymb == ' '
 				&& (*m->ptr == ' ' || (prev_ptr > m->line && prev_ptr[-1] == ' '));
 			if (!m->inMultispace)
@@ -17376,7 +17358,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		//'list': Change char 160 to 'nbsp' and space to 'space' setting in @listchars.
 		//But not when the character is followed by a composing character (use multibLength
 		//to check that).
-		if (port->o.list
+		if (port->o.showListChars
 			&& ((((currSymb == 160 && multibLength == 1)
 					|| (sc->mb_utf8 && ((sc->multiByte == 160 && multibLength == 2)
 							|| (sc->multiByte == 0x202f && multibLength == 3)))
@@ -17424,7 +17406,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 	if (!isCharPrintable(currSymb)) {
 		//when getting a character from the file, we may have to
 		//turn it into something else on the way to putting it into "glif".
-		if (currSymb == TAB && (!port->o.list || listCharsG.tab1)) {
+		if (currSymb == TAB && (!port->o.showListChars || listCharsG.tab1)) {
 			Long vcol_adjusted = m->l.virtualCol; //removed showbreak len
 
 			//tab amount depends on current column
@@ -17433,7 +17415,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 
 			m->extraBytes.len = tab_len;
 			sc->mb_utf8 = false;   //don't draw as UTF-8
-			if (port->o.list) {
+			if (port->o.showListChars) {
 				currSymb = (m->extraBytes.len == 0 && listCharsG.tab3)
 								? listCharsG.tab3
 								: listCharsG.tab1;
@@ -17454,14 +17436,11 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			}
 		} ei (currSymb == ZERO
 			&& m->extraBytes.len == 0
-			&& (port->o.list
+			&& (port->o.showListChars
 				|| ((m->l.invert.start >= 0 || c->invertColPrev >= 0)
 						&& m->l.invert.end > m->l.virtualCol
 						&& visModeG != VIS_CTRL_Q
 						&& (m->l.screenAfterWrapping.col < (int)port->width)
-						&& !(c->noInvertCursor
-							&& c->lnum == port->cursor.lnum
-							&& (ColNr)m->l.virtualCol == port->virtCol)
 					)
 				)
 			&& sc->listCharEndOfLine != UNT
@@ -17482,7 +17461,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 					m->extraBytes.len = 1;
 				}
 			}
-			if (port->o.list && listCharsG.eol > 0)
+			if (port->o.showListChars && listCharsG.eol > 0)
 				currSymb = listCharsG.eol;
 			else
 				currSymb = ' ';
@@ -17510,10 +17489,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			m->extraBytes.c++;
 			if (!sc->decoPriority) {
 				sc->numDecoCells = m->extraBytes.len + 1;
-				if (textPropType && (sc->textPropFlags & PT_FLAG_OVERRIDE) != 0)
-					m->extraDeco = textPropDeco;
-				else
-					m->extraDeco = getFullDecoration(HILITE_MetaSpecialKeys);
+				m->extraDeco = getFullDecoration(HILITE_MetaSpecialKeys);
 			}
 			sc->mb_utf8 = false;   //don't draw as UTF-8
 		} ei (visIsActiveG
@@ -17539,7 +17515,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 
 			//don't do search HL for the rest of the line
 			if (m->lineDeco.hiId != HILITE_NULL && m->charDeco.hiId == m->searchHiId
-					&& (sc->didLineDeco > 1 || (port->o.list && listCharsG.eol > 0))
+					&& (sc->didLineDeco > 1 || (port->o.showListChars && listCharsG.eol > 0))
 			)
 				m->charDeco = m->lineDeco;
 			//At end of line: if Sign is present with line hilite, reset charDeco
@@ -17568,7 +17544,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 	return currSymb;
 }
 
-//Main loop for drawing real text to screen
+//Main loop for drawing real text (not properties) to screen
 private void
 drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 	SubSubcontext sc;
@@ -17591,9 +17567,6 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 
 	Boole inLineBreak = false;   //extraBytes.len set for showing linebreak
 	Decoration syntaxDeco = EMPTY_DECO; //decorations desired by syntax
-	Decoration textPropDeco_comb = EMPTY_DECO;  //textPropDeco combined with syntaxDeco
-	PropType* textPropType = NULL;
-	Decoration textPropDeco = EMPTY_DECO;
 	HiliteId searchDecoSaved = HILITE_NULL; //searchHiId to be used when extraBytes.len goes to
 						                        //0
 	m->didLine = false;  //set to true when line text done
@@ -17666,30 +17639,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 		}
 
 		if (m->state == DRAWING_TEXT && (c->areaHiliting || c->hasExtraHiliting)) {
-			if (c->textProps) {
-				Unt loopJump = 0;
-				textPropType = drawTextProps(
-						m, c, &sc, inLineBreak, textPropType,
-						OUT &syntaxDeco, OUT &textPropDeco, OUT &textPropDeco_comb, port,
-						OUT &loopJump
-				);
-				if (loopJump == 1) {
-					break;
-				} ei (loopJump == 2) {
-					continue;
-				}
-			}
-
-			if (m->start_extra_for_textprop) {
-				m->start_extra_for_textprop = false;
-				//restore searchHiId and areaDeco when extraBytes.len is down to zero
-				searchDecoSaved = m->searchHiId;
-				areaDecoSaved = sc.areaDeco;
-				m->searchHiId = 0;
-				sc.areaDeco = EMPTY_DECO;
-			}
-
-			Decoration* areaDecoTmp = m->textPropHasExtra ? &areaDecoSaved : &sc.areaDeco;
+			Decoration* areaDecoTmp = &sc.areaDeco;
 
 			//handle Visual or match hiliting in this line
 			if (m->l.virtualCol == m->l.invert.start
@@ -17704,9 +17654,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			)
 				*areaDecoTmp = c->visualDeco;      //start hiliting
 			ei (areaDecoTmp->hiId != HILITE_NULL
-				 && (m->l.virtualCol == m->l.invert.end
-						|| (c->noInvertCursor && (ColNr)m->l.virtualCol == port->virtCol)
-					)
+				 && (m->l.virtualCol == m->l.invert.end)
 			)
 				areaDecoTmp->hiId = HILITE_NULL;      //stop hiliting
 
@@ -17743,7 +17691,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 				if (m->syntaxHilitingOn) {
 					//Get the syntax decoration for the character. If there is an error, disable
 					//syntax hiliting
-					*m->anyEmsgSave = anyEmsgG;
+					m->anyEmsgSave = anyEmsgG;
 					anyEmsgG = false;
 
 					m->bufferLen = (Long)(m->ptr - m->line);
@@ -17760,16 +17708,12 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 						m->syntaxHilitingOn = false;
 						syntaxDeco = EMPTY_DECO;
 					} else
-						anyEmsgG = *m->anyEmsgSave;
+						anyEmsgG = m->anyEmsgSave;
 
 					//Need to get the line again, a multi-line regexp may have made it invalid
 					m->line = memGetLine(port->book, c->lnum, false);
 					m->ptr = m->line + m->bufferLen;
 				}
-			}
-			if (textPropType) {
-				syntaxDeco = textPropDeco;
-				textPropDeco_comb = syntaxDeco;
 			}
 
 			//Decide which of the hilite decorations to use.
@@ -17790,16 +17734,12 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 					)
 			){
 				//Use m->lineDeco when not in the Visual or 'incsearch' area
-				//(areaDeco may be empty when "noInvertCursor" is set).
 				m->charDeco = m->lineDeco;
 				sc.decoPriority = false;
 			} else {
 				m->charDeco = syntaxDeco;
 				sc.decoPriority = false;
 			}
-			//override with text property hilite when "override" is true
-			if (textPropType && (sc.textPropFlags & PT_FLAG_OVERRIDE) != 0)
-				m->charDeco = textPropDeco;
 		}
 
 		//combine decoration with @portcolor
@@ -17816,9 +17756,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 			? getNextCharFromExtra(
 					m, OUT &sc, port, searchDecoSaved, areaDecoSaved, OUT &inLineBreak
 			 )
-			: getNextCharFromMain(
-					m, c, port, OUT &sc, textPropType, textPropDeco
-			 );
+			: getNextCharFromMain(m, c, port, OUT &sc);
 
 		if (!drawLineContent(m, port, c, &sc, currSymb)) {
 			break;
@@ -17828,7 +17766,7 @@ drawLineLoop(DrawCtx* m, Subcontext* c, Portal* port) {
 
 //{{{upper
 
-//Render line "lnum" of book that portal "po" is showing, aand send it to the screen. Start at
+//Render line "lnum" of book that portal "po" is showing, and send it to the screen. Start at
 //screen row "startrow", stop at po->height. When only updating the number column,
 //"drawingOnlyNumberCol" is set to the height of the line, otherwise it is set to 0.
 //
@@ -17845,7 +17783,6 @@ drawLineOnScreen(
 	c.inCurLine = po == curPor && lnum == curPor->cursor.lnum;
 	m.cellsToSkip = 0;    //nr of cells to skip for leftCol or skipCol
 	c.invertColPrev = -2;   //start of inverting after cursor
-	c.noInvertCursor = false;   //don't invert the cursor
 	c.isLineVisible = false;
 	Pos pos;
 
@@ -17932,10 +17869,6 @@ drawLineOnScreen(
 				}
 			}
 
-			//Check if the character under the cursor should not be inverted
-			if (!highlight_match && c.inCurLine)
-				c.noInvertCursor = true;
-
 			//if inverting in this line set areaHiliting
 			if (m.l.invert.start >= 0) {
 				c.areaHiliting = true;
@@ -17949,13 +17882,15 @@ drawLineOnScreen(
 			&& lnum <= curPor->cursor.lnum + search_match_lines
 		){
 			if (lnum == curPor->cursor.lnum)
-				getvcol(curPor, &(curPor->cursor), (ColNr *)&m.l.invert.start, NULL, NULL);
+				bookGetVCol(
+						OUT curPor, OUT &(curPor->cursor), OUT (ColNr *)&m.l.invert.start, NULL, NULL
+				);
 			else
 				m.l.invert.start = 0;
 			if (lnum == curPor->cursor.lnum + search_match_lines) {
 				pos.lnum = lnum;
 				pos.col = search_match_endcol;
-				getvcol(curPor, &pos, (ColNr *)&m.l.invert.end, NULL, NULL);
+				bookGetVCol(OUT curPor, OUT &pos, OUT (ColNr *)&m.l.invert.end, NULL, NULL);
 			} else
 				m.l.invert.end = MAXCOL;
 			//do at least one character; happens when past end of line
@@ -18020,7 +17955,7 @@ drawLineOnScreen(
 	m.line = memGetLine(po->book, lnum, false);
 	m.ptr = m.line;
 
-	if (po->o.list) {
+	if (po->o.showListChars) {
 		if (listCharsG.trail || listCharsG.nbsp)
 			c.hasExtraHiliting = true;
 
@@ -18078,6 +18013,8 @@ drawLineOnScreen(
 			} else
 				++m.textPropAbove_count;
 		}
+		drawTextPropsNew(&m, &c, &sc);
+		return portalRow;
 	}
 
 	if (drawingOnlyNumberCol > 0) {
@@ -18108,7 +18045,7 @@ drawLineOnScreen(
 			cts.cts_vcol += charsize;
 			prev_ptr = cts.cts_ptr;
 			MB_PTR_ADV(cts.cts_ptr);
-			if (po->o.list) {
+			if (po->o.showListChars) {
 				m.inMultispace = *prev_ptr == ' '
 					&& (*cts.cts_ptr == ' ' || (prev_ptr > m.line && prev_ptr[-1] == ' '));
 				if (!m.inMultispace) {
@@ -18120,9 +18057,7 @@ drawLineOnScreen(
 		m.ptr = cts.cts_ptr;
 		clear_chartabsize_arg(&cts);
 
-		//When:
-		//- 'cuc' is set, or
-		//- the visual mode is active,
+		//When: the visual mode is active,
 		//the end of the line may be before the start of the displayed part.
 		if (m.l.virtualCol < m.bufferLen
 				&& (virtual_active() || (visIsActiveG && po->book == curPor->book))
@@ -18149,15 +18084,6 @@ drawLineOnScreen(
 	//Correct hiliting for cursor that can't be disabled. Avoids having to check this for each
 	//character
 	if (m.l.invert.start >= 0) {
-		if (c.noInvertCursor) {
-			if ((ColNr)m.l.invert.start == po->virtCol) {
-				//hiliting starts at cursor, let it start just after the cursor
-				c.invertColPrev = m.l.invert.start;
-				m.l.invert.start = -1;
-			} ei ((ColNr)m.l.invert.start < po->virtCol)
-				//restart hiliting after the cursor
-				c.invertColPrev = po->virtCol;
-		}
 		if (m.l.invert.start >= m.l.invert.end)
 			m.l.invert.start = -1;
 	}
@@ -18175,7 +18101,7 @@ drawLineOnScreen(
 	)
 		c.areaHiliting = true;
 
-	//Cursor line hiliting for 'cursorline' in the current portal.
+	//Cursor line hiliting for @cursorline in the current portal.
 	if (po->o.cursorLine && lnum == po->cursor.lnum) {
 		//Do not show the cursor line in the text when Visual mode is active,
 		//because it's not clear what is selected then.
@@ -18391,14 +18317,14 @@ drawTabpanel(Boole isRight) {
 		drawTabpanelPart(TPLMODE_REDRAW, VERT_LEN, maxwidth, OUT &curtab_row, NULL);
 		//draw vert separator in tabpanel
 		for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-			screen_putchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
+			drawPutchar(fillCharsG.tpl_vert, vsrow, topframeG->width, vsDecoFlags);
 	} else {
 		//draw main contents in tabpanel
 		drawTabpanelPart(TPLMODE_GET_CURTAB_ROW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
 		drawTabpanelPart(TPLMODE_REDRAW, 0, maxwidth - VERT_LEN, OUT &curtab_row, NULL);
 		//draw vert separator in tabpanel
 		for (Unt vsrow = 0; vsrow < commlineRowG; vsrow++)
-			screen_putchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
+			drawPutchar(fillCharsG.tpl_vert, vsrow, maxwidth - VERT_LEN, vsDecoFlags);
 	}
 
 	gotInterruptG |= saved_gotInterruptG;

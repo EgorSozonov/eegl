@@ -269,7 +269,7 @@ OPTION("wild.options", p_wop, Unt, WILDOPT_PUM, P_ONECOMMA|P_NODUP,
 OPTION("port.height", p_wh, long, 0, 0, &setWinHeight, NULL)
 OPTION("port.width", p_wiw, long, 20, 0, &did_set_winwidth, NULL)
 OPTION("writedelay", p_wd, long, 0, 0, null, null)
-OPTION("listchars", p_lcs, S, "eol:$", P_RALL|P_ONECOMMA|P_NODUP,
+OPTION("list.chars", p_lcs, S, "eol:$", P_RALL|P_ONECOMMA|P_NODUP,
    &setListChars, &expand_set_chars_option)
 OPTION("fillchars", p_fcs, S, "vert:|,fold: ,lastline: ",
    P_RALL|P_ONECOMMA|P_NODUP, &setFillChars, &expand_set_chars_option)
@@ -299,7 +299,7 @@ OPTION("fold.text", foldText, S, "foldtext()", P_REDRAW_PORT,
    &setOptexpr, null)
 OPTION("fold.marker", foldMarker, S, "{{{,}}}",  P_REDRAW_PORT|P_ONECOMMA|P_NODUP,
     &did_set_foldmarker, NULL)
-OPTION("list", list, Boole, false, P_REDRAW_PORT, null, null)
+OPTION("list.show", showListChars, Boole, false, P_REDRAW_PORT, null, null)
 OPTION("portfix.buf", portFixBuf, Boole, false, 0, null, null)
 OPTION("portfix.height", portFixHeight, Boole, false, P_RSTAT, null, null)
 OPTION("portfix.width", portFixWidth, Boole, false, P_RSTAT, null, null)

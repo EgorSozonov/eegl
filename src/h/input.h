@@ -81,7 +81,7 @@ int same_leader(LineNr lnum, int leader1_len, S leader1_flags, int leader2_len, 
 int getwhitecols_curline(void);
 void format_lines(LineNr   line_count, int avoid_fex);
 S inputInitCharLens(void);
-int mb_get_class(S p);
+Unt mb_get_class(S p);
 Unt inpGetClassForBook(S p, Book* book);
 Unt utfc_ptr2char(S p, OUT Unt* pcc);
 Unt utfc_ptr2char_len(

@@ -14628,7 +14628,7 @@ update_search_hl(
 			cur = cur->next;
 	}
 	//Only highlight one character after the last column.
-	if (*(*line + col) == ZERO && (didLineDecorations >= 1 || (po->o.list && lcs_eol_one == -1)))
+	if (*(*line + col) == ZERO && (didLineDecorations >= 1 || (po->o.showListChars && lcs_eol_one == -1)))
 		searchHiId = HILITE_NULL;
 	return searchHiId;
 }
@@ -15535,7 +15535,7 @@ prepare_help_buffer(void) {
 	}
 
 	curBook->o.shiftWidth = 3;     //tab size is 3
-	curPor->o.list = false;        //no list mode
+	curPor->o.showListChars = false;        //no list mode
 
 	curBook->o.binary = false;     //reset 'bin' before reading file
 	curPor->o.foldEnable = false;  //No folding in the help portal

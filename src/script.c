@@ -390,6 +390,7 @@ private void set_cmdspos_cursor(void);
 private void correct_cmdspos(int idx, int cells);
 private void deallocCommBuf(void);
 private void allocateCommBuf(int len);
+private int reallocateCommBuf(int len);
 private void draw_cmdline(int start, int len);
 private void saveCommline(CommlineInfo* ccp);
 private void restoreCommline(CommlineInfo *ccp);
@@ -399,6 +400,7 @@ private int cmdline_paste(
 	 int remcr      //remove trailing CR
 );
 private void redrawPrompt(void);
+private void cursorcmd(void);
 private int ccheck_abbr(int c);
 private CommlineInfo * get_ccline_ptr(void);
 private int getCommlineType(void);
@@ -8362,7 +8364,7 @@ commlineEraseChars(
 		if (c == Ctrl_W) {
 			while (p > commInfo.commBuf && isSpace(*p))
 				p = mb_prevptr(commInfo.commBuf, p);
-			int i = mb_get_class(p);
+			Unt i = mb_get_class(p);
 			while (p > commInfo.commBuf && mb_get_class(p) == i)
 				p = mb_prevptr(commInfo.commBuf, p);
 			if (mb_get_class(p) != i)
@@ -9645,28 +9647,6 @@ cmdline_overstrike(void) {
 	return commInfo.overstrike;
 }
 
-//Return true if the cursor is at the end of the cmdline.
-pub int
-cmdline_at_end(void) {
-	 return (commInfo.cmdpos >= commInfo.cmdlen);
-}
-
-//Return the virtual column number at the current cursor position.
-//This is used by the IM code to obtain the start of the preedit string.
-pub ColNr
-cmdline_getvcol_cursor(void) {
-	if (commInfo.commBuf == NULL || commInfo.cmdpos > commInfo.cmdlen)
-		return MAXCOL;
-
-	ColNr col;
-	int i = 0;
-
-	for (col = 0; i < commInfo.cmdpos; ++col)
-		i += utfCharLen(commInfo.commBuf + i);
-
-	return col;
-}
-
 //Deallocate a command line buffer, updating the buffer size and length.
 private void
 deallocCommBuf(void) {
@@ -9690,7 +9670,7 @@ allocateCommBuf(int len) {
 
 //Re-allocate the command line to length len + something extra.
 //return FAIL for failure, OK otherwise
-pub int
+private int
 reallocateCommBuf(int len) {
 	if (len < commInfo.cmdbufflen)
 		return OK;			//no need to resize
@@ -10074,7 +10054,7 @@ compute_cmdrow(void) {
 		commlineRowG = lastPor->windowRow + lastPor->height + STATUS_HEIGHT;
 }
 
-pub void
+private void
 cursorcmd(void) {
 	if (cmd_silent)
 		return;

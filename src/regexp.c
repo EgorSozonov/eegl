@@ -71,7 +71,7 @@ struct RegProg {
 
 	int reganch;   //pattern starts with ^
 	int regstart;   //char at start of pattern
-	Byte* input;   //plain text to match with
+	S input;   //plain text to match with
 
 	int has_zend;   //pattern contains \ze
 	int has_backref;   //pattern contains \1 .. \9
@@ -454,7 +454,7 @@ private void reg_getline_common(LineNr lnum, GetlineFlags flags, Byte** line, Co
 private Byte * reg_getline(LineNr lnum);
 private ColNr reg_getline_len(LineNr lnum);
 private RegExternalMatch * make_extmatch(void);
-private int reg_prev_class(void);
+private Unt reg_prev_class(void);
 private int reg_match_visual(void);
 private void cleanup_subexpr(void);
 private void cleanup_zsubexpr(void);
@@ -583,12 +583,7 @@ private int recursiveMatch(
 private int failure_chance(RState *state, int depth);
 private int skip_to_start(int c, ColNr *colp);
 private Long find_input(ColNr *startcol, int regstart, Byte *input);
-private int match(
-	RegProg* prog,
-	RState* start,
-	Submatches* submatch,
-	Submatches* m
-);
+private int match(RegProg* prog, RState* start, Submatches* submatch, Submatches* m);
 private Long parseBranchtry(
 	RegProg* prog,
 	ColNr col,
@@ -1243,8 +1238,8 @@ typedef struct {
 
 	//The current match-position is stord in these variables:
 	LineNr lnum;   //line number, relative to first line
-	Byte* line;  //start of current line
-	Byte* input; //current input, points into "line"
+	S line;  //start of current line
+	S input; //current input, points into "line"
 
 	int need_clear_subexpr;   //subexpressions still need to be cleared
 	int need_clear_zsubexpr;   //extmatch subexpressions still need to be cleared
@@ -1400,11 +1395,11 @@ unref_extmatch(RegExternalMatch *em) {
 }
 
 //Get class of previous character.
-private int
+private Unt
 reg_prev_class(void) {
 	if (exe.input > exe.line)
 		return inpGetClassForBook(exe.input - 1 - mb_head_off(exe.line, exe.input - 1), exe.book);
-	return -1;
+	return UNT;
 }
 
 //Return true if the current exe.input position matches the Visual area.
@@ -2584,8 +2579,7 @@ enum {
 
 	 BOL,               //^    Begin line
 	 EOL,               //$    End line
-	 BOW,               //\<   Begin word
-	 EOW,               //\>   End word
+	 BOW,               //\b   Border of a word
 	 BOF,               //\%^  Begin file
 	 EOFF,              //\%$  End file
 	 NEWL,
@@ -2915,13 +2909,12 @@ getRegStart(RState* start, int depth) {
 	if (depth > 4)
 		return 0;
 
-	while (p != NULL) {
+	while (p) {
 		switch (p->c) {
 		//all kinds of zero-width matches
 		case BOL:
 		case BOF:
 		case BOW:
-		case EOW:
 		case ZSTART:
 		case ZEND:
 		case CURSOR:
@@ -3771,19 +3764,19 @@ seen_endbrace(int refnum){
 //   or  \z( pattern \)
 private int
 parseAtom(OUT Boole* hadEol) {
-	int      charclass;
-	int      equiclass;
-	int      collclass;
-	int      got_coll_char;
-	Byte   *p;
-	Byte   *endp;
-	Byte   *old_regparse = regparse;
-	int      extra = 0;
-	int      emit_range;
-	int      negated;
-	Unt      result;
-	Unt      startc = UNT;
-	int      save_prev_at_start = prev_at_start;
+	int charclass;
+	int equiclass;
+	int collclass;
+	int got_coll_char;
+	Byte* p;
+	Byte* endp;
+	Byte* old_regparse = regparse;
+	int extra = 0;
+	int emit_range;
+	int negated;
+	Unt result;
+	Unt startc = UNT;
+	int save_prev_at_start = prev_at_start;
 
 	Unt c = getchr();
 	switch (c) {
@@ -3797,11 +3790,8 @@ parseAtom(OUT Boole* hadEol) {
 		 EMIT(EOL);
 		 *hadEol = true;
 		 break;
-	case Magic('<'):
+	case Magic('b'):
 		 EMIT(BOW);
-		 break;
-	case Magic('>'):
-		 EMIT(EOW);
 		 break;
 	case Magic('_'):
 		c = no_Magic(getchr());
@@ -4990,7 +4980,6 @@ nfa_set_code(int c) {
 		 break;
 	case EOL:      STRCPY(code, "EOL "); break;
 	case BOL:      STRCPY(code, "BOL "); break;
-	case EOW:      STRCPY(code, "EOW "); break;
 	case BOW:      STRCPY(code, "BOW "); break;
 	case EOFF:     STRCPY(code, "EOF "); break;
 	case BOF:      STRCPY(code, "BOF "); break;
@@ -5444,7 +5433,6 @@ nfa_max_width(RState* startstate, int depth) {
 		case BOF:
 		case EOFF:
 		case BOW:
-		case EOW:
 		case MOPEN:
 		case MOPEN1:
 		case MOPEN2:
@@ -7344,7 +7332,6 @@ failure_chance(RState *state, int depth) {
 		return 99;
 
 	case BOW:
-	case EOW:
 		return 90;
 
 	case MOPEN:
@@ -7523,28 +7510,23 @@ find_input(ColNr *startcol, int regstart, Byte *input) {
 //
 //Note: Caller must ensure that: start != NULL.
 private int
-match(
-	RegProg* prog,
-	RState* start,
-	Submatches* submatch,
-	Submatches* m
-){
-	int      result = false;
-	Unt   size = 0;
-	int      flag = 0;
-	int      go_to_nextline = false;
+match(RegProg* prog, RState* start, Submatches* submatch, Submatches* m){
+	int result = false;
+	Unt size = 0;
+	int flag = 0;
+	int go_to_nextline = false;
 	nfa_thread_T *t;
 	NfaList   list[2];
-	int      listidx;
+	int listidx;
 	NfaList* thislist;
 	NfaList* nextlist;
-	int      *listids = NULL;
-	int      listids_len = 0;
+	int* listids = NULL;
+	int listids_len = 0;
 	RState *add_state;
-	int      add_here;
-	int      add_count;
-	int      add_off = 0;
-	int      toplevel = start->c == MOPEN;
+	int add_here;
+	int add_count;
+	int add_off = 0;
+	int toplevel = start->c == MOPEN;
 	Submatches   *r;
 #ifdef REGEXP_DEBUG_LOG
 	FILE   *debug;
@@ -7961,42 +7943,15 @@ match(
 		case BOW:
 			result = true;
 
-		if (curc == ZERO)
-			result = false;
-		else {
-			int this_class;
-
 			//Get class of current and previous char (if it exists).
-			this_class = inpGetClassForBook(exe.input, exe.book);
-			if (this_class <= 1)
+			Unt this_class = inpGetClassForBook(exe.input, exe.book);
+			if (reg_prev_class() == this_class || this_class <= 1)
 				result = false;
-			ei (reg_prev_class() == this_class)
-				result = false;
-		}
-		if (result) {
-			add_here = true;
-			add_state = t->state->out;
-		}
-		break;
-
-		case EOW:
-		result = true;
-		if (exe.input == exe.line)
-			result = false;
-		else {
-			int this_class, prev_class;
-
-			//Get class of current and previous char (if it exists).
-			this_class = inpGetClassForBook(exe.input, exe.book);
-			prev_class = reg_prev_class();
-			if (this_class == prev_class || prev_class == 0 || prev_class == 1)
-				result = false;
-		}
-		if (result) {
-			add_here = true;
-			add_state = t->state->out;
-		}
-		break;
+			if (result) {
+				add_here = true;
+				add_state = t->state->out;
+			}
+			break;
 
 		case BOF:
 			if (exe.lnum == 0 && exe.input == exe.line && (!REG_MULTI || exe.reg_firstlnum == 1)) {

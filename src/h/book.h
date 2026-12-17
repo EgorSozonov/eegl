@@ -178,12 +178,12 @@ void clear_chartabsize_arg(OUT CharTableSize* cts);
 int lbr_chartabsize(CharTableSize* cts);
 int lbr_chartabsize_adv(CharTableSize *cts);
 int win_lbr_chartabsize(CharTableSize* cts);
-void getvcol(
-	Portal* po,
-	Pos* pos,
-	ColNr* start,
-	ColNr* cursor,
-	ColNr* end
+void bookGetVCol(
+	OUT Portal* po,
+	OUT Pos* pos,
+	OUT ColNr* start,
+	OUT ColNr* cursor,
+	OUT ColNr* end
 );
 ColNr bookGetVcolNoList(Pos* posp);
 void bookGetVirtualColInVirtualMode(
