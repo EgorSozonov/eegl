@@ -1184,7 +1184,7 @@ typedef enum {
 
 typedef enum {
 	VIS_V,
-	VIS_CTRL_V,
+	VIS_CTRL_Q,
 	VIS_LINE,
 	VIS_NULL
 } VisMode;
@@ -3658,7 +3658,7 @@ typedef struct {
 typedef struct {
 	Pos pos;       //cursor position shown in ruler (ie. status line)
 	ColNr virtCol;       //virtcol shown in ruler
-	LineNr topLine;       //topline shown in ruler
+	LineNr bookLine;     //top line of the book shown in ruler
 	LineNr lineCount;    //line count used for ruler
 	int topFill;       //topfill shown in ruler
 	char isLineEmpty;       //true if ruler shows 0-1 (empty line)
@@ -3690,7 +3690,7 @@ struct Portal { //:Portal
 	LineNr lastCursorLnumRnu; //cursor lnum when 'rnu' was last redrawn
 
 	//"topLine", "leftCol" and "skipcol" specify the offsets for displaying the book.
-	LineNr topLine;      //book line number of the line at the top of the portal
+	LineNr bookLine;      //book line number of the line at the top of the portal
 	char wasTopLineSet;  //flag set to true when topline is set, e.g. by winrestview()
 	LineNr bottomLine;   //number of the line below the bottom of the portal
 	int topFill;      //number of filler lines above topLine

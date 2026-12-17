@@ -1516,7 +1516,7 @@ diff_redraw(int dofold)  {    //also recompute the folds
 			foldUpdateAll(po);
 		//A change may have made filler lines invalid, need to take care of
 		//that for other portals.
-		n = diff_check_fill(po, po->topLine);
+		n = diff_check_fill(po, po->bookLine);
 		if ((po != curPor && po->topFill > 0) || n > 0) {
 			if (po->topFill > n)
 				po->topFill = (n < 0 ? 0 : n);
@@ -2849,7 +2849,7 @@ diff_check_with_linestatus(Portal *po, LineNr lnum, OUT LineDiffStatus* linestat
 
 	//Don't run linematch when lnum is offscreen.  Useful for scrollbind
 	//calculations which need to count all the filler lines above the screen.
-	if (lnum >= po->topLine && lnum < po->bottomLine
+	if (lnum >= po->bookLine && lnum < po->bottomLine
 				&& !dp->isLinematched && diff_linematch(dp)
 				&& checkSanity(curtab, dp))
 		run_linematch_algorithm(dp);
@@ -3016,7 +3016,7 @@ diff_check_fill(Portal* po, LineNr lnum){
 pub void
 diff_set_topline(Portal* fromPort, Portal* toPort){
 	Book* fromBook = fromPort->book;
-	LineNr   lnum = fromPort->topLine;
+	LineNr   lnum = fromPort->bookLine;
 	DiffBlock* dp;
 
 	Unt fromidx = bookIndex(fromBook);
@@ -3035,34 +3035,34 @@ diff_set_topline(Portal* fromPort, Portal* toPort){
 	}
 	if (!dp) {
 		//After last change, compute topline relative to end of file; no filler lines.
-		toPort->topLine = toPort->book->mem.lineCount - (fromBook->mem.lineCount - lnum);
+		toPort->bookLine = toPort->book->mem.lineCount - (fromBook->mem.lineCount - lnum);
 	} else {
 		//Find index for "towin".
 		Unt toidx = bookIndex(toPort->book);
 		if (toidx == UNT)
 			return;      //safety check
 
-		toPort->topLine = lnum + (dp->lnum[toidx] - dp->lnum[fromidx]);
+		toPort->bookLine = lnum + (dp->lnum[toidx] - dp->lnum[fromidx]);
 		if (lnum >= dp->lnum[fromidx]) {
 			calculate_topfill_and_topline(
 					fromidx,
 					toidx,
-					fromPort->topLine,
+					fromPort->bookLine,
 					fromPort->topFill,
 					OUT &toPort->topFill,
-					OUT &toPort->topLine
+					OUT &toPort->bookLine
 			);
 		}
 	}
 
 	//safety check (if diff info gets outdated strange things may happen)
 	toPort->bottFill = false;
-	if (toPort->topLine > toPort->book->mem.lineCount) {
-		toPort->topLine = toPort->book->mem.lineCount;
+	if (toPort->bookLine > toPort->book->mem.lineCount) {
+		toPort->bookLine = toPort->book->mem.lineCount;
 		toPort->bottFill = true;
 	}
-	if (toPort->topLine < 1) {
-		toPort->topLine = 1;
+	if (toPort->bookLine < 1) {
+		toPort->bookLine = 1;
 		toPort->topFill = 0;
 	}
 
@@ -3071,7 +3071,7 @@ diff_set_topline(Portal* fromPort, Portal* toPort){
 	changed_line_abv_curs_po(toPort);
 
 	check_topfill(toPort, false);
-	(void)getFoldsPortal(toPort, toPort->topLine, OUT &toPort->topLine, NULL, true, NULL);
+	(void)getFoldsPortal(toPort, toPort->bookLine, OUT &toPort->bookLine, NULL, true, NULL);
 }
 
 private int

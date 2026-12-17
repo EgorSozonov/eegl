@@ -57,11 +57,11 @@ void may_trigger_modechanged(void);
 int get_real_state(void);
 int check_text_or_curbuf_locked(Operator *oper);
 void normalAction(Operator* oper);
-void check_visual_highlight(void);
+void uiCheckVisualHilite(void);
 void whEndVisualMode(void);
 void whEndVisualMode_keep_button(void);
 void whResetVisualAndReselection(void);
-void reset_VIsual(void);
+void whResetVisual(void);
 void whRestoreVisualMode(void);
 int find_ident_under_cursor(OUT S* text, int find_type);
 int find_ident_at_pos(
@@ -82,15 +82,15 @@ void prep_redo(
 	int cmd5
 );
 void prep_redo_num2(
-	 int       regname,
-	 Long    num1,
-	 int       cmd1,
-	 int       cmd2,
-	 Long    num2,
-	 int       cmd3,
-	 int       cmd4,
-	 int       cmd5)
-;
+	int regname,
+	Long    num1,
+	int cmd1,
+	int cmd2,
+	Long num2,
+	int cmd3,
+	int cmd4,
+	int cmd5
+);
 void clearop(Operator *oper);
 void clearopbeep(Operator *oper);
 void may_clear_cmdline(void);
@@ -121,6 +121,7 @@ void nv_scroll_line(ActionArg* aArg);
 void do_nv_ident(int c1, int c2);
 void nv_g_home_m_cmd(ActionArg* aArg);
 void a_linewiseOperator(ActionArg* aArg);
+void nv_paste(ActionArg* aArg);
 int adjust_plines_for_skipcol(Portal *po);
 int sms_marker_overlap(Portal* po, int extra2);
 void whUpdateTopline_redraw(void);
@@ -157,7 +158,7 @@ void textpos2screenpos(
 	int* ecolp   //end screen column
 );
 void f_screenpos(Var* argvars, Var* returnVar);
-void f_virtcol2col(Var* argvars, Var* returnVar);
+void f_virtcol2col(Arr(Var) argvars, OUT Var* returnVar);
 void scroll_redraw(int up, Long count);
 void scrolldown(Long line_count, int byfold);
 void scrollup(Long line_count, int byfold);

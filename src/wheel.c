@@ -220,8 +220,7 @@ private void nv_record(ActionArg* aArg);
 private void nv_at(ActionArg* aArg);
 private void nv_halfpage(ActionArg* aArg);
 private void nvJoin(ActionArg* aArg);
-private void nv_put(ActionArg* aArg);
-private void nv_put_opt(ActionArg* aArg, int fix_indent);
+private void nv_paste_opt(ActionArg* aArg, int fix_indent);
 private void n_swapchar(ActionArg* aArg);
 private void nOpenAction(ActionArg* aArg);
 private void n_start_visual_mode(VisMode c);
@@ -250,7 +249,7 @@ private void validateMappingTable(void);
 private void mapFree(MapBlock** mpp);
 private S mapModeToChars(int mode);
 private void showMap(MapBlock* mp, int local);
-private MapBlock * addToMap(
+private MapBlock* addToMap(
 	MapBlock** map_table,
 	MapBlock** abbr_table,
 	S keys,
@@ -578,7 +577,7 @@ findsent(int dir, Long count) {
 		if (gchar_pos(&pos) == ZERO) {
 			do {
 				if ((*func)(&pos) == -1)
-					 break;
+					break;
 			} while (gchar_pos(&pos) == ZERO);
 			if (dir == FORWARD)
 				goto found;
@@ -608,14 +607,14 @@ findsent(int dir, Long count) {
 					&& firstOccurrence(u8".!?)]\"'", gchar_pos(&tpos)) == NULL)
 				break;
 
-			 decl(&pos);
+			decl(&pos);
 		}
 
 		//remember the line where the search started
 		startlnum = pos.lnum;
 
 		for (;;) {     //find end of sentence
-			 c = gchar_pos(&pos);
+			c = gchar_pos(&pos);
 			if (c == ZERO || (pos.col == 0 && startPS(pos.lnum, ZERO, false))) {
 				if (dir == BACKWARD && pos.lnum != startlnum)
 					++pos.lnum;
@@ -624,38 +623,38 @@ findsent(int dir, Long count) {
 			if (c == '.' || c == '!' || c == '?') {
 				tpos = pos;
 				do
-					 if ((c = inc(&tpos)) == -1)
+					if ((c = inc(&tpos)) == -1)
 					break;
 				while (firstOccurrence(u8")]\"'", c = gchar_pos(&tpos))
 					!= NULL);
 				if (c == -1  || (c == ' ' || c == '\t') || c == ZERO) {
-					 pos = tpos;
-					 if (gchar_pos(&pos) == ZERO) //skip ZERO at EOL
+					pos = tpos;
+					if (gchar_pos(&pos) == ZERO) //skip ZERO at EOL
 					inc(&pos);
-					 break;
+					break;
 				}
 			}
 			if ((*func)(&pos) == -1) {
 				if (count)
-					 return FAIL;
+					return FAIL;
 				noskip = true;
 				break;
 			}
 		}
 	found:
-			 //skip white space
+			//skip white space
 		while (!noskip && ((c = gchar_pos(&pos)) == ' ' || c == '\t'))
-			 if (incl(&pos) == -1)
+			if (incl(&pos) == -1)
 			break;
 
 		if (EQUAL_POS(prev_pos, pos)) {
-			 //didn't actually move, advance one character and try again
-			 if ((*func)(&pos) == -1) {
+			//didn't actually move, advance one character and try again
+			if ((*func)(&pos) == -1) {
 			if (count)
-				 return FAIL;
+				return FAIL;
 			break;
-			 }
-			 ++count;
+			}
+			++count;
 		}
 	}
 
@@ -802,9 +801,9 @@ fwd_word(
 		last_line = (curPor->cursor.lnum == curBook->mem.lineCount);
 		i = inc_cursor();
 		if (i == -1 || (i >= 1 && last_line)) //started at last char in file
-			 return FAIL;
+			return FAIL;
 		if (i >= 1 && eol && count == 0)      //started at last char in line
-			 return OK;
+			return OK;
 
 		//Go one char past end of current word (if any)
 		if (sclass != 0)
@@ -881,10 +880,10 @@ end_word(Long count, int bigword, int stop, int      empty) {
 	while (--count >= 0) {
 		//When inside a range of folded lines, move to the last char of the last line.
 		if (getFolds(curPor->cursor.lnum, NULL, &curPor->cursor.lnum))
-			 doColAdvance((ColNr)MAXCOL);
+			doColAdvance((ColNr)MAXCOL);
 		sclass = cls();
 		if (inc_cursor() == -1)
-			 return FAIL;
+			return FAIL;
 
 		//If we're in the middle of a word, we just have to move to the end of it.
 		if (cls() == sclass && sclass != 0) {
@@ -892,13 +891,13 @@ end_word(Long count, int bigword, int stop, int      empty) {
 			if (skip_chars(sclass, FORWARD))
 				return FAIL;
 		} ei (!stop || sclass == 0) {
-			 //We were at the end of a word. Go to the end of the next word.
-			 //First skip white space, if 'empty' is true, stop at empty line.
-			 while (cls() == 0) {
+			//We were at the end of a word. Go to the end of the next word.
+			//First skip white space, if 'empty' is true, stop at empty line.
+			while (cls() == 0) {
 			if (empty && curPor->cursor.col == 0 && LINEEMPTY(curPor->cursor.lnum))
-				 goto finished;
+				goto finished;
 			if (inc_cursor() == -1)       //hit end of file, stop here
-				 return FAIL;
+				return FAIL;
 			}
 
 			//Move forward to the end of this word.
@@ -927,9 +926,9 @@ bckend_word(
 	while (--count >= 0) {
 		sclass = cls();
 		if ((i = dec_cursor()) == -1)
-			 return FAIL;
+			return FAIL;
 		if (eol && i == 1)
-			 return OK;
+			return OK;
 
 		//Move backward to before the start of this word.
 		if (sclass != 0) {
@@ -993,9 +992,9 @@ findsent_forward(Long count, int at_start_sent) {  //cursor is at start of sente
 	while (count--) {
 		findsent(FORWARD, 1L);
 		if (at_start_sent)
-			 find_first_blank(&curPor->cursor);
+			find_first_blank(&curPor->cursor);
 		if (count == 0 || at_start_sent)
-			 decl(&curPor->cursor);
+			decl(&curPor->cursor);
 		at_start_sent = !at_start_sent;
 	}
 }
@@ -1255,7 +1254,7 @@ extend:
 		oper->start = start_pos;
 		oper->motion_type = MCHAR;
 	}
-	 return OK;
+	return OK;
 }
 
 //Find block under the cursor, cursor at end. "what" and "other" are two matching
@@ -1281,12 +1280,12 @@ current_block(
 	if (!visIsActiveG || EQUAL_POS(visStartG, curPor->cursor)) {
 		setpcmark();
 		if (what == '{')      //ignore indent
-			 while (inindent(1))
+			while (inindent(1))
 			if (inc_cursor() != 0)
-				 break;
+				break;
 		if (gchar_cursor() == what)
-			 //cursor on '(' or '{', move cursor just after it
-			 ++curPor->cursor.col;
+			//cursor on '(' or '{', move cursor just after it
+			++curPor->cursor.col;
 	} ei (LT_POS(visStartG, curPor->cursor)) {
 		old_start = visStartG;
 		curPor->cursor = visStartG;       //cursor at low end of Visual
@@ -1333,8 +1332,8 @@ current_block(
 
 		//In Visual mode, when resulting area is empty i.e. there is no inner block to select, abort.
 		if (EQUAL_POS(start_pos, *end_pos) && visIsActiveG) {
-			 curPor->cursor = old_pos;
-			 return FAIL;
+			curPor->cursor = old_pos;
+			return FAIL;
 		}
 
 		//In Visual mode, when the resulting area is not bigger than what we
@@ -1344,21 +1343,21 @@ current_block(
 			&& !EQUAL_POS(start_pos, curPor->cursor)
 			&& visIsActiveG)
 		{
-			 curPor->cursor = old_start;
-			 decl(&curPor->cursor);
-			 if ((pos = findmatch(NULL, what)) == NULL) {
+			curPor->cursor = old_start;
+			decl(&curPor->cursor);
+			if ((pos = findmatch(NULL, what)) == NULL) {
 			curPor->cursor = old_pos;
 			return FAIL;
-			 }
-			 start_pos = *pos;
-			 curPor->cursor = *pos;
-			 if ((end_pos = findmatch(NULL, other)) == NULL) {
+			}
+			start_pos = *pos;
+			curPor->cursor = *pos;
+			if ((end_pos = findmatch(NULL, other)) == NULL) {
 				curPor->cursor = old_pos;
 				return FAIL;
-			 }
-			 curPor->cursor = *end_pos;
+			}
+			curPor->cursor = *end_pos;
 		} else
-			 break;
+			break;
 	}
 
 	if (visIsActiveG) {
@@ -1373,17 +1372,17 @@ current_block(
 		oper->motion_type = MCHAR;
 		oper->inclusive = false;
 		if (sol)
-			 incl(&curPor->cursor);
+			incl(&curPor->cursor);
 		ei (LTOREQ_POS(start_pos, curPor->cursor))
-			 //Include the character under the cursor.
-			 oper->inclusive = true;
+			//Include the character under the cursor.
+			oper->inclusive = true;
 		else
-			 //End is before the start (no text in between <>, [], etc.): don't
-			 //operate on any text.
-			 curPor->cursor = start_pos;
+			//End is before the start (no text in between <>, [], etc.): don't
+			//operate on any text.
+			curPor->cursor = start_pos;
 	}
 
-	 return OK;
+	return OK;
 }
 
 //Return true if the cursor is on a "<aaa>" tag.  Ignore "<aaa/>".
@@ -1421,10 +1420,10 @@ in_html_tag(int end_tag) {
 	//check that the matching '>' is not preceded by '/'
 	for (;;) {
 		if (inc(&pos) < 0)
-			 return false;
+			return false;
 		c = *ml_get_pos(&pos);
 		if (c == '>')
-			 break;
+			break;
 		lc = c;
 	}
 	return lc != '/';
@@ -1489,11 +1488,11 @@ again:
 	//Search backwards for unclosed "<aaa>". Put this position in start_pos.
 	for (n = 0; n < count; ++n) {
 		if (do_searchpair(u8"<[^ \t>/!]\\+\\%(\\_s\\_[^>]\\{-}[^/]>\\|$\\|\\_s\\=>\\)",
-				 u8"",
-				 u8"</[^>]*>", BACKWARD, NULL, 0, NULL, (LineNr)0, 0L) <= 0)
+				u8"",
+				u8"</[^>]*>", BACKWARD, NULL, 0, NULL, (LineNr)0, 0L) <= 0)
 		{
-			 curPor->cursor = old_pos;
-			 goto theend;
+			curPor->cursor = old_pos;
+			goto theend;
 		}
 	}
 	start_pos = curPor->cursor;
@@ -1529,7 +1528,7 @@ again:
 	if (do_include) {
 	//Include up to the '>'.
 	while (*ml_get_cursor() != '>')
-		 if (inc_cursor() < 0)
+		if (inc_cursor() < 0)
 		break;
 	} else {
 		S c = ml_get_cursor();
@@ -1538,10 +1537,10 @@ again:
 		//If the closing tag is on new line, do not decrement cursor, but
 		//make operation exclusive, so that the linefeed will be selected
 		if (*c == '<' && !visIsActiveG && curPor->cursor.col == 0)
-			 //do not decrement cursor
-			 is_inclusive = false;
+			//do not decrement cursor
+			is_inclusive = false;
 		ei (*c == '<')
-			 dec_cursor();
+			dec_cursor();
 	}
 	end_pos = curPor->cursor;
 
@@ -1563,10 +1562,10 @@ again:
 
 		//If we are in Visual mode and now have the same text as before set "do_include" and try again
 		if (visIsActiveG && EQUAL_POS(start_pos, old_start) && EQUAL_POS(end_pos, old_end)) {
-			 do_include = true;
-			 curPor->cursor = old_start;
-			 count = count_arg;
-			 goto again;
+			do_include = true;
+			curPor->cursor = old_start;
+			count = count_arg;
+			goto again;
 		}
 	}
 
@@ -1574,7 +1573,7 @@ again:
 		//If the end is before the start there is no text between tags, select
 		//the char under the cursor.
 		if (LT_POS(end_pos, start_pos))
-			 curPor->cursor = start_pos;
+			curPor->cursor = start_pos;
 		visStartG = start_pos;
 		visModeG = VIS_V;
 		drawCurBookLater(UPD_INVERTED);   //update the inversion
@@ -1644,7 +1643,7 @@ current_par(
 					if (start_lnum == (dir == BACKWARD ? 1 : curBook->mem.lineCount))
 						break;
 					if (start_is_white != linewhite(start_lnum + dir)
-						 || (!start_is_white && startPS(start_lnum + (dir > 0 ? 1 : 0), 0, 0))
+						|| (!start_is_white && startPS(start_lnum + (dir > 0 ? 1 : 0), 0, 0))
 					)
 						break;
 					start_lnum += dir;
@@ -1691,11 +1690,11 @@ current_par(
 			do_white = linewhite(end_lnum + 1);
 
 		if (includeWhitespace || !do_white) {
-			 ++end_lnum;
-			 //skip to end of paragraph
-			 while (end_lnum < curBook->mem.lineCount
-				 && !linewhite(end_lnum + 1)
-				 && !startPS(end_lnum + 1, 0, 0))
+			++end_lnum;
+			//skip to end of paragraph
+			while (end_lnum < curBook->mem.lineCount
+				&& !linewhite(end_lnum + 1)
+				&& !startPS(end_lnum + 1, 0, 0))
 			++end_lnum;
 		}
 
@@ -1752,13 +1751,13 @@ find_next_quote(
 	for (;;) {
 		int c = line[col];
 		if (c == ZERO)
-			 return -1;
+			return -1;
 		ei (escapeWithBackslash && c == '\\') {
 			++col;
 			if (line[col] == ZERO)
 				return -1;
 		} ei (c == quotechar)
-			 break;
+			break;
 		col += utfCharLen(line + col);
 	}
 	return col;
@@ -1779,8 +1778,8 @@ find_prev_quote(
 		col_start -= (*mb_head_off)(line, line + col_start);
 		int n = 0;
 		if (escapeWithBackslash) {
-			 while (col_start > n && line[col_start - n - 1] == '\\')
-				 ++n;
+			while (col_start > n && line[col_start - n - 1] == '\\')
+				++n;
 		}
 		if (n & 1)
 			col_start -= n;   //uneven number of escape chars, skip it
@@ -1814,7 +1813,7 @@ current_quote(
 	if (visIsActiveG) {
 		//this only works within one line
 		if (visStartG.lnum != curPor->cursor.lnum)
-			 return false;
+			return false;
 
 		vis_bef_curs = LT_POS(visStartG, curPor->cursor);
 		vis_empty = EQUAL_POS(visStartG, curPor->cursor);
@@ -1823,19 +1822,19 @@ current_quote(
 	if (!vis_empty) {
 		//Check if the existing selection exactly spans the text inside quotes.
 		if (vis_bef_curs) {
-			 inside_quotes = visStartG.col > 0
+			inside_quotes = visStartG.col > 0
 				&& line[visStartG.col - 1] == quotechar
 				&& line[curPor->cursor.col] != ZERO
 				&& line[curPor->cursor.col + 1] == quotechar;
-			 i = visStartG.col;
-			 col_end = curPor->cursor.col;
+			i = visStartG.col;
+			col_end = curPor->cursor.col;
 		} else {
-			 inside_quotes = curPor->cursor.col > 0
+			inside_quotes = curPor->cursor.col > 0
 				&& line[curPor->cursor.col - 1] == quotechar
 				&& line[visStartG.col] != ZERO
 				&& line[visStartG.col + 1] == quotechar;
-			 i = curPor->cursor.col;
-			 col_end = visStartG.col;
+			i = curPor->cursor.col;
+			col_end = visStartG.col;
 		}
 
 		//Find out if we have a quote in the selection.
@@ -1916,7 +1915,7 @@ current_quote(
 		//Find close quote character.
 		col_end = find_next_quote(line, col_start + 1, quotechar, true);
 		if (col_end < 0)
-			 goto abort_search;
+			goto abort_search;
 	}
 
 	//When "includeQuote" is true, include spaces after closing quote or before the starting
@@ -1942,15 +1941,15 @@ current_quote(
 		//and didn't include a quote.
 		if (vis_empty
 			|| (vis_bef_curs
-				 && !selected_quote
-				 && (inside_quotes
+				&& !selected_quote
+				&& (inside_quotes
 						|| (line[visStartG.col] != quotechar
-						    && (visStartG.col == 0 || line[visStartG.col - 1] != quotechar))
-					 )
+						   && (visStartG.col == 0 || line[visStartG.col - 1] != quotechar))
+					)
 				)
 		) {
-			 visStartG = curPor->cursor;
-			 drawCurBookLater(UPD_INVERTED);
+			visStartG = curPor->cursor;
+			drawCurBookLater(UPD_INVERTED);
 		}
 	} else {
 		oper->start = curPor->cursor;
@@ -1967,22 +1966,22 @@ current_quote(
 		if (vis_empty || vis_bef_curs) {
 			dec_cursor();
 		} else {
-			 //Cursor is at start of Visual area. Set the end of the Visual
-			 //area when it was just inside quotes or it didn't end at a quote.
-			 if (inside_quotes
-				 || (!selected_quote
+			//Cursor is at start of Visual area. Set the end of the Visual
+			//area when it was just inside quotes or it didn't end at a quote.
+			if (inside_quotes
+				|| (!selected_quote
 					&& line[visStartG.col] != quotechar
 					&& (line[visStartG.col] == ZERO
-						 || line[visStartG.col + 1] != quotechar))
-			 ){
-				 dec_cursor();
-				 visStartG = curPor->cursor;
-			 }
-			 curPor->cursor.col = col_start;
+						|| line[visStartG.col + 1] != quotechar))
+			){
+				dec_cursor();
+				visStartG = curPor->cursor;
+			}
+			curPor->cursor.col = col_start;
 		}
 		if (visModeG == VIS_LINE) {
-			 visModeG = VIS_V;
-			 redrawCommlineG = true;      //show mode later
+			visModeG = VIS_V;
+			redrawCommlineG = true;      //show mode later
 		}
 	} else {
 		//Set inclusive and other oper's flags.
@@ -2005,7 +2004,7 @@ virtual_active(void) {
 	//visIsActiveG has already been reset, thus we can't check for "block" being used.
 	if (virtual_op != MAYBE)
 		return virtual_op;
-	return visIsActiveG && visModeG == VIS_CTRL_V;
+	return visIsActiveG && visModeG == VIS_CTRL_Q;
 }
 
 //Return the current mode as a string in "buf[MODE_MAX_LENGTH]", ZERO terminated.
@@ -2233,10 +2232,10 @@ getcount:
 	}
 
 	if (c == K_CURSORHOLD) {
-		 //Save the count values so that ca.opcount and ca.count0 are exactly
-		 //the same when coming back here after handling K_CURSORHOLD.
-		 aArg->oper->prev_opcount = aArg->opcount;
-		 aArg->oper->prev_count0 = aArg->count0;
+		//Save the count values so that ca.opcount and ca.count0 are exactly
+		//the same when coming back here after handling K_CURSORHOLD.
+		aArg->oper->prev_opcount = aArg->opcount;
+		aArg->oper->prev_count0 = aArg->count0;
 	} ei (aArg->opcount != 0) {
 		//If we're in the middle of an operator (including after entering a yank buffer with '"')
 		//AND we had a count before the operator, then that count overrides the current value of
@@ -2264,14 +2263,14 @@ getcount:
 private int
 needsMoreChars(ActionArg* aArg, Short cmd_flags) {
 	return ((cmd_flags & NV_NCH)
-		 && (((cmd_flags & NV_NCH_NOP) == NV_NCH_NOP && aArg->oper->opTy == OP_NOP)
+		&& (((cmd_flags & NV_NCH_NOP) == NV_NCH_NOP && aArg->oper->opTy == OP_NOP)
 				|| (cmd_flags & NV_NCH_ALW) == NV_NCH_ALW
 				|| (aArg->cmdchar == 'q'
-					 && aArg->oper->opTy == OP_NOP
-					 && reg_recording == 0
-					 && reg_executing == 0)
+					&& aArg->oper->opTy == OP_NOP
+					&& reg_recording == 0
+					&& reg_executing == 0)
 				|| ((aArg->cmdchar == 'a' || aArg->cmdchar == 'i')
-					 && (aArg->oper->opTy != OP_NOP || visIsActiveG))
+					&& (aArg->oper->opTy != OP_NOP || visIsActiveG))
 			)
 	);
 }
@@ -2355,7 +2354,7 @@ getMoreChars(
 			while ((c = vpeekc()) <= 0 && towait > 0L) {
 				doSleep(towait > 50L ? 50L : towait, false);
 				towait -= 50L;
-			 }
+			}
 			if (c > 0) {
 				c = plain_vgetc();
 				if (c != Ctrl_N && c != Ctrl_G)
@@ -2365,7 +2364,7 @@ getMoreChars(
 					aArg->nchar = c;
 					idx = findAction(aArg->cmdchar);
 				}
-			 }
+			}
 		}
 
 		if (lang) {
@@ -2411,28 +2410,28 @@ needToWaitForMsg(ActionArg* aArg, Pos *old_pos) {
 	//Also wait a bit after an error message, e.g. for "^O:".
 	//Don't redraw the screen, it would remove the message.
 	return (       ((p_smd
-			 && msg_silent == 0
-			 && (restart_edit != 0
+			&& msg_silent == 0
+			&& (restart_edit != 0
 			|| (visIsActiveG
-				 && old_pos->lnum == curPor->cursor.lnum
-				 && old_pos->col == curPor->cursor.col)
-				 )
-			 && (mustClearCommlineG || redrawCommlineG)
-			 && (msg_didout || (msg_didany && msg_scroll))
-			 && !msg_nowait
-			 && keyWasTypedG)
+				&& old_pos->lnum == curPor->cursor.lnum
+				&& old_pos->col == curPor->cursor.col)
+				)
+			&& (mustClearCommlineG || redrawCommlineG)
+			&& (msg_didout || (msg_didany && msg_scroll))
+			&& !msg_nowait
+			&& keyWasTypedG)
 		|| (restart_edit != 0
-			 && !visIsActiveG
-			 && (msg_scroll
+			&& !visIsActiveG
+			&& (msg_scroll
 			|| emsg_on_display)))
-		 && aArg->oper->regname == 0
-		 && !(aArg->retval & CA_COMMAND_BUSY)
-		 && stuff_empty()
-		 && typebuf_typed()
-		 && emsg_silent == 0
-		 && !in_assert_fails
-		 && !did_wait_return
-		 && aArg->oper->opTy == OP_NOP);
+		&& aArg->oper->regname == 0
+		&& !(aArg->retval & CA_COMMAND_BUSY)
+		&& stuff_empty()
+		&& typebuf_typed()
+		&& emsg_silent == 0
+		&& !in_assert_fails
+		&& !did_wait_return
+		&& aArg->oper->opTy == OP_NOP);
 }
 
 //After processing a normal mode command, wait for a moment when a message is
@@ -2563,8 +2562,8 @@ normalAction(Operator* oper) { //true when called from main()
 	}
 
 	if ((actions[idx].cmd_flags & NV_NCW) && check_text_or_curbuf_locked(oper))
-		 //this command is not allowed now
-		 goto normal_end;
+		//this command is not allowed now
+		goto normal_end;
 
 	//In Visual/Select mode, a few keys are handled in a special way.
 	if (visIsActiveG) {
@@ -2595,11 +2594,11 @@ normalAction(Operator* oper) { //true when called from main()
 	//the command is being executed.  Only do this when the shown command was
 	//actually displayed, otherwise this will slow down a lot when executing mappings.
 	if (need_flushbuf)
-		 uiOutFlush();
+		uiOutFlush();
 	if (action.cmdchar != K_IGNORE) {
-		 if (ex_normal_busy)
+		if (ex_normal_busy)
 			did_cursorhold = save_did_cursorhold;
-		 else
+		else
 			did_cursorhold = false;
 	}
 
@@ -2661,9 +2660,9 @@ normal_end:
 
 	int prev_finish_op = finish_op;
 	if (oper->opTy == OP_NOP) {
-		 //Reset finish_op, in case it was set
-		 finish_op = false;
-		 may_trigger_modechanged();
+		//Reset finish_op, in case it was set
+		finish_op = false;
+		may_trigger_modechanged();
 	}
 	//Redraw the cursor with another shape, if we were in Operator-pending
 	//mode or did a replace action.
@@ -2690,10 +2689,10 @@ normal_end:
 	//if still inside a mapping that started in Visual mode).
 	//May switch from Visual to Select mode after CTRL-O action.
 	if (oper->opTy == OP_NOP
-		 && (restart_edit != 0 && !visIsActiveG && old_mapped_len == 0)
-		 && !(action.retval & CA_COMMAND_BUSY)
-		 && stuff_empty()
-		 && oper->regname == 0
+		&& (restart_edit != 0 && !visIsActiveG && old_mapped_len == 0)
+		&& !(action.retval & CA_COMMAND_BUSY)
+		&& stuff_empty()
+		&& oper->regname == 0
 	) {
 		if (restart_edit != 0 && !visIsActiveG && old_mapped_len == 0)
 			(void)edit(restart_edit, false, 1L);
@@ -2705,12 +2704,12 @@ normal_end:
 
 //Check if highlighting for Visual mode is possible, give a warning message if not.
 pub void
-check_visual_highlight(void) {
-	static Boole did_check = false;
+uiCheckVisualHilite(void) {
+	static Boole didCheck = false;
 	if (fullScreenG) {
-		if (!did_check && getDecoFlags(HILITE_VisualMode) == 0)
+		if (!didCheck && getDecoFlags(HILITE_VisualMode) == 0)
 			msg(_("Warning: terminal cannot highlight"));
-		did_check = true;
+		didCheck = true;
 	}
 }
 
@@ -2772,9 +2771,9 @@ whResetVisualAndReselection(void) {
 	visReselectG = false;
 }
 
-//Reset visIsActiveG and visReselectG if it's set.
+//Reset visIsActiveG and visReselectG if they're set.
 pub void
-reset_VIsual(void) {
+whResetVisual(void) {
 	if (visIsActiveG) {
 		whEndVisualMode();
 		drawCurBookLater(UPD_INVERTED);   //delete the inversion later
@@ -2785,8 +2784,8 @@ reset_VIsual(void) {
 pub void
 whRestoreVisualMode(void) {
 	if (visModeSavedP != VIS_NULL) {
-		 curBook->visual.visMode = visModeSavedP;
-		 visModeSavedP = VIS_NULL;
+		curBook->visual.visMode = visModeSavedP;
+		visModeSavedP = VIS_NULL;
 	}
 }
 
@@ -2845,7 +2844,7 @@ pub
 //points into the current buffer line and is not always ZERO terminated.
 pub int
 find_ident_under_cursor(OUT S* text, int find_type) {
-	 return find_ident_at_pos(curPor, curPor->cursor.lnum,
+	return find_ident_at_pos(curPor, curPor->cursor.lnum,
 				curPor->cursor.col, text, NULL, find_type);
 }
 
@@ -2897,11 +2896,11 @@ find_ident_at_pos(
 			prev_class = mb_get_class(ptr + prevcol);
 			if (this_class != prev_class
 				&& (i == 0
-					 || prev_class == 0
-					 || (find_type & FIND_IDENT))
+					|| prev_class == 0
+					|| (find_type & FIND_IDENT))
 				&& (!(find_type & FIND_EVAL)
-					 || prevcol == 0
-					 || !checkIsBalloonItem(ptr + prevcol, &prevcol, &bn, BACKWARD))
+					|| prevcol == 0
+					|| !checkIsBalloonItem(ptr + prevcol, &prevcol, &bn, BACKWARD))
 			)
 				break;
 			col = prevcol;
@@ -2936,14 +2935,14 @@ find_ident_at_pos(
 	//Search for point of changing multibyte character class.
 	this_class = mb_get_class(ptr);
 	while (ptr[col] != ZERO
-	  && ((i == 0 ? mb_get_class(ptr + col) == this_class
-			 : mb_get_class(ptr + col) != 0)
+	 && ((i == 0 ? mb_get_class(ptr + col) == this_class
+			: mb_get_class(ptr + col) != 0)
 				|| ((find_type & FIND_EVAL)
-			  && col <= (int)startcol
-			  && checkIsBalloonItem(ptr + col, &col, &bn, FORWARD))
-	  )
+			 && col <= (int)startcol
+			 && checkIsBalloonItem(ptr + col, &col, &bn, FORWARD))
+	 )
 	) {
-	   col += utfCharLen(ptr + col);
+	  col += utfCharLen(ptr + col);
 	}
 	return col;
 }
@@ -2972,39 +2971,39 @@ prep_redo(
 //Prepare for redo of any action with extra count after "cmd2".
 pub void
 prep_redo_num2(
-	 int       regname,
-	 Long    num1,
-	 int       cmd1,
-	 int       cmd2,
-	 Long    num2,
-	 int       cmd3,
-	 int       cmd4,
-	 int       cmd5)
-{
-	ResetRedobuff();
+	int regname,
+	Long    num1,
+	int cmd1,
+	int cmd2,
+	Long num2,
+	int cmd3,
+	int cmd4,
+	int cmd5
+){
+	inpResetRedoBuff();
 
 	//Put info about a mapping in the redo buffer, so that "." will use the
 	//same script context.
 	may_add_last_used_map_to_redobuff();
 
 	if (regname != 0) {  //yank from specified buffer
-		AppendCharToRedobuff('"');
-		AppendCharToRedobuff(regname);
+		inpAppendCharToRedoBuff('"');
+		inpAppendCharToRedoBuff(regname);
 	}
 	if (num1 != 0)
 		inpAppendNumberToRedoBuff(num1);
 	if (cmd1 != ZERO)
-		AppendCharToRedobuff(cmd1);
+		inpAppendCharToRedoBuff(cmd1);
 	if (cmd2 != ZERO)
-		AppendCharToRedobuff(cmd2);
+		inpAppendCharToRedoBuff(cmd2);
 	if (num2 != 0)
 		inpAppendNumberToRedoBuff(num2);
 	if (cmd3 != ZERO)
-		AppendCharToRedobuff(cmd3);
+		inpAppendCharToRedoBuff(cmd3);
 	if (cmd4 != ZERO)
-		AppendCharToRedobuff(cmd4);
+		inpAppendCharToRedoBuff(cmd4);
 	if (cmd5 != ZERO)
-		AppendCharToRedobuff(cmd5);
+		inpAppendCharToRedoBuff(cmd5);
 }
 
 //Check for operator active and clear it.
@@ -3074,10 +3073,10 @@ private void display_showcmd(void);
 pub void
 clear_showcmd(void) {
 	if (visIsActiveG && !char_avail()) {
-		int      cursor_bot = LT_POS(visStartG, curPor->cursor);
-		Long      lines;
-		ColNr      leftcol, rightcol;
-		LineNr   top, bot;
+		int cursor_bot = LT_POS(visStartG, curPor->cursor);
+		Long lines;
+		ColNr leftcol, rightcol;
+		LineNr top, bot;
 
 		//Show the size of the Visual area.
 		if (cursor_bot) {
@@ -3092,7 +3091,7 @@ clear_showcmd(void) {
 		(void)getFolds(bot, NULL, &bot);
 		lines = bot - top + 1;
 
-		if (visModeG == VIS_CTRL_V) {
+		if (visModeG == VIS_CTRL_Q) {
 			bookGetLeftRightVcols(curPor, &curPor->cursor, &visStartG, &leftcol, &rightcol);
 			sprintf((char *)showcmd_buf, "%ldx%ld", lines, (Long)(rightcol - leftcol + 1));
 		} ei (visModeG == VIS_LINE || visStartG.lnum != curPor->cursor.lnum)
@@ -3181,7 +3180,7 @@ add_to_showcmd(Unt c) {
 	if (c <= 0x7f || !isCharPrintable(c)) {
 		p = transchar(c);
 		if (*p == ' ')
-			 STRCPY(p, "<20>");
+			STRCPY(p, "<20>");
 	} else {
 		mbyte_buf[(*mb_char2bytes)(c, mbyte_buf)] = ZERO;
 		p = mbyte_buf;
@@ -3252,7 +3251,7 @@ display_showcmd(void) {
 		drawText(u8"          " + len, (int)visibleRowsG - 1, shownCommandColG + len, 0);
 	}
 
-	 setcursor();       //put cursor back where it belongs
+	setcursor();       //put cursor back where it belongs
 }
 
 //When "check" is false, prepare for actions that scroll the portal.
@@ -3268,29 +3267,29 @@ normPostProcessScrollbind(int check) {
 	if (check && curPor->o.diff) {
 		//If the ";syncbind" command was just used, don't scroll, only reset the values.
 		if (did_syncbind)
-			 did_syncbind = false;
+			did_syncbind = false;
 		ei (curPor == old_curPor) {
 			//Synchronize other portals, as necessary according to
 			//@diff. Don't do this after an ";edit" command, except when @diff is set.
 			if ((curPor->book == old_buf || curPor->o.diff)
-			  && (curPor->topLine != old_topline || curPor->topFill != old_topfill)
+			 && (curPor->bookLine != old_topline || curPor->topFill != old_topfill)
 			) {
-				check_scrollbind(curPor->topLine - old_topline);
+				check_scrollbind(curPor->bookLine - old_topline);
 			}
 		} ei ((p_sbo & SCR_JUMP) != 0) {//jump flag set in @scrollopt
-			 //When switching between portals, make sure that the relative vertical offset is valid
-			 //for the new portal. The relative offset is invalid whenever another scrollbound portal
-			 //has scrolled to a point that would force the current portal to scroll past the
-			 //beginning or end of its buffer. When the resync is performed, some of the other
-			 //scrollbound portals may need to jump so that the current portal's relative position is
-			 //visible on-screen.
-			 check_scrollbind(curPor->topLine - curPor->scbindPos);
+			//When switching between portals, make sure that the relative vertical offset is valid
+			//for the new portal. The relative offset is invalid whenever another scrollbound portal
+			//has scrolled to a point that would force the current portal to scroll past the
+			//beginning or end of its buffer. When the resync is performed, some of the other
+			//scrollbound portals may need to jump so that the current portal's relative position is
+			//visible on-screen.
+			check_scrollbind(curPor->bookLine - curPor->scbindPos);
 		}
-		curPor->scbindPos = curPor->topLine;
+		curPor->scbindPos = curPor->bookLine;
 	}
 
 	old_curPor = curPor;
-	old_topline = curPor->topLine;
+	old_topline = curPor->bookLine;
 	old_topfill = curPor->topFill;
 	old_buf = curPor->book;
 }
@@ -3315,7 +3314,7 @@ check_scrollbind(LineNr topline_diff) {
 		curBook = curPor->book;
 		//skip original portal and portals without scrollbind
 		if (curPor == old_curPor || !curPor->o.diff)
-			 continue;
+			continue;
 
 		//do the vertical scroll
 		if (want_ver)    {
@@ -3329,7 +3328,7 @@ check_scrollbind(LineNr topline_diff) {
 				if (topline < 1)
 					topline = 1;
 
-				y = topline - curPor->topLine;
+				y = topline - curPor->bookLine;
 				if (y > 0)
 					scrollup(y, false);
 				else
@@ -3361,7 +3360,7 @@ isIdent(S line, int offset) {
 			if (prev != '\\' && line[i] == instring)
 				instring = 0;
 		} ei ((line[i] == '"' || line[i] == '\'') && !incomment) {
-			 instring = line[i];
+			instring = line[i];
 		} else {
 			if (incomment) {
 				if (prev == '*' && line[i] == '/')
@@ -3431,24 +3430,24 @@ find_decl(
 	CLEAR_POS(&found_pos);
 	for (;;) {
 		t = searchit(curPor, curBook, &curPor->cursor, NULL, FORWARD,
-						  (Text){pat, patlen}, 1L, searchflags, RE_LAST, NULL);
+						 (Text){pat, patlen}, 1L, searchflags, RE_LAST, NULL);
 		if (curPor->cursor.lnum >= old_pos.lnum)
-			 t = FAIL;   //match after start is failure too
+			t = FAIL;   //match after start is failure too
 
 		if (thisblock && t != FAIL) {
-			 Pos   *pos;
+			Pos   *pos;
 
-			 //Check that the block the match is in doesn't end before the
-			 //position where we started the search from.
-			 if ((pos = findmatchlimit(NULL, '}', FM_FORWARD,
-				  (int)(old_pos.lnum - curPor->cursor.lnum + 1))) != NULL
-				 && pos->lnum < old_pos.lnum)
-			 {
+			//Check that the block the match is in doesn't end before the
+			//position where we started the search from.
+			if ((pos = findmatchlimit(NULL, '}', FM_FORWARD,
+				 (int)(old_pos.lnum - curPor->cursor.lnum + 1))) != NULL
+				&& pos->lnum < old_pos.lnum)
+			{
 			//There can't be a useful match before the end of this block.
 			//Skip to the end.
 			curPor->cursor = *pos;
 			continue;
-			 }
+			}
 		}
 
 		if (t == FAIL) {
@@ -3568,7 +3567,7 @@ normal_search(
 
 	CLEAR_FIELD(sia);
 	i = do_search(aArg->oper, dir, dir, pat, aArg->count1,
-				 opt | SEARCH_OPT | SEARCH_ECHO | SEARCH_MSG, &sia);
+				opt | SEARCH_OPT | SEARCH_ECHO | SEARCH_MSG, &sia);
 	if (wrapped != NULL)
 		*wrapped = sia.sa_wrapped;
 	if (i == 0)
@@ -3584,11 +3583,11 @@ normal_search(
 	if (!EQUAL_POS(curPor->cursor, prev_cursor) && p_hls && hiliteSearchG)
 		redraw_later(UPD_SOME_VALID);
 
-	 //"/$" will put the cursor after the end of the line, may need to
-	 //correct that here
-	 check_cursor();
+	//"/$" will put the cursor after the end of the line, may need to
+	//correct that here
+	check_cursor();
 
-	 return i;
+	return i;
 }
 
 //Start selection for Shift-movement keys.
@@ -3751,7 +3750,7 @@ nv_help(ActionArg* aArg) {
 private void
 nvAddSub(ActionArg* aArg) {
 	if (bt_prompt(curBook) && !prompt_curpos_editable())
-		 clearopbeep(aArg->oper);
+		clearopbeep(aArg->oper);
 	ei (!visIsActiveG && aArg->oper->opTy == OP_NOP) {
 		prepareForRedo(aArg);
 		aArg->oper->opTy = aArg->cmdchar == Ctrl_A ?  OP_ADD : OP_SUB;
@@ -3767,7 +3766,7 @@ nvAddSub(ActionArg* aArg) {
 private void
 nvPage(ActionArg* aArg) {
 	if (checkclearop(aArg->oper))
-		 return;
+		return;
 
 	if (modMaskG & MOD_MASK_CTRL) {
 		//<C-PageUp>: tab page back; <C-PageDown>: tab page forward
@@ -3776,7 +3775,7 @@ nvPage(ActionArg* aArg) {
 		else
 			gotoTabById((int)aArg->count0);
 	} else {
-		 (void)pagescroll(aArg->arg, aArg->count1, false);
+		(void)pagescroll(aArg->arg, aArg->count1, false);
 	}
 }
 
@@ -3787,7 +3786,7 @@ nv_gd(Operator* oper, int nchar, int      thisblock) {  //1 for "1gd" and "1gD"
 	S ptr;
 
 	if ((len = find_ident_under_cursor(OUT &ptr, FIND_IDENT)) == 0
-		 || find_decl(ptr, len, nchar == 'd', thisblock, SEARCH_START) == FAIL
+		|| find_decl(ptr, len, nchar == 'd', thisblock, SEARCH_START) == FAIL
 	) {
 		clearopbeep(oper);
 		return;
@@ -3827,7 +3826,7 @@ nv_screengo(Operator* oper, Unt dir, Long dist) {
 			atend = true;
 			validate_virtcol();
 			if (width1 <= 0)
-				 curPor->cursWant = 0;
+				curPor->cursWant = 0;
 			else {
 				curPor->cursWant = width1 - 1;
 				if (curPor->virtCol > curPor->cursWant)
@@ -3843,7 +3842,7 @@ nv_screengo(Operator* oper, Unt dir, Long dist) {
 		while (dist--) {
 			if (dir == BACKWARD)    {
 				if ((Long)curPor->cursWant >= width1
-					 && !getFolds(curPor->cursor.lnum, NULL, NULL)
+					&& !getFolds(curPor->cursor.lnum, NULL, NULL)
 				)
 					//Move back within the line. This can give a negative value
 					//for cursWant if width1 < width2 (with cpoptions+=n),
@@ -3906,8 +3905,8 @@ nv_screengo(Operator* oper, Unt dir, Long dist) {
 
 		if (virtcol > curPor->cursWant
 			&& (curPor->cursWant < (ColNr)width1
-				 ? (curPor->cursWant > (ColNr)width1 / 2)
-				 : ((curPor->cursWant - width1) % width2 > (ColNr)width2 / 2))
+				? (curPor->cursWant > (ColNr)width1 / 2)
+				: ((curPor->cursWant - width1) % width2 > (ColNr)width2 / 2))
 		)
 			--curPor->cursor.col;
 	}
@@ -3977,8 +3976,8 @@ nv_z_get_count(ActionArg* aArg, Unt* nchar_arg) {
 			*nchar_arg = nchar;
 			return true;
 		} else {
-			 clearopbeep(aArg->oper);
-			 break;
+			clearopbeep(aArg->oper);
+			break;
 		}
 	}
 	aArg->oper->opTy = OP_NOP;
@@ -3996,13 +3995,13 @@ nv_zet(ActionArg* aArg) {
 		return;
 
 	if (
-			 //"zf" and "zF" are always an operator, "zd", "zo", "zO", "zc" and "zC" only in Visual
-			 //mode. "zj" and "zk" are motion actions.
-			 aArg->nchar != 'f' && aArg->nchar != 'F'
-			 && !(visIsActiveG && firstOccurrence(u8"dcCoO", aArg->nchar))
-			 && aArg->nchar != 'j' && aArg->nchar != 'k'
-			 &&
-			 checkclearop(aArg->oper)
+			//"zf" and "zF" are always an operator, "zd", "zo", "zO", "zc" and "zC" only in Visual
+			//mode. "zj" and "zk" are motion actions.
+			aArg->nchar != 'f' && aArg->nchar != 'F'
+			&& !(visIsActiveG && firstOccurrence(u8"dcCoO", aArg->nchar))
+			&& aArg->nchar != 'j' && aArg->nchar != 'k'
+			&&
+			checkclearop(aArg->oper)
 	)
 		return;
 
@@ -4058,12 +4057,12 @@ nv_zet(ActionArg* aArg) {
 		//when <count> is at bottom of portal, and puts that one at bottom of portal.
 		if (aArg->count0 != 0) {
 			scroll_cursor_bot(0, true);
-			curPor->cursor.lnum = curPor->topLine;
+			curPor->cursor.lnum = curPor->bookLine;
 		}
-		ei (curPor->topLine == 1)
+		ei (curPor->bookLine == 1)
 			curPor->cursor.lnum = 1;
 		else
-			curPor->cursor.lnum = curPor->topLine - 1;
+			curPor->cursor.lnum = curPor->bookLine - 1;
 		//FALLTHROUGH
 	case '-':
 		beginline(BL_WHITE | BL_FIX);
@@ -4075,13 +4074,13 @@ nv_zet(ActionArg* aArg) {
 		break;
 
 	//"zp", "zP" in block mode put without adding trailing spaces
-	 case 'P':
-	 case 'p':
-		nv_put(aArg);
+	case 'P':
+	case 'p':
+		nv_paste(aArg);
 		break;
 		//"zy" Yank without trailing spaces
-	 case 'y':  nv_operator(aArg);
-			 break;
+	case 'y':  nv_operator(aArg);
+			break;
 		//"zF": create fold action
 		//"zf": create fold operator
 	case 'F':
@@ -4098,7 +4097,7 @@ nv_zet(ActionArg* aArg) {
 			}
 		}
 		else
-			 clearopbeep(aArg->oper);
+			clearopbeep(aArg->oper);
 		break;
 
 		//"zd": delete fold at cursor
@@ -4155,7 +4154,7 @@ nv_zet(ActionArg* aArg) {
 		break;
 
 		//"zo": open fold at cursor or Visual area
-	 case 'o':
+	case 'o':
 		if (visIsActiveG)
 			nv_operator(aArg);
 		else
@@ -4171,7 +4170,7 @@ nv_zet(ActionArg* aArg) {
 		break;
 
 		//"zc": close fold at cursor or Visual area
-	 case 'c':
+	case 'c':
 		if (visIsActiveG)
 			nv_operator(aArg);
 		else
@@ -4180,7 +4179,7 @@ nv_zet(ActionArg* aArg) {
 		break;
 
 		//"zC": close fold recursively
-	 case 'C':
+	case 'C':
 		if (visIsActiveG)
 			nv_operator(aArg);
 		else
@@ -4189,12 +4188,12 @@ nv_zet(ActionArg* aArg) {
 		break;
 
 		//"zv": open folds at the cursor
-	 case 'v':
+	case 'v':
 		foldOpenCursor();
 		break;
 
 		//"zx": re-apply 'foldlevel' and open folds at the cursor
-	 case 'x':
+	case 'x':
 		curPor->o.foldEnable = true;
 		curPor->foldNeedsRecomputation = true;   //recompute folds
 		newFoldLevel();         //update right now
@@ -4308,7 +4307,7 @@ nv_semicolon(OUT ActionArg* aArg) {
 		//The command failed, do not execute the operator.
 		clearop(aArg->oper);
 	} ei (aArg->oper->opTy != OP_NOP
-			 && (aArg->oper->start.lnum > curBook->mem.lineCount
+			&& (aArg->oper->start.lnum > curBook->mem.lineCount
 				|| aArg->oper->start.col > ml_get_len(aArg->oper->start.lnum)
 				|| anyEmsgG)
 	) {
@@ -4322,8 +4321,8 @@ private void
 nv_ctrlg(ActionArg* aArg) {
 	if (visIsActiveG) {   //toggle Selection/Visual mode
 	} ei (!checkclearop(aArg->oper)) {
-		 //print full name if count given or :cd used
-		 fileinfo((int)aArg->count0, false, true);
+		//print full name if count given or :cd used
+		fileinfo((int)aArg->count0, false, true);
 	}
 }
 
@@ -4366,15 +4365,15 @@ nv_Zet(ActionArg* ) {
 //Call nv_ident() as if "c1" was used, with "c2" as next character.
 pub void
 do_nv_ident(int c1, int c2) {
-	 Operator oa;
-	 ActionArg ca;
+	Operator oa;
+	ActionArg ca;
 
-	 doClearOpArg(&oa);
-	 CLEAR_FIELD(ca);
-	 ca.oper = &oa;
-	 ca.cmdchar = c1;
-	 ca.nchar = c2;
-	 nv_ident(&ca);
+	doClearOpArg(&oa);
+	CLEAR_FIELD(ca);
+	ca.oper = &oa;
+	ca.cmdchar = c1;
+	ca.nchar = c2;
+	nv_ident(&ca);
 }
 
 //'K' normal-mode command. Get the command to lookup the keyword under the cursor.
@@ -4471,9 +4470,9 @@ nv_ident(ActionArg* aArg) {
 	S ptr = NULL;
 	if (cmdchar == ']' || cmdchar == Ctrl_RSB || cmdchar == 'K') {
 		if (visIsActiveG && get_visual_text(aArg, OUT &ptr, OUT &n) == FAIL)
-			 return;
+			return;
 		if (checkclearopq(aArg->oper))
-			 return;
+			return;
 	}
 
 	if (!ptr
@@ -4642,9 +4641,9 @@ nv_scroll(ActionArg* aArg) {
 		else {
 			if (hasAnyFolding(curPor)) {
 				//Count a fold for one screen line.
-				for (n = aArg->count1 - 1; n > 0 && curPor->cursor.lnum > curPor->topLine; --n) {
+				for (n = aArg->count1 - 1; n > 0 && curPor->cursor.lnum > curPor->bookLine; --n) {
 					(void)getFolds(curPor->cursor.lnum, &curPor->cursor.lnum, NULL);
-					if (curPor->cursor.lnum > curPor->topLine)
+					if (curPor->cursor.lnum > curPor->bookLine)
 						--curPor->cursor.lnum;
 				}
 			} else
@@ -4655,21 +4654,21 @@ nv_scroll(ActionArg* aArg) {
 		int used = 0;
 		if (aArg->cmdchar == 'M') {
 			//Don't count filler lines above the portal.
-			used -= diff_check_fill(curPor, curPor->topLine) - curPor->topFill;
+			used -= diff_check_fill(curPor, curPor->bookLine) - curPor->topFill;
 			validate_botline();       //make sure emptyRowCount is valid
 			int half = (curPor->height - curPor->emptyRowCount + 1) / 2;
-			for (n = 0; curPor->topLine + n < curBook->mem.lineCount; ++n) {
-			  //Count half he number of filler lines to be "below this
-			  //line" and half to be "above the next line".
-			  if (n > 0 && used + diff_check_fill(curPor, curPor->topLine + n) / 2 >= half) {
+			for (n = 0; curPor->bookLine + n < curBook->mem.lineCount; ++n) {
+			 //Count half he number of filler lines to be "below this
+			 //line" and half to be "above the next line".
+			 if (n > 0 && used + diff_check_fill(curPor, curPor->bookLine + n) / 2 >= half) {
 					--n;
 					break;
-			  }
-			  used += plines(curPor->topLine + n);
-			  if (used >= half)
+			 }
+			 used += plines(curPor->bookLine + n);
+			 if (used >= half)
 					break;
-			  if (getFolds(curPor->topLine + n, NULL, &lnum))
-					n = lnum - curPor->topLine;
+			 if (getFolds(curPor->bookLine + n, NULL, &lnum))
+					n = lnum - curPor->bookLine;
 			}
 			if (n > 0 && used > (int)curPor->height)
 				--n;
@@ -4677,15 +4676,15 @@ nv_scroll(ActionArg* aArg) {
 			n = aArg->count1 - 1;
 			if (hasAnyFolding(curPor)) {
 				//Count a fold for one screen line.
-				lnum = curPor->topLine;
+				lnum = curPor->bookLine;
 				while (n-- > 0 && lnum < curPor->bottomLine - 1) {
 					(void)getFolds(lnum, NULL, &lnum);
 					++lnum;
 				}
-				n = lnum - curPor->topLine;
+				n = lnum - curPor->bookLine;
 			}
 		}
-		curPor->cursor.lnum = curPor->topLine + n;
+		curPor->cursor.lnum = curPor->bookLine + n;
 		if (curPor->cursor.lnum > curBook->mem.lineCount)
 			curPor->cursor.lnum = curBook->mem.lineCount;
 	}
@@ -4727,8 +4726,8 @@ nv_right(ActionArg* aArg) {
 			if (p_ww && ((aArg->cmdchar == ' ' && firstOccurrence(p_ww, 's') != NULL)
 					|| (aArg->cmdchar == 'l' && firstOccurrence(p_ww, 'l') != NULL)
 					|| (aArg->cmdchar == K_RIGHT && firstOccurrence(p_ww, '>') != NULL)
-				 )
-				 && curPor->cursor.lnum < curBook->mem.lineCount
+				)
+				&& curPor->cursor.lnum < curBook->mem.lineCount
 			) {
 				//When deleting we also count the NL as a character.
 				//Set aArg->oper->inclusive when last char in the line is
@@ -4736,23 +4735,23 @@ nv_right(ActionArg* aArg) {
 				if (      aArg->oper->opTy != OP_NOP
 					&& !aArg->oper->inclusive
 					&& !LINEEMPTY(curPor->cursor.lnum))
-					 aArg->oper->inclusive = true;
+					aArg->oper->inclusive = true;
 				else {
-					 ++curPor->cursor.lnum;
-					 curPor->cursor.col = 0;
-					 curPor->cursor.coladd = 0;
-					 curPor->setCursWant = true;
-					 aArg->oper->inclusive = false;
+					++curPor->cursor.lnum;
+					curPor->cursor.col = 0;
+					curPor->cursor.coladd = 0;
+					curPor->setCursWant = true;
+					aArg->oper->inclusive = false;
 				}
 				continue;
 			}
 			if (aArg->oper->opTy == OP_NOP) {
 				//Only beep and flush if not moved at all
 				if (n == aArg->count1)
-					 inpFlushIfNotSilent();
+					inpFlushIfNotSilent();
 			} else {
 				if (!LINEEMPTY(curPor->cursor.lnum))
-					 aArg->oper->inclusive = true;
+					aArg->oper->inclusive = true;
 			}
 			break;
 		} ei (past_line) {
@@ -4789,11 +4788,11 @@ nv_left(ActionArg* aArg) {
 			//      'h' wraps to previous line if 'whichwrap' has 'h'.
 			//     CURS_LEFT wraps to previous line if 'whichwrap' has '<'.
 			if (p_ww
-				 && (((aArg->cmdchar == K_BS || aArg->cmdchar == Ctrl_H)
-						 && firstOccurrence(p_ww, 'b') != NULL)
+				&& (((aArg->cmdchar == K_BS || aArg->cmdchar == Ctrl_H)
+						&& firstOccurrence(p_ww, 'b') != NULL)
 						|| (aArg->cmdchar == 'h' && firstOccurrence(p_ww, 'h') != NULL)
 						|| (aArg->cmdchar == K_LEFT && firstOccurrence(p_ww, '<') != NULL)
-				  ) && curPor->cursor.lnum > 1
+				 ) && curPor->cursor.lnum > 1
 			) {
 				--(curPor->cursor.lnum);
 				doColAdvance((ColNr)MAXCOL);
@@ -4804,8 +4803,8 @@ nv_left(ActionArg* aArg) {
 				//This is a very special case, be careful!
 				//Don't adjust op_end now, otherwise it won't work.
 				if ((aArg->oper->opTy == OP_DELETE
-						 || aArg->oper->opTy == OP_CHANGE)
-						   && !LINEEMPTY(curPor->cursor.lnum)
+						|| aArg->oper->opTy == OP_CHANGE)
+						  && !LINEEMPTY(curPor->cursor.lnum)
 				){
 					S cp = ml_get_cursor();
 					if (*cp != ZERO) {
@@ -4856,10 +4855,10 @@ nv_down(ActionArg* aArg) {
 	else {
 		//In the commline portal a <CR> executes the command.
 		if (commPortTypeG != 0 && aArg->cmdchar == ENTER)
-			 commPortResultG = ENTER;
+			commPortResultG = ENTER;
 		//In a prompt book a <CR> in the last line invokes the callback.
 		ei (bt_prompt(curBook) && aArg->cmdchar == ENTER
-					 && curPor->cursor.lnum == curBook->mem.lineCount
+					&& curPor->cursor.lnum == curBook->mem.lineCount
 		) {
 			invoke_prompt_callback();
 			if (restart_edit == 0)
@@ -4994,7 +4993,7 @@ nv_csearch(ActionArg* aArg) {
 	curPor->setCursWant = true;
 	//Include a Tab for "tx" and for "dfx".
 	if (gchar_cursor() == TAB && virtual_active() && aArg->arg == FORWARD
-		 && (t_cmd || aArg->oper->opTy != OP_NOP)
+		&& (t_cmd || aArg->oper->opTy != OP_NOP)
 	) {
 		ColNr scol, ecol;
 		getvcol(curPor, &curPor->cursor, OUT &scol, NULL, OUT &ecol);
@@ -5065,7 +5064,7 @@ nv_bracket_block(ActionArg* aArg, Pos* old_pos) {
 			if (norm)
 				--n;
 		} else
-			 pos = NULL;
+			pos = NULL;
 		while (n > 0) {
 			for (;;) {
 				if ((findc == '{' ? dec_cursor() : inc_cursor()) < 0) {
@@ -5091,9 +5090,9 @@ nv_bracket_block(ActionArg* aArg, Pos* old_pos) {
 					}
 					//found start/end of other method: go to match
 					ei ((pos = findmatchlimit(
-						         aArg->oper, findc,
-						         (aArg->cmdchar == '[') ? FM_BACKWARD : FM_FORWARD, 0)
-						        ) == NULL
+						        aArg->oper, findc,
+						        (aArg->cmdchar == '[') ? FM_BACKWARD : FM_FORWARD, 0)
+						       ) == NULL
 					)
 						n = 0;
 					else
@@ -5135,13 +5134,13 @@ nv_brackets(ActionArg* aArg) {
 		nv_gotofile(aArg);
 	else
 
-	 //Find the occurrence(s) of the identifier or define under cursor
-	 //in current and included files or jump to the first occurrence.
-	 //
-	 //        search        list       jump
-	 //           fwd   bwd    fwd    bwd    fwd   bwd
-	 //identifier     "]i"  "[i"   "]I"  "[I"   "]^I"  "[^I"
-	 //define         "]d"  "[d"   "]D"  "[D"   "]^D"  "[^D"
+	//Find the occurrence(s) of the identifier or define under cursor
+	//in current and included files or jump to the first occurrence.
+	//
+	//        search        list       jump
+	//           fwd   bwd    fwd    bwd    fwd   bwd
+	//identifier     "]i"  "[i"   "]I"  "[I"   "]^I"  "[^I"
+	//define         "]d"  "[d"   "]D"  "[D"   "]^D"  "[^D"
 	if (firstOccurrence(u8"iI\011dD\004", aArg->nchar) != NULL) {
 		S ptr;
 		int len;
@@ -5158,7 +5157,7 @@ nv_brackets(ActionArg* aArg) {
 				((aArg->nchar & 0xf) == ('d' & 0xf)) ?  FIND_DEFINE : FIND_ANY,
 				aArg->count1,
 				SAFE_isupper(aArg->nchar) ? ACTION_SHOW_ALL :
-						 SAFE_islower(aArg->nchar) ? ACTION_SHOW : ACTION_GOTO,
+						SAFE_islower(aArg->nchar) ? ACTION_SHOW : ACTION_GOTO,
 				aArg->cmdchar == ']' ? curPor->cursor.lnum + 1 : (LineNr)1,
 				(LineNr)MAXLNUM,
 				false, false
@@ -5175,7 +5174,7 @@ nv_brackets(ActionArg* aArg) {
 		//"[M" or "]M" search for prev/next end of (Java) method.
 		if (  (aArg->cmdchar == '['
 			&& firstOccurrence(u8"{(*/#mM", aArg->nchar) != NULL)
-			 || (aArg->cmdchar == ']'
+			|| (aArg->cmdchar == ']'
 			&& firstOccurrence(u8"})*/#mM", aArg->nchar) != NULL)
 		)
 			nv_bracket_block(aArg, &old_pos);
@@ -5193,7 +5192,7 @@ nv_brackets(ActionArg* aArg) {
 		if (!normFindNextParagraf(
 				OUT &aArg->oper->inclusive, aArg->arg, aArg->count1, flag,
 				(aArg->oper->opTy != OP_NOP && aArg->arg == FORWARD && flag == '{')
-			  )
+			 )
 		)
 			clearopbeep(aArg->oper);
 		else    {
@@ -5206,7 +5205,7 @@ nv_brackets(ActionArg* aArg) {
 
 	//"[p", "[P", "]P" and "]p": put with indent adjustment
 	ei (aArg->nchar == 'p' || aArg->nchar == 'P') {
-		nv_put_opt(aArg, true);
+		nv_paste_opt(aArg, true);
 	}
 
 	//"['", "[`", "]'" and "]`": jump to next mark
@@ -5226,8 +5225,8 @@ nv_brackets(ActionArg* aArg) {
 	//indent adjustment.  Any other button just does as usual.
 	ei (aArg->nchar >= K_RIGHTRELEASE && aArg->nchar <= K_LEFTMOUSE)     {
 		(void)do_mouse(aArg->oper, aArg->nchar,
-					 (aArg->cmdchar == ']') ? FORWARD : BACKWARD,
-					 aArg->count1, PUT_FIXINDENT);
+					(aArg->cmdchar == ']') ? FORWARD : BACKWARD,
+					aArg->count1, PUT_FIXINDENT);
 	}
 	//"[z" and "]z": move to start or end of open fold.
 	ei (aArg->nchar == 'z') {
@@ -5285,9 +5284,9 @@ nv_percent(ActionArg* aArg) {
 		}
 	}
 	if (aArg->oper->opTy == OP_NOP
-		 && lnum != curPor->cursor.lnum
-		 && (p_fdo & FDO_PERCENT)
-		 && keyWasTypedG
+		&& lnum != curPor->cursor.lnum
+		&& (p_fdo & FDO_PERCENT)
+		&& keyWasTypedG
 	)
 		foldOpenCursor();
 }
@@ -5426,7 +5425,7 @@ nv_replace(ActionArg* aArg) {
 
 	//Abort if not enough characters to replace.
 	if ((Unt)ml_get_cursor_len() < (unsigned)aArg->count1
-			 || (mb_charlen(ml_get_cursor()) < aArg->count1)
+			|| (mb_charlen(ml_get_cursor()) < aArg->count1)
 	) {
 		clearopbeep(aArg->oper);
 		return;
@@ -5465,9 +5464,9 @@ nv_replace(ActionArg* aArg) {
 		curBook->opStart = curPor->cursor;
 
 		if (aArg->ncharC1 != 0)
-			AppendCharToRedobuff(aArg->ncharC1);
+			inpAppendCharToRedoBuff(aArg->ncharC1);
 		if (aArg->ncharC2 != 0)
-			AppendCharToRedobuff(aArg->ncharC2);
+			inpAppendCharToRedoBuff(aArg->ncharC2);
 
 		//This is slow, but it handles replacing a single-byte with a multi-byte and the other
 		//way around. Also handles adding composing characters for utf-8.
@@ -5562,9 +5561,9 @@ nvOperatorAliases(ActionArg* aArg) {
 	)};
 
 	if (!checkclearopq(aArg->oper)) {
-		 if (aArg->count0)
-			 stuffnumReadbuff(aArg->count0);
-		 stuffReadbuff(replacements[(int)(firstOccurrence(aliases, aArg->cmdchar) - aliases)]);
+		if (aArg->count0)
+			stuffnumReadbuff(aArg->count0);
+		stuffReadbuff(replacements[(int)(firstOccurrence(aliases, aArg->cmdchar) - aliases)]);
 	}
 	aArg->opcount = 0;
 }
@@ -5591,10 +5590,10 @@ nv_gomark(ActionArg* aArg) {
 		curPor->cursor.coladd = 0;
 	poRefreshCursorCol();
 	if (aArg->oper->opTy == OP_NOP
-			 && pos
-			 && (pos == (Pos *)-1 || !EQUAL_POS(old_cursor, *pos))
-			 && (p_fdo & FDO_MARK) != 0
-			 && old_keyWasTypedG
+			&& pos
+			&& (pos == (Pos *)-1 || !EQUAL_POS(old_cursor, *pos))
+			&& (p_fdo & FDO_MARK) != 0
+			&& old_keyWasTypedG
 	)
 		foldOpenCursor();
 }
@@ -5622,11 +5621,11 @@ nv_pcmark(ActionArg* aArg) {
 		nv_cursormark(aArg, false, pos);
 	ei (aArg->cmdchar == 'g') {
 		if (curBook->changeListLen == 0)
-			 emsg(_(e_changelist_is_empty));
+			emsg(_(e_changelist_is_empty));
 		ei (aArg->count1 < 0)
-			 emsg(_(e_at_start_of_changelist));
+			emsg(_(e_at_start_of_changelist));
 		else
-			 emsg(_(e_at_end_of_changelist));
+			emsg(_(e_at_end_of_changelist));
 	} else
 		clearopbeep(aArg->oper);
 	if (aArg->oper->opTy == OP_NOP
@@ -5650,13 +5649,13 @@ nv_regname(ActionArg* aArg) {
 		clearopbeep(aArg->oper);
 }
 
-//Handle "v", "V", "Ctrl-q" and "Ctrl-v" commands.
+//Handle "v", "V", "Ctrl-q" commands.
 //Also for "gh", "gH" and "g^H" commands: Always start Select mode, aArg->arg is true.
 private void
 nv_visual(ActionArg* aArg) {
 	VisMode visMode = VIS_NULL;
-	if (aArg->cmdchar == Ctrl_Q || aArg->cmdchar == Ctrl_V)
-		visMode = VIS_CTRL_V;
+	if (aArg->cmdchar == Ctrl_Q)
+		visMode = VIS_CTRL_Q;
 	ei (aArg->cmdchar == 'v')
 		visMode = VIS_V;
 	ei (aArg->cmdchar == 'V')
@@ -5680,7 +5679,7 @@ nv_visual(ActionArg* aArg) {
 		}
 		drawCurBookLater(UPD_INVERTED);       //update the inversion
 	} else  {        //start Visual mode
-		check_visual_highlight();
+		uiCheckVisualHilite();
 		if (aArg->count0 > 0 && visModeReselG != VIS_NULL) {
 			//use previously selected part
 			visStartG = curPor->cursor;
@@ -5703,13 +5702,13 @@ nv_visual(ActionArg* aArg) {
 					curPor->cursWant += visReselVcolG * aArg->count0;
 					--curPor->cursWant;
 				} else
-					 curPor->cursWant = visReselVcolG;
+					curPor->cursWant = visReselVcolG;
 				doColAdvance(curPor->cursWant);
 			}
 			if (visReselVcolG == MAXCOL) {
 				curPor->cursWant = MAXCOL;
 				doColAdvance((ColNr)MAXCOL);
-			} ei (visModeG == VIS_CTRL_V) {
+			} ei (visModeG == VIS_CTRL_Q) {
 				//Update curswant on the original line, that is where "col" is valid.
 				LineNr lnum = curPor->cursor.lnum;
 				curPor->cursor.lnum = visStartG.lnum;
@@ -5725,11 +5724,11 @@ nv_visual(ActionArg* aArg) {
 			VIsual_select_exclu_adj = false;
 			if (aArg->count0 > 0 && --aArg->count1 > 0) {
 				//With a count select that many characters or lines.
-				if (visModeG == VIS_LINE || visModeG == VIS_CTRL_V)
+				if (visModeG == VIS_LINE || visModeG == VIS_CTRL_Q)
 					nv_right(aArg);
 				ei (visModeG == VIS_LINE)
 					nv_down(aArg);
-			 }
+			}
 		}
 	}
 }
@@ -5762,9 +5761,9 @@ nv_gv_cmd(ActionArg*) {
 	int i;
 
 	if (curBook->visual.vi_start.lnum == 0
-		 || curBook->visual.vi_start.lnum > curBook->mem.lineCount
-		 || curBook->visual.vi_end.lnum == 0)
-	 {
+		|| curBook->visual.vi_start.lnum > curBook->mem.lineCount
+		|| curBook->visual.vi_end.lnum == 0)
+	{
 		inpFlushIfNotSilent();
 		return;
 	}
@@ -5829,7 +5828,7 @@ nv_g_home_m_cmd(ActionArg* aArg) {
 
 		//When ending up below 'smoothscroll' marker, move just beyond it so
 		//that skipcol is not adjusted later.
-		if (curPor->skipCol > 0 && curPor->cursor.lnum == curPor->topLine) {
+		if (curPor->skipCol > 0 && curPor->cursor.lnum == curPor->bookLine) {
 			int overlap = sms_marker_overlap(curPor, curPor->width - width1);
 			if (overlap > 0 && i == curPor->skipCol)
 				i += overlap;
@@ -5912,14 +5911,14 @@ nvGDollarAction(ActionArg* aArg) {
 				//the end of the line.  We do not want to advance to the next screen line.
 				if (curPor->virtCol - curPor->virtColFirstChar > (ColNr)i)
 					--curPor->cursor.col;
-			 }
+			}
 		}
 		ei (nv_screengo(oper, FORWARD, aArg->count1 - 1) == FAIL)
 			clearopbeep(oper);
 	} else {
 		if (aArg->count1 > 1)
-			 //if it fails, let the cursor still move to the last char
-			 (void)cursor_down(aArg->count1 - 1, false);
+			//if it fails, let the cursor still move to the last char
+			(void)cursor_down(aArg->count1 - 1, false);
 
 		i = curPor->width - col_off - 1;
 		doColAdvance((ColNr)i);
@@ -5938,7 +5937,7 @@ nvGDollarAction(ActionArg* aArg) {
 	}
 	if (flag) {
 		do {
-			 i = gchar_cursor();
+			i = gchar_cursor();
 		} while (SPACE_OR_TAB(i) && oneleft() == OK);
 		curPor->cacheState &= ~VALID_WCOL;
 	}
@@ -5976,7 +5975,7 @@ nv_g_cmd(ActionArg* aArg) {
 #ifdef MEM_PROFILE
 	//"g^A": dump log of used memory.
 	if (!visIsActiveG && aArg->nchar == Ctrl_A)
-		 eeMemProfileDump();
+		eeMemProfileDump();
 	else
 #endif
 	//"g^A/g^X": sequentially increment visually selected region
@@ -6034,12 +6033,12 @@ nv_g_cmd(ActionArg* aArg) {
 	case K_UP:
 		i = nv_screengo(oper, BACKWARD, aArg->count1);
 		if (i == FAIL)
-			 clearopbeep(oper);
+			clearopbeep(oper);
 		break;
 
 	//"gJ": join two lines without inserting a space.
 	case 'J':
-		 nvJoin(aArg);
+		nvJoin(aArg);
 	break;
 
 	//"g0", "g^" : Like "0" and "^" but for screen lines.
@@ -6049,8 +6048,8 @@ nv_g_cmd(ActionArg* aArg) {
 	case 'm':
 	case K_HOME:
 	case K_KHOME:
-		 nv_g_home_m_cmd(aArg);
-		 break;
+		nv_g_home_m_cmd(aArg);
+		break;
 
 	case 'M': {
 		oper->motion_type = MCHAR;
@@ -6074,8 +6073,8 @@ nv_g_cmd(ActionArg* aArg) {
 	case '$':
 	case K_END:
 	case K_KEND:
-		 nvGDollarAction(aArg);
-		 break;
+		nvGDollarAction(aArg);
+		break;
 
 	//"g*" and "g#", like "*" and "#" but without using "\<" and "\>"
 	case '*':
@@ -6095,7 +6094,7 @@ nv_g_cmd(ActionArg* aArg) {
 		curPor->setCursWant = true;
 		oper->inclusive = true;
 		if (bckend_word(aArg->count1, aArg->nchar == 'E', false) == FAIL)
-			 clearopbeep(oper);
+			clearopbeep(oper);
 		break;
 
 	//"g CTRL-G": display info about cursor position
@@ -6112,7 +6111,7 @@ nv_g_cmd(ActionArg* aArg) {
 	case 'I':
 		beginline(0);
 		if (!checkclearopq(oper))
-			 invokeEdit(aArg, false, 'g', false);
+			invokeEdit(aArg, false, 'g', false);
 		break;
 
 	//"gf": goto file, edit file under cursor
@@ -6216,7 +6215,7 @@ nv_g_cmd(ActionArg* aArg) {
 	//"gP" and "gp": same as "P" and "p" but leave cursor just after new text
 	case 'p':
 	case 'P':
-	nv_put(aArg);
+	nv_paste(aArg);
 	break;
 
 	//"go": goto byte count from start of buffer
@@ -6236,7 +6235,7 @@ nv_g_cmd(ActionArg* aArg) {
 
 	case 't':
 		if (!checkclearop(oper))
-			 gotoTabById((int)aArg->count0);
+			gotoTabById((int)aArg->count0);
 		break;
 	case 'T':
 		if (!checkclearop(oper))
@@ -6245,14 +6244,14 @@ nv_g_cmd(ActionArg* aArg) {
 
 	case TAB:
 		if (!checkclearop(oper) && goto_tabpage_lastused() == FAIL)
-			 clearopbeep(oper);
+			clearopbeep(oper);
 		break;
 
 	case '+':
 	case '-': //"g+" and "g-": undo or redo along the timeline
 		if (!checkclearopq(oper))
 			undo_time(aArg->nchar == '-' ? -aArg->count1 : aArg->count1,
-						       false, false, false);
+						      false, false, false);
 		break;
 
 	default:
@@ -6300,8 +6299,8 @@ nv_Undo(ActionArg* aArg) {
 	if (checkclearopq(aArg->oper))
 		return;
 
-	 u_undoline();
-	 curPor->setCursWant = true;
+	u_undoline();
+	curPor->setCursWant = true;
 }
 
 //'~' action: If tilde is not an operator and Visual is off: swap case of a single character.
@@ -6348,8 +6347,8 @@ a_linewiseOperator(ActionArg* aArg) {
 	ei (  (aArg->oper->opTy == OP_DELETE //only with linewise motions
 			&& aArg->oper->motion_force != 'v'
 			&& aArg->oper->motion_force != Ctrl_V)
-			 || aArg->oper->opTy == OP_LSHIFT
-			 || aArg->oper->opTy == OP_RSHIFT)
+			|| aArg->oper->opTy == OP_LSHIFT
+			|| aArg->oper->opTy == OP_RSHIFT)
 		beginline(BL_SOL | BL_FIX);
 	ei (aArg->oper->opTy != OP_YANK)   //'Y' does not move cursor
 		beginline(BL_WHITE | BL_FIX);
@@ -6423,16 +6422,16 @@ nv_wordcmd(ActionArg* aArg) {
 	aArg->oper->motion_type = MCHAR;
 	curPor->setCursWant = true;
 	if (wordEnd)
-		 n = end_word(aArg->count1, aArg->arg, flag, false);
+		n = end_word(aArg->count1, aArg->arg, flag, false);
 	else
-		 n = fwd_word(aArg->count1, aArg->arg, aArg->oper->opTy != OP_NOP);
+		n = fwd_word(aArg->count1, aArg->arg, aArg->oper->opTy != OP_NOP);
 
 	//Don't leave the cursor on the ZERO past the end of line. Unless we didn't move it forward.
 	if (LT_POS(startpos, curPor->cursor))
 		adjust_cursor(aArg->oper);
 
 	if (n == FAIL && aArg->oper->opTy == OP_NOP)
-		 clearopbeep(aArg->oper);
+		clearopbeep(aArg->oper);
 	else {
 		if ((p_fdo & FDO_HOR) && keyWasTypedG && aArg->oper->opTy == OP_NOP)
 			foldOpenCursor();
@@ -6481,8 +6480,8 @@ nv_normal(ActionArg* aArg) {
 		if (commPortTypeG != 0)
 			commPortResultG = Ctrl_C;
 		if (visIsActiveG)    {
-			 whEndVisualMode();      //stop Visual
-			 drawCurBookLater(UPD_INVERTED);
+			whEndVisualMode();      //stop Visual
+			drawCurBookLater(UPD_INVERTED);
 		}
 	} else
 		clearopbeep(aArg->oper);
@@ -6545,7 +6544,7 @@ nv_esc(ActionArg* aArg) {
 		drawCurBookLater(UPD_INVERTED);
 	} ei (no_reason) {
 	if (!aArg->arg && popup_message_win_visible())
-		 popup_hide_messagePort();
+		popup_hide_messagePort();
 	}
 	clearop(aArg->oper);
 }
@@ -6623,14 +6622,14 @@ nv_edit(ActionArg* aArg) {
 			//Bracketed paste works like "a"ppend, unless the cursor is in
 			//the first column, then it inserts.
 			if (curPor->cursor.col == 0)
-				 break;
+				break;
 			//FALLTHROUGH
 
 		case 'a':   //"a"ppend is like "i"nsert on the next character.
 			//increment coladd when in virtual space, increment the
 			//column otherwise, also to append after an unprintable char
 			if (virtual_active()
-					 && (curPor->cursor.coladd > 0
+					&& (curPor->cursor.coladd > 0
 					|| *ml_get_cursor() == ZERO
 					|| *ml_get_cursor() == TAB)) {
 				curPor->cursor.coladd++;
@@ -6843,16 +6842,16 @@ nvJoin(ActionArg* aArg) {
 	(void)doJoinLinesUnderCursor(aArg->count0, aArg->nchar == ZERO, true, true, true);
 }
 
-//"P", "gP", "p" and "gp" actions.
-private void
-nv_put(ActionArg* aArg) {
-	nv_put_opt(aArg, false);
+//"P", "gP", "p", "gp", and "Ctrl-V" actions.
+pub void
+nv_paste(ActionArg* aArg) {
+	nv_paste_opt(aArg, false);
 }
 
 //"P", "gP", "p" and "gp" actions.
 //"fix_indent" is true for "[p", "[P", "]p" and "]P".
 private void
-nv_put_opt(ActionArg* aArg, int fix_indent) {
+nv_paste_opt(ActionArg* aArg, int fix_indent) {
 	int regname = 0;
 	void* reg1 = NULL;
 	int empty = false;
@@ -6882,7 +6881,7 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 	} else {
 		dir = (aArg->cmdchar == 'P'
 				|| ((aArg->cmdchar == 'g' || aArg->cmdchar == 'z') && aArg->nchar == 'P'))
-	   ? BACKWARD : FORWARD;
+	  ? BACKWARD : FORWARD;
 	}
 	prepareForRedo(aArg);
 	if (aArg->cmdchar == 'g')
@@ -6898,11 +6897,11 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 		regname = aArg->oper->regname;
 		clipGetDefaultRegister(&regname);
 		if (regname == 0 || regname == '"'
-			 || ISDIGIT(regname) || regname == '-'
-			 || (regname == '*' || regname == '+')
+			|| ISDIGIT(regname) || regname == '-'
+			|| (regname == '*' || regname == '+')
 		) {
-			  //The delete is going to overwrite the register we want to put, save it first.
-			  //reg1 = get_register(regname, true);
+			 //The delete is going to overwrite the register we want to put, save it first.
+			 //reg1 = get_register(regname, true);
 		}
 
 		//Temporarily disable folding, as deleting a fold marker may cause
@@ -6924,19 +6923,18 @@ nv_put_opt(ActionArg* aArg, int fix_indent) {
 		//delete PUT_LINE_BACKWARD;
 		aArg->oper->regname = regname;
 
-		if (reg1 != NULL) {
-			 //Then put back what was in the register before the delete.
-			 //put_register(regname, reg1);
+		if (reg1) {
+			//Then put back what was in the register before the delete.
+			//put_register(regname, reg1);
 		}
 
-		//When deleted a linewise Visual area, put the register as
-		//lines to avoid it joined with the next line.  When deletion was
-		//characterwise, split a line when putting lines.
+		//When deleted a linewise Visual area, put the register as lines to avoid it joined with
+		//the next line. When deletion was characterwise, split a line when putting lines.
 		if (visModeG == VIS_LINE)
 			flags |= PUT_LINE;
 		ei (visModeG == VIS_LINE)
 			flags |= PUT_LINE_SPLIT;
-		if (visModeG == VIS_CTRL_V && dir == FORWARD)
+		if (visModeG == VIS_CTRL_Q && dir == FORWARD)
 			flags |= PUT_LINE_FORWARD;
 		dir = BACKWARD;
 		if ((visModeG != VIS_LINE && curPor->cursor.col < curBook->opStart.col)
@@ -6990,7 +6988,7 @@ n_swapchar(ActionArg* aArg) {
 		return;
 	}
 
-	 prepareForRedo(aArg);
+	prepareForRedo(aArg);
 
 	if (haulSaveCursor() == FAIL)
 	return;
@@ -7022,7 +7020,7 @@ n_swapchar(ActionArg* aArg) {
 		curBook->opStart = startpos;
 		curBook->opEnd = curPor->cursor;
 		if (curBook->opEnd.col > 0)
-			 --curBook->opEnd.col;
+			--curBook->opEnd.col;
 	}
 }
 
@@ -7042,10 +7040,10 @@ nOpenAction(ActionArg* aArg) {
 	//trigger TextChangedI for the 'o/O' command
 	curBook->lastChangeTickInsert = CHANGEDTICK(curBook);
 	if (u_save(
-				 (LineNr)(curPor->cursor.lnum - (aArg->cmdchar == 'O' ? 1 : 0)),
-				 (LineNr)(curPor->cursor.lnum + (aArg->cmdchar == 'o' ? 1 : 0))
-		  ) == OK
-		  && doInsertLine(aArg->cmdchar == 'O' ? BACKWARD : FORWARD) == OK
+				(LineNr)(curPor->cursor.lnum - (aArg->cmdchar == 'O' ? 1 : 0)),
+				(LineNr)(curPor->cursor.lnum + (aArg->cmdchar == 'o' ? 1 : 0))
+		 ) == OK
+		 && doInsertLine(aArg->cmdchar == 'O' ? BACKWARD : FORWARD) == OK
 	) {
 		if (curPor->o.cursorLine) {
 			//force redraw of cursorline
@@ -7075,7 +7073,7 @@ n_start_visual_mode(VisMode c) {
 	setmouse();
 
 	if (p_smd && msg_silent == 0)
-		 redrawCommlineG = true;   //show visual mode later
+		redrawCommlineG = true;   //show visual mode later
 
 	//Only need to redraw this line, unless still need to redraw an old
 	//Visual area (when 'lazyredraw' is set).
@@ -7113,7 +7111,7 @@ v_swap_corners(int cmdchar) {
 	Pos old_cursor;
 	ColNr left, right;
 
-	if (cmdchar == 'O' && visModeG == VIS_CTRL_V) {
+	if (cmdchar == 'O' && visModeG == VIS_CTRL_Q) {
 		old_cursor = curPor->cursor;
 		bookGetLeftRightVcols(curPor, &old_cursor, &visStartG, &left, &right);
 		curPor->cursor.lnum = visStartG.lnum;
@@ -7169,18 +7167,18 @@ adjust_plines_for_skipcol(Portal *po) {
 private int
 plines_correct_topline(Portal* po, LineNr lnum, int limit_winheight) {
 	int n;
-	if (lnum == po->topLine)
+	if (lnum == po->bookLine)
 		n = plines_win_nofill(po, lnum, false) + po->topFill;
 	else
 		n = plines_win(po, lnum, false);
-	if (lnum == po->topLine)
+	if (lnum == po->bookLine)
 		n -= adjust_plines_for_skipcol(po);
 	if (limit_winheight && n > (int)po->height)
 		n = po->height;
 	return n;
 }
 
-//Compute po->bottomLine for the current po->topLine.  Can be called after po->topLine changed.
+//Compute po->bottomLine for the current po->bookLine.  Can be called after po->bookLine changed.
 private void
 comp_botline(Portal* po) {
 	int      n;
@@ -7195,7 +7193,7 @@ comp_botline(Portal* po) {
 		lnum = po->cursor.lnum;
 		done = po->cursorLineRow;
 	} else {
-		lnum = po->topLine;
+		lnum = po->bookLine;
 		done = 0;
 	}
 
@@ -7243,7 +7241,7 @@ redraw_for_cursorcolumn(Portal* po) {
 	if ((po->cacheState & VALID_VIRTCOL) == 0 && !pum_visible()) {
 		//When 'cursorlineopt' contains "screenline", need to redraw with UPD_VALID.
 		if (po->o.cursorLine)
-			 redrawPortLater(po, UPD_VALID);
+			redrawPortLater(po, UPD_VALID);
 	}
 }
 
@@ -7287,7 +7285,7 @@ reset_skipcol(void) {
 	redraw_later(UPD_SOME_VALID);
 }
 
-//Update curPor->topLine and redraw if necessary. Used to update the screen before printing a
+//Update curPor->bookLine and redraw if necessary. Used to update the screen before printing a
 //message
 pub void
 whUpdateTopline_redraw(void) {
@@ -7296,7 +7294,7 @@ whUpdateTopline_redraw(void) {
 		drawUpdateScreen(0);
 }
 
-//Update curPor->topLine to move the cursor onto the screen.
+//Update curPor->bookLine to move the cursor onto the screen.
 pub void
 whUpdateTopline(void) {
 	//Cursor is updated instead when this is true for 'splitkeep'.
@@ -7312,8 +7310,8 @@ whUpdateTopline(void) {
 	//If there is no valid screen and when the portal height is zero, just use the cursor line.
 	if (!screen_valid(true) || curPor->height == 0) {
 		check_cursor_lnum();
-		curPor->topLine = curPor->cursor.lnum;
-		curPor->bottomLine = curPor->topLine;
+		curPor->bookLine = curPor->cursor.lnum;
+		curPor->bottomLine = curPor->bookLine;
 		curPor->scbindPos = 1;
 		return;
 	}
@@ -7326,14 +7324,14 @@ whUpdateTopline(void) {
 	if (mouseDraggingG > 0)
 		*scrollOff = mouseDraggingG - 1;
 
-	LineNr old_topline = curPor->topLine;
+	LineNr old_topline = curPor->bookLine;
 	int old_topfill = curPor->topFill;
 
 	//If the book is empty, always set topline to 1.
 	if (CURBOOK_EMPTY()) {     //special case - file is empty
-		if (curPor->topLine != 1)
-			 redraw_later(UPD_NOT_VALID);
-		curPor->topLine = 1;
+		if (curPor->bookLine != 1)
+			redraw_later(UPD_NOT_VALID);
+		curPor->bookLine = 1;
 		curPor->bottomLine = 2;
 		curPor->skipCol = 0;
 		curPor->cacheState |= VALID_BOTLINE|VALID_BOTLINE_AP;
@@ -7342,15 +7340,15 @@ whUpdateTopline(void) {
 	//If the cursor is above or near the top of the portal, scroll the portal
 	//to show the line the cursor is in, with 'scrolloff' context.
 	else {
-		if (curPor->topLine > 1 || curPor->skipCol > 0) {
+		if (curPor->bookLine > 1 || curPor->skipCol > 0) {
 			//If the cursor is above topline, scrolling is always needed.
 			//If the cursor is far below topline and there is no folding,
 			//scrolling down is never needed.
-			if (curPor->cursor.lnum < curPor->topLine)
+			if (curPor->cursor.lnum < curPor->bookLine)
 				check_topline = true;
 			ei (check_top_offset())
 				check_topline = true;
-			ei (curPor->skipCol > 0 && curPor->cursor.lnum == curPor->topLine) {
+			ei (curPor->skipCol > 0 && curPor->cursor.lnum == curPor->bookLine) {
 				ColNr vcol;
 				int overlap;
 
@@ -7363,7 +7361,7 @@ whUpdateTopline(void) {
 			}
 		}
 		//Check if there are more filler lines than allowed.
-		if (!check_topline && curPor->topFill > diff_check_fill(curPor, curPor->topLine))
+		if (!check_topline && curPor->topFill > diff_check_fill(curPor, curPor->bookLine))
 			check_topline = true;
 
 		if (check_topline) {
@@ -7375,7 +7373,7 @@ whUpdateTopline(void) {
 				//Count the number of logical lines between the cursor and
 				//topline + scrolloff (approximation of how much will be scrolled).
 				n = 0;
-				for (LineNr lnum = curPor->cursor.lnum; lnum < curPor->topLine + *scrollOff; ++lnum) {
+				for (LineNr lnum = curPor->cursor.lnum; lnum < curPor->bookLine + *scrollOff; ++lnum) {
 					++n;
 					//stop at end of file or when we know we are far off
 					if (lnum >= curBook->mem.lineCount || n >= halfheight)
@@ -7383,7 +7381,7 @@ whUpdateTopline(void) {
 					(void)getFolds(lnum, NULL, OUT &lnum);
 				}
 			} else
-				n = curPor->topLine + *scrollOff - curPor->cursor.lnum;
+				n = curPor->bookLine + *scrollOff - curPor->cursor.lnum;
 
 			//If we weren't very close to begin with, we scroll to put the cursor in the middle of
 			//the portal. Otherwise put the cursor near the top of the portal.
@@ -7395,7 +7393,7 @@ whUpdateTopline(void) {
 			}
 		} else {
 			//Make sure topline is the first line of a fold.
-			(void)getFolds(curPor->topLine, &curPor->topLine, NULL);
+			(void)getFolds(curPor->bookLine, &curPor->bookLine, NULL);
 			check_botline = true;
 		}
 	}
@@ -7428,15 +7426,15 @@ whUpdateTopline(void) {
 					){
 						n += loff.height;
 						if (n >= *scrollOff)
-						   break;
+						  break;
 						botline_forw(&loff);
 					}
 					if (n >= *scrollOff)
 						//sufficient context, no need to scroll
 						check_botline = false;
-			  } else
-				  //sufficient context, no need to scroll
-				  check_botline = false;
+			 } else
+				 //sufficient context, no need to scroll
+				 check_botline = false;
 			}
 			if (check_botline) {
 				Long lineCount;
@@ -7445,13 +7443,13 @@ whUpdateTopline(void) {
 					//(approximation of how much will be scrolled).
 					lineCount = 0;
 					for (LineNr lnum = curPor->cursor.lnum;
-						  lnum >= curPor->bottomLine - *scrollOff;
-						  --lnum
+						 lnum >= curPor->bottomLine - *scrollOff;
+						 --lnum
 					) {
 						++lineCount;
 						//stop at end of file or when we know we are far off
 						if (lnum <= 0 || lineCount > curPor->height + 1)
-						    break;
+						   break;
 						(void)getFolds(lnum, &lnum, NULL);
 					}
 				} else
@@ -7467,26 +7465,26 @@ whUpdateTopline(void) {
 	curPor->cacheState |= VALID_TOPLINE;
 
 	//Need to redraw when topline changed.
-	if (curPor->topLine != old_topline || curPor->topFill != old_topfill) {
+	if (curPor->bookLine != old_topline || curPor->topFill != old_topfill) {
 		redraw_later(UPD_VALID);
 
 		//When 'smoothscroll' is not set, should reset skipCol.
 		if (!curPor->o.smoothScroll)
-		  reset_skipcol();
+		 reset_skipcol();
 		ei (curPor->skipCol != 0)
-		  redraw_later(UPD_SOME_VALID);
+		 redraw_later(UPD_SOME_VALID);
 
 		//May need to set skipCol when cursor in topLine.
-		if (curPor->cursor.lnum == curPor->topLine)
-		  whValidateCursor();
+		if (curPor->cursor.lnum == curPor->bookLine)
+		 whValidateCursor();
 	}
 
 	*scrollOff = save_so;
 }
 
 //Return the scrolljump value to use for the current portal.
-//When 'scrolljump' is positive use it as-is.
-//When 'scrolljump' is negative use it as a percentage of the portal height.
+//When @scrolljump is positive, use it as-is.
+//When @scrolljump is negative, use it as a percentage of the portal height.
 private int
 scrolljump_value(void) {
 	if (p_sj >= 0)
@@ -7498,25 +7496,25 @@ scrolljump_value(void) {
 private int
 check_top_offset(void) {
 	LineOffset   loff;
-	int      n;
-	Long   so = curPor->o.scrollOff;
+	int n;
+	Long so = curPor->o.scrollOff;
 
-	if (curPor->cursor.lnum < curPor->topLine + so || hasAnyFolding(curPor)) {
+	if (curPor->cursor.lnum < curPor->bookLine + so || hasAnyFolding(curPor)) {
 		loff.lnum = curPor->cursor.lnum;
 		loff.fill = 0;
 		n = curPor->topFill;       //always have this context
 		//Count the visible screen lines above the cursor line.
 		while (n < so) {
-			 topline_back(&loff);
-			 //Stop when included a line above the portal.
-			 if (loff.lnum < curPor->topLine
-				 || (loff.lnum == curPor->topLine && loff.fill > 0)
-				 )
-			break;
-			 n += loff.height;
+			topline_back(&loff);
+			//Stop when included a line above the portal.
+			if (loff.lnum < curPor->bookLine
+				|| (loff.lnum == curPor->bookLine && loff.fill > 0)
+				)
+				break;
+			n += loff.height;
 		}
 		if (n < so)
-			 return true;
+			return true;
 	}
 	return false;
 }
@@ -7553,7 +7551,7 @@ check_cursor_moved(Portal *po) {
 		po->lastKnownCursor = po->cursor;
 		po->lastKnownSkipCol = po->skipCol;
 	} ei (po->cursor.col != po->lastKnownCursor.col
-		  || po->cursor.coladd != po->lastKnownCursor.coladd
+		 || po->cursor.coladd != po->lastKnownCursor.coladd
 	) {
 		po->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL);
 		po->lastKnownCursor.col = po->cursor.col;
@@ -7568,7 +7566,7 @@ didChangePortalSettingBuf(Book* book) {
 	Portal* po;
 	FOR_ALL_TAB_PORTALS(t, po) {
 		if (po->book == book)
-			 didChangePortalSetting(po);
+			didChangePortalSetting(po);
 	}
 }
 
@@ -7581,18 +7579,18 @@ didChangePortalSettingAll(void) {
 		didChangePortalSetting(po);
 }
 
-//Set po->topLine to a certain number.
+//Set po->bookLine to a certain number.
 pub void
 set_topline(Portal* po, LineNr lnum) {
-	LineNr prev_topline = po->topLine;
+	LineNr prev_topline = po->bookLine;
 
 	//go to first of folded lines
 	(void)getFoldsPortal(po, lnum, OUT &lnum, NULL, true, NULL);
 	//Approximate the value of bottomLine
-	po->bottomLine += lnum - po->topLine;
+	po->bottomLine += lnum - po->bookLine;
 	if (po->bottomLine > po->book->mem.lineCount + 1)
 		po->bottomLine = po->book->mem.lineCount + 1;
-	po->topLine = lnum;
+	po->bookLine = lnum;
 	po->wasTopLineSet = true;
 	if (lnum != prev_topline)
 		//Keep the filler lines when the topline didn't change.
@@ -7609,14 +7607,14 @@ set_topline(Portal* po, LineNr lnum) {
 pub void
 changed_cline_bef_curs(void) {
 	curPor->cacheState &= ~(
-			 VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW |VALID_CHEIGHT|VALID_TOPLINE
+			VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW |VALID_CHEIGHT|VALID_TOPLINE
 	);
 }
 
 pub void
 changed_cline_bef_curs_win(Portal *po) {
 	po->cacheState &= ~(
-			 VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW |VALID_CHEIGHT|VALID_TOPLINE
+			VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW |VALID_CHEIGHT|VALID_TOPLINE
 	);
 }
 
@@ -7624,14 +7622,14 @@ changed_cline_bef_curs_win(Portal *po) {
 //changed. Need to take care of bottomLine separately!
 pub void
 changed_line_abv_curs(void) {
-	 curPor->cacheState &=
-		 ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE);
+	curPor->cacheState &=
+		~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE);
 }
 
 pub void
 changed_line_abv_curs_po(Portal *po) {
-	 po->cacheState &=
-		 ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE);
+	po->cacheState &=
+		~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE);
 }
 
 //Display of line has changed for "book", invalidate cursor position and bottomLine.
@@ -7641,8 +7639,8 @@ normInvalidateDisplayOfChangedBookLine(Book* book) {
 	FOR_ALL_PORTALS(po) {
 		if (po->book == book) {
 			po->cacheState &= ~(
-				 VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE
-				 |VALID_BOTLINE|VALID_BOTLINE_AP
+				VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW|VALID_CHEIGHT|VALID_TOPLINE
+				|VALID_BOTLINE|VALID_BOTLINE_AP
 			);
 		}
 	}
@@ -7694,16 +7692,16 @@ whValidateCursor(void) {
 		curs_columns(true);
 }
 
-//Compute po->cursorLineRow and po->cursorLineHeight, based on the current value of po->topLine.
+//Compute po->cursorLineRow and po->cursorLineHeight, based on the current value of po->bookLine.
 private void
 curs_rows(Portal* po) {
 	//Check if po->lines[].height is invalid
-	int all_invalid = (!redrawing()
-		  || po->validLines == 0
-		  || po->lines[0].bookLnum > po->topLine);
+	Boole all_invalid = !redrawing()
+		|| po->validLines == 0
+		|| po->lines[0].bookLnum > po->bookLine;
 	int i = 0;
 	po->cursorLineRow = 0;
-	for (LineNr lnum = po->topLine; lnum < po->cursor.lnum; ++i) {
+	for (LineNr lnum = po->bookLine; lnum < po->cursor.lnum; ++i) {
 		Boole valid = false;
 		if (!all_invalid && i < po->validLines) {
 			if (po->lines[i].bookLnum < lnum || !po->lines[i].isValid)
@@ -7718,12 +7716,12 @@ curs_rows(Portal* po) {
 			} ei (po->lines[i].bookLnum > lnum)
 				--i;         //hold at inserted lines
 		}
-		if (valid && (lnum != po->topLine || (po->skipCol == 0 && !po->o.diff))) {
-			 lnum = po->lines[i].lastBookLnum + 1;
-			 //Cursor inside folded lines, don't count this row
-			 if (lnum > po->cursor.lnum)
+		if (valid && (lnum != po->bookLine || (po->skipCol == 0 && !po->o.diff))) {
+			lnum = po->lines[i].lastBookLnum + 1;
+			//Cursor inside folded lines, don't count this row
+			if (lnum > po->cursor.lnum)
 			break;
-			 po->cursorLineRow += po->lines[i].height;
+			po->cursorLineRow += po->lines[i].height;
 		} else {
 			Long fold_count = foldedCount(po, lnum, NULL);
 			if (fold_count) {
@@ -7739,25 +7737,25 @@ curs_rows(Portal* po) {
 	}
 
 	check_cursor_moved(po);
-	if (!(po->cacheState & VALID_CHEIGHT)) {
+	if ((po->cacheState & VALID_CHEIGHT) == 0) {
 		if (all_invalid
 			|| i == po->validLines
 			|| (i < po->validLines
-				 && (!po->lines[i].isValid
+				&& (!po->lines[i].isValid
 				|| po->lines[i].bookLnum != po->cursor.lnum))
 		) {
-			if (po->cursor.lnum == po->topLine)
+			if (po->cursor.lnum == po->bookLine)
 				po->cursorLineHeight = plines_win_nofill(po, po->cursor.lnum, true) + po->topFill;
 			else
 				po->cursorLineHeight = plines_win(po, po->cursor.lnum, true);
 			po->isCursorLineFolded = getFoldsPortal(po, po->cursor.lnum, NULL, NULL, true, NULL);
 		} ei (i > po->validLines) {
-			 //a line that is too Long to fit on the last screen line
-			 po->cursorLineHeight = 0;
-			 po->isCursorLineFolded = getFoldsPortal(po, po->cursor.lnum, NULL, NULL, true, NULL);
+			//a line that is too Long to fit on the last screen line
+			po->cursorLineHeight = 0;
+			po->isCursorLineFolded = getFoldsPortal(po, po->cursor.lnum, NULL, NULL, true, NULL);
 		} else {
-			 po->cursorLineHeight = po->lines[i].height;
-			 po->isCursorLineFolded = po->lines[i].isFolded;
+			po->cursorLineHeight = po->lines[i].height;
+			po->isCursorLineFolded = po->lines[i].isFolded;
 		}
 	}
 
@@ -7793,7 +7791,7 @@ validate_cheight(void) {
 	if ((curPor->cacheState & VALID_CHEIGHT) != 0)
 		return;
 
-	if (curPor->cursor.lnum == curPor->topLine)
+	if (curPor->cursor.lnum == curPor->bookLine)
 		curPor->cursorLineHeight = plines_nofill(curPor->cursor.lnum) + curPor->topFill;
 	else
 		curPor->cursorLineHeight = plines(curPor->cursor.lnum);
@@ -7830,7 +7828,7 @@ whValidateCursor_col(void) {
 //fold column and sign column (these don't move when scrolling horizontally).
 pub int
 normalPortalColumnOffset(Portal *po) {
-	 return COL_PROLOGUE_WIDTH  + (po != commPortPortG ? 0 : 1);
+	return COL_PROLOGUE_WIDTH  + (po != commPortPortG ? 0 : 1);
 			//^ for the line number column
 }
 
@@ -7882,7 +7880,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 		curPor->cursorRow = curPor->height - 1;
 	} ei (curPor->width != 0) {
 		//skip columns that are not visible
-		if (curPor->cursor.lnum == curPor->topLine
+		if (curPor->cursor.lnum == curPor->bookLine
 			&& curPor->skipCol > 0
 			&& curPor->cursorCol >= curPor->skipCol
 		) {
@@ -7948,7 +7946,7 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 
 	//Skip over filler lines.  At the top use topFill, there
 	//may be some filler lines above the portal.
-	if (curPor->cursor.lnum == curPor->topLine)
+	if (curPor->cursor.lnum == curPor->bookLine)
 		curPor->cursorRow += curPor->topFill;
 	else
 		curPor->cursorRow += diff_check_fill(curPor, curPor->cursor.lnum);
@@ -7959,14 +7957,14 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 
 	if ((curPor->cursorRow >= (int)curPor->height
 		|| ((prev_skipcol > 0 || curPor->cursorRow + so >= curPor->height)
-			 && (pLines = plines_win_nofill(curPor, curPor->cursor.lnum, false)) - 1
-				 >= (int)curPor->height
+			&& (pLines = plines_win_nofill(curPor, curPor->cursor.lnum, false)) - 1
+				>= (int)curPor->height
 			)
-		 )
-		 && curPor->height != 0
-		 && curPor->cursor.lnum == curPor->topLine
-		 && width2 > 0
-		 && curPor->width != 0
+		)
+		&& curPor->height != 0
+		&& curPor->cursor.lnum == curPor->bookLine
+		&& width2 > 0
+		&& curPor->width != 0
 	) {
 		//Cursor past end of screen.  Happens with a single line that does
 		//not fit on screen.  Find a skipcol to show the text around the
@@ -8003,13 +8001,13 @@ curs_columns(int may_scroll) { //when true, may scroll horizontally
 			else
 				curPor->skipCol = 0;
 		} ei (extra == 1) {
-			 //less than 'scrolloff' lines above, decrease skipcol
-			 extra = (curPor->skipCol + so * width2 - curPor->virtCol + width2 - 1) / width2;
-			 if (extra > 0) {
+			//less than 'scrolloff' lines above, decrease skipcol
+			extra = (curPor->skipCol + so * width2 - curPor->virtCol + width2 - 1) / width2;
+			if (extra > 0) {
 				if ((ColNr)(extra * width2) > curPor->skipCol)
-					 extra = curPor->skipCol / width2;
+					extra = curPor->skipCol / width2;
 				curPor->skipCol -= extra * width2;
-			 }
+			}
 		} ei (extra == 2) {
 			//less than 'scrolloff' lines below, increase skipcol
 			endcol = (n - curPor->height + 1) * width2;
@@ -8067,17 +8065,17 @@ textpos2screenpos(
 	int row = 0;
 	ColNr coloff = 0;
 
-	if (pos->lnum >= po->topLine && pos->lnum <= po->bottomLine) {
+	if (pos->lnum >= po->bookLine && pos->lnum <= po->bottomLine) {
 		ColNr col;
 		LineNr lnum = pos->lnum;
 		Boole is_folded = getFoldsPortal(po, lnum, OUT &lnum, NULL, true, NULL);
-		row = plines_m_win(po, po->topLine, lnum - 1, INT_MAX);
+		row = plines_m_win(po, po->bookLine, lnum - 1, INT_MAX);
 		//"row" should be the screen line where line "lnum" begins, which can
 		//be negative if "lnum" is "topLine" and "skipCol" is non-zero.
 		row -= adjust_plines_for_skipcol(po);
 
 		//Add filler lines above this book line.
-		row += lnum == po->topLine ? po->topFill : diff_check_fill(po, lnum);
+		row += lnum == po->bookLine ? po->topFill : diff_check_fill(po, lnum);
 
 		ColNr off = normalPortalColumnOffset(po);
 		if (is_folded) {
@@ -8152,7 +8150,7 @@ virtcol2col(Portal* po, LineNr lnum, int vcol) {
 	int offset = vcol2col(po, lnum, vcol - 1, NULL);
 	S line = memGetLine(po->book, lnum, false);
 	S p = line + offset;
-	if (*p == ZERO) {
+	if (p[0] == ZERO) {
 		if (p == line)
 			return 0;
 		//Move to the first byte of the last char.
@@ -8163,12 +8161,12 @@ virtcol2col(Portal* po, LineNr lnum, int vcol) {
 
 //"virtcol2col({winid}, {lnum}, {col})" function
 pub void
-f_virtcol2col(Var* argvars, Var* returnVar) {
+f_virtcol2col(Arr(Var) argvars, OUT Var* returnVar) {
 	returnVar->number = -1;
 
 	if (check_for_number_arg(argvars, 0) == FAIL
-			 || check_for_number_arg(argvars, 1) == FAIL
-			 || check_for_number_arg(argvars, 2) == FAIL
+			|| check_for_number_arg(argvars, 1) == FAIL
+			|| check_for_number_arg(argvars, 2) == FAIL
 	)
 		return;
 
@@ -8189,9 +8187,10 @@ f_virtcol2col(Var* argvars, Var* returnVar) {
 }
 
 //Make sure the cursor is in the visible part of the topline after scrolling
-//the screen with 'smoothscroll'.
-private void cursor_correct_sms(void) {
-	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->topLine)
+//the screen with @smoothscroll.
+private void
+cursor_correct_sms(void) {
+	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->bookLine)
 		return;
 
 	Long scrollOff = curPor->o.scrollOff;
@@ -8199,9 +8198,9 @@ private void cursor_correct_sms(void) {
 	int so_cols = scrollOff == 0 ? 0 : (scrollOff * width1);
 	int space_cols = (curPor->height - 1) * width1;
 	int overlap, top, bot;
-	int size = scrollOff == 0 ? 0 : linetabsize_eol(curPor, curPor->topLine);
+	int size = scrollOff == 0 ? 0 : linetabsize_eol(curPor, curPor->bookLine);
 
-	if (curPor->topLine == 1 && curPor->skipCol == 0)
+	if (curPor->bookLine == 1 && curPor->skipCol == 0)
 		so_cols = 0;               //Ignore 'scrolloff' at top of book.
 	ei (so_cols > space_cols / 2)
 		so_cols = space_cols / 2;  //Not enough room: put cursor in the middle.
@@ -8232,17 +8231,13 @@ private void cursor_correct_sms(void) {
 	}
 
 	if (col != curPor->virtCol) {
-		int rc;
-
 		curPor->cursWant = col;
-		rc = doColAdvance(curPor->cursWant);
+		int rc = doColAdvance(curPor->cursWant);
 		//validate_virtcol() marked various things as valid, but after
 		//moving the cursor they need to be recomputed
 		curPor->cacheState &=
-			 ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW|VALID_VIRTCOL);
-		if (rc == FAIL && curPor->skipCol > 0
-			&& curPor->cursor.lnum < curBook->mem.lineCount)
-		{
+			~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW|VALID_VIRTCOL);
+		if (rc == FAIL && curPor->skipCol > 0 && curPor->cursor.lnum < curBook->mem.lineCount) {
 			validate_virtcol();
 			if (curPor->virtCol < curPor->skipCol + overlap) {
 				//Cursor still not visible: move it to the next line instead.
@@ -8259,7 +8254,7 @@ private void cursor_correct_sms(void) {
 //Scroll "count" lines up or down, and redraw.
 pub void
 scroll_redraw(int up, Long count) {
-	LineNr prev_topline = curPor->topLine;
+	LineNr prev_topline = curPor->bookLine;
 	int prev_skipcol = curPor->skipCol;
 	int prev_topfill = curPor->topFill;
 	LineNr prev_lnum = curPor->cursor.lnum;
@@ -8277,7 +8272,7 @@ scroll_redraw(int up, Long count) {
 
 		//If moved back to where we were, at least move the cursor, otherwise we get stuck at one
 		//position. Don't move the cursor up if the first line of the book is already on the screen
-		while (curPor->topLine == prev_topline
+		while (curPor->bookLine == prev_topline
 			&& curPor->skipCol == prev_skipcol
 			&& curPor->topFill == prev_topfill
 		) {
@@ -8319,40 +8314,40 @@ scrolldown(Long line_count, int byfold) {  //true: count a closed fold as one li
 	LineNr   first;
 
 	//Make sure topLine is at the first of a sequence of folded lines.
-	(void)getFolds(curPor->topLine, &curPor->topLine, NULL);
+	(void)getFolds(curPor->bookLine, &curPor->bookLine, NULL);
 	whValidateCursor();      //cursorRow needs to be valid
 	for (int todo = line_count; todo > 0; --todo) {
-		if (curPor->topFill < diff_check_fill(curPor, curPor->topLine)
+		if (curPor->topFill < diff_check_fill(curPor, curPor->bookLine)
 			&& curPor->topFill < (int)curPor->height - 1
 		) {
-			 ++curPor->topFill;
-			 ++done;
+			++curPor->topFill;
+			++done;
 		} else {
 			//break when at the very top
-			if (curPor->topLine == 1 && (!doSmoothly || curPor->skipCol < width1))
+			if (curPor->bookLine == 1 && (!doSmoothly || curPor->skipCol < width1))
 				break;
 			if (doSmoothly && curPor->skipCol >= width1) {
 				//scroll a screen line down
 				if (curPor->skipCol >= 2*width1)
-					 curPor->skipCol -= width1;
+					curPor->skipCol -= width1;
 				else
-					 curPor->skipCol -= width1;
+					curPor->skipCol -= width1;
 				redraw_later(UPD_NOT_VALID);
 				++done;
 			} else {
 				//scroll a text line down
-				--curPor->topLine;
+				--curPor->bookLine;
 				curPor->skipCol = 0;
 				curPor->topFill = 0;
 				//A sequence of folded lines only counts for one logical line
-				if (getFolds(curPor->topLine, &first, NULL)) {
+				if (getFolds(curPor->bookLine, &first, NULL)) {
 					++done;
 					if (!byfold)
-						todo -= curPor->topLine - first - 1;
-					curPor->bottomLine -= curPor->topLine - first;
-					curPor->topLine = first;
+						todo -= curPor->bookLine - first - 1;
+					curPor->bottomLine -= curPor->bookLine - first;
+					curPor->bookLine = first;
 				} ei (doSmoothly) {
-					int size = linetabsize_eol(curPor, curPor->topLine);
+					int size = linetabsize_eol(curPor, curPor->bookLine);
 					if (size > width1) {
 						curPor->skipCol = width1;
 						size -= width1;
@@ -8364,7 +8359,7 @@ scrolldown(Long line_count, int byfold) {  //true: count a closed fold as one li
 					}
 					++done;
 				} else
-					done += PLINES_NOFILL(curPor->topLine);
+					done += PLINES_NOFILL(curPor->bookLine);
 			}
 		}
 		--curPor->bottomLine;      //approximate bottomLine
@@ -8373,7 +8368,7 @@ scrolldown(Long line_count, int byfold) {  //true: count a closed fold as one li
 	curPor->cursorRow += done;      //keep cursorRow updated
 	curPor->cursorLineRow += done;   //keep cursorLineRow updated
 
-	if (curPor->cursor.lnum == curPor->topLine)
+	if (curPor->cursor.lnum == curPor->bookLine)
 		curPor->cursorLineRow = 0;
 	check_topfill(curPor, true);
 
@@ -8404,8 +8399,8 @@ scrolldown(Long line_count, int byfold) {  //true: count a closed fold as one li
 		foldAdjustCursor();
 		doColAdvance(curPor->cursWant);
 	}
-	if (curPor->cursor.lnum < curPor->topLine)
-		curPor->cursor.lnum = curPor->topLine;
+	if (curPor->cursor.lnum < curPor->bookLine)
+		curPor->cursor.lnum = curPor->bookLine;
 }
 
 //Scroll the current portal up by "line_count" logical lines.  "CTRL-E"
@@ -8419,7 +8414,7 @@ scrollup(Long line_count, int byfold) {  //true: count a closed fold as one line
 		ColNr prev_skipcol = curPor->skipCol;
 
 		if (doSmoothly)
-			 size = linetabsize_eol(curPor, curPor->topLine);
+			size = linetabsize_eol(curPor, curPor->bookLine);
 
 		//diff mode: first consume "topfill"
 		//'smoothscroll': increase "skipCol" until it goes over the end of
@@ -8429,52 +8424,51 @@ scrollup(Long line_count, int byfold) {  //true: count a closed fold as one line
 			if (curPor->topFill > 0)
 				--curPor->topFill;
 			else {
-				LineNr lnum = curPor->topLine;
+				LineNr lnum = curPor->bookLine;
 
 				if (byfold)
 					//for a closed fold: go to the last line in the fold
 					(void)getFolds(lnum, NULL, &lnum);
-				if (lnum == curPor->topLine && doSmoothly) {
+				if (lnum == curPor->bookLine && doSmoothly) {
 					//'smoothscroll': increase "skipCol" until it goes over
 					//the end of the line, then advance to the next line.
 					curPor->skipCol += width1;
 					if (curPor->skipCol >= size) {
 						if (lnum == curBook->mem.lineCount) {
-						   //at the last screen line, can't scroll further
-						   curPor->skipCol -= width1;
-						   break;
+							//at the last screen line, can't scroll further
+							curPor->skipCol -= width1;
+							break;
 						}
 						++lnum;
 					}
 				} else {
-					 if (lnum >= curBook->mem.lineCount)
-					break;
-					 ++lnum;
+					if (lnum >= curBook->mem.lineCount)
+						break;
+					++lnum;
 				}
 
-				if (lnum > curPor->topLine) {
-					 //approximate bottomLine
-					 curPor->bottomLine += lnum - curPor->topLine;
-					 curPor->topLine = lnum;
-					 curPor->topFill = diff_check_fill(curPor, lnum);
-					 curPor->skipCol = 0;
-					 if (todo > 1 && doSmoothly)
-					size = linetabsize_eol(curPor, curPor->topLine);
+				if (lnum > curPor->bookLine) {
+					//approximate bottomLine
+					curPor->bottomLine += lnum - curPor->bookLine;
+					curPor->bookLine = lnum;
+					curPor->topFill = diff_check_fill(curPor, lnum);
+					curPor->skipCol = 0;
+					if (todo > 1 && doSmoothly)
+						size = linetabsize_eol(curPor, curPor->bookLine);
 				}
 			}
 		}
 
 		if (prev_skipcol > 0 || curPor->skipCol > 0)
-			 //need to redraw more, because height of the (new) topline may
-			 //now be invalid
-			 redraw_later(UPD_NOT_VALID);
+			//need to redraw more, because height of the (new) topline may now be invalid
+			redraw_later(UPD_NOT_VALID);
 	} else {
-		curPor->topLine += line_count;
+		curPor->bookLine += line_count;
 		curPor->bottomLine += line_count;   //approximate bottomLine
 	}
 
-	if (curPor->topLine > curBook->mem.lineCount)
-		curPor->topLine = curBook->mem.lineCount;
+	if (curPor->bookLine > curBook->mem.lineCount)
+		curPor->bookLine = curBook->mem.lineCount;
 	if (curPor->bottomLine > curBook->mem.lineCount + 1)
 		curPor->bottomLine = curBook->mem.lineCount + 1;
 
@@ -8482,11 +8476,11 @@ scrollup(Long line_count, int byfold) {  //true: count a closed fold as one line
 
 	if (hasAnyFolding(curPor))
 		//Make sure topLine is at the first of a sequence of folded lines.
-		(void)getFolds(curPor->topLine, &curPor->topLine, NULL);
+		(void)getFolds(curPor->bookLine, &curPor->bookLine, NULL);
 
 	curPor->cacheState &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE);
-	if (curPor->cursor.lnum < curPor->topLine) {
-		curPor->cursor.lnum = curPor->topLine;
+	if (curPor->cursor.lnum < curPor->bookLine) {
+		curPor->cursor.lnum = curPor->bookLine;
 		curPor->cacheState &=
 				~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW|VALID_VIRTCOL);
 		doColAdvance(curPor->cursWant);
@@ -8496,7 +8490,7 @@ scrollup(Long line_count, int byfold) {  //true: count a closed fold as one line
 //After changing the cursor column: make sure that curPor->skipCol is valid for @smoothscroll
 private void
 adjustSkipCol(void) { //:adjustSkipCol
-	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->topLine)
+	if (!curPor->o.smoothScroll || curPor->cursor.lnum != curPor->bookLine)
 		return;
 
 	int width1 = widthLeft(curPor);
@@ -8510,9 +8504,9 @@ adjustSkipCol(void) { //:adjustSkipCol
 
 	validate_cheight();
 	if (curPor->cursorLineHeight == curPor->height
-		 //cursorLineHeight may be capped at w_height, check there aren't
-		 //actually more lines.
-		 && plines_win(curPor, curPor->cursor.lnum, false) <= (int)curPor->height
+		//cursorLineHeight may be capped at w_height, check there aren't
+		//actually more lines.
+		&& plines_win(curPor, curPor->cursor.lnum, false) <= (int)curPor->height
 	) {
 		//the line just fits in the portal, don't scroll
 		reset_skipcol();
@@ -8539,7 +8533,7 @@ adjustSkipCol(void) { //:adjustSkipCol
 
 	//Avoid adjusting for @scrolloff beyond the text line height
 	if (scrolloff_cols > 0) {
-		int size = linetabsize_eol(curPor, curPor->topLine);
+		int size = linetabsize_eol(curPor, curPor->bookLine);
 		size = width1 + width1 * ((size - 1) / width1);
 		while (col > size)
 			col -= width1;
@@ -8572,15 +8566,15 @@ check_topfill(Portal* po, Boole down) {  //when, true scroll down when not enoug
 	if (po->topFill <= 0)
 		return;
 
-	int n = plines_win_nofill(po, po->topLine, true);
+	int n = plines_win_nofill(po, po->bookLine, true);
 	if (po->topFill + n > (int)po->height) {
-		if (down && po->topLine > 1) {
-			 --po->topLine;
-			 po->topFill = 0;
-		} else {
-			 po->topFill = po->height - n;
-			 if (po->topFill < 0)
+		if (down && po->bookLine > 1) {
+			--po->bookLine;
 			po->topFill = 0;
+		} else {
+			po->topFill = po->height - n;
+			if (po->topFill < 0)
+				po->topFill = 0;
 		}
 	}
 }
@@ -8588,10 +8582,9 @@ check_topfill(Portal* po, Boole down) {  //when, true scroll down when not enoug
 //Scroll the screen one line down, but don't do it if it would move the cursor off the screen.
 pub void
 scrolldown_clamp(void) {
-	int end_row;
-	int can_fill = (curPor->topFill < diff_check_fill(curPor, curPor->topLine));
+	int can_fill = (curPor->topFill < diff_check_fill(curPor, curPor->bookLine));
 
-	if (curPor->topLine <= 1 && !can_fill)
+	if (curPor->bookLine <= 1 && !can_fill)
 		return;
 
 	whValidateCursor();       //cursorRow needs to be valid
@@ -8599,11 +8592,11 @@ scrolldown_clamp(void) {
 	//Compute the row number of the last row of the cursor line
 	//and make sure it doesn't go off the screen. Make sure the cursor
 	//doesn't go past 'scrolloff' lines from the screen end.
-	end_row = curPor->cursorRow;
+	int end_row = curPor->cursorRow;
 	if (can_fill)
 		++end_row;
 	else
-		end_row += plines_nofill(curPor->topLine - 1);
+		end_row += plines_nofill(curPor->bookLine - 1);
 	if (curPor->width != 0) {
 		validate_cheight();
 		validate_virtcol();
@@ -8614,10 +8607,10 @@ scrolldown_clamp(void) {
 			++curPor->topFill;
 			check_topfill(curPor, true);
 		} else {
-			--curPor->topLine;
+			--curPor->bookLine;
 			curPor->topFill = 0;
 		}
-		(void)getFolds(curPor->topLine, &curPor->topLine, NULL);
+		(void)getFolds(curPor->bookLine, &curPor->bookLine, NULL);
 		--curPor->bottomLine;       //approximate bottomLine
 		curPor->cacheState &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE);
 	}
@@ -8626,7 +8619,7 @@ scrolldown_clamp(void) {
 //Scroll the screen one line up, but don't do it if it would move the cursor off the screen.
 pub void
 scrollup_clamp(void) {
-	if (curPor->topLine == curBook->mem.lineCount && curPor->topFill == 0)
+	if (curPor->bookLine == curBook->mem.lineCount && curPor->topFill == 0)
 		return;
 
 	whValidateCursor();       //cursorRow needs to be valid
@@ -8634,7 +8627,7 @@ scrollup_clamp(void) {
 	//Compute the row number of the first row of the cursor line
 	//and make sure it doesn't go off the screen. Make sure the cursor
 	//doesn't go before 'scrolloff' lines from the screen start.
-	int start_row = curPor->cursorRow - plines_nofill(curPor->topLine) - curPor->topFill;
+	int start_row = curPor->cursorRow - plines_nofill(curPor->bookLine) - curPor->topFill;
 	if (curPor->width != 0) {
 		validate_virtcol();
 		start_row -= curPor->virtCol / curPor->width;
@@ -8643,8 +8636,8 @@ scrollup_clamp(void) {
 		if (curPor->topFill > 0)
 			--curPor->topFill;
 		else {
-			(void)getFolds(curPor->topLine, NULL, &curPor->topLine);
-			++curPor->topLine;
+			(void)getFolds(curPor->bookLine, NULL, &curPor->bookLine);
+			++curPor->bookLine;
 		}
 		++curPor->bottomLine;      //approximate bottomLine
 		curPor->cacheState &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE);
@@ -8664,12 +8657,12 @@ topline_back_winheight(LineOffset* lp, int winheight) {  //when true, limit to p
 		--lp->lnum;
 		lp->fill = 0;
 		if (lp->lnum < 1) {
-			 lp->height = MAXCOL;
+			lp->height = MAXCOL;
 		} ei (getFolds(lp->lnum, &lp->lnum, NULL)) {
-			 //Add a closed fold
-			 lp->height = 1;
+			//Add a closed fold
+			lp->height = 1;
 		} else {
-			 lp->height = PLINES_WIN_NOFILL(curPor, lp->lnum, winheight);
+			lp->height = PLINES_WIN_NOFILL(curPor, lp->lnum, winheight);
 		}
 	}
 }
@@ -8679,10 +8672,9 @@ topline_back(LineOffset *lp) {
 	topline_back_winheight(lp, true);
 }
 
-
-//Add one line below "lp->lnum".  This can be a filler line, a closed fold or a (wrapped) text line.
-//Uses and sets "lp->fill". Return the height of the added line in "lp->height". Lines below the
-//last one are incredibly high.
+//Add one line below "lp->lnum".  This can be a filler line, a closed fold or a (wrapped) text
+//line. Uses and sets "lp->fill". Return the height of the added line in "lp->height". Lines
+//below the last one are incredibly high.
 private void
 botline_forw(LineOffset* lp) {
 	if (lp->fill < diff_check_fill(curPor, lp->lnum + 1)) {
@@ -8707,13 +8699,13 @@ botline_forw(LineOffset* lp) {
 //If "always" is true, always set topline (for "zt").
 private void
 scroll_cursor_top(int min_scroll, int always) {
-	int      scrolled = 0;
-	int      extra = 0;
-	int      i;
-	LineNr   old_topline = curPor->topLine;
-	int      old_skipcol = curPor->skipCol;
-	LineNr   old_topfill = curPor->topFill;
-	int      off = curPor->o.scrollOff;
+	int scrolled = 0;
+	int extra = 0;
+	int i;
+	LineNr old_topline = curPor->bookLine;
+	int old_skipcol = curPor->skipCol;
+	LineNr old_topfill = curPor->topFill;
+	int off = curPor->o.scrollOff;
 
 	if (mouseDraggingG > 0)
 		off = mouseDraggingG - 1;
@@ -8725,11 +8717,11 @@ scroll_cursor_top(int min_scroll, int always) {
 	//- at least 'scrolloff' lines above and below the cursor
 	validate_cheight();
 	int used = curPor->cursorLineHeight; //includes filler lines above
-	if (curPor->cursor.lnum < curPor->topLine)
+	if (curPor->cursor.lnum < curPor->bookLine)
 		scrolled = used;
 
-	LineNr   top;      //just above displayed lines
-	LineNr   bot;      //just below displayed lines
+	LineNr top;      //just above displayed lines
+	LineNr bot;      //just below displayed lines
 	if (getFolds(curPor->cursor.lnum, OUT &top, OUT &bot)) {
 		--top;
 		++bot;
@@ -8751,23 +8743,23 @@ scroll_cursor_top(int min_scroll, int always) {
 			i = 1;
 		else
 			i = PLINES_NOFILL(top);
-		if (top < curPor->topLine)
+		if (top < curPor->bookLine)
 			scrolled += i;
 
 		//If scrolling is needed, scroll at least 'sj' lines.
-		if ((netopLine >= curPor->topLine || scrolled > min_scroll) && extra >= off)
+		if ((netopLine >= curPor->bookLine || scrolled > min_scroll) && extra >= off)
 			break;
 
 		used += i;
 		if (extra + i <= off && bot < curBook->mem.lineCount) {
-			 if (getFolds(bot, NULL, &bot))
-			//count one logical line for a sequence of folded lines
-			++used;
-			 else
-			used += plines(bot);
+			if (getFolds(bot, NULL, &bot))
+				//count one logical line for a sequence of folded lines
+				++used;
+			else
+				used += plines(bot);
 		}
 		if (used > (int)curPor->height)
-			 break;
+			break;
 
 		extra += i;
 		netopLine = top;
@@ -8782,27 +8774,27 @@ scroll_cursor_top(int min_scroll, int always) {
 	else {
 		//If "always" is false, only adjust topline to a lower value, higher
 		//value may happen with wrapping lines.
-		if (netopLine < curPor->topLine || always)
-			curPor->topLine = netopLine;
-		if (curPor->topLine > curPor->cursor.lnum)
-			curPor->topLine = curPor->cursor.lnum;
-		curPor->topFill = diff_check_fill(curPor, curPor->topLine);
+		if (netopLine < curPor->bookLine || always)
+			curPor->bookLine = netopLine;
+		if (curPor->bookLine > curPor->cursor.lnum)
+			curPor->bookLine = curPor->cursor.lnum;
+		curPor->topFill = diff_check_fill(curPor, curPor->bookLine);
 		if (curPor->topFill > 0 && extra > off) {
 			curPor->topFill -= extra - off;
 			if (curPor->topFill < 0)
 				curPor->topFill = 0;
 		}
 		check_topfill(curPor, false);
-		if (curPor->topLine != old_topline)
+		if (curPor->bookLine != old_topline)
 			reset_skipcol();
-		ei (curPor->topLine == curPor->cursor.lnum) {
+		ei (curPor->bookLine == curPor->cursor.lnum) {
 			validate_virtcol();
 			if (curPor->skipCol >= curPor->virtCol)
 				//TODO: if the line doesn't fit may optimize skipCol instead
 				//of making it zero
 				reset_skipcol();
 		}
-		if (curPor->topLine != old_topline
+		if (curPor->bookLine != old_topline
 			|| curPor->skipCol != old_skipcol
 			|| curPor->topFill != old_topfill
 		) {
@@ -8843,7 +8835,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 	int extra = 0;
 	int i;
 	LineNr line_count;
-	LineNr old_topline = curPor->topLine;
+	LineNr old_topline = curPor->bookLine;
 	int old_skipcol = curPor->skipCol;
 	LineOffset   loff;
 	LineOffset   boff;
@@ -8873,20 +8865,20 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 						int plines_offset = used + loff.height - curPor->height;
 						used = curPor->height;
 						curPor->topFill = loff.fill;
-						curPor->topLine = loff.lnum;
+						curPor->bookLine = loff.lnum;
 						curPor->skipCol = skipcol_from_plines( curPor, plines_offset);
 					}
 				}
 				break;
 			}
 			curPor->topFill = loff.fill;
-			curPor->topLine = loff.lnum;
+			curPor->bookLine = loff.lnum;
 			used += loff.height;
 		}
 
 		normSetEmptyRowCount(curPor, used);
 		curPor->cacheState |= VALID_BOTLINE|VALID_BOTLINE_AP;
-		if (curPor->topLine != old_topline
+		if (curPor->bookLine != old_topline
 			|| curPor->topFill != old_topfill
 			|| curPor->skipCol != old_skipcol
 			|| curPor->skipCol != 0)
@@ -8910,11 +8902,11 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 		if (cln == curPor->bottomLine)
 			scrolled -= curPor->emptyRowCount;
 		if (doSmoothly) {
-			//'smoothscroll' and 'wrap' are set.
+			//@smoothscroll is set.
 			//Calculate how many screen lines the current top line of portal occupies. If it is
 			//occupying more than the entire portal, we need to scroll the additional clipped
 			//lines to scroll past the top line before we can move on to the other lines.
-			int top_plines = plines_win_nofill (curPor, curPor->topLine, false);
+			int top_plines = plines_win_nofill (curPor, curPor->bookLine, false);
 			int width1 = widthLeft(curPor);
 
 			if (width1 > 0) {
@@ -8922,9 +8914,9 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 
 				//A similar formula is used in curs_columns().
 				if (curPor->skipCol > width1)
-					 skip_lines += (curPor->skipCol - width1) / width1 + 1;
+					skip_lines += (curPor->skipCol - width1) / width1 + 1;
 				ei (curPor->skipCol > 0)
-					 skip_lines = 1;
+					skip_lines = 1;
 
 				top_plines -= skip_lines;
 				if (top_plines > (int)curPor->height) {
@@ -8951,22 +8943,22 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 		//Stop when scrolled nothing or at least "min_scroll", found "extra"
 		//context for 'scrolloff' and counted all lines below the portal.
 		if ((((scrolled <= 0 || scrolled >= min_scroll)
-				 && extra >= (mouseDraggingG > 0 ? mouseDraggingG - 1 : so))
-				 || boff.lnum + 1 > curBook->mem.lineCount)
+				&& extra >= (mouseDraggingG > 0 ? mouseDraggingG - 1 : so))
+				|| boff.lnum + 1 > curBook->mem.lineCount)
 			&& loff.lnum <= curPor->bottomLine
 			&& (loff.lnum < curPor->bottomLine
-				 || loff.fill >= fillBelowPortal)
-			)
-			 break;
+				|| loff.fill >= fillBelowPortal)
+		)
+			break;
 
 		//Add one line above
 		topline_back(&loff);
 		if (loff.height == MAXCOL)
-			 used = MAXCOL;
+			used = MAXCOL;
 		else
-			 used += loff.height;
+			used += loff.height;
 		if (used > (int)curPor->height)
-			 break;
+			break;
 		if (loff.lnum >= curPor->bottomLine
 			&& (loff.lnum > curPor->bottomLine || loff.fill <= fillBelowPortal)
 		) {
@@ -8988,11 +8980,11 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 					|| (boff.lnum + 1 == curPor->bottomLine && boff.fill > curPor->fillerRowCount)
 					)
 				{
-					 //Count screen lines that are below the portal.
-					 scrolled += boff.height;
-					 if (boff.lnum == curPor->bottomLine
-						 && boff.fill == 0
-						 )
+					//Count screen lines that are below the portal.
+					scrolled += boff.height;
+					if (boff.lnum == curPor->bottomLine
+						&& boff.fill == 0
+						)
 					scrolled -= curPor->emptyRowCount;
 				}
 			}
@@ -9009,7 +9001,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 	else {
 		line_count = 0;
 		boff.fill = curPor->topFill;
-		boff.lnum = curPor->topLine - 1;
+		boff.lnum = curPor->bookLine - 1;
 		for (i = 0; i < scrolled && boff.lnum < curPor->bottomLine; ) {
 			botline_forw(&boff);
 			i += boff.height;
@@ -9032,7 +9024,7 @@ scroll_cursor_bot(int min_scroll, int set_topbot) {
 
 	//If topline didn't change we need to restore bottomLine and emptyRowCount (we changed them).
 	//If topline did change, drawUpdateScreen() will set botline.
-	if (curPor->topLine == old_topline && curPor->skipCol == old_skipcol && set_topbot) {
+	if (curPor->bookLine == old_topline && curPor->skipCol == old_skipcol && set_topbot) {
 		curPor->bottomLine = old_botline;
 		curPor->emptyRowCount = old_empty_rows;
 		curPor->cacheState = old_valid;
@@ -9052,7 +9044,7 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 	ColNr skipcol = 0;
 	int topfill = 0;
 	int below = 0;
-	LineNr   old_topline = curPor->topLine;
+	LineNr   old_topline = curPor->bookLine;
 
 	//if the width changed this needs to be updated first
 	may_update_popup_position();
@@ -9146,9 +9138,9 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 		break;
 	}
 
-	if (!getFolds(topline, &curPor->topLine, NULL)) {
-		if (curPor->topLine != topline || skipcol != 0 || curPor->skipCol != 0) {
-			curPor->topLine = topline;
+	if (!getFolds(topline, &curPor->bookLine, NULL)) {
+		if (curPor->bookLine != topline || skipcol != 0 || curPor->skipCol != 0) {
+			curPor->bookLine = topline;
 			if (skipcol != 0) {
 				curPor->skipCol = skipcol;
 				redraw_later(UPD_NOT_VALID);
@@ -9157,7 +9149,7 @@ scroll_cursor_halfway(int atend, int prefer_above) {
 		}
 	}
 	curPor->topFill = topfill;
-	if (old_topline > (int)(curPor->topLine + curPor->height))
+	if (old_topline > (int)(curPor->bookLine + curPor->height))
 		curPor->bottFill = false;
 	check_topfill(curPor, false);
 	curPor->cacheState &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE|VALID_BOTLINE_AP);
@@ -9186,25 +9178,25 @@ cursor_correct(void) {
 		above_wanted = mouseDraggingG - 1;
 		below_wanted = mouseDraggingG - 1;
 	}
-	if (curPor->topLine == 1) {
+	if (curPor->bookLine == 1) {
 		above_wanted = 0;
 		max_off = curPor->height / 2;
 		if (below_wanted > max_off)
-			 below_wanted = max_off;
+			below_wanted = max_off;
 	}
 	validate_botline();
 	if (curPor->bottomLine == curBook->mem.lineCount + 1 && mouseDraggingG == 0) {
 		below_wanted = 0;
 		max_off = (curPor->height - 1) / 2;
 		if (above_wanted > max_off)
-			 above_wanted = max_off;
+			above_wanted = max_off;
 	}
 
 	//If there are sufficient file-lines above and below the cursor, we can return now.
 	cln = curPor->cursor.lnum;
-	if (cln >= curPor->topLine + above_wanted
-		 && cln < curPor->bottomLine - below_wanted
-		 && !hasAnyFolding(curPor)
+	if (cln >= curPor->bookLine + above_wanted
+		&& cln < curPor->bottomLine - below_wanted
+		&& !hasAnyFolding(curPor)
 	) {
 		return;
 	}
@@ -9213,7 +9205,7 @@ cursor_correct(void) {
 	//the top and the bottom until:
 	//- the desired context lines are found
 	//- the lines from the top is past the lines from the bottom
-	topline = curPor->topLine;
+	topline = curPor->bookLine;
 	botline = curPor->bottomLine - 1;
 	//count filler lines as context
 	above = curPor->topFill;
@@ -9242,13 +9234,13 @@ cursor_correct(void) {
 	ei (topline > botline)
 		curPor->cursor.lnum = botline;
 	else {
-		if (cln < topline && curPor->topLine > 1) {
-			 curPor->cursor.lnum = topline;
-			 curPor->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW);
+		if (cln < topline && curPor->bookLine > 1) {
+			curPor->cursor.lnum = topline;
+			curPor->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW);
 		}
 		if (cln > botline && curPor->bottomLine <= curBook->mem.lineCount) {
-			 curPor->cursor.lnum = botline;
-			 curPor->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW);
+			curPor->cursor.lnum = botline;
+			curPor->cacheState &= ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW);
 		}
 	}
 	check_cursor_moved(curPor);
@@ -9271,11 +9263,11 @@ get_scroll_overlap(int dir) {
 	int       min_height = curPor->height - 2;
 
 	validate_botline();
-	if ((dir == BACKWARD && curPor->topLine == 1)
+	if ((dir == BACKWARD && curPor->bookLine == 1)
 			|| (dir == FORWARD && curPor->bottomLine > curBook->mem.lineCount))
 		return min_height + 2;  //no overlap, still handle 'smoothscroll'
 
-	loff.lnum = dir == FORWARD ? curPor->bottomLine : curPor->topLine - 1;
+	loff.lnum = dir == FORWARD ? curPor->bottomLine : curPor->bookLine - 1;
 	loff.fill = diff_check_fill( curPor, loff.lnum + (dir == BACKWARD))
 					- (dir == FORWARD ? curPor->fillerRowCount : curPor->topFill);
 	loff.height = loff.fill > 0 ? 1 : plines_nofill(loff.lnum);
@@ -9307,7 +9299,7 @@ get_scroll_overlap(int dir) {
 	int h4 = loff.height;
 	if (h4 == MAXCOL || h4 + h3 + h2 > min_height || h3 + h2 + h1 > min_height)
 	return min_height + 1;  //1 line overlap
-	 else
+	else
 	return min_height;      //2 lines overlap
 }
 
@@ -9318,7 +9310,7 @@ private int
 scrollSmoothly(int dir, Long count, Long *curscount) {
 	int      prev_sms = curPor->o.smoothScroll;
 	ColNr   prev_skipcol = curPor->skipCol;
-	LineNr   prev_topline = curPor->topLine;
+	LineNr   prev_topline = curPor->bookLine;
 	int      prev_topfill = curPor->topFill;
 
 	curPor->o.smoothScroll = true;
@@ -9330,13 +9322,13 @@ scrollSmoothly(int dir, Long count, Long *curscount) {
 		int fixdir = dir;
 		//Reverse the scroll direction when topline already changed. One line
 		//extra for scrolling backward so that consuming skipcol is symmetric.
-		if (labs(curPor->topLine - prev_topline) > (dir == BACKWARD))
-			 fixdir = dir * -1;
+		if (labs(curPor->bookLine - prev_topline) > (dir == BACKWARD))
+			fixdir = dir * -1;
 
 		int width1 = widthLeft(curPor);
 		count = 1 + (curPor->skipCol - width1 - 1) / width1;
 		if (fixdir == FORWARD) {
-			 count = 1 + (linetabsize_eol(curPor, curPor->topLine) - curPor->skipCol - 1)/width1;
+			count = 1 + (linetabsize_eol(curPor, curPor->bookLine) - curPor->skipCol - 1)/width1;
 		}
 
 		scroll_redraw(fixdir == FORWARD, count);
@@ -9344,7 +9336,7 @@ scrollSmoothly(int dir, Long count, Long *curscount) {
 	}
 	curPor->o.smoothScroll = prev_sms;
 
-	return curPor->topLine == prev_topline
+	return curPor->bookLine == prev_topline
 		&& curPor->topFill == prev_topfill
 		&& curPor->skipCol == prev_skipcol;
 }
@@ -9374,13 +9366,13 @@ pagescroll(int dir, Long count, int half) {
 		Long curscount = count;
 		//Adjust count so as to not reveal end of book lines.
 		if (dir == FORWARD
-				 && (curPor->topLine + curPor->height + count > buflen
-						      || hasAnyFolding(curPor)
+				&& (curPor->bookLine + curPor->height + count > buflen
+						     || hasAnyFolding(curPor)
 			)
 		) {
-			int n = plines_correct_topline(curPor, curPor->topLine, false);
-			if (n - count < curPor->height && curPor->topLine < buflen)
-				n += plines_m_win(curPor, curPor->topLine + 1, buflen, curPor->height + count);
+			int n = plines_correct_topline(curPor, curPor->bookLine, false);
+			if (n - count < curPor->height && curPor->bookLine < buflen)
+				n += plines_m_win(curPor, curPor->bookLine + 1, buflen, curPor->height + count);
 			if (n < curPor->height + count)
 				count = n - curPor->height;
 		}
@@ -9397,7 +9389,6 @@ pagescroll(int dir, Long count, int half) {
 		//Move the cursor the same amount of screen lines.
 		nv_screengo(&oa, dir, curscount);
 	} else {
-
 		//Scroll [count] times @window or current portal height lines.
 		count *= get_scroll_overlap(dir);
 
@@ -9406,7 +9397,7 @@ pagescroll(int dir, Long count, int half) {
 		if (!nochange) {
 			//Place cursor at top or bottom of portal.
 			validate_botline();
-			LineNr lnum = (dir == FORWARD ? curPor->topLine : curPor->bottomLine - 1);
+			LineNr lnum = (dir == FORWARD ? curPor->bookLine : curPor->bottomLine - 1);
 			//In silent Ex mode the value of bottomLine - 1 may be 0,
 			//but cursor lnum needs to be at least 1.
 			curPor->cursor.lnum = MAX(lnum, 1);
@@ -9443,14 +9434,14 @@ do_check_cursorbind(void) {
 	prev_curPor = curPor;
 	prev_cursor = curPor->cursor;
 
-	LineNr   line = curPor->cursor.lnum;
-	ColNr   col = curPor->cursor.col;
-	ColNr   coladd = curPor->cursor.coladd;
-	ColNr   curswant = curPor->cursWant;
-	int      set_curswant = curPor->setCursWant;
-	Portal   *old_curPor = curPor;
+	LineNr line = curPor->cursor.lnum;
+	ColNr col = curPor->cursor.col;
+	ColNr coladd = curPor->cursor.coladd;
+	ColNr curswant = curPor->cursWant;
+	int set_curswant = curPor->setCursWant;
+	Portal* old_curPor = curPor;
 	Book* oldCurBook = curBook;
-	int      old_visIsActiveG = visIsActiveG;
+	int old_visIsActiveG = visIsActiveG;
 
 	//loop through the cursorbound portals
 	visIsActiveG = 0;
@@ -9507,11 +9498,11 @@ private MapBlock* first_abbr = NULL; //first entry in abbrlist
 
 //Each mapping is put in one of the 256 hash lists, to speed up finding it.
 private MapBlock* (mappingTable[256]);
-private int      mappingTable_valid = false;
+private int mappingTable_valid = false;
 
 //When non-zero then no mappings can be added or removed. Prevents mappings
 //to change while listing them.
-private int      map_locked = 0;
+private int map_locked = 0;
 
 //Make a hash value for a mapping.
 //"mode" is the lower 4 bits of the stateG for the mapping.
@@ -9584,18 +9575,18 @@ mapModeToChars(int mode) {
 	ei ( mode == (MODE_NORMAL | MODE_VISUAL | MODE_OP_PENDING)) {
 		ga_append(&mapmode, ' ');         //:map
 	} else {
-		 if (mode & MODE_NORMAL)
-			 ga_append(&mapmode, 'n');         //:nmap
-		 if (mode & MODE_OP_PENDING)
-			 ga_append(&mapmode, 'o');         //:omap
-		 if (mode & MODE_TERMINAL)
-			 ga_append(&mapmode, 't');         //:tmap
-		 if ((mode & MODE_VISUAL) == MODE_VISUAL)
-			 ga_append(&mapmode, 'v');         //:vmap
-		 else {
-			 if (mode & MODE_VISUAL)
-				 ga_append(&mapmode, 'x');      //:xmap
-		 }
+		if (mode & MODE_NORMAL)
+			ga_append(&mapmode, 'n');         //:nmap
+		if (mode & MODE_OP_PENDING)
+			ga_append(&mapmode, 'o');         //:omap
+		if (mode & MODE_TERMINAL)
+			ga_append(&mapmode, 't');         //:tmap
+		if ((mode & MODE_VISUAL) == MODE_VISUAL)
+			ga_append(&mapmode, 'v');         //:vmap
+		else {
+			if (mode & MODE_VISUAL)
+				ga_append(&mapmode, 'x');      //:xmap
+		}
 	}
 
 	ga_append(&mapmode, ZERO);
@@ -9615,9 +9606,9 @@ showMap(MapBlock* mp, int local) {      //true for book-local map
 	++map_locked;
 
 	if (msg_didout || msg_silent != 0) {
-		 msg_putchar('\n');
-		 if (gotInterruptG)       //'q' typed at MORE prompt
-			 { goto theend; }
+		msg_putchar('\n');
+		if (gotInterruptG)       //'q' typed at MORE prompt
+			{ goto theend; }
 	}
 
 	S mapchars = mapModeToChars(mp->mode);
@@ -9666,7 +9657,7 @@ theend:
 	--map_locked;
 }
 
-private MapBlock *
+private MapBlock*
 addToMap(
 	MapBlock** map_table,
 	MapBlock** abbr_table,
@@ -9741,22 +9732,22 @@ listMappings(
 
 	if (p_verbose > 0 && keyround == 1) {
 		if (seenModifyOtherKeys)
-			 msg_puts(_("Seen modifyOtherKeys: true\n"));
+			msg_puts(_("Seen modifyOtherKeys: true\n"));
 
 		if (modify_otherkeys_state != MOKS_INITIAL) {
-			 S name;
-			 switch (modify_otherkeys_state) {
-			 case MOKS_INITIAL: break;
-			 case MOKS_OFF: name = _("Off"); break;
-			 case MOKS_ENABLED: name = _("On"); break;
-			 case MOKS_DISABLED: name = _("Disabled"); break;
-			 case MOKS_AFTER_T_TE: name = _("Cleared"); break;
-			 default: name = _("Unknown");
-			 }
+			S name;
+			switch (modify_otherkeys_state) {
+			case MOKS_INITIAL: break;
+			case MOKS_OFF: name = _("Off"); break;
+			case MOKS_ENABLED: name = _("On"); break;
+			case MOKS_DISABLED: name = _("Disabled"); break;
+			case MOKS_AFTER_T_TE: name = _("Cleared"); break;
+			default: name = _("Unknown");
+			}
 
-			 Byte buffer[200];
-			 eeSnprintf(buffer, sizeof(buffer), _("modifyOtherKeys detected: %s\n"), name);
-			 msg_puts(buffer);
+			Byte buffer[200];
+			eeSnprintf(buffer, sizeof(buffer), _("modifyOtherKeys detected: %s\n"), name);
+			msg_puts(buffer);
 		}
 
 		S name = _("On");
@@ -9767,7 +9758,7 @@ listMappings(
 
 	//need to loop over all global hash lists
 	for (int hash = 0; hash < 256 && !gotInterruptG; ++hash) {
-		MapBlock   *mp;
+		MapBlock* mp;
 		if (abbrev) {
 			if (hash != 0)   //there is only one abbreviation list
 				break;
@@ -9848,14 +9839,14 @@ do_map(int maptype, S arg, Unt mode, int abbrev){ //not a mapping but an abbrevi
 	S keysBuffer = NULL;
 	S alt_keysBuffer = NULL;
 	S arg_buf = NULL;
-	int      retval = 0;
+	int retval = 0;
 	Boole unique = false;
 	Boole nowait = false;
 	Boole silent = false;
 	Boole special = false;
 	Boole expr = false;
 	Boole didSimplify = false;
-	int      unmap_lhs_only = false;
+	int unmap_lhs_only = false;
 	S orig_rhs;
 	keys = arg;
 	MapBlock** map_table = mappingTable;
@@ -9873,10 +9864,10 @@ do_map(int maptype, S arg, Unt mode, int abbrev){ //not a mapping but an abbrevi
 	for (;;) {
 		//Check for "<book>": mapping local to book.
 		if (STRNCMP(keys, "<book>", 8) == 0) {
-			 keys = skipwhite(keys + 8);
-			 map_table = curBook->localMappings;
-			 abbr_table = &curBook->firstAbbr;
-			 continue;
+			keys = skipwhite(keys + 8);
+			map_table = curBook->localMappings;
+			abbr_table = &curBook->firstAbbr;
+			continue;
 		}
 
 		//Check for "<nowait>": don't wait for more characters.
@@ -10052,32 +10043,32 @@ do_map(int maptype, S arg, Unt mode, int abbrev){ //not a mapping but an abbrevi
 			unique && map_table == curBook->localMappings && haskey && hasarg
 			&& maptype != MAPTYPE_UNMAP
 		) {
-			 //need to loop over all global hash lists
-			 for (int hash = 0; hash < 256 && !gotInterruptG; ++hash) {
-				 if (abbrev) {
-					  if (hash != 0)   //there is only one abbreviation list
-						  break;
-					  foundMapping = first_abbr;
-				 } else {
-					  foundMapping = mappingTable[hash];
-				 }
-				 for ( ; foundMapping != NULL && !gotInterruptG; foundMapping = foundMapping->next) {
-					 //check entries with the same mode
-					 if ((foundMapping->mode & mode) != 0
-						 && foundMapping->keylen == len
-						 && STRNCMP(foundMapping->lhs, keys, (Unt)len) == 0
-					 ) {
+			//need to loop over all global hash lists
+			for (int hash = 0; hash < 256 && !gotInterruptG; ++hash) {
+				if (abbrev) {
+					 if (hash != 0)   //there is only one abbreviation list
+						 break;
+					 foundMapping = first_abbr;
+				} else {
+					 foundMapping = mappingTable[hash];
+				}
+				for ( ; foundMapping != NULL && !gotInterruptG; foundMapping = foundMapping->next) {
+					//check entries with the same mode
+					if ((foundMapping->mode & mode) != 0
+						&& foundMapping->keylen == len
+						&& STRNCMP(foundMapping->lhs, keys, (Unt)len) == 0
+					) {
 						if (abbrev)
-						   showErrFmtMsg(
-						         (e_global_abbreviation_already_exists_for_str), foundMapping->lhs
-						   );
+						  showErrFmtMsg(
+						        (e_global_abbreviation_already_exists_for_str), foundMapping->lhs
+						  );
 						else
-						   showErrFmtMsg(
-						         _(e_global_mapping_already_exists_for_str), foundMapping->lhs
-						   );
+						  showErrFmtMsg(
+						        _(e_global_mapping_already_exists_for_str), foundMapping->lhs
+						  );
 						retval = 5;
 						goto theend;
-					 }
+					}
 				}
 			}
 		}
@@ -10110,91 +10101,90 @@ do_map(int maptype, S arg, Unt mode, int abbrev){ //not a mapping but an abbrevi
 					}
 					if (!haskey) {  //show all entries
 						if (!foundMapping->simplified) {
-						   showMap(foundMapping, map_table != mappingTable);
-						   did_it = true;
+							showMap(foundMapping, map_table != mappingTable);
+							did_it = true;
 						}
 					} else {  //do we have a match?
 						if (round) {  //second round: Try unmap "rhs" string
-						   n = (int)STRLEN(foundMapping->rhs);
-						   p = foundMapping->rhs;
+							n = (int)STRLEN(foundMapping->rhs);
+							p = foundMapping->rhs;
 						} else {
-						   n = foundMapping->keylen;
-						   p = foundMapping->lhs;
+							n = foundMapping->keylen;
+							p = foundMapping->lhs;
 						}
 						if (STRNCMP(p, keys, (Unt)(n < len ? n : len)) == 0) {
-						   if (maptype == MAPTYPE_UNMAP) {
-						      //Delete entry.
-						      //Only accept a full match.  For abbreviations we ignore trailing space
-						      //when matching with the "lhs", since an abbreviation can't have
-						      //trailing space.
-						      if (n != len
-						         && (!abbrev || round || n > len || *skipwhite(keys + n) != ZERO)
-						      ) {
-						         mpp = &(foundMapping->next);
-						         continue;
-						      }
-						      //In keyround for simplified keys, don't unmap a mapping without
-						      //simplified flag
-						      if (keyroundIs1AndDidSimplify && !foundMapping->simplified)
-						         { break; }
-						      //We reset the indicated mode bits. If nothing
-						      //is left the entry is deleted below.
-						      foundMapping->mode &= ~mode;
-						      did_it = true;   //remember we did something
-						   } ei (!hasarg) {  //show matching entry
-						      if (!foundMapping->simplified) {
-						         showMap(foundMapping, map_table != mappingTable);
-						         did_it = true;
-						      }
-						   } ei (n != len) {  //new entry is ambiguous
-						      mpp = &(foundMapping->next);
-						      continue;
-						   } ei (unique) {
-						      if (abbrev)
-						         showErrFmtMsg(_(e_abbreviation_already_exists_for_str), p);
-						      else
-						         showErrFmtMsg(_(e_mapping_already_exists_for_str), p);
-						      retval = 5;
-						      goto theend;
-						   } else {
-						      //new rhs for existing entry
-						      foundMapping->mode &= ~mode;   //remove mode bits
-						      if (foundMapping->mode == 0 && !did_it) {//reuse entry
-						         S newstr = copyStr(rhs);
+							if (maptype == MAPTYPE_UNMAP) {
+								//Delete entry.
+								//Only accept a full match.  For abbreviations we ignore trailing space
+								//when matching with the "lhs", since an abbreviation can't have
+								//trailing space.
+								if (n != len
+									&& (!abbrev || round || n > len || *skipwhite(keys + n) != ZERO)
+								) {
+									mpp = &(foundMapping->next);
+									continue;
+								}
+								//In keyround for simplified keys, don't unmap a mapping without
+								//simplified flag
+								if (keyroundIs1AndDidSimplify && !foundMapping->simplified)
+									{ break; }
+								//We reset the indicated mode bits. If nothing
+								//is left the entry is deleted below.
+								foundMapping->mode &= ~mode;
+								did_it = true;   //remember we did something
+							} ei (!hasarg) {  //show matching entry
+								if (!foundMapping->simplified) {
+									showMap(foundMapping, map_table != mappingTable);
+									did_it = true;
+								}
+							} ei (n != len) {  //new entry is ambiguous
+								mpp = &(foundMapping->next);
+								continue;
+							} ei (unique) {
+								if (abbrev)
+									showErrFmtMsg(_(e_abbreviation_already_exists_for_str), p);
+								else
+									showErrFmtMsg(_(e_mapping_already_exists_for_str), p);
+								retval = 5;
+								goto theend;
+							} else {
+								//new rhs for existing entry
+								foundMapping->mode &= ~mode;   //remove mode bits
+								if (foundMapping->mode == 0 && !did_it) {//reuse entry
+									S newstr = copyStr(rhs);
 
-						         if (foundMapping->alt != NULL)
-						            { foundMapping->alt = foundMapping->alt->alt = NULL; }
-						         eeglFree(foundMapping->rhs);
-						         foundMapping->rhs = newstr;
-						         eeglFree(foundMapping->origRhs);
-						         foundMapping->origRhs = copyStr(orig_rhs);
-						         foundMapping->noremap = noremap;
-						         foundMapping->nowait = nowait;
-						         foundMapping->silent = silent;
-						         foundMapping->mode = mode;
-						         //log("ccc simpl map.c 735 arg [%s] val %d", arg, keyroundIs1AndDidSimplify);
-						         foundMapping->simplified = keyroundIs1AndDidSimplify;
-						         foundMapping->expr = expr;
-						         foundMapping->scriptCtx = scriptPosG;
-						         foundMapping->scriptCtx.lineNr += SOURCING_LNUM;
-						         mp_result[keyround - 1] = foundMapping;
-						         did_it = true;
-						      }
-						   }
-						   if (foundMapping->mode == 0) { //entry can be deleted
-						      mapFree(mpp);
-						      continue;   //continue with *mpp
-						   }
+									if (foundMapping->alt != NULL)
+										{ foundMapping->alt = foundMapping->alt->alt = NULL; }
+									eeglFree(foundMapping->rhs);
+									foundMapping->rhs = newstr;
+									eeglFree(foundMapping->origRhs);
+									foundMapping->origRhs = copyStr(orig_rhs);
+									foundMapping->noremap = noremap;
+									foundMapping->nowait = nowait;
+									foundMapping->silent = silent;
+									foundMapping->mode = mode;
+									foundMapping->simplified = keyroundIs1AndDidSimplify;
+									foundMapping->expr = expr;
+									foundMapping->scriptCtx = scriptPosG;
+									foundMapping->scriptCtx.lineNr += SOURCING_LNUM;
+									mp_result[keyround - 1] = foundMapping;
+									did_it = true;
+								}
+							}
+							if (foundMapping->mode == 0) { //entry can be deleted
+								mapFree(mpp);
+								continue;   //continue with *mpp
+							}
 
-						   //May need to put this entry into another hash list.
-						   int newHash = MAP_HASH(foundMapping->mode, foundMapping->lhs[0]);
-						   if (!abbrev && newHash != hash) {
-						        *mpp = foundMapping->next;
-						        foundMapping->next = map_table[newHash];
-						        map_table[newHash] = foundMapping;
+							//May need to put this entry into another hash list.
+							int newHash = MAP_HASH(foundMapping->mode, foundMapping->lhs[0]);
+							if (!abbrev && newHash != hash) {
+								*mpp = foundMapping->next;
+								foundMapping->next = map_table[newHash];
+								map_table[newHash] = foundMapping;
 
-						        continue;   //continue with *mpp
-						   }
+								continue;   //continue with *mpp
+							}
 						}
 					}
 					mpp = &(foundMapping->next);
@@ -10259,20 +10249,20 @@ theend:
 //Get the mapping mode from the command name.
 private int
 getMapMode(S* cmdp, Boole forceit) {
-	int      mode;
+	int mode;
 
 	S p = *cmdp;
 	int modec = *p++;
 	if (modec == 'i')
-		 mode = MODE_INSERT;            //:imap
+		mode = MODE_INSERT;            //:imap
 	ei (modec == 'l')
-		 mode = MODE_LANGMAP;            //:lmap
+		mode = MODE_LANGMAP;            //:lmap
 	ei (modec == 'c')
-		 mode = MODE_COMMLINE;            //:cmap
+		mode = MODE_COMMLINE;            //:cmap
 	ei (modec == 'n' && *p != 'o')          //avoid :noremap
-		 mode = MODE_NORMAL;            //:nmap
+		mode = MODE_NORMAL;            //:nmap
 	ei (modec == 'v')
-		 mode = MODE_VISUAL;      //:vmap
+		mode = MODE_VISUAL;      //:vmap
 	ei (modec == 'x')
 		mode = MODE_VISUAL;            //:xmap
 	ei (modec == 'o')
@@ -10396,11 +10386,11 @@ mode_str2flags(S modechars) {
 //Recognize termcap codes in "str". Also check mappings local to the current book.
 pub int
 map_to_exists(S str, S modechars, int abbr) {
-	 S buffer;
-	 S rhs = replace_termcodes(str, OUT &buffer, 0, REPTERM_DO_LT, NULL, false);
-	 int retval = map_to_exists_mode(rhs, mode_str2flags(modechars), abbr);
-	 eeglFree(buffer);
-	 return retval;
+	S buffer;
+	S rhs = replace_termcodes(str, OUT &buffer, 0, REPTERM_DO_LT, NULL, false);
+	int retval = map_to_exists_mode(rhs, mode_str2flags(modechars), abbr);
+	eeglFree(buffer);
+	return retval;
 }
 
 //Return true if a map exists that has "str" in the rhs for mode "mode".
@@ -10475,7 +10465,7 @@ translateMapping(S str) {
 			if (c == K_SPECIAL && str[1] != ZERO && str[2] != ZERO) {
 				c = TO_SPECIAL(str[1], str[2]);
 				if (c == K_ZERO)   //display <ZERO> as ^@
-					 c = ZERO;
+					c = ZERO;
 				str += 2;
 			}
 			if (IS_SPECIAL(c) || modifiers) {  //special key
@@ -10511,7 +10501,7 @@ set_context_in_map_cmd(
 		else {
 			expand_mapmodes = MODE_INSERT | MODE_COMMLINE;
 			if (!isabbrev)
-			  expand_mapmodes += MODE_VISUAL | MODE_NORMAL | MODE_OP_PENDING;
+			 expand_mapmodes += MODE_VISUAL | MODE_NORMAL | MODE_OP_PENDING;
 		}
 		expand_isabbrev = isabbrev;
 		xp->context = EXPAND_MAPPINGS;
@@ -10704,11 +10694,11 @@ check_abbr(Unt c, S ptr, int col, int mincol) {
 	Boole eeglAbbr;
 
 	if (typeBufG.noAbbrCnt)   //abbrev. are not recursive
-		 return false;
+		return false;
 
 	//no remapping implies no abbreviation, except for CTRL-]
 	if (noremap_keys() && c != Ctrl_RSB)
-		 return false;
+		return false;
 
 	//Check for word before the cursor: If it ends in a keyword char all
 	//chars before it must be keyword chars or non-keyword chars, but not
@@ -10727,12 +10717,12 @@ check_abbr(Unt c, S ptr, int col, int mincol) {
 	}
 	clen = 1;
 	while (p > ptr + mincol) {
-		 p = mb_prevptr(ptr, p);
-		 if (isSpace(*p) || (!eeglAbbr && is_id != eeIsWordPtr(p))) {
-			 p += utfCharLen(p);
-			 break;
-		 }
-		 ++clen;
+		p = mb_prevptr(ptr, p);
+		if (isSpace(*p) || (!eeglAbbr && is_id != eeIsWordPtr(p))) {
+			p += utfCharLen(p);
+			break;
+		}
+		++clen;
 	}
 	scol = (int)(p - ptr);
 
@@ -10748,17 +10738,17 @@ check_abbr(Unt c, S ptr, int col, int mincol) {
 			mp2 = NULL;
 		}
 		for ( ; mp; mp->next ? (mp = mp->next) : (mp = mp2, mp2 = NULL)) {
-			 int      qlen = mp->keylen;
-			 S q = mp->lhs;
-			 int      match;
+			int      qlen = mp->keylen;
+			S q = mp->lhs;
+			int      match;
 
-			 if (eeStrbyte(mp->lhs, K_SPECIAL) != NULL) {
-				 S qe = copyStr(mp->lhs);
+			if (eeStrbyte(mp->lhs, K_SPECIAL) != NULL) {
+				S qe = copyStr(mp->lhs);
 
-				 //might have CSI escaped mp->lhs
-				 q = qe;
-				 eeUnescapeCsi(q);
-				 qlen = (int)STRLEN(q);
+				//might have CSI escaped mp->lhs
+				q = qe;
+				eeUnescapeCsi(q);
+				qlen = (int)STRLEN(q);
 			}
 
 			//find entries with right mode and keys
@@ -10785,12 +10775,12 @@ check_abbr(Unt c, S ptr, int col, int mincol) {
 			//inserted into the input stream.
 			j = 0;
 			if (c != Ctrl_RSB) {
-			  //special key code, split up
-			  if (IS_SPECIAL(c) || c == K_SPECIAL) {
-				  tb[j++] = K_SPECIAL;
-				  tb[j++] = K_SECOND(c);
-				  tb[j++] = K_THIRD(c);
-			  } else {
+			 //special key code, split up
+			 if (IS_SPECIAL(c) || c == K_SPECIAL) {
+				 tb[j++] = K_SPECIAL;
+				 tb[j++] = K_SECOND(c);
+				 tb[j++] = K_THIRD(c);
+			 } else {
 					if (c < ABBR_OFF && (c < ' ' || c > '~'))
 						tb[j++] = Ctrl_V;   //special char needs CTRL-V
 					int   newlen;
@@ -10942,10 +10932,10 @@ makemap(FILE* fd, NULLABLE Book* book) {     //the book for local mappings or NU
 	//Then loop over all map hash lists.
 	for (abbr = 0; abbr < 2; ++abbr) {
 		for (hash = 0; hash < 256; ++hash) {
-			 if (abbr) {
-				 if (hash > 0)      //there is only one abbr list
-					 break;
-				 mp = book ? book->firstAbbr : first_abbr;
+			if (abbr) {
+				if (hash > 0)      //there is only one abbr list
+					break;
+				mp = book ? book->firstAbbr : first_abbr;
 			} else {
 				mp = book ? book->localMappings[hash] : mappingTable[hash];
 			}
@@ -10961,34 +10951,34 @@ makemap(FILE* fd, NULLABLE Book* book) {     //the book for local mappings or NU
 					if (p[0] == K_SPECIAL && p[1] == KS_EXTRA && p[2] == (int)KE_SNR)
 					break;
 				if (*p != ZERO)
-					 continue;
+					continue;
 
-			  //It's possible to create a mapping and then ";unmap" certain
-			  //modes. We recreate this here by mapping the individual
-			  //modes, which requires up to three of them.
-			  c1 = ZERO;
-			  c2 = ZERO;
-			  c3 = ZERO;
-			  if (abbr)
-				  cmd = "abbr";
-			  else
-				  cmd = "map";
-			  switch (mp->mode) {
-			  case MODE_NORMAL | MODE_VISUAL | MODE_OP_PENDING:
-				  break;
-			  case MODE_NORMAL:
-				  c1 = 'n';
-				  break;
-			  case MODE_VISUAL:
-				  c1 = 'v';
-				  break;
-			  case MODE_OP_PENDING:
-				  c1 = 'o';
-				  break;
-			  case MODE_NORMAL | MODE_VISUAL:
-				  c1 = 'n';
-				  c2 = 'v';
-				  break;
+			 //It's possible to create a mapping and then ";unmap" certain
+			 //modes. We recreate this here by mapping the individual
+			 //modes, which requires up to three of them.
+			 c1 = ZERO;
+			 c2 = ZERO;
+			 c3 = ZERO;
+			 if (abbr)
+				 cmd = "abbr";
+			 else
+				 cmd = "map";
+			 switch (mp->mode) {
+			 case MODE_NORMAL | MODE_VISUAL | MODE_OP_PENDING:
+				 break;
+			 case MODE_NORMAL:
+				 c1 = 'n';
+				 break;
+			 case MODE_VISUAL:
+				 c1 = 'v';
+				 break;
+			 case MODE_OP_PENDING:
+				 c1 = 'o';
+				 break;
+			 case MODE_NORMAL | MODE_VISUAL:
+				 c1 = 'n';
+				 c2 = 'v';
+				 break;
 				case MODE_NORMAL | MODE_OP_PENDING:
 					c1 = 'n';
 					c2 = 'o';
@@ -11036,14 +11026,14 @@ makemap(FILE* fd, NULLABLE Book* book) {     //the book for local mappings or NU
 						return FAIL;
 
 					if (      putc(' ', fd) < 0
-						    || put_escstr(fd, mp->lhs, 0) == FAIL
-						    || putc(' ', fd) < 0
-						    || put_escstr(fd, mp->rhs, 1) == FAIL
-						    || put_eol(fd) < 0)
+						   || put_escstr(fd, mp->lhs, 0) == FAIL
+						   || putc(' ', fd) < 0
+						   || put_escstr(fd, mp->rhs, 1) == FAIL
+						   || put_eol(fd) < 0)
 						return FAIL;
-					 c1 = c2;
-					 c2 = c3;
-					 c3 = ZERO;
+					c1 = c2;
+					c2 = c3;
+					c3 = ZERO;
 				} while (c1 != ZERO);
 			}
 		}
@@ -11112,37 +11102,37 @@ put_escstr(FILE* fd, S strstart, int what) {
 			//A '\n' in a map command should be written as <NL>.
 			//A '\n' in a set command should be written as \^V^J.
 			if (c == NL) {
-			  if (what == 2) {
+			 if (what == 2) {
 					if (fprintf(fd, "\\\026\n") < 0)
 						return FAIL;
-			  } else {
-				  if (fprintf(fd, "<NL>") < 0)
+			 } else {
+				 if (fprintf(fd, "<NL>") < 0)
 						return FAIL;
-			  }
-			  continue;
-		  }
+			 }
+			 continue;
+		 }
 
-		  //Some characters have to be escaped with CTRL-V to
-		  //prevent them from misinterpreted in DoOneCmd().
-		  //A space, Tab and '"' has to be escaped with a backslash to
-		  //prevent it to be misinterpreted in do_set().
-		  //A space has to be escaped with a CTRL-V when it's at the start of a ";map" rhs.
-		  //A '<' has to be escaped with a CTRL-V to prevent it being
-		  //interpreted as the start of a special key name.
-		  //A space in the lhs of a :map needs a CTRL-V.
-		  if (what == 2 && (SPACE_OR_TAB(c) || c == '"' || c == '\\')) {
+		 //Some characters have to be escaped with CTRL-V to
+		 //prevent them from misinterpreted in DoOneCmd().
+		 //A space, Tab and '"' has to be escaped with a backslash to
+		 //prevent it to be misinterpreted in do_set().
+		 //A space has to be escaped with a CTRL-V when it's at the start of a ";map" rhs.
+		 //A '<' has to be escaped with a CTRL-V to prevent it being
+		 //interpreted as the start of a special key name.
+		 //A space in the lhs of a :map needs a CTRL-V.
+		 if (what == 2 && (SPACE_OR_TAB(c) || c == '"' || c == '\\')) {
 				if (putc('\\', fd) < 0)
 					return FAIL;
-		  } ei (c < ' ' || c > '~' || c == '|'
-			  || (what == 0 && c == ' ')
-			  || (what == 1 && str == strstart && c == ' ')
-			  || (what != 2 && c == '<')
-		  ){
-			  if (putc(Ctrl_V, fd) < 0)
-				  return FAIL;
-		  }
-		  if (putc(c, fd) < 0)
-			  return FAIL;
+		 } ei (c < ' ' || c > '~' || c == '|'
+			 || (what == 0 && c == ' ')
+			 || (what == 1 && str == strstart && c == ' ')
+			 || (what != 2 && c == '<')
+		 ){
+			 if (putc(Ctrl_V, fd) < 0)
+				 return FAIL;
+		 }
+		 if (putc(c, fd) < 0)
+			 return FAIL;
 	}
 	return OK;
 }
@@ -11169,41 +11159,41 @@ check_map_keycodes(void) {
 		//Do the loop twice: Once for mappings, once for abbreviations.
 		//Then loop over all map hash lists.
 		for (abbr = 0; abbr <= 1; ++abbr) {
-			 for (hash = 0; hash < 256; ++hash) {
+			for (hash = 0; hash < 256; ++hash) {
 					if (abbr) {
-						 if (hash)       //there is only one abbr list
-						   break;
-						 if (bp != NULL)
-						   mp = bp->firstAbbr;
-						 else
-						   mp = first_abbr;
+						if (hash)       //there is only one abbr list
+						  break;
+						if (bp != NULL)
+						  mp = bp->firstAbbr;
+						else
+						  mp = first_abbr;
 					} else {
-						 if (bp != NULL)
-						   mp = bp->localMappings[hash];
-						 else
-						   mp = mappingTable[hash];
+						if (bp != NULL)
+						  mp = bp->localMappings[hash];
+						else
+						  mp = mappingTable[hash];
 					}
 					for ( ; mp != NULL; mp = mp->next) {
-						 for (i = 0; i <= 1; ++i) {  //do this twice
-						      if (i == 0)
-						          p = mp->lhs;   //once for the "from" part
-						      else
-						          p = mp->rhs;   //and once for the "to" part
-						      for (; *p; p++) {
-						          if (*p == K_SPECIAL) {
-						            ++p;
-						            if (*p < 128) {  //for "normal" tcap entries
-						                buffer[0] = p[0];
-						                buffer[1] = p[1];
-						                buffer[2] = ZERO;
-						                (void)add_termcap_entry(buffer, false);
-						            }
-						            ++p;
-						          }
-						      }
-						 }
+						for (i = 0; i <= 1; ++i) {  //do this twice
+						     if (i == 0)
+						         p = mp->lhs;   //once for the "from" part
+						     else
+						         p = mp->rhs;   //and once for the "to" part
+						     for (; *p; p++) {
+						         if (*p == K_SPECIAL) {
+						           ++p;
+						           if (*p < 128) {  //for "normal" tcap entries
+						               buffer[0] = p[0];
+						               buffer[1] = p[1];
+						               buffer[2] = ZERO;
+						               (void)add_termcap_entry(buffer, false);
+						           }
+						           ++p;
+						         }
+						     }
+						}
 					}
-			 }
+			}
 		}
 		if (!bp)
 			break;
@@ -11257,13 +11247,13 @@ norCheckMapping(
 					if (ign_mod && s[0] == K_SPECIAL && s[1] == KS_MODIFIER && s[2] != ZERO) {
 						s += 3;
 						if (len > mp->keylen - 3)
-						    minlen = mp->keylen - 3;
+						   minlen = mp->keylen - 3;
 					}
 					if (STRNCMP(s, keys, minlen) == 0) {
 						if (mp_ptr != NULL)
-						   *mp_ptr = mp;
+						  *mp_ptr = mp;
 						if (local_ptr != NULL)
-						   *local_ptr = local;
+						  *local_ptr = local;
 						return mp->rhs;
 					}
 				}
@@ -11489,12 +11479,12 @@ getMapModeString(S mode_string, int abbr) {
 		mode |= tmode;
 	}
 	if ((abbr && (mode & ~MASK_BANG) != 0)
-		  || (!abbr && (mode & (mode-1)) != 0 //more than one bit set
+		 || (!abbr && (mode & (mode-1)) != 0 //more than one bit set
 					&& (//false if multiple bits set in mode and mode is fully contained in one mask
-						  !(((mode & MASK_BANG) != 0 && (mode & ~MASK_BANG) == 0)
-						      || ((mode & MASK_MAP) != 0 && (mode & ~MASK_MAP) == 0))
+						 !(((mode & MASK_BANG) != 0 && (mode & ~MASK_BANG) == 0)
+						     || ((mode & MASK_MAP) != 0 && (mode & ~MASK_MAP) == 0))
 						)
-			  )
+			 )
 	) {
 		return 0;
 	}
@@ -11517,22 +11507,22 @@ f_mapset(Arr(Var) argvars, Var*) {
 	Boole bagOnly = argvars[0].tag == VAR_BAG;
 
 	if (bagOnly) {
-		 bag = argvars[0].bag;
-		 which = bagGetString(bag, tConst("mode"), false);
-		 is_abbr = bagGetBool(bag, tConst("abbr"), false);
-		 if (!which || is_abbr < 0) {
-			 emsg(_(e_entries_missing_in_mapset_dict_argument));
-			 return;
-		 }
+		bag = argvars[0].bag;
+		which = bagGetString(bag, tConst("mode"), false);
+		is_abbr = bagGetBool(bag, tConst("abbr"), false);
+		if (!which || is_abbr < 0) {
+			emsg(_(e_entries_missing_in_mapset_dict_argument));
+			return;
+		}
 	} else {
-		 which = convertVarToString(&argvars[0], buffer);
-		 if (!which)
-			 return;
-		 is_abbr = (int)tv_get_bool(&argvars[1]);
+		which = convertVarToString(&argvars[0], buffer);
+		if (!which)
+			return;
+		is_abbr = (int)tv_get_bool(&argvars[1]);
 
-		 if (check_for_dict_arg(argvars, 2) == FAIL)
-			 return;
-		 bag = argvars[2].bag;
+		if (check_for_dict_arg(argvars, 2) == FAIL)
+			return;
+		bag = argvars[2].bag;
 	}
 	int mode = getMapModeString(which, is_abbr);
 	if (mode == 0) {
@@ -11575,9 +11565,9 @@ f_mapset(Arr(Var) argvars, Var*) {
 
 	//Delete any existing mapping for this lhs and mode.
 	if (isBook) {
-		 arg = alloc(STRLEN(lhs) + STRLEN("<book>") + 1);
-		 STRCPY(arg, "<book>");
-		 STRCPY(arg + 8, lhs);
+		arg = alloc(STRLEN(lhs) + STRLEN("<book>") + 1);
+		STRCPY(arg, "<book>");
+		STRCPY(arg + 8, lhs);
 	} else {
 		arg = copyStr(lhs);
 	}
@@ -11721,18 +11711,18 @@ setLangmap(OptionChange* args) {
 			Unt from = mb_ptr2char(p);
 			Unt to = ZERO;
 			if (!p2) {
-				 MB_PTR_ADV(p);
-				 if (p[0] != ',') {
-					 if (p[0] == '\\')
-						 ++p;
-					 to = mb_ptr2char(p);
-				 }
+				MB_PTR_ADV(p);
+				if (p[0] != ',') {
+					if (p[0] == '\\')
+						++p;
+					to = mb_ptr2char(p);
+				}
 			} else {
-				 if (p2[0] != ',') {
-					 if (p2[0] == '\\')
-						 ++p2;
-					 to = mb_ptr2char(p2);
-				 }
+				if (p2[0] != ',') {
+					if (p2[0] == '\\')
+						++p2;
+					to = mb_ptr2char(p2);
+				}
 			}
 			if (to == ZERO) {
 				return _(e_langmap_matching_character_missing_for_str);
@@ -11755,10 +11745,10 @@ setLangmap(OptionChange* args) {
 					p = p2;
 					if (p[0] != ZERO) {
 						if (p[0] != ',') {
-						   //TODO growable string
-						   //template:   _(e_langmap_extra_characters_after_semicolon_str),
-						   //value:  p
-						   return _(e_langmap_extra_characters_after_semicolon_str);
+							//TODO growable string
+							//template:   _(e_langmap_extra_characters_after_semicolon_str),
+							//value:  p
+							return _(e_langmap_extra_characters_after_semicolon_str);
 						}
 						++p;
 					}
@@ -11782,7 +11772,7 @@ mappingImpl(Invocation* invo, Boole isabbrev) {
 				*cmdp == 'n'
 					? MAPTYPE_NOREMAP
 					: (*cmdp == 'u' ? MAPTYPE_UNMAP : MAPTYPE_MAP), invo->arg, mode, isabbrev
-			  )
+			 )
 	) {
 	case 1: emsg(_(e_invalid_argument));
 		break;
@@ -11844,10 +11834,10 @@ private int didRestartEditP; //"restart_edit" when calling edit()
 private int canIndentExprP; //may do expression-based indenting on this line
 
 private Boole needUndoS; //call u_save() before inserting a char. Set when edit() is called.
-						           //after that, arrowUsedG is used.
+						          //after that, arrowUsedG is used.
 
 private int   dont_sync_undo = false;   //CTRL-G U prevents syncing undo for
-						                     //the next left/right cursor key
+						                    //the next left/right cursor key
 
 //{{{Editing. Actual input character handling in Insert mode
 
@@ -11912,7 +11902,7 @@ init_prompt(int cmdchar_todo) {
 //Return true if a CTRL-O command caused the return (insert mode pending).
 pub int
 edit(Unt commChar, Boole startln, Long count){
-						 //if set, insert at start of line
+						//if set, insert at start of line
 	Unt c = 0;
 	S ptr;
 	int lastc = 0;
@@ -11986,19 +11976,19 @@ edit(Unt commChar, Boole startln, Long count){
 		autoindentColG = 0;
 
 	if (commChar != ZERO && restart_edit == 0) {
-		ResetRedobuff();
+		inpResetRedoBuff();
 		inpAppendNumberToRedoBuff(count);
 		if (commChar == 'V' || commChar == 'v') {
 			//"gR" or "gr" command
-			AppendCharToRedobuff('g');
-			AppendCharToRedobuff((commChar == 'v') ? 'r' : 'R');
+			inpAppendCharToRedoBuff('g');
+			inpAppendCharToRedoBuff((commChar == 'v') ? 'r' : 'R');
 		} else {
 			if (commChar == K_PS)
-				AppendCharToRedobuff('a');
+				inpAppendCharToRedoBuff('a');
 			else
-				AppendCharToRedobuff(commChar);
+				inpAppendCharToRedoBuff(commChar);
 			if (commChar == 'g')          //"gI" command
-				AppendCharToRedobuff('I');
+				inpAppendCharToRedoBuff('I');
 			ei (commChar == 'r')       //"r<CR>" command
 				count = 1;          //insert only one <CR>
 		}
@@ -12040,7 +12030,7 @@ edit(Unt commChar, Boole startln, Long count){
 		validate_virtcol();
 		update_curswant();
 		if (((insAtEolP && curPor->cursor.lnum == o_lnum)
-				 || curPor->cursWant > curPor->virtCol)
+				|| curPor->cursWant > curPor->virtCol)
 				&& *(ptr = ml_get_curline() + curPor->cursor.col) != ZERO) {
 			if (ptr[1] == ZERO)
 				++curPor->cursor.col;
@@ -12074,7 +12064,7 @@ edit(Unt commChar, Boole startln, Long count){
 	if (didRestartEditP == 0)
 		change_warning(i == 0 ? 0 : i + 1);
 
-	 uiCursorShape();      //may show different cursor shape
+	uiCursorShape();      //may show different cursor shape
 
 	//Get the current length of the redo buffer, those characters have to be
 	//skipped if we want to get to the inserted characters.
@@ -12135,7 +12125,7 @@ edit(Unt commChar, Boole startln, Long count){
 		if (curBook->needsRedraw
 				&& !curPor->o.smoothScroll
 				&& !did_backspace
-				&& curPor->topLine == old_topline
+				&& curPor->bookLine == old_topline
 				&& curPor->topFill == old_topfill
 				&& count <= 1
 		){
@@ -12144,15 +12134,15 @@ edit(Unt commChar, Boole startln, Long count){
 
 			if (
 				(int)curPor->cursorCol < mincol - curBook->o.shiftWidth
-				 && curPor->cursorRow == curPor->height - 1 - curPor->o.scrollOff
-				 && (curPor->cursor.lnum != curPor->topLine || curPor->topFill > 0)
+				&& curPor->cursorRow == curPor->height - 1 - curPor->o.scrollOff
+				&& (curPor->cursor.lnum != curPor->bookLine || curPor->topFill > 0)
 			) {
 				if (curPor->topFill > 0)
 					--curPor->topFill;
-				ei (getFolds(curPor->topLine, NULL, OUT &old_topline))
+				ei (getFolds(curPor->bookLine, NULL, OUT &old_topline))
 					set_topline(curPor, old_topline + 1);
 				else
-					set_topline(curPor, curPor->topLine + 1);
+					set_topline(curPor, curPor->bookLine + 1);
 			}
 		}
 
@@ -12175,7 +12165,7 @@ edit(Unt commChar, Boole startln, Long count){
 		}
 		if (count <= 1)
 			update_curswant();
-		old_topline = curPor->topLine;
+		old_topline = curPor->bookLine;
 		old_topfill = curPor->topFill;
 
 		//May request the keyboard protocol state now.
@@ -12252,7 +12242,7 @@ edit(Unt commChar, Boole startln, Long count){
 				//Pressing CTRL-Y selects the current match.  When
 				//ins_compl_enter_selects() is set the Enter key does the same.
 				if ((c == Ctrl_Y || (ins_compl_enter_selects()
-						    && (c == ENTER || c == K_KENTER || c == NL)))
+						   && (c == ENTER || c == K_KENTER || c == NL)))
 					&& stop_arrow() == OK
 				){
 					ins_compl_delete();
@@ -12261,7 +12251,7 @@ edit(Unt commChar, Boole startln, Long count){
 				//Delete preinserted text when typing special chars
 				ei (IS_WHITE_NL_OR_ZERO(c) && ins_compl_preinsert_effect())
 					ins_compl_delete();
-			 }
+			}
 		}
 
 		//Prepare for or stop CTRL-X mode.  This doesn't do completion, but
@@ -12293,7 +12283,7 @@ edit(Unt commChar, Boole startln, Long count){
 				}
 				count = 0;
 				goto doESCkey;
-			 }
+			}
 		}
 
 		if ((c == Ctrl_V || c == Ctrl_Q) && ctrl_x_mode_cmdline())
@@ -12339,11 +12329,11 @@ edit(Unt commChar, Boole startln, Long count){
 				//that the autocommands won't be executed. When mapped gotInterruptG
 				//is not set, but let's keep the behavior the same.
 				if (commChar != 'r' && commChar != 'v' && c != Ctrl_C)
-					 ins_applyAutocomms(EVENT_INSERTLEAVE);
+					ins_applyAutocomms(EVENT_INSERTLEAVE);
 				did_cursorhold = false;
 
 				if (!char_avail() && curBook->lastChangeTickInsert == CHANGEDTICK(curBook))
-					 curBook->lastChangeTick = CHANGEDTICK(curBook);
+					curBook->lastChangeTick = CHANGEDTICK(curBook);
 				return (c == Ctrl_O);
 			}
 			continue;
@@ -12424,9 +12414,9 @@ edit(Unt commChar, Boole startln, Long count){
 			if (did_backspace && p_ac && !char_avail() && curPor->cursor.col > 0) {
 				c = char_before_cursor();
 				if (ins_compl_setup_autocompl(c)) {
-					 drawUpdateScreen(UPD_VALID); //Show char deletion immediately
-					 uiOutFlush();
-					 goto docomplete; //Trigger autocompletion
+					drawUpdateScreen(UPD_VALID); //Show char deletion immediately
+					uiOutFlush();
+					goto docomplete; //Trigger autocompletion
 				}
 			}
 			break;
@@ -12558,8 +12548,8 @@ edit(Unt commChar, Boole startln, Long count){
 
 		case K_S_RIGHT:   //<S-Right>
 		case K_C_RIGHT:
-			 ins_s_right();
-			 break;
+			ins_s_right();
+			break;
 
 		case K_UP:   //<Up>
 			if (pum_visible())
@@ -12659,8 +12649,8 @@ edit(Unt commChar, Boole startln, Long count){
 			goto normalchar;
 
 		case Ctrl_X:   //Enter CTRL-X mode
-			 ins_ctrl_x();
-			 break;
+			ins_ctrl_x();
+			break;
 
 		case Ctrl_RSB:   //Tag name completion after ^X
 			if (!ctrl_x_mode_tags())
@@ -12681,8 +12671,8 @@ edit(Unt commChar, Boole startln, Long count){
 		case Ctrl_N:
 			//if @complete is empty then plain ^P is no longer special, but it is under other ^X modes
 			if (!curBook->o.complete
-					 && (ctrl_x_mode_normal() || ctrl_x_mode_whole_line())
-					 && !compl_status_local()
+					&& (ctrl_x_mode_normal() || ctrl_x_mode_whole_line())
+					&& !compl_status_local()
 			)
 				goto normalchar;
 
@@ -12709,7 +12699,7 @@ edit(Unt commChar, Boole startln, Long count){
 			//Insert a normal character. If the new value is already inserted or an empty string
 			//then don't insert any character.
 			if (c == ZERO)
-				 break;
+				break;
 			//Try to perform smart-indenting.
 			doTrySmartIndent(c);
 
@@ -13017,7 +13007,7 @@ get_literal(int noReduceKeys) {
 				cc = cc * 16 + hex2nr(nc);
 			} else {
 				if (!ISDIGIT(nc))
-					 break;
+					break;
 				cc = cc * 10 + nc - '0';
 			}
 
@@ -13101,7 +13091,7 @@ redo_literal(int c) {
 		eeSnprintf(buf, sizeof(buf), "%03d", c);
 		inpAppendToRedoBuff(buf);
 	} else
-		AppendCharToRedobuff(c);
+		inpAppendCharToRedoBuff(c);
 }
 
 //start_arrow() is called when an arrow key is used in insert mode.
@@ -13117,8 +13107,8 @@ private void
 start_arrow_with_change(NULLABLE Pos* end_insert_pos, int end_change) { //end undoable change
 	start_arrow_common(end_insert_pos, end_change);
 	if (!end_change) {
-		AppendCharToRedobuff(Ctrl_G);
-		AppendCharToRedobuff('U');
+		inpAppendCharToRedoBuff(Ctrl_G);
+		inpAppendCharToRedoBuff('U');
 	}
 }
 
@@ -13186,12 +13176,12 @@ insertchar0(
 	//       before 'textwidth'
 	if ((force_format
 			|| (!SPACE_OR_TAB(c)
-				 && (curPor->cursor.lnum != insertStartG.lnum
+				&& (curPor->cursor.lnum != insertStartG.lnum
 					|| ((!has_format_option(FO_INS_LONG) || insertStart_textlenP <= (ColNr)textwidth)
-						 && (!fo_ins_blank || insertStartG_blank_vcol <= (ColNr)textwidth)
+						&& (!fo_ins_blank || insertStartG_blank_vcol <= (ColNr)textwidth)
 						))
 				)
-		 )
+		)
 	) {
 		//Format with @formatexpr when it's set.  Use internal formatting
 		//when @formatexpr isn't set or it returns non-zero.
@@ -13270,11 +13260,11 @@ insertchar0(
 	//because the InsertCharPre autocommand could change the input buffer.
 
 	if (!ISSPECIAL(c)
-		 && (mb_char2len(c) == 1)
-		 //Skip typeahead if test_override("char_avail", 1) was called.
-		 && !disable_char_avail_for_testing
-		 && vpeekc() != ZERO
-		 && !curBook->o.indentExpr
+		&& (mb_char2len(c) == 1)
+		//Skip typeahead if test_override("char_avail", 1) was called.
+		&& !disable_char_avail_for_testing
+		&& vpeekc() != ZERO
+		&& !curBook->o.indentExpr
 	) {
 #define INPUT_BUFLEN 100
 		Byte buf[INPUT_BUFLEN + 1];
@@ -13294,7 +13284,7 @@ insertchar0(
 			&& !ISSPECIAL(c)
 			&& i < INPUT_BUFLEN
 			&& (textwidth == 0
-				 || (virtcol += byte2cells(buf[i - 1])) < (ColNr)textwidth)
+				|| (virtcol += byte2cells(buf[i - 1])) < (ColNr)textwidth)
 			&& (no_abbr || eeIsWordc(c) || !eeIsWordc(buf[i - 1])))
 		{
 			buf[i] = vgetc();
@@ -13318,15 +13308,15 @@ insertchar0(
 			mb_char2bytes(c, buf);
 			buf[cc] = ZERO;
 			opInsertCharBytes(buf, cc, false);
-			AppendCharToRedobuff(c);
+			inpAppendCharToRedoBuff(c);
 		} else {
 			haulInsertChar(c);
 			if ((flags & INSCHAR_CTRLV) != 0)
 				redo_literal(c);
 			else
-				AppendCharToRedobuff(c);
+				inpAppendCharToRedoBuff(c);
 		}
-	 }
+	}
 }
 
 
@@ -13345,12 +13335,12 @@ stop_arrow(void) {
 		insertStart_textlenP = (ColNr)linetabsize_str(ml_get_curline());
 
 		if (haulSaveCursor() == OK) {
-			 arrowUsedG = false;
-			 needUndoS = false;
+			arrowUsedG = false;
+			needUndoS = false;
 		}
 
 		autoindentColG = 0;
-		ResetRedobuff();
+		inpResetRedoBuff();
 		inpAppendToRedoBuff(u8"1i");   //pretend we start an insertion
 		new_insert_skip = 2;
 	} ei (needUndoS) {
@@ -13561,11 +13551,11 @@ oneright(void) {
 		S ptr = ml_get_cursor();
 		doColAdvance(doGetCursorPos() + ((*ptr != TAB
 						&& isCharPrintable((*mb_ptr2char)(ptr)))
-				 ? bookPtr2Cells(ptr) : 1));
+				? bookPtr2Cells(ptr) : 1));
 		curPor->setCursWant = true;
 		//Return OK if the cursor moved, FAIL otherwise (at window edge).
 		return (prevpos.col != curPor->cursor.col
-				 || prevpos.coladd != curPor->cursor.coladd) ? OK : FAIL;
+				|| prevpos.coladd != curPor->cursor.coladd) ? OK : FAIL;
 	}
 
 	S ptr = ml_get_cursor();
@@ -13650,7 +13640,7 @@ cursor_up_inner(Portal* po, Long n) {
 				(void)getFoldsPortal(po, lnum, OUT &lnum, NULL, true, NULL);
 		}
 		if (lnum < 1)
-			 lnum = 1;
+			lnum = 1;
 	} else
 		lnum -= n;
 	po->cursor.lnum = lnum;
@@ -13662,14 +13652,14 @@ cursor_up(Long   n, Boole upd_topline){       //When true: update topline
 	//larger than the line number and '-' is in 'cpoptions'
 	LineNr lnum = curPor->cursor.lnum;
 	if (n > 0 && lnum <= 1)
-		 return FAIL;
+		return FAIL;
 	cursor_up_inner(curPor, n);
 
 	//try to advance to the column we want to be at
 	doColAdvance(curPor->cursWant);
 
 	if (upd_topline)
-		whUpdateTopline();   //make sure curPor->topLine is valid
+		whUpdateTopline();   //make sure curPor->bookLine is valid
 
 	return OK;
 }
@@ -13718,7 +13708,7 @@ cursor_down(Long n, int upd_topline) {      //When true: update topline
 	doColAdvance(curPor->cursWant);
 
 	if (upd_topline)
-		whUpdateTopline();   //make sure curPor->topLine is valid
+		whUpdateTopline();   //make sure curPor->bookLine is valid
 
 	return OK;
 }
@@ -13759,8 +13749,8 @@ stuff_inserted(
 		//when the last char is either "0" or "^" it will be quoted if no ESC
 		//comes after it OR if it will insert more than once and "ptr" starts with ^D.   -- Acevedo
 		if ((*p == '0' || *p == '^') && (no_esc || (*insert.c == Ctrl_D && count > 1))) {
-			 last = *p;
-			 --insert.len;
+			last = *p;
+			--insert.len;
 		}
 	}
 
@@ -13770,18 +13760,18 @@ stuff_inserted(
 		switch (last) {
 		case '0':
 #define TEXT_TO_INSERT "\026\060\064\070"
-			 stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
+			stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
 #undef TEXT_TO_INSERT
-			 break;
+			break;
 
 		case '^':
 #define TEXT_TO_INSERT "\026^"
-			 stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
+			stuffReadbuffLen((Text){(S)TEXT_TO_INSERT, STRLEN_LITERAL(TEXT_TO_INSERT)});
 #undef TEXT_TO_INSERT
-			 break;
+			break;
 
 		default:
-			 break;
+			break;
 		}
 	} while (--count > 0);
 
@@ -13887,9 +13877,9 @@ insertRegisterContents(void) {
 	} else {
 		if (literally == Ctrl_O || literally == Ctrl_P)   {
 			//Append the command to the redo buffer.
-			AppendCharToRedobuff(Ctrl_R);
-			AppendCharToRedobuff(literally);
-			AppendCharToRedobuff(regname);
+			inpAppendCharToRedoBuff(Ctrl_R);
+			inpAppendCharToRedoBuff(literally);
+			inpAppendCharToRedoBuff(regname);
 
 			do_put(regname, NULL, BACKWARD, 1L,
 			(literally == Ctrl_P ? PUT_FIXINDENT : 0) | PUT_CURSEND);
@@ -14001,22 +13991,22 @@ ins_esc(Long* count, int commChar, int nomove) {      //don't move cursor
 		//Don't append the ESC for "r<CR>" and "grx".
 		//When 'insertmode' is set only CTRL-L stops Insert mode. Needed for when "count" is non-zero
 		if (commChar != 'r' && commChar != 'v')
-			 inpAppendToRedoBuff(ESC_STR);
+			inpAppendToRedoBuff(ESC_STR);
 
 		//Repeating insert may take a Long time.  Check for interrupt now and then.
 		if (*count > 0) {
-			 line_breakcheck();
-			 if (gotInterruptG)
+			line_breakcheck();
+			if (gotInterruptG)
 			*count = 0;
 		}
 
 		if (--*count > 0)   {//repeat what was typed
-			 (void)start_redo_ins();
-			 if (commChar == 'r' || commChar == 'v')
+			(void)start_redo_ins();
+			if (commChar == 'r' || commChar == 'v')
 			stuffRedoReadbuff(ESC_STR);   //no ESC in redo buffer
-			 ++isRedrawingDisabledG;
-			 disabled_redraw = true;
-			 return false;   //repeat the insert
+			++isRedrawingDisabledG;
+			disabled_redraw = true;
+			return false;   //repeat the insert
 		}
 		stop_insert(&curPor->cursor, true, nomove);
 	}
@@ -14035,8 +14025,8 @@ ins_esc(Long* count, int commChar, int nomove) {      //don't move cursor
 	//The cursor should end up on the last inserted character.
 	//Don't do it for CTRL-O, unless past the end of the line.
 	if (!nomove
-		 && (curPor->cursor.col != 0 || curPor->cursor.coladd > 0)
-		 && (restart_edit == ZERO || (gchar_cursor() == ZERO && !visIsActiveG))
+		&& (curPor->cursor.col != 0 || curPor->cursor.coladd > 0)
+		&& (restart_edit == ZERO || (gchar_cursor() == ZERO && !visIsActiveG))
 	) {
 		if (curPor->cursor.coladd > 0) {
 			oneleft();
@@ -14085,7 +14075,7 @@ private void
 ins_shift(Unt c, int lastc) {
 	if (stop_arrow() == FAIL)
 		return;
-	AppendCharToRedobuff(c);
+	inpAppendCharToRedoBuff(c);
 
 	//0^D and ^^D: remove all indent.
 	if (c == Ctrl_D && (lastc == '0' || lastc == '^') && curPor->cursor.col > 0) {
@@ -14125,7 +14115,7 @@ ins_del(void) {
 	didSindentG = false;
 	can_si = false;
 	can_si_back = false;
-	AppendCharToRedobuff(K_DEL);
+	inpAppendCharToRedoBuff(K_DEL);
 }
 
 //Delete one character for ins_bs().
@@ -14169,12 +14159,12 @@ ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 	//  BACKSPACE_LINE eats all coladd and keeps going
 	if (curPor->cursor.coladd > 0) {
 		if (mode == BACKSPACE_CHAR) {
-			 --curPor->cursor.coladd;
-			 return true;
+			--curPor->cursor.coladd;
+			return true;
 		}
 		if (mode == BACKSPACE_WORD) {
-			 curPor->cursor.coladd = 0;
-			 return true;
+			curPor->cursor.coladd = 0;
+			return true;
 		}
 		curPor->cursor.coladd = 0;
 	}
@@ -14240,7 +14230,7 @@ ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 		if (mode == BACKSPACE_CHAR
 			&& ((get_sw_value(curBook) != 0) && curPor->cursor.col > 0
 					&& (*(ml_get_cursor() - 1) == TAB || (*(ml_get_cursor() - 1) == ' '
-						   && (!*inserted_space_p || arrowUsedG)))
+						  && (!*inserted_space_p || arrowUsedG)))
 				)
 		) {
 			ColNr vcol = 0;
@@ -14334,7 +14324,7 @@ ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 				//Just a single backspace?:
 				if (mode == BACKSPACE_CHAR)
 					break;
-			 } while ( (curPor->cursor.col > mincol));
+			} while ( (curPor->cursor.col > mincol));
 		}
 		did_backspace = true;
 	}
@@ -14349,7 +14339,7 @@ ins_bs(int c, int mode, OUT Boole* inserted_space_p) {
 
 	//It's a little strange to put backspaces into the redo
 	//buffer, but it makes auto-indent a lot easier to deal with.
-	AppendCharToRedobuff(c);
+	inpAppendCharToRedoBuff(c);
 
 	//If deleted before the insertion point, adjust it
 	if (curPor->cursor.lnum == insertStartOrigG.lnum && curPor->cursor.col < insertStartOrigG.col)
@@ -14383,15 +14373,15 @@ whBracketedPaste(PasteMode mode, int drop) {
 	for (;;) {
 		//When the end is not defined read everything there is.
 		if (!end && vpeekc() == ZERO)
-			 break;
+			break;
 		do
-			 c = vgetc();
+			c = vgetc();
 		while (c == K_IGNORE || c == K_VER_SCROLLBAR || c == K_HOR_SCROLLBAR);
 
 		if (c == ZERO || gotInterruptG || (ex_normal_busy > 0 && c == Ctrl_C))
-			 //When CTRL-C was encountered the typeahead will be flushed and we
-			 //won't get the end sequence. Except when using ";normal".
-			 break;
+			//When CTRL-C was encountered the typeahead will be flushed and we
+			//won't get the end sequence. Except when using ";normal".
+			break;
 
 		idx += (*mb_char2bytes)(c, buf + idx);
 		buf[idx] = ZERO;
@@ -14444,7 +14434,7 @@ ins_left(void) {
 	if (oneleft() == OK) {
 		start_arrow_with_change(&tpos, end_change);
 		if (!end_change)
-			 AppendCharToRedobuff(K_LEFT);
+			inpAppendCharToRedoBuff(K_LEFT);
 	}
 
 	//if 'whichwrap' set for cursor in insert mode may go to previous line
@@ -14492,7 +14482,7 @@ ins_s_left(void) {
 	if (curPor->cursor.lnum > 1 || curPor->cursor.col > 0) {
 		start_arrow_with_change(&curPor->cursor, end_change);
 		if (!end_change)
-			 AppendCharToRedobuff(K_S_LEFT);
+			inpAppendCharToRedoBuff(K_S_LEFT);
 		(void)bck_word(1L, false, false);
 		curPor->setCursWant = true;
 	}
@@ -14508,20 +14498,20 @@ ins_right(void) {
 	if (gchar_cursor() != ZERO || virtual_active()) {
 		start_arrow_with_change(&curPor->cursor, end_change);
 		if (!end_change)
-			AppendCharToRedobuff(K_RIGHT);
+			inpAppendCharToRedoBuff(K_RIGHT);
 		curPor->setCursWant = true;
 		if (virtual_active())
-			 oneright();
+			oneright();
 		else {
 			curPor->cursor.col += utfCharLen(ml_get_cursor());
 		}
 	}
 	//if 'whichwrap' set for cursor in insert mode, may move the cursor to the next line
 	ei (p_ww && firstOccurrence(p_ww, ']') != NULL && curPor->cursor.lnum < curBook->mem.lineCount) {
-		 start_arrow(&curPor->cursor);
-		 curPor->setCursWant = true;
-		 ++curPor->cursor.lnum;
-		 curPor->cursor.col = 0;
+		start_arrow(&curPor->cursor);
+		curPor->setCursWant = true;
+		++curPor->cursor.lnum;
+		curPor->cursor.col = 0;
 	}
 	dont_sync_undo = false;
 }
@@ -14534,7 +14524,7 @@ ins_s_right(void) {
 	if (curPor->cursor.lnum < curBook->mem.lineCount || gchar_cursor() != ZERO) {
 		start_arrow_with_change(&curPor->cursor, end_change);
 		if (!end_change)
-			AppendCharToRedobuff(K_S_RIGHT);
+			inpAppendCharToRedoBuff(K_S_RIGHT);
 		(void)fwd_word(1L, false, 0);
 		curPor->setCursWant = true;
 	}
@@ -14543,14 +14533,14 @@ ins_s_right(void) {
 
 private void
 ins_up( int      startcol) {  //when true move to insertStartG.col
-	LineNr   old_topline = curPor->topLine;
+	LineNr   old_topline = curPor->bookLine;
 	int      old_topfill = curPor->topFill;
 	Pos tpos = curPor->cursor;
 	if (cursor_up(1L, true) == OK) {
 		if (startcol)
-			 doColAdvance(bookGetVcolNoList(&insertStartG));
-		if (old_topline != curPor->topLine || old_topfill != curPor->topFill)
-			 redraw_later(UPD_VALID);
+			doColAdvance(bookGetVcolNoList(&insertStartG));
+		if (old_topline != curPor->bookLine || old_topfill != curPor->topFill)
+			redraw_later(UPD_VALID);
 		start_arrow(&tpos);
 		canIndentExprP = true;
 	}
@@ -14576,14 +14566,14 @@ ins_pageup(void) {
 
 private void
 ins_down(int startcol) {  //when true move to insertStartG.col
-	LineNr old_topline = curPor->topLine;
+	LineNr old_topline = curPor->bookLine;
 	int old_topfill = curPor->topFill;
 
 	Pos tpos = curPor->cursor;
 	if (cursor_down(1L, true) == OK) {
 		if (startcol)
 			doColAdvance(bookGetVcolNoList(&insertStartG));
-		if (old_topline != curPor->topLine || old_topfill != curPor->topFill)
+		if (old_topline != curPor->bookLine || old_topfill != curPor->topFill)
 			redraw_later(UPD_VALID);
 		start_arrow(&tpos);
 		canIndentExprP = true;
@@ -15049,10 +15039,10 @@ private int compl_from_nonkeyword = false;    //completion started from non-keyw
 //Halve the current completion timeout, simulating exponential decay.
 #define COMPL_MIN_TIMEOUT_MS   5
 #define DECAY_InsertCompletionIMEOUT() \
-	 do { \
+	do { \
 	if (insertCompletionTimeOutMs > COMPL_MIN_TIMEOUT_MS) \
-		 insertCompletionTimeOutMs /= 2; \
-	 } while (0)
+		insertCompletionTimeOutMs /= 2; \
+	} while (0)
 
 //List of flags for method of completion.
 private int     compl_cont_status = 0;
@@ -15061,7 +15051,7 @@ private int     compl_cont_status = 0;
 #define CONT_N_ADDS 4 //next ^X<> will add-new or expand-current
 #define CONT_S_IPOS 8 //next ^X<> will set initial_pos? if so, word-wise-expansion will set SOL
 #define CONT_SOL   16 //pattern includes start of line, just for word-wise expansion,
-						     //not set for ^X^L
+						    //not set for ^X^L
 #define CONT_LOCAL 32 //for ctrl_x_mode 0, ^X^P/^X^N do a local expansion, (eg use complete=.)
 
 private int compl_opt_refresh_always = false;
@@ -15112,36 +15102,36 @@ ins_ctrl_x(void) {
 
 //Functions to check the current CTRL-X mode.
 private int ctrl_x_mode_normal(void)
-	 { return ctrl_x_mode == CTRL_X_NORMAL; }
+	{ return ctrl_x_mode == CTRL_X_NORMAL; }
 private int ctrl_x_mode_scroll(void)
-	 { return ctrl_x_mode == CTRL_X_SCROLL; }
+	{ return ctrl_x_mode == CTRL_X_SCROLL; }
 pub int ctrl_x_mode_whole_line(void)
-	 { return ctrl_x_mode == CTRL_X_WHOLE_LINE; }
+	{ return ctrl_x_mode == CTRL_X_WHOLE_LINE; }
 private int ctrl_x_mode_files(void)
-	 { return ctrl_x_mode == CTRL_X_FILES; }
+	{ return ctrl_x_mode == CTRL_X_FILES; }
 private int ctrl_x_mode_tags(void)
-	 { return ctrl_x_mode == CTRL_X_TAGS; }
+	{ return ctrl_x_mode == CTRL_X_TAGS; }
 private int ctrl_x_mode_path_patterns(void)
-	 { return ctrl_x_mode == CTRL_X_PATH_PATTERNS; }
+	{ return ctrl_x_mode == CTRL_X_PATH_PATTERNS; }
 private int ctrl_x_mode_path_defines(void)
-	 { return ctrl_x_mode == CTRL_X_PATH_DEFINES; }
+	{ return ctrl_x_mode == CTRL_X_PATH_DEFINES; }
 private int ctrl_x_mode_dictionary(void)
-	 { return ctrl_x_mode == CTRL_X_DICTIONARY; }
+	{ return ctrl_x_mode == CTRL_X_DICTIONARY; }
 private int ctrl_x_mode_thesaurus(void)
-	 { return ctrl_x_mode == CTRL_X_THESAURUS; }
+	{ return ctrl_x_mode == CTRL_X_THESAURUS; }
 private int ctrl_x_mode_cmdline(void) {
 	return ctrl_x_mode == CTRL_X_CMDLINE || ctrl_x_mode == CTRL_X_CMDLINE_CTRL_X;
 }
 private int ctrl_x_mode_function(void)
-	 { return ctrl_x_mode == CTRL_X_FUNCTION; }
+	{ return ctrl_x_mode == CTRL_X_FUNCTION; }
 private int ctrl_x_mode_omni(void)
-	 { return ctrl_x_mode == CTRL_X_OMNI; }
+	{ return ctrl_x_mode == CTRL_X_OMNI; }
 private int ctrl_x_mode_eval(void)
-	 { return ctrl_x_mode == CTRL_X_EVAL; }
+	{ return ctrl_x_mode == CTRL_X_EVAL; }
 private int ctrl_x_mode_line_or_eval(void)
-	 { return ctrl_x_mode == CTRL_X_WHOLE_LINE || ctrl_x_mode == CTRL_X_EVAL; }
+	{ return ctrl_x_mode == CTRL_X_WHOLE_LINE || ctrl_x_mode == CTRL_X_EVAL; }
 private int ctrl_x_mode_register(void)
-	 { return ctrl_x_mode == CTRL_X_REGISTER; }
+	{ return ctrl_x_mode == CTRL_X_REGISTER; }
 
 //Whether other than default completion has been selected.
 pub int
@@ -15204,7 +15194,7 @@ has_compl_option(int dict_opt) {
 		ctrl_x_mode = CTRL_X_NORMAL;
 		editSubmodeMsgG = NULL;
 		msgDeco(dict_opt ? _("'dictionary' option is empty")
-				  : _("'thesaurus' option is empty"), getDecoFlags(HILITE_ErrorMsg));
+				 : _("'thesaurus' option is empty"), getDecoFlags(HILITE_ErrorMsg));
 		if (emsg_silent == 0 && !in_assert_fails)    {
 			setcursor();
 			uiOutFlush();
@@ -15232,12 +15222,12 @@ eeIsCtrlXKey(Unt c) {
 	case CTRL_X_NOT_DEFINED_YET:
 	case CTRL_X_CMDLINE_CTRL_X:
 		return (   c == Ctrl_X || c == Ctrl_Y || c == Ctrl_E
-			 || c == Ctrl_L || c == Ctrl_F || c == Ctrl_RSB
-			 || c == Ctrl_I || c == Ctrl_D || c == Ctrl_P
-			 || c == Ctrl_N || c == Ctrl_T || c == Ctrl_V
-			 || c == Ctrl_Q || c == Ctrl_U || c == Ctrl_O
-			 || c == Ctrl_S || c == Ctrl_K || c == 's'
-			 || c == Ctrl_Z || c == Ctrl_R);
+			|| c == Ctrl_L || c == Ctrl_F || c == Ctrl_RSB
+			|| c == Ctrl_I || c == Ctrl_D || c == Ctrl_P
+			|| c == Ctrl_N || c == Ctrl_T || c == Ctrl_V
+			|| c == Ctrl_Q || c == Ctrl_U || c == Ctrl_O
+			|| c == Ctrl_S || c == Ctrl_K || c == 's'
+			|| c == Ctrl_Z || c == Ctrl_R);
 	case CTRL_X_SCROLL:
 		return (c == Ctrl_Y || c == Ctrl_E);
 	case CTRL_X_WHOLE_LINE:
@@ -15346,7 +15336,7 @@ ins_compl_infercase_gettext(
 			if (MB_ISUPPER(wideChars[i])) {
 				//Rule 1 is satisfied.
 				for (i = compl_char_len; i < char_len; ++i)
-					 wideChars[i] = MB_TOLOWER(wideChars[i]);
+					wideChars[i] = MB_TOLOWER(wideChars[i]);
 				break;
 			}
 		}
@@ -15360,7 +15350,7 @@ ins_compl_infercase_gettext(
 			if (was_letter && MB_ISUPPER(c) && MB_ISLOWER(wideChars[i])) {
 				//Rule 2 is satisfied.
 				for (i = compl_char_len; i < char_len; ++i)
-					 wideChars[i] = MB_TOUPPER(wideChars[i]);
+					wideChars[i] = MB_TOUPPER(wideChars[i]);
 				break;
 			}
 			was_letter = MB_ISLOWER(c) || MB_ISUPPER(c);
@@ -15372,9 +15362,9 @@ ins_compl_infercase_gettext(
 	for (i = 0; i < min_len; ++i) {
 		c = strAdvanceMultibyte(&p);
 		if (MB_ISLOWER(c))
-			 wideChars[i] = MB_TOLOWER(wideChars[i]);
+			wideChars[i] = MB_TOLOWER(wideChars[i]);
 		ei (MB_ISUPPER(c))
-			 wideChars[i] = MB_TOUPPER(wideChars[i]);
+			wideChars[i] = MB_TOUPPER(wideChars[i]);
 	}
 
 	//Generate encoding specific output from wide character array.
@@ -15536,9 +15526,9 @@ addMatchToList(
 		match = compl_first_match;
 		do {
 			if (!match_at_original_text(match)
-				 && STRNCMP(match->cp_str.c, str, len) == 0
-				 && ((int)match->cp_str.len <= len || match->cp_str.c[len] == ZERO)
-			 ){
+				&& STRNCMP(match->cp_str.c, str, len) == 0
+				&& ((int)match->cp_str.len <= len || match->cp_str.c[len] == ZERO)
+			){
 				if (is_nearest_active() && score > 0 && score < match->cp_score)
 					match->cp_score = score;
 				return NOTDONE;
@@ -15561,8 +15551,8 @@ addMatchToList(
 	//- a copy of fname, CP_FREE_FNAME is set to free later THE allocated mem.
 	//- NULL otherwise.   --Acevedo
 	if (fname
-			 && compl_curr_match && compl_curr_match->fName
-			 && STRCMP(fname, compl_curr_match->fName) == 0
+			&& compl_curr_match && compl_curr_match->fName
+			&& STRCMP(fname, compl_curr_match->fName) == 0
 	)
 		match->fName = compl_curr_match->fName;
 	ei (fname) {
@@ -15843,7 +15833,7 @@ pum_enough_matches(void) {
 	InsertCompletion* compl = compl_first_match;
 	do {
 		if (!compl || (!match_at_original_text(compl) && ++i == 2))
-			 break;
+			break;
 		compl = compl->next;
 	} while (!is_first_match(compl));
 
@@ -15971,12 +15961,12 @@ get_leader_for_startcol(InsertCompletion* match, int cached) {
 
 		EE_CLEAR_STRING(adjusted_leader);
 		if (prepend_startcol_text(&adjusted_leader, &compl_leader, startcol) != OK)
-			 goto theend;
+			goto theend;
 
 		return &adjusted_leader;
 	}
 theend:
-	 return &compl_leader;
+	return &compl_leader;
 }
 
 //Set fuzzy score.
@@ -16021,8 +16011,8 @@ sort_compl_match_list(int (*compare)(const void *, const void *)) {
 			tail = tail->next;
 		tail->next = compl;
 		compl->prev = tail;
-	 }
-	 (void)ins_compl_make_cyclic();
+	}
+	(void)ins_compl_make_cyclic();
 }
 
 //Build a popup menu to show the completion matches.
@@ -16055,8 +16045,8 @@ ins_compl_build_pum(void) {
 		shown_match_ok = true;
 
 	if (compl_leader.c != NULL
-		 && STRCMP(compl_leader.c, compl_orig_text.c) == 0
-		 && shown_match_ok == false
+		&& STRCMP(compl_leader.c, compl_orig_text.c) == 0
+		&& shown_match_ok == false
 	)
 		compl_shown_match = compl_no_select ? compl_first_match : compl_first_match->next;
 
@@ -16081,7 +16071,7 @@ ins_compl_build_pum(void) {
 
 		if (!match_at_original_text(compl)
 			&& (!leader->c || ins_compl_equal(compl, leader->c, (int)leader->len)
-				 || (fuzzy_filter && compl->cp_score != FUZZY_SCORE_NONE))
+				|| (fuzzy_filter && compl->cp_score != FUZZY_SCORE_NONE))
 		) {
 			//Limit number of items from each source if max_items is set.
 			int match_limit_exceeded = false;
@@ -16161,14 +16151,14 @@ ins_compl_build_pum(void) {
 	i = 0;
 	while (compl) {
 		displayedCompletionsS[i].pum_text = compl->cp_text[CPT_ABBR] != NULL
-					 ? compl->cp_text[CPT_ABBR] : compl->cp_str.c;
+					? compl->cp_text[CPT_ABBR] : compl->cp_str.c;
 		displayedCompletionsS[i].pum_kind = compl->cp_text[CPT_KIND];
 		displayedCompletionsS[i].pum_info = compl->cp_text[CPT_INFO];
 		displayedCompletionsS[i].pum_cpt_source_idx = compl->indexOfSourceInCpt;
 		displayedCompletionsS[i].abbreviationDeco = compl->abbrDeco;
 		displayedCompletionsS[i].kindDeco = compl->kindDeco;
 		displayedCompletionsS[i].pum_extra = compl->cp_text[CPT_MENU] != NULL
-					 ? compl->cp_text[CPT_MENU] : compl->fName;
+					? compl->cp_text[CPT_MENU] : compl->fName;
 		i++;
 		matnext = compl->nextMatch;
 		compl->nextMatch = NULL;
@@ -16202,7 +16192,7 @@ ins_compl_show_pum(void) {
 		//popup menu already exists, only need to find the current item.
 		for (i = 0; i < displayedCompletionsSsize; ++i) {
 			if (displayedCompletionsS[i].pum_text == compl_shown_match->cp_str.c
-				 || displayedCompletionsS[i].pum_text == compl_shown_match->cp_text[CPT_ABBR]
+				|| displayedCompletionsS[i].pum_text == compl_shown_match->cp_text[CPT_ABBR]
 			) {
 				cur = i;
 				break;
@@ -16286,7 +16276,7 @@ ins_compl_dictionaries(
 		regmatch.regprog = compileRegexp(ptr, RE_MAGIC);
 		eeglFree(pat_esc);
 		eeglFree(ptr);
-	 } else {
+	} else {
 		regmatch.regprog = compileRegexp(pat, RE_MAGIC);
 		if (!regmatch.regprog)
 			goto theend;
@@ -16299,14 +16289,14 @@ ins_compl_dictionaries(
 	while (*dict != ZERO && !gotInterruptG && !compl_interrupted) {
 		//copy one dictionary file name into buf
 		if (flags == DICT_EXACT) {
-			 files = (ExpandMatch){.c = &dict, .len = 1};
+			files = (ExpandMatch){.c = &dict, .len = 1};
 		} else {
 			//Expand wildcards in the dictionary name, but do not allow backticks
 			strCutPathFromListOfPaths(OUT &dict, OUT buf, LSIZE, u8",");
 			if (!thesaurus && STRCMP(buf, "spell") == 0)
 				files.len = 0;
 			ei (firstOccurrence(buf, '`') != NULL
-					 || expand_wildcards(1, &buf, EW_FILE|EW_SILENT, OUT &files) != OK)
+					|| expand_wildcards(1, &buf, EW_FILE|EW_SILENT, OUT &files) != OK)
 				files.len = 0;
 		}
 
@@ -16318,7 +16308,7 @@ ins_compl_dictionaries(
 				ptr = pat;
 		} else  {  //avoid warning for using "files" uninit
 			filterFromFiles(files, thesaurus, flags,
-					 (cfc_has_mode() ? NULL : &regmatch), buf, OUT &dir);
+					(cfc_has_mode() ? NULL : &regmatch), buf, OUT &dir);
 		}
 		if (flags != 0)
 			break;
@@ -16344,7 +16334,7 @@ thesaurus_add_words_in_line(S fname, OUT S* buf_arg, Unt dir, S skip_word) {
 		//Find start of the next word. Skip whitespace and punctuation.
 		ptr = findWordStart(ptr);
 		if (*ptr == ZERO || *ptr == NL)
-			 break;
+			break;
 		wstart = ptr;
 
 		//Find end of the word.
@@ -16354,14 +16344,14 @@ thesaurus_add_words_in_line(S fname, OUT S* buf_arg, Unt dir, S skip_word) {
 			int l = utfCharLen(ptr);
 
 			if (l < 2 && !eeIsWordc(*ptr))
-				 break;
+				break;
 			ptr += l;
 		}
 
 		//Add the word. Skip the regexp match.
 		if (wstart != skip_word) {
 			status = ins_compl_add_infercase(wstart, (int)(ptr - wstart), p_ic,
-				 fname, dir, false, FUZZY_SCORE_NONE);
+				fname, dir, false, FUZZY_SCORE_NONE);
 			if (status == FAIL)
 				break;
 		}
@@ -16415,14 +16405,14 @@ filterFromFiles(
 					ptr = regmatch->startp[0];
 					ptr = ctrl_x_mode_line_or_eval() ? find_line_end(ptr) : find_word_end(ptr);
 					add_r = ins_compl_add_infercase(
-						   regmatch->startp[0], (int)(ptr - regmatch->startp[0]),
-						   p_ic, files.c[i], *dir, false, FUZZY_SCORE_NONE
+						  regmatch->startp[0], (int)(ptr - regmatch->startp[0]),
+						  p_ic, files.c[i], *dir, false, FUZZY_SCORE_NONE
 					);
 					if (thesaurus) {
 						//For a thesaurus, add all the words in the line
 						ptr = buf;
 						add_r = thesaurus_add_words_in_line(
-						      files.c[i], OUT &ptr, *dir, regmatch->startp[0]
+						     files.c[i], OUT &ptr, *dir, regmatch->startp[0]
 						);
 					}
 					if (add_r == OK)
@@ -16439,17 +16429,17 @@ filterFromFiles(
 				while (ptr < line_end) {
 					if (fuzzyMatchStr_in_line(&ptr, leader, &len, NULL, &score)) {
 						S end_ptr = ctrl_x_mode_line_or_eval()
-						   ? find_line_end(ptr) : find_word_end(ptr);
+						  ? find_line_end(ptr) : find_word_end(ptr);
 						add_r = ins_compl_add_infercase(
-						   ptr, (int)(end_ptr - ptr), p_ic, files.c[i], *dir, false, score
+						  ptr, (int)(end_ptr - ptr), p_ic, files.c[i], *dir, false, score
 						);
 						if (add_r == FAIL)
-						   break;
+						  break;
 						ptr = end_ptr;  //start from next word
 						if (compl_get_longest && ctrl_x_mode_normal()
-						      && compl_first_match->next
-						      && score == compl_first_match->next->cp_score)
-						   complCountBestS++;
+						     && compl_first_match->next
+						     && score == compl_first_match->next->cp_score)
+						  complCountBestS++;
 					}
 				}
 			}
@@ -16529,7 +16519,7 @@ ins_compl_active(void) {
 //Return True when wp is the actual completion window
 pub int
 ins_compl_win_active(Portal *wp) {
-	 return ins_compl_active() && wp == compl_curr_win
+	return ins_compl_active() && wp == compl_curr_win
 	&& wp->book == compl_curr_buf;
 }
 
@@ -16601,8 +16591,8 @@ ins_compl_bs(void) {
 	//Stop completion when the whole word was deleted. For Omni completion
 	//allow the word to be deleted, we won't match everything.
 	if ((int)(p - line) - (int)compl_col < 0
-			 || ((int)(p - line) - (int)compl_col == 0 && !ctrl_x_mode_omni())
-			 || ctrl_x_mode_eval()
+			|| ((int)(p - line) - (int)compl_col == 0 && !ctrl_x_mode_omni())
+			|| ctrl_x_mode_eval()
 	)
 		return K_BS;
 
@@ -16629,9 +16619,9 @@ ins_compl_bs(void) {
 //Return true when we need to find matches again, ins_compl_restart() is to be called.
 private int
 ins_compl_need_restart(void) {
-	 //Return true if we didn't complete finding matches or when the
-	 //'completefunc' returned "always" in the "refresh" dictionary item.
-	 return compl_was_interrupted
+	//Return true if we didn't complete finding matches or when the
+	//'completefunc' returned "always" in the "refresh" dictionary item.
+	return compl_was_interrupted
 		|| ((ctrl_x_mode_function() || ctrl_x_mode_omni()) && compl_opt_refresh_always);
 }
 
@@ -16680,7 +16670,7 @@ ins_compl_new_leader(void) {
 			if ((cur_cot_flags & (COT_NOINSERT | COT_NOSELECT)) == COT_NOINSERT && compl_first_match) {
 				compl_shown_match = compl_first_match;
 				if (compl_shows_dir_forward())
-					 compl_shown_match = compl_first_match->next;
+					compl_shown_match = compl_first_match->next;
 			}
 		}
 	}
@@ -16726,7 +16716,7 @@ ins_compl_addleader(int c) {
 	} else {
 		haulInsertChar(c);
 		if (compl_opt_refresh_always)
-			AppendCharToRedobuff(c);
+			inpAppendCharToRedoBuff(c);
 	}
 
 	//If we didn't complete finding matches we must search again.
@@ -16740,8 +16730,8 @@ ins_compl_addleader(int c) {
 		compl_leader.len = (Unt)(curPor->cursor.col - compl_col);
 		compl_leader.c = copySubstr(ml_get_curline() + compl_col, compl_leader.len);
 		if (!compl_leader.c) {
-			 compl_leader.len = 0;
-			 return;
+			compl_leader.len = 0;
+			return;
 		}
 
 		ins_compl_new_leader();
@@ -16806,11 +16796,11 @@ ins_compl_addfrommatch(void) {
 			}
 		}
 		if (!p || (int)plen <= len)
-			 return;
-	 }
-	 p += len;
-	 c = mb_ptr2char(p);
-	 ins_compl_addleader(c);
+			return;
+	}
+	p += len;
+	c = mb_ptr2char(p);
+	ins_compl_addleader(c);
 }
 
 //Set the CTRL-X completion mode based on the key "c" typed after a CTRL-X.
@@ -16828,60 +16818,60 @@ set_ctrl_x_mode(Unt c) {
 		showmode();
 		break;
 	case Ctrl_L:
-		 //complete whole line
-		 ctrl_x_mode = CTRL_X_WHOLE_LINE;
-		 break;
-	case Ctrl_F:
-		 //complete filenames
-		 ctrl_x_mode = CTRL_X_FILES;
-		 break;
-	case Ctrl_K:
-		 //complete words from a dictionary
-		 ctrl_x_mode = CTRL_X_DICTIONARY;
-		 break;
-	case Ctrl_R:
-		 //When CTRL-R is followed by '=', don't trigger register completion
-		 //This allows expressions like <C-R>=func()<CR> to work normally
-		 if (vpeekc() == '=')
+		//complete whole line
+		ctrl_x_mode = CTRL_X_WHOLE_LINE;
 		break;
-		 ctrl_x_mode = CTRL_X_REGISTER;
-		 break;
+	case Ctrl_F:
+		//complete filenames
+		ctrl_x_mode = CTRL_X_FILES;
+		break;
+	case Ctrl_K:
+		//complete words from a dictionary
+		ctrl_x_mode = CTRL_X_DICTIONARY;
+		break;
+	case Ctrl_R:
+		//When CTRL-R is followed by '=', don't trigger register completion
+		//This allows expressions like <C-R>=func()<CR> to work normally
+		if (vpeekc() == '=')
+		break;
+		ctrl_x_mode = CTRL_X_REGISTER;
+		break;
 	case Ctrl_T:
-		 //complete words from a thesaurus
-		 ctrl_x_mode = CTRL_X_THESAURUS;
-		 break;
+		//complete words from a thesaurus
+		ctrl_x_mode = CTRL_X_THESAURUS;
+		break;
 	case Ctrl_U:
-		 //user defined completion
-		 ctrl_x_mode = CTRL_X_FUNCTION;
-		 break;
+		//user defined completion
+		ctrl_x_mode = CTRL_X_FUNCTION;
+		break;
 	case Ctrl_O:
-		 //omni completion
-		 ctrl_x_mode = CTRL_X_OMNI;
-		 break;
+		//omni completion
+		ctrl_x_mode = CTRL_X_OMNI;
+		break;
 	case Ctrl_RSB:
-		 //complete tag names
-		 ctrl_x_mode = CTRL_X_TAGS;
-		 break;
+		//complete tag names
+		ctrl_x_mode = CTRL_X_TAGS;
+		break;
 	case Ctrl_I:
 	case K_S_TAB:
-		 //complete keywords from included files
-		 ctrl_x_mode = CTRL_X_PATH_PATTERNS;
-		 break;
+		//complete keywords from included files
+		ctrl_x_mode = CTRL_X_PATH_PATTERNS;
+		break;
 	case Ctrl_D:
-		 //complete definitions from included files
-		 ctrl_x_mode = CTRL_X_PATH_DEFINES;
-		 break;
+		//complete definitions from included files
+		ctrl_x_mode = CTRL_X_PATH_DEFINES;
+		break;
 	case Ctrl_V:
 	case Ctrl_Q:
-		 //complete Eegl commands
-		 ctrl_x_mode = CTRL_X_CMDLINE;
-		 break;
+		//complete Eegl commands
+		ctrl_x_mode = CTRL_X_CMDLINE;
+		break;
 	case Ctrl_Z:
-		 //stop completion
-		 ctrl_x_mode = CTRL_X_NORMAL;
-		 editSubmodeMsgG = NULL;
-		 showmode();
-		 return true;
+		//stop completion
+		ctrl_x_mode = CTRL_X_NORMAL;
+		editSubmodeMsgG = NULL;
+		showmode();
+		return true;
 	case Ctrl_P:
 	case Ctrl_N:
 		//^X^P means LOCAL expansion if nothing interrupted (eg we just started ^X mode, or there
@@ -16946,30 +16936,30 @@ ins_compl_stop(Unt c, int prev_mode, int retval) {
 	if (compl_cont_mode == CTRL_X_WHOLE_LINE) {
 		//re-indent the current line
 		if (wantIndentExpr) {
-			 doIndentExpr();
-			 wantIndentExpr = false;   //don't do it again
+			doIndentExpr();
+			wantIndentExpr = false;   //don't do it again
 		}
 	} else {
 		int prev_col = curPor->cursor.col;
 
 		//put the cursor on the last char, for 'tw' formatting
 		if (prev_col > 0)
-			 dec_cursor();
+			dec_cursor();
 		//only format when something was inserted
 		if (!arrowUsedG && !needUndoS && c != Ctrl_E)
-			 insertchar0(ZERO, 0, -1);
+			insertchar0(ZERO, 0, -1);
 		if (prev_col > 0
 			&& ml_get_curline()[curPor->cursor.col] != ZERO)
-			 inc_cursor();
-	 }
+			inc_cursor();
+	}
 
 	//If the popup menu is displayed pressing CTRL-Y means accepting
 	//the selection without inserting anything.  When
 	//compl_enter_selects is set the Enter key does the same.
 	S word = NULL;
 	if ((c == Ctrl_Y || (compl_enter_selects
-			 && (c == ENTER || c == K_KENTER || c == NL)))
-		 && pum_visible()
+			&& (c == ENTER || c == K_KENTER || c == NL)))
+		&& pum_visible()
 	){
 		word = copyStr(compl_shown_match->cp_str.c);
 		retval = true;
@@ -17050,8 +17040,8 @@ ins_compl_prep(Unt c) {
 
 	//Ignore end of mouse scroll/movement.
 	if (c == K_MOUSEDOWN || c == K_MOUSEUP
-			 || c == K_MOUSELEFT || c == K_MOUSERIGHT || c == K_MOUSEMOVE
-			 || c == K_COMMAND || c == K_SCRIPT_COMMAND)
+			|| c == K_MOUSELEFT || c == K_MOUSERIGHT || c == K_MOUSEMOVE
+			|| c == K_COMMAND || c == K_SCRIPT_COMMAND)
 		return retval;
 
 	//Ignore mouse events in a popup window
@@ -17124,8 +17114,8 @@ ins_compl_prep(Unt c) {
 		//another key is hit, then go back to showing what mode we are in.
 		showmode();
 		if ((ctrl_x_mode_normal() && c != Ctrl_N && c != Ctrl_P
-						    && c != Ctrl_R && !ins_compl_pum_key(c)
-			 ) || ctrl_x_mode == CTRL_X_FINISHED
+						   && c != Ctrl_R && !ins_compl_pum_key(c)
+			) || ctrl_x_mode == CTRL_X_FINISHED
 		)
 			retval = ins_compl_stop(c, prev_mode, retval);
 	} ei (ctrl_x_mode == CTRL_X_LOCAL_MSG)
@@ -17133,7 +17123,7 @@ ins_compl_prep(Unt c) {
 		//upon the (possibly failed) completion.
 		ins_applyAutocomms(EVENT_COMPLETEDONE);
 
-	 may_trigger_modechanged();
+	may_trigger_modechanged();
 
 	//reset continue_* if we left expansion-mode, if we stay they'll be
 	//(re)set properly in insertModeCompletion()
@@ -17150,9 +17140,9 @@ ins_compl_prep(Unt c) {
 //"ptr" is the known leader text or ZERO.
 private void
 ins_compl_fixRedoBufForLeader(S ptr_arg) {
-	 int len = 0;
-	 S p;
-	 S ptr = ptr_arg;
+	int len = 0;
+	S p;
+	S ptr = ptr_arg;
 
 	if (!ptr) {
 		if (compl_leader.c)
@@ -17164,13 +17154,13 @@ ins_compl_fixRedoBufForLeader(S ptr_arg) {
 		p = compl_orig_text.c;
 		//Find length of common prefix between original text and new completion
 		while (p[len] != ZERO && p[len] == ptr[len])
-			 len++;
+			len++;
 		//Adjust length to not break inside a multi-byte character
 		if (len > 0)
-			 len -= (*mb_head_off)(p, p + len);
+			len -= (*mb_head_off)(p, p + len);
 		//Add backspace characters for each remaining character in original text
 		for (p += len; *p != ZERO; MB_PTR_ADV(p))
-			 AppendCharToRedobuff(K_BS);
+			inpAppendCharToRedoBuff(K_BS);
 	}
 	if (ptr)
 		inpAppendLitToRedoBuff(ptr + len, -1);
@@ -17410,7 +17400,7 @@ ins_compl_add_tv(Var* tv, Unt dir, int fast) {
 		return FAIL;
 	}
 	Unt status = addMatchToList(word, -1, NULL, cptext,
-		 &user_data, dir, flags, dup, userDecos, FUZZY_SCORE_NONE);
+		&user_data, dir, flags, dup, userDecos, FUZZY_SCORE_NONE);
 	if (status != OK)
 		clearVar(&user_data);
 	return status;
@@ -17477,7 +17467,7 @@ set_completion(ColNr startcol, List *list) {
 	compl_length = (int)curPor->cursor.col - (int)startcol;
 	//compl_pattern doesn't need to be set
 	compl_orig_text.c = copySubstr(ml_get_curline() + compl_col,
-						   (Unt)compl_length);
+						  (Unt)compl_length);
 	if (p_ic)
 		flags |= CP_ICASE;
 	if (!compl_orig_text.c) {
@@ -17560,8 +17550,8 @@ add_match_to_list( Var  *returnVar, S str, int len, int pos) {
 
 	Unt ret;
 	if ((ret = list_append_number(match, pos + 1)) == FAIL
-		 || (ret = list_append_string(match, str, len)) == FAIL
-		 || (ret = list_append_list(returnVar->list, match)) == FAIL
+		|| (ret = list_append_string(match, str, len)) == FAIL
+		|| (ret = list_append_list(returnVar->list, match)) == FAIL
 	) {
 		eeglFree(match);
 		return FAIL;
@@ -17594,12 +17584,12 @@ f_complete_match(Arr(Var) argvars, Var* returnVar) {
 		lnum = (LineNr)tv_get_number(&argvars[0]);
 		col = (ColNr)tv_get_number(&argvars[1]);
 		if (lnum < 1 || lnum > curBook->mem.lineCount) {
-			 showErrFmtMsg(_(e_invalid_line_number_nr), lnum);
-			 return;
+			showErrFmtMsg(_(e_invalid_line_number_nr), lnum);
+			return;
 		}
 		if (col < 1 || col > memGetBookLen(curBook, lnum)) {
-			 showErrFmtMsg(_(e_invalid_column_number_nr), col + 1);
-			 return;
+			showErrFmtMsg(_(e_invalid_column_number_nr), col + 1);
+			return;
 		}
 	}
 
@@ -17626,9 +17616,9 @@ f_complete_match(Arr(Var) argvars, Var* returnVar) {
 				ret = add_match_to_list(returnVar, trig, -1, bytepos);
 				eeglFree(trig);
 				if (ret == FAIL) {
-					 eeglFree(before_cursor);
-					 eeRegFree(regmatch.regprog);
-					 return;
+					eeglFree(before_cursor);
+					eeRegFree(regmatch.regprog);
+					return;
 				}
 			}
 			eeRegFree(regmatch.regprog);
@@ -17775,7 +17765,7 @@ get_complete_info(List *what_list, Bag *retdict) {
 		ret = bagAddNumber(retdict, u8"pum_visible", pum_visible());
 
 	if (ret == OK && (what_flag & (CI_WHAT_ITEMS | CI_WHAT_SELECTED
-					 | CI_WHAT_MATCHES | CI_WHAT_COMPLETED))
+					| CI_WHAT_MATCHES | CI_WHAT_COMPLETED))
 	){
 		List       *li = NULL;
 		Bag       *di;
@@ -17801,26 +17791,26 @@ get_complete_info(List *what_list, Bag *retdict) {
 						di = allocBag();
 						ret = listAppendBag(li, di);
 						if (ret != OK)
-						   return;
+						  return;
 						fill_complete_info_dict(di, match, has_matches && has_items);
 					}
 					if (compl_curr_match != NULL
-						 && compl_curr_match->cp_number == match->cp_number)
+						&& compl_curr_match->cp_number == match->cp_number)
 						selected_idx = list_idx;
 					if (!has_matches || match->cp_in_match_array)
 						list_idx++;
 				}
 				match = match->next;
 			}
-			 while (match != NULL && !is_first_match(match));
+			while (match != NULL && !is_first_match(match));
 		}
 		if (ret == OK && (what_flag & CI_WHAT_SELECTED))
-			 ret = bagAddNumber(retdict, u8"selected", selected_idx);
+			ret = bagAddNumber(retdict, u8"selected", selected_idx);
 
 		if (ret == OK && selected_idx != -1 && has_completed) {
-			 di = allocBag();
-			 fill_complete_info_dict(di, compl_curr_match, false);
-			 ret = bagAddBag(retdict, u8"completed", di);
+			di = allocBag();
+			fill_complete_info_dict(di, compl_curr_match, false);
+			ret = bagAddBag(retdict, u8"completed", di);
 		}
 	}
 }
@@ -17906,10 +17896,10 @@ process_next_cpt_value(
 		//Move the cursor back one character so that ^N can match the word immediately after
 		//the cursor.
 		if (ctrl_x_mode_normal() && (!fuzzy_collect && dec(&st->first_match_pos) < 0)) {
-			 //Move the cursor to after the last character in the book, so that word at start of
-			 //book is found correctly.
-			 st->first_match_pos.lnum = st->scannedBook->mem.lineCount;
-			 st->first_match_pos.col = ml_get_len(st->first_match_pos.lnum);
+			//Move the cursor to after the last character in the book, so that word at start of
+			//book is found correctly.
+			st->first_match_pos.lnum = st->scannedBook->mem.lineCount;
+			st->first_match_pos.col = ml_get_len(st->first_match_pos.lnum);
 		}
 		st->last_match_pos = st->first_match_pos;
 		insertCompletionType = 0;
@@ -17918,8 +17908,8 @@ process_next_cpt_value(
 		//wrap and come back there a second time.
 		st->set_match_pos = true;
 	} ei (!skip_source && !insertCompletionTimeExpiredP
-		 && firstOccurrence(u8"buwU", *st->e_cpt) != NULL
-		 && (st->scannedBook = ins_compl_next_buf(st->scannedBook, *st->e_cpt)) != curBook
+		&& firstOccurrence(u8"buwU", *st->e_cpt) != NULL
+		&& (st->scannedBook = ins_compl_next_buf(st->scannedBook, *st->e_cpt)) != curBook
 	) {
 		//Scan a buffer, but not the current one.
 		if (st->scannedBook->mem.mfile) {  //loaded buffer
@@ -17944,8 +17934,8 @@ process_next_cpt_value(
 				ioBuffG, IOSIZE, _("Scanning: %s"),
 				st->scannedBook->currFileName
 					? (st->scannedBook->shortFileName
-						 ? st->scannedBook->shortFileName
-						 : st->scannedBook->currFileName)
+						? st->scannedBook->shortFileName
+						: st->scannedBook->currFileName)
 					: bookSpName(st->scannedBook)
 			);
 			(void)msgTruncDeco(ioBuffG, getDecoFlags(HILITE_YesNoQuestions));
@@ -17967,8 +17957,8 @@ process_next_cpt_value(
 				else
 					insertCompletionType = CTRL_X_THESAURUS;
 				if (*++st->e_cpt != ',' && *st->e_cpt != ZERO) {
-					 st->dict = st->e_cpt;
-					 st->dict_f = DICT_FIRST;
+					st->dict = st->e_cpt;
+					st->dict_f = DICT_FIRST;
 				}
 			} ei (*st->e_cpt == 'i')
 				insertCompletionType = CTRL_X_PATH_PATTERNS;
@@ -17977,9 +17967,9 @@ process_next_cpt_value(
 			ei (*st->e_cpt == ']' || *st->e_cpt == 't') {
 				insertCompletionType = CTRL_X_TAGS;
 				if (!isAutocomplActiveP) {
-					 msg_hist_off = true;   //reset in msgTruncDeco()
-					 eeSnprintf(ioBuffG, IOSIZE, _("Scanning tags."));
-					 (void)msgTruncDeco(ioBuffG, getDecoFlags(HILITE_YesNoQuestions));
+					msg_hist_off = true;   //reset in msgTruncDeco()
+					eeSnprintf(ioBuffG, IOSIZE, _("Scanning tags."));
+					(void)msgTruncDeco(ioBuffG, getDecoFlags(HILITE_YesNoQuestions));
 				}
 			} else
 				insertCompletionType = UNT;
@@ -17991,7 +17981,7 @@ process_next_cpt_value(
 
 		st->found_all = true;
 		if (insertCompletionType == UNT)
-			 status = INS_COMPL_CPT_CONT;
+			status = INS_COMPL_CPT_CONT;
 	}
 
 done:
@@ -18006,7 +17996,7 @@ get_next_include_file_completion(Unt insertCompletionType) {
 		compl_pattern.c, compl_direction,
 		(int)compl_pattern.len, false, false,
 		(insertCompletionType == CTRL_X_PATH_DEFINES && !(compl_cont_status & CONT_SOL))
-		 ? FIND_DEFINE : FIND_ANY,
+		? FIND_DEFINE : FIND_ANY,
 		1L, ACTION_EXPAND, (LineNr)1, (LineNr)MAXLNUM, false, isAutocomplActiveP
 	);
 }
@@ -18299,7 +18289,7 @@ ins_compl_get_next_word_or_line(
 				if (tmp_ptr > ptr) {
 					if (*ptr != ')' && ioBuffG[len - 1] != TAB) {
 						if (ioBuffG[len - 1] != ' ')
-						   ioBuffG[len++] = ' ';
+						  ioBuffG[len++] = ' ';
 						//IObuf =~ "\k.* ", thus len >= 2
 					}
 					//copy as much as possible of the new word
@@ -18365,7 +18355,7 @@ get_next_default_completion(InsertionCompletionNext* st, Pos* start_pos) {
 		//has added a word that was at the beginning of the line
 		ei (ctrl_x_mode_whole_line() || ctrl_x_mode_eval() || (compl_cont_status & CONT_SOL))
 			found_new_match = search_for_exact_line(st->scannedBook,
-					 st->cur_match_pos, compl_direction, compl_pattern.c);
+					st->cur_match_pos, compl_direction, compl_pattern.c);
 		else
 			found_new_match = searchit(NULL, st->scannedBook, st->cur_match_pos,
 					NULL, compl_direction, compl_pattern,
@@ -18383,7 +18373,7 @@ get_next_default_completion(InsertionCompletionNext* st, Pos* start_pos) {
 			found_new_match = FAIL;
 		} ei (compl_dir_forward()
 			&& (st->prev_match_pos.lnum > st->cur_match_pos->lnum
-				 || (st->prev_match_pos.lnum == st->cur_match_pos->lnum
+				|| (st->prev_match_pos.lnum == st->cur_match_pos->lnum
 				&& st->prev_match_pos.col >= st->cur_match_pos->col))
 		) {
 			if (looped_around)
@@ -18392,7 +18382,7 @@ get_next_default_completion(InsertionCompletionNext* st, Pos* start_pos) {
 				looped_around = true;
 		} ei (!compl_dir_forward()
 			&& (st->prev_match_pos.lnum < st->cur_match_pos->lnum
-				 || (st->prev_match_pos.lnum == st->cur_match_pos->lnum
+				|| (st->prev_match_pos.lnum == st->cur_match_pos->lnum
 				&& st->prev_match_pos.col <= st->cur_match_pos->col))
 		) {
 			if (looped_around)
@@ -18588,14 +18578,14 @@ get_register_completion(void) {
 			if (adding_mode) {
 				int str_len = (int)STRLEN(str);
 				if (str_len == 0)
-					 continue;
+					continue;
 
 				if (!compl_orig_text.c
 					|| (p_ic ? STRNICMP(str, compl_orig_text.c, compl_orig_text.len) == 0
 						: STRNCMP(str, compl_orig_text.c, compl_orig_text.len) == 0)
 				){
 					if (ins_compl_add_infercase(str, str_len, p_ic, NULL,
-						   dir, false, FUZZY_SCORE_NONE) == OK)
+						  dir, false, FUZZY_SCORE_NONE) == OK)
 						dir = FORWARD;
 				}
 			} else {
@@ -18622,13 +18612,13 @@ get_register_completion(void) {
 					int len = (int)(word_end - p);
 					if (len > 0 && (!compl_orig_text.c
 						|| (p_ic ? STRNICMP(p, compl_orig_text.c,
-						          compl_orig_text.len) == 0
-						   : STRNCMP(p, compl_orig_text.c,
-						          compl_orig_text.len) == 0))
+						         compl_orig_text.len) == 0
+						  : STRNCMP(p, compl_orig_text.c,
+						         compl_orig_text.len) == 0))
 					) {
 						if (ins_compl_add_infercase(p, len, p_ic, NULL,
-						       dir, false, FUZZY_SCORE_NONE) == OK)
-						    dir = FORWARD;
+						      dir, false, FUZZY_SCORE_NONE) == OK)
+						   dir = FORWARD;
 					}
 
 					p = word_end;
@@ -18636,7 +18626,7 @@ get_register_completion(void) {
 					if (p <= old_p) {
 						p = old_p + 1;
 						if (p < str_end)
-						   p = old_p + utfCharLen(old_p);
+						  p = old_p + utfCharLen(old_p);
 					}
 				}
 			}
@@ -18655,30 +18645,30 @@ get_next_completion_match(int type, InsertionCompletionNext *st, Pos *ini) {
 
 	switch (type) {
 	case -1:
-		 break;
+		break;
 	case CTRL_X_PATH_PATTERNS:
 	case CTRL_X_PATH_DEFINES:
-		 get_next_include_file_completion(type);
-		 break;
+		get_next_include_file_completion(type);
+		break;
 
 	case CTRL_X_DICTIONARY:
 	case CTRL_X_THESAURUS:
-		 get_next_dict_tsr_completion(type, st->dict, st->dict_f);
-		 st->dict = NULL;
-		 break;
+		get_next_dict_tsr_completion(type, st->dict, st->dict_f);
+		st->dict = NULL;
+		break;
 
 	case CTRL_X_TAGS:
-		 get_next_tag_completion();
-		 break;
+		get_next_tag_completion();
+		break;
 
 	case CTRL_X_FILES:
-		 get_next_filename_completion();
-		 break;
+		get_next_filename_completion();
+		break;
 
 	case CTRL_X_CMDLINE:
 	case CTRL_X_CMDLINE_CTRL_X:
-		 get_next_cmdline_completion();
-		 break;
+		get_next_cmdline_completion();
+		break;
 
 	case CTRL_X_FUNCTION:
 		if (ctrl_x_mode_normal())  //Invoked by a func in 'cpt' option
@@ -18745,9 +18735,9 @@ prepare_cpt_compl_funcs(void) {
 
 	for (S p = cpt; *p;) {
 		while (*p == ',' || *p == ' ') //Skip delimiters
-			 p++;
+			p++;
 		if (*p == ZERO)
-			 break;
+			break;
 
 		cb = get_callback_if_cfn(p);
 		if (cb) {
@@ -18840,8 +18830,8 @@ ins_compl_get_exp(Pos* ini) {
 	st.cur_match_pos = (compl_dir_forward()) ? &st.last_match_pos : &st.first_match_pos;
 
 	if (cpt_sources_array != NULL && ctrl_x_mode_normal()
-		 && !ctrl_x_mode_line_or_eval()
-		 && !(compl_cont_status & CONT_LOCAL)
+		&& !ctrl_x_mode_line_or_eval()
+		&& !(compl_cont_status & CONT_LOCAL)
 	){
 		cpt_sources_index = 0;
 		if (isAutocomplActiveP) {
@@ -18862,7 +18852,7 @@ ins_compl_get_exp(Pos* ini) {
 						&& (!compl_started || st.found_all))
 		{
 			int status = process_next_cpt_value(OUT &st, OUT &type, &start_pos,
-				 cfc_has_mode(), OUT &may_advance_cpt_idx);
+				cfc_has_mode(), OUT &may_advance_cpt_idx);
 
 			if (status == INS_COMPL_CPT_END)
 				break;
@@ -18948,7 +18938,7 @@ ins_compl_get_exp(Pos* ini) {
 		//next or previous entry (if any) -- Acevedo
 		compl_curr_match = compl_dir_forward() ? compl_old_match->next : compl_old_match->prev;
 		if (!compl_curr_match)
-			 compl_curr_match = compl_old_match;
+			compl_curr_match = compl_old_match;
 	}
 	may_trigger_modechanged();
 
@@ -18967,8 +18957,8 @@ ins_compl_update_shown_match(void) {
 
 	while (!ins_compl_equal(compl_shown_match,
 		leader->c, (int)leader->len)
-		 && compl_shown_match->next != NULL
-		 && !is_first_match(compl_shown_match->next)
+		&& compl_shown_match->next != NULL
+		&& !is_first_match(compl_shown_match->next)
 	){
 		compl_shown_match = compl_shown_match->next;
 		leader = get_leader_for_startcol(compl_shown_match, true);
@@ -18977,8 +18967,8 @@ ins_compl_update_shown_match(void) {
 	//If we didn't find it searching forward, and compl_shows_dir is
 	//backward, find the last match.
 	if (compl_shows_dir_backward()
-		 && !ins_compl_equal(compl_shown_match, leader->c, (int)leader->len)
-		 && (!compl_shown_match->next || is_first_match(compl_shown_match->next))
+		&& !ins_compl_equal(compl_shown_match, leader->c, (int)leader->len)
+		&& (!compl_shown_match->next || is_first_match(compl_shown_match->next))
 	) {
 		while (!ins_compl_equal(compl_shown_match, leader->c, (int)leader->len)
 				&& compl_shown_match->prev != NULL
@@ -19190,7 +19180,7 @@ find_next_completion_match(
 			else
 				compl_shown_match = compl_shown_match->next;
 			found_end = (compl_first_match != NULL
-				 && (is_first_match(compl_shown_match->next) || is_first_match(compl_shown_match))
+				&& (is_first_match(compl_shown_match->next) || is_first_match(compl_shown_match))
 			);
 		} ei (compl_shows_dir_backward() && compl_shown_match->prev != NULL) {
 			found_end = is_first_match(compl_shown_match);
@@ -19292,8 +19282,8 @@ ins_compl_next(
 		return -1;
 
 	if (compl_leader.c
-			 && !match_at_original_text(compl_shown_match)
-			 && !compl_fuzzy_match
+			&& !match_at_original_text(compl_shown_match)
+			&& !compl_fuzzy_match
 	)
 		//Update "compl_shown_match" to the actually shown match
 		ins_compl_update_shown_match();
@@ -19406,10 +19396,10 @@ ins_compl_check_keys(int frequency, Boole in_compl_func) {
 	//Check for a typed key. Do use mappings, otherwise eeIsCtrlXKey() can't work correctly
 	Unt c = vpeekc_any();
 	if (c != ZERO
-		 //If test_override("char_avail", 1) was called, ignore characters
-		 //waiting in the typeahead buffer.
-		 && !disable_char_avail_for_testing
-	 ) {
+		//If test_override("char_avail", 1) was called, ignore characters
+		//waiting in the typeahead buffer.
+		&& !disable_char_avail_for_testing
+	) {
 		if (eeIsCtrlXKey(c) && c != Ctrl_X && c != Ctrl_R) {
 			c = safe_vgetc();   //Eat the character
 			compl_shows_dir = ins_compl_key2dir(c);
@@ -19422,7 +19412,7 @@ ins_compl_check_keys(int frequency, Boole in_compl_func) {
 				//Don't interrupt completion when the character wasn't typed,
 				//e.g., when doing @q to replay keys.
 				if (c != Ctrl_R && keyWasTypedG)
-					 compl_interrupted = true;
+					compl_interrupted = true;
 
 				vungetc(c);
 			}
@@ -19451,9 +19441,9 @@ ins_compl_key2dir(Unt c) {
 //Return true for keys that are used for completion only when the popup menu is visible.
 private Boole
 ins_compl_pum_key(Unt c) {
-	 return pum_visible() && (c == K_PAGEUP || c == K_KPAGEUP || c == K_S_UP
-			  || c == K_PAGEDOWN || c == K_KPAGEDOWN || c == K_S_DOWN
-			  || c == K_UP || c == K_DOWN);
+	return pum_visible() && (c == K_PAGEUP || c == K_KPAGEUP || c == K_S_UP
+			 || c == K_PAGEDOWN || c == K_KPAGEDOWN || c == K_S_DOWN
+			 || c == K_UP || c == K_DOWN);
 }
 
 //Decide the number of completions to move forward.
@@ -19463,7 +19453,7 @@ ins_compl_key2count(Unt c) {
 	if (ins_compl_pum_key(c) && c != K_UP && c != K_DOWN) {
 		int h = pum_get_height();
 		if (h > 3)
-			 h -= 2; //keep some context
+			h -= 2; //keep some context
 		return h;
 	}
 	return 1;
@@ -19495,13 +19485,13 @@ private Unt
 get_normal_compl_info(S line, int startcol, ColNr curs_col) {
 	if ((compl_cont_status & CONT_SOL) || ctrl_x_mode_path_defines()) {
 		if (!compl_status_adding()) {
-			 while (--startcol >= 0 && bookIsIdentifierChar(line[startcol]))
-				 {}
-			 compl_col += ++startcol;
-			 compl_length = curs_col - startcol;
+			while (--startcol >= 0 && bookIsIdentifierChar(line[startcol]))
+				{}
+			compl_col += ++startcol;
+			compl_length = curs_col - startcol;
 		}
 		if (p_ic) {
-			 compl_pattern.c = str_foldcase(line + compl_col, compl_length, NULL, 0);
+			compl_pattern.c = str_foldcase(line + compl_col, compl_length, NULL, 0);
 			if (!compl_pattern.c) {
 				compl_pattern.len = 0;
 				return FAIL;
@@ -19584,7 +19574,7 @@ get_normal_compl_info(S line, int startcol, ColNr curs_col) {
 	if (ctrl_x_mode_normal() && !(compl_cont_status & CONT_LOCAL) && curBook->o.complete) {
 		//^N completion, not complete() or ^X^N
 		if (setup_cpt_sources() == FAIL || prepare_cpt_compl_funcs() == FAIL)
-			 return FAIL;
+			return FAIL;
 	}
 
 	return OK;
@@ -19778,7 +19768,7 @@ get_userdefined_compl_info(ColNr curs_col, Callback* cb, int* startcol) {
 private Unt
 compl_get_info(S line, int startcol, ColNr curs_col, OUT Boole* line_invalid) {
 	if (ctrl_x_mode_normal() || ctrl_x_mode_register()
-		 || (ctrl_x_mode & CTRL_X_WANT_IDENT
+		|| (ctrl_x_mode & CTRL_X_WANT_IDENT
 		&& !thesaurus_func_complete(ctrl_x_mode))
 	) {
 		if (get_normal_compl_info(line, startcol, curs_col) != OK)
@@ -19841,7 +19831,7 @@ ins_compl_continue_search(S line) {
 		}
 		compl_cont_status |= CONT_ADDING | CONT_N_ADDS;
 		if (compl_length < 1)
-			 compl_cont_status &= CONT_LOCAL;
+			compl_cont_status &= CONT_LOCAL;
 	} ei (ctrl_x_mode_line_or_eval() || ctrl_x_mode_register())
 		compl_cont_status = CONT_ADDING | CONT_N_ADDS;
 	else
@@ -19907,8 +19897,8 @@ ins_compl_start(void) {
 			compl_col = curPor->cursor.col;
 			compl_lnum = curPor->cursor.lnum;
 		} ei (ctrl_x_mode_normal() && cfc_has_mode()) {
-			 compl_startpos = curPor->cursor;
-			 compl_cont_status &= CONT_S_IPOS;
+			compl_startpos = curPor->cursor;
+			compl_cont_status &= CONT_S_IPOS;
 		}
 	} else {
 		editSubmodePreMsgG = NULL;
@@ -20067,9 +20057,9 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 		if (compl_length > 1
 			|| compl_status_adding()
 			|| (ctrl_x_mode_not_default()
-				 && !ctrl_x_mode_path_patterns()
-				 && !ctrl_x_mode_path_defines()))
-			 compl_cont_status &= ~CONT_N_ADDS;
+				&& !ctrl_x_mode_path_patterns()
+				&& !ctrl_x_mode_path_defines()))
+			compl_cont_status &= ~CONT_N_ADDS;
 	}
 
 	if (compl_curr_match->flags & CP_CONT_S_IPOS)
@@ -20082,7 +20072,7 @@ insertModeCompletion(Unt c, Boole enable_pum) {
 
 	//Wait for the autocompletion delay to expire
 	if (isAutocomplActiveP && p_acl > 0 && !no_matches_found
-		 && motElapsedMs(matchCollectionStart) < p_acl
+		&& motElapsedMs(matchCollectionStart) < p_acl
 	) {
 		cursor_on();
 		setcursor();
@@ -20153,13 +20143,13 @@ quote_meta(S dest, S src, int len) {
 			//FALLTHROUGH
 		case '\\':
 			if (ctrl_x_mode_dictionary() || ctrl_x_mode_thesaurus())
-				 break;
+				break;
 			//FALLTHROUGH
 		case '^':      //currently it's not needed.
 		case '$':
 			m++;
 			if (dest != NULL)
-				 *dest++ = '\\';
+				*dest++ = '\\';
 			break;
 		}
 		if (dest)
@@ -20262,7 +20252,7 @@ remove_old_matches(void) {
 	for (current = compl_first_match; current != NULL; current = current->next) {
 		if (current->indexOfSourceInCpt < cpt_sources_index &&
 			(forward || (!forward && !insert_at)))
-			 insert_at = current;
+			insert_at = current;
 
 		if (current->indexOfSourceInCpt == cpt_sources_index) {
 			if (!sublist_start)
@@ -20576,14 +20566,14 @@ internal_format(
 		} else
 			leader_len = 0;
 
-	  //If the line doesn't start with a comment leader, then don't
-	  //start one in a following broken line.  Avoids that a %word
-	  //moved to the start of the next line causes all following lines to start with %.
-	  if (leader_len == 0)
+	 //If the line doesn't start with a comment leader, then don't
+	 //start one in a following broken line.  Avoids that a %word
+	 //moved to the start of the next line causes all following lines to start with %.
+	 if (leader_len == 0)
 			no_leader = true;
-	  if (!(flags & INSCHAR_FORMAT) && leader_len == 0 && !has_format_option(FO_WRAP))
+	 if (!(flags & INSCHAR_FORMAT) && leader_len == 0 && !has_format_option(FO_WRAP))
 			break;
-	  if ((startcol = curPor->cursor.col) == 0)
+	 if ((startcol = curPor->cursor.col) == 0)
 			break;
 
 		//find column of textwidth border
@@ -20603,11 +20593,11 @@ internal_format(
 
 		//Find position to break at. Stop at first entered white when 'formatoptions' has 'v'
 		while ((!fo_ins_blank && !has_format_option(FO_INS_VI))
-				 || (flags & INSCHAR_FORMAT)
-				 || curPor->cursor.lnum != insertStartG.lnum
-				 || curPor->cursor.col >= insertStartG.col
+				|| (flags & INSCHAR_FORMAT)
+				|| curPor->cursor.lnum != insertStartG.lnum
+				|| curPor->cursor.col >= insertStartG.col
 		){
-		  if (first_pass && c != ZERO) {
+		 if (first_pass && c != ZERO) {
 				cc = c;
 				first_pass = false;
 			} else
@@ -20624,9 +20614,9 @@ internal_format(
 					//group; we only need to know if it's more than one.
 					if (wcc < 2)
 						wcc++;
-			  }
+			 }
 
-			  if (curPor->cursor.col == 0 && WHITECHAR(cc))
+			 if (curPor->cursor.col == 0 && WHITECHAR(cc))
 					break;      //only spaces in front of text
 
 				//Don't break after a period when 'formatoptions' has 'p' and
@@ -20657,7 +20647,7 @@ internal_format(
 
 				foundcol = curPor->cursor.col;
 				if (curPor->cursor.col <= (ColNr)wantcol)
-					 break;
+					break;
 			} ei ((cc >= 0x100 || !utf_allow_break_before(cc)) && fo_multibyte){
 				Unt ncc;
 				int allow_break;
@@ -20677,7 +20667,7 @@ internal_format(
 					if (curPor->cursor.col != skip_pos && allow_break) {
 					foundcol = curPor->cursor.col;
 					if (curPor->cursor.col <= (ColNr)wantcol)
-						 break;
+						break;
 					}
 					curPor->cursor.col = col;
 				}
@@ -20692,10 +20682,10 @@ internal_format(
 				cc = gchar_cursor();
 
 				if (WHITECHAR(cc))
-					 continue;      //break with space
+					continue;      //break with space
 				//Don't break until after the comment leader.
 				if (curPor->cursor.col < leader_len)
-					 break;
+					break;
 
 				curPor->cursor.col = col;
 				skip_pos = curPor->cursor.col;
@@ -20714,9 +20704,9 @@ internal_format(
 					if (!ncc_allow_break && !fo_rigor_tw) {
 						//Enable at most 1 punct hang outside of textwidth.
 						if (curPor->cursor.col == startcol) {
-						   //We are inserting a non-breakable char, postpone
-						   //line break check to next insert.
-						   break;
+						  //We are inserting a non-breakable char, postpone
+						  //line break check to next insert.
+						  break;
 						}
 
 						//Neither cc nor ncc is ZERO if we are here, so it's safe to inc_cursor.
@@ -20731,8 +20721,8 @@ internal_format(
 						allow_break = (utf_allow_break(cc, ncc));
 
 						if (allow_break) {
-						   //Break only when we are not at end of line.
-						   break;
+						  //Break only when we are not at end of line.
+						  break;
 						}
 						curPor->cursor.col = col;
 					}
@@ -20764,43 +20754,43 @@ internal_format(
 		//Split the line just before the margin.
 		//Only insert/delete lines, but don't really redraw the window.
 		openLine(OPENLINE_DELSPACES + OPENLINE_MARKFIX
-				 + (fo_white_par ? OPENLINE_KEEPTRAIL : 0)
-				 + (doComments ? OPENLINE_DO_COM : 0)
-				 + OPENLINE_FORMAT
-				 + ((flags & INSCHAR_COM_LIST) ? OPENLINE_COM_LIST : 0),
-			 ((flags & INSCHAR_COM_LIST) ? second_indent : oldIndentG)
+				+ (fo_white_par ? OPENLINE_KEEPTRAIL : 0)
+				+ (doComments ? OPENLINE_DO_COM : 0)
+				+ OPENLINE_FORMAT
+				+ ((flags & INSCHAR_COM_LIST) ? OPENLINE_COM_LIST : 0),
+			((flags & INSCHAR_COM_LIST) ? second_indent : oldIndentG)
 		);
 		if (!(flags & INSCHAR_COM_LIST))
-			 oldIndentG = 0;
+			oldIndentG = 0;
 
 		//If a comment leader was inserted, may also do this on a following line.
 		if (did_do_comment)
-			 no_leader = false;
+			no_leader = false;
 
 		if (first_line) {
-			 if ((flags & INSCHAR_COM_LIST) == 0) {
-				 //This section is for auto-wrap of numeric lists. When not in insert mode (i.e.
-				 //format_lines()), the INSCHAR_COM_LIST flag will be set and openLine() will handle
-				 //it (as seen above). The code here (and in get_number_indent()) will recognize
-				 //comments if needed...
-				 if (second_indent < 0 && has_format_option(FO_Q_NUMBER))
-					  second_indent = get_number_indent(curPor->cursor.lnum - 1);
-				 if (second_indent >= 0) {
+			if ((flags & INSCHAR_COM_LIST) == 0) {
+				//This section is for auto-wrap of numeric lists. When not in insert mode (i.e.
+				//format_lines()), the INSCHAR_COM_LIST flag will be set and openLine() will handle
+				//it (as seen above). The code here (and in get_number_indent()) will recognize
+				//comments if needed...
+				if (second_indent < 0 && has_format_option(FO_Q_NUMBER))
+					 second_indent = get_number_indent(curPor->cursor.lnum - 1);
+				if (second_indent >= 0) {
 					if (leader_len > 0 && second_indent - leader_len > 0) {
-						 int padding = second_indent - leader_len;
+						int padding = second_indent - leader_len;
 
-						 //We started at the first_line of a numbered list that has a comment. the
-						 //openLine() function has inserted the proper comment leader and positioned
-						 //the cursor at the end of the split line. Now we add the additional whitespace
-						 //needed after the comment leader for the numbered list.
-						 for (int i = 0; i < padding; i++)
-						    ins_str(u8" ", 1);
-					 } else {
-						 (void)doSetIndent(second_indent, SIN_CHANGED);
-					 }
-				 }
-			 }
-			 first_line = false;
+						//We started at the first_line of a numbered list that has a comment. the
+						//openLine() function has inserted the proper comment leader and positioned
+						//the cursor at the end of the split line. Now we add the additional whitespace
+						//needed after the comment leader for the numbered list.
+						for (int i = 0; i < padding; i++)
+						   ins_str(u8" ", 1);
+					} else {
+						(void)doSetIndent(second_indent, SIN_CHANGED);
+					}
+				}
+			}
+			first_line = false;
 		}
 
 		//Check if cursor is not past the ZERO off the line, expression indent may have added
@@ -20845,12 +20835,12 @@ fmt_check_par(LineNr lnum, OUT int* leader_len, OUT S* leader_flags, int doComme
 		//Search for 'e' flag in comment leader flags.
 		flags = *leader_flags;
 		while (*flags && *flags != ':' && *flags != COM_END)
-			 ++flags;
+			++flags;
 	}
 
 	return (*skipwhite(ptr + *leader_len) == ZERO
-		 || (*leader_len > 0 && *flags == COM_END)
-		 || startPS(lnum, ZERO, false));
+		|| (*leader_len > 0 && *flags == COM_END)
+		|| startPS(lnum, ZERO, false));
 }
 
 //Return true when a paragraph starts in line "lnum". Return false when the

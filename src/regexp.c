@@ -1455,7 +1455,7 @@ reg_match_visual(void) {
 		if ((lnum == top.lnum && col < top.col)
 				|| (lnum == bot.lnum && col >= bot.col + 1))
 			return false;
-	} ei (mode == VIS_CTRL_V) {
+	} ei (mode == VIS_CTRL_Q) {
 		bookGetVirtualColInVirtualMode(wp, &top, &start, NULL, &end);
 		bookGetVirtualColInVirtualMode(wp, &bot, &start2, NULL, &end2);
 		if (start2 < start)

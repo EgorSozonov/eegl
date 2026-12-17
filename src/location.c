@@ -8531,19 +8531,19 @@ markAdjust(LineNr line1, LineNr line2, Long amount, Long amount_after, Boole adj
 
 			//topline and cursor position for portals into the same book other than curPor
 			if (port != curPor) {
-				if (port->topLine >= line1 && port->topLine <= line2) {
+				if (port->bookLine >= line1 && port->bookLine <= line2) {
 					if (amount == MAXLNUM) {    //topline is deleted
 						if (line1 <= 1)
-						   port->topLine = 1;
+						   port->bookLine = 1;
 						else
-						   port->topLine = line1 - 1;
-					} ei (port->topLine > line1)
+						   port->bookLine = line1 - 1;
+					} ei (port->bookLine > line1)
 						//Keep topline on the same line, unless inserting just
 						//above it (we probably want to see that line then)
-						port->topLine += amount;
+						port->bookLine += amount;
 					port->topFill = 0;
-				} ei (amount_after && port->topLine > line2) {
-					port->topLine += amount_after;
+				} ei (amount_after && port->bookLine > line2) {
+					port->bookLine += amount_after;
 					port->topFill = 0;
 				}
 				if (port->cursor.lnum >= line1 && port->cursor.lnum <= line2) {
@@ -14415,7 +14415,7 @@ prepare_search_hl(Portal* po, Match* search_hl, LineNr lnum) {
 		if (match->rm.regprog && match->lnum == 0 && re_multiline(match->rm.regprog)) {
 			if (match->first_lnum == 0) {
 				for (match->first_lnum = lnum;
-					  match->first_lnum > po->topLine; --match->first_lnum
+					  match->first_lnum > po->bookLine; --match->first_lnum
 				)
 					if (getFoldsPortal(po, match->first_lnum - 1, NULL, NULL, true, NULL))
 						break;

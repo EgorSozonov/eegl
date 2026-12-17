@@ -12386,8 +12386,8 @@ free_all_mem(void) {
 
 	//Clear registers.
 	clear_registers();
-	ResetRedobuff();
-	ResetRedobuff();
+	inpResetRedoBuff();
+	inpResetRedoBuff();
 
 	//hilite info
 	freeHilites();

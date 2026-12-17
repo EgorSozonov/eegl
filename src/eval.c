@@ -4622,7 +4622,7 @@ var2fpos(
 			whUpdateTopline();
 			//In silent Ex mode topline is zero, but that's not a valid line
 			//number; use one instead.
-			pos.lnum = curPor->topLine > 0 ? curPor->topLine : 1;
+			pos.lnum = curPor->bookLine > 0 ? curPor->bookLine : 1;
 			return &pos;
 		} ei (name[1] == '$') {  //"w$": last visible line
 			validate_botline();
@@ -8223,7 +8223,7 @@ f_setbufvar(Var* argvars, Var*) {
 		AutocommSave   aco;
 		//safe the current portal position, it could change because of 'scrollbind' portal-local
 		//options
-		LineNr old_topline = curPor->topLine;
+		LineNr old_topline = curPor->bookLine;
 
 		//Set curBook to be our book, temporarily.
 		auCommPrepareBook(&aco, book);
@@ -8234,7 +8234,7 @@ f_setbufvar(Var* argvars, Var*) {
 			//reset notion of book
 			auCommRestoreBook(&aco);
 		}
-		curPor->topLine = old_topline;
+		curPor->bookLine = old_topline;
 	} else {
 		S bufvarname = alloc(STRLEN(varname) + 3);
 		Book* curBookSaved = curBook;

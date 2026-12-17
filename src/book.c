@@ -4399,20 +4399,20 @@ mf_sync(MemFile* mfp, Unt flags) {
 	//Then we only try to write blocks within the existing file. If that also fails then we give up.
 	int status = OK;
 	BlockHeader* hp;
-	for (hp = mfp->usedLast; hp != NULL; hp = hp->bh_prev) {
-		if (((flags & MFS_ALL) || hp->bh_bnum >= 0)
+	for (hp = mfp->usedLast; hp; hp = hp->bh_prev) {
+		if (((flags & MFS_ALL) != 0 || hp->bh_bnum >= 0)
 			&& (hp->bh_flags & BH_DIRTY)
 			&& (status == OK || (hp->bh_bnum >= 0
 				 && hp->bh_bnum < mfp->pagesInFile))
 		) {
-			if ((flags & MFS_ZERO) && hp->bh_bnum != 0)
+			if ((flags & MFS_ZERO) != 0 && hp->bh_bnum != 0)
 				continue;
 			if (mf_write(mfp, hp) == FAIL) {
 				if (status == FAIL)   //double error: quit syncing
 					break;
 				status = FAIL;
 			}
-			if (flags & MFS_STOP) {
+			if ((flags & MFS_STOP) != 0) {
 				//Stop when char available now.
 				if (ui_char_avail())
 					break;
@@ -4428,7 +4428,7 @@ mf_sync(MemFile* mfp, Unt flags) {
 	if (!hp || status == FAIL)
 		mfp->mf_dirty = MF_DIRTY_NO;
 
-	if ((flags & MFS_FLUSH) != 0 && p_sws && eeFsync(mfp->fd) != 0)
+	if ((flags & MFS_FLUSH) != 0 && p_sws && fsync(mfp->fd) != 0)
 		status = FAIL;
 
 	gotInterruptG |= gotInterruptG_save;
@@ -5404,8 +5404,8 @@ f_deletebufline(Var *argvars, OUT Var* returnVar) {
 			if (po->cursor.lnum > po->book->mem.lineCount)
 				po->cursor.lnum = po->book->mem.lineCount;
 			po->cacheState = 0;
-			if (po->cursor.lnum <= po->topLine)
-				po->topLine = 1;
+			if (po->cursor.lnum <= po->bookLine)
+				po->bookLine = 1;
 		}
 	}
 	poRefreshCursorCol();
@@ -6943,7 +6943,7 @@ bookOpenFromInvo(
 
 	//need to set topLine, unless some autocommand already did that.
 	if (!(curPor->cacheState & VALID_TOPLINE)) {
-		curPor->topLine = 1;
+		curPor->bookLine = 1;
 		curPor->topFill = 0;
 	}
 	applyAutocommsRetval(EVENT_BUFENTER, NULL, NULL, false, curBook, &retval);
@@ -8097,7 +8097,7 @@ enterBook(Book* book){
 		//check if file changed
 		(void)bookCheckTimestamp(curBook);
 
-		curPor->topLine = 1;
+		curPor->bookLine = 1;
 		curPor->topFill = 0;
 		applyAutocomms(EVENT_BUFENTER, NULL, NULL, false, curBook);
 		applyAutocomms(EVENT_BUFWINENTER, NULL, NULL, false, curBook);
@@ -8110,7 +8110,7 @@ enterBook(Book* book){
 
 	check_arg_idx(curPor);      //check for valid arg_idx
 	//when autocmds didn't change it
-	if (curPor->topLine == 1 && !curPor->wasTopLineSet)
+	if (curPor->bookLine == 1 && !curPor->wasTopLineSet)
 		scroll_cursor_halfway(false, false);   //redisplay at correct position
 
 	curBook->lastUsed = eeTime();
@@ -10140,9 +10140,9 @@ get_rel_pos(Portal* po, S buf, int buflen){
 
 	if (buflen < 3) //need at least 3 chars for writing
 		return 0;
-	above = po->topLine - 1;
-	above += diff_check_fill(po, po->topLine) - po->topFill;
-	if (po->topLine == 1 && po->topFill >= 1)
+	above = po->bookLine - 1;
+	above += diff_check_fill(po, po->bookLine) - po->topFill;
+	if (po->bookLine == 1 && po->topFill >= 1)
 		above = 0; //All book lines are displayed and there is an
 					  //indication of filler lines, that can be considered seeing all lines.
 	below = po->book->mem.lineCount - po->bottomLine + 1;
@@ -10780,7 +10780,7 @@ bookStartEditingFile(
 	//End Visual mode before switching to another book, so the text can be copied into the
 	//selection book. Careful: may trigger ModeChanged() autocommand
 	//Should we block autocommands here?
-	reset_VIsual();
+	whResetVisual();
 
 	//autocommands freed portal :(
 	if (oldPort && !portalIsValid(oldPort))
@@ -11096,7 +11096,7 @@ bookStartEditingFile(
 
 		//Careful: bookOpenFromInvo() and applyAutocomms() may change the current buffer and portal
 		orig_pos = curPor->cursor;
-		topline = curPor->topLine;
+		topline = curPor->bookLine;
 		if (!oldbuf) {    //need to read the file
 			//Don't use the swap-exists dialog for a popup window, can't edit the buffer.
 			if (PORTAL_IS_POPUP(curPor))
@@ -11132,7 +11132,7 @@ bookStartEditingFile(
 				newcol = curPor->cursor.col;
 			}
 		}
-		if (curPor->topLine == topline)
+		if (curPor->bookLine == topline)
 			 topline = 0;
 
 		//Even when cursor didn't move we need to recompute topline.
@@ -11205,7 +11205,7 @@ bookStartEditingFile(
 		if (topline == 0 && !command)
 			*so_ptr = 9999;      //force cursor halfway the portal
 		whUpdateTopline();
-		curPor->scbindPos = curPor->topLine;
+		curPor->scbindPos = curPor->bookLine;
 		*so_ptr = n;
 		drawCurBookLater(UPD_NOT_VALID);   //redraw this buffer later
 	}
@@ -12466,7 +12466,7 @@ endOfName:
 	//assures it has been written to disk and we don't lose it. For a device do try the fsync()
 	//but don't complain if it does not work (could be a pipe). If the @fsync option is off,
 	//don't fsync(). Useful for laptops.
-	if (p_fs && eeFsync(fd) != 0 && !device) {
+	if (p_fs && fsync(fd) != 0 && !device) {
 		errmsg = (S)_(e_fsync_failed);
 		end = 0;
 	}
@@ -14438,9 +14438,9 @@ find_visible_prop(
 
 	//bottomLine may not have been updated yet.
 	validate_botline_win(wp);
-	for (LineNr lnum = wp->topLine; lnum < wp->bottomLine; ++lnum) {
+	for (LineNr lnum = wp->bookLine; lnum < wp->bottomLine; ++lnum) {
 		S props;
-		int   count = get_text_props(OUT &props, wp->book, lnum, false);
+		int count = get_text_props(OUT &props, wp->book, lnum, false);
 		for (int i = 0; i < count; ++i) {
 			MEMMOVE(prop, props + i * sizeof(TextProp), sizeof(TextProp));
 			if (prop->type == type_id && (id == UNT || prop->id == id)) {

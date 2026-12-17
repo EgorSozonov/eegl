@@ -690,8 +690,8 @@ insert_reg(Unt regname, int literally_arg) {  // insert literally, not as if typ
 				if (regname == '-' && y_current->y_type == MCHAR) {
 					int dir = BACKWARD;
 
-					AppendCharToRedobuff(Ctrl_R);
-					AppendCharToRedobuff(regname);
+					inpAppendCharToRedoBuff(Ctrl_R);
+					inpAppendCharToRedoBuff(regname);
 					do_put(regname, NULL, dir, 1L, PUT_CURSEND);
 				} else {
 					stuffescaped(y_current->y_array[i].c, literally);

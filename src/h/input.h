@@ -16,14 +16,13 @@ int readbuf1_empty(void);
 void typeahead_noflush(int c);
 void inpFlushBuffers(FlushBuffers flush_typeahead);
 void inpFlushIfNotSilent(void);
-void ResetRedobuff(void);
-void CancelRedo(void);
+void inpResetRedoBuff(void);
 void saveRedobuff(SaveRedo* save_redo);
 void restoreRedobuff(SaveRedo* save_redo);
 void inpAppendToRedoBuff(S s);
 void inpAppendLitToRedoBuff(S str, int len);
 void inpAppendSpecToRedoBuff(S s);
-void AppendCharToRedobuff(Unt c);
+void inpAppendCharToRedoBuff(Unt c);
 void inpAppendNumberToRedoBuff(Long n);
 void stuffReadbuff(S s);
 void stuffRedoReadbuff(S s);
@@ -43,7 +42,7 @@ int insertIntoTypebuf(
 	Boole nottyped,
 	Boole silent
 );
-int ins_char_typebuf(int c, int modifiers);
+int ins_char_typebuf(Unt c, Unt modifiers);
 int typebuf_changed(int changeCnt);
 int typebuf_typed(void);
 int typebuf_maplen(void);

@@ -8645,7 +8645,7 @@ c_syncbind(Invocation*) {
 
 	//determine max topline
 	if (curPor->o.diff) {
-		topline = curPor->topLine;
+		topline = curPor->bookLine;
 		FOR_ALL_PORTALS(po) {
 			if (po->o.diff && po->book) {
 				y = po->book->mem.lineCount - curPor->o.scrollOff;
@@ -8664,7 +8664,7 @@ c_syncbind(Invocation*) {
 	FOR_ALL_PORTALS(curPor) {
 		if (curPor->o.diff) {
 			curBook = curPor->book;
-			y = topline - curPor->topLine;
+			y = topline - curPor->bookLine;
 			if (y > 0)
 				scrollup(y, true);
 			else
@@ -11550,7 +11550,6 @@ u_write_undo(S name, Boole forceit, Book* book, Arr(Byte) hash) {
 #ifdef U_DEBUG
 	int headers_written = 0;
 #endif
-	int fd;
 	int write_ok = false;
 	int st_old_valid = false;
 	FileStat st_old;
@@ -11589,7 +11588,7 @@ u_write_undo(S name, Boole forceit, Book* book, Arr(Byte) hash) {
 	if (mch_getperm(file_name) >= 0) {
 		if (!name || !forceit) {
 			//Check we can read it and it's an undo file.
-			fd = open((char *)file_name, O_RDONLY|O_EXTRA, 0);
+			int fd = open((char *)file_name, O_RDONLY|O_EXTRA, 0);
 			if (fd < 0) {
 				if (p_verbose > 0)
 					verbose_enter();
@@ -11625,7 +11624,7 @@ u_write_undo(S name, Boole forceit, Book* book, Arr(Byte) hash) {
 		goto theend;
 	}
 
-	fd = open((char *)file_name, O_CREAT|O_EXTRA|O_WRONLY|O_EXCL|O_NOFOLLOW, perm);
+	int fd = open((char *)file_name, O_CREAT|O_EXTRA|O_WRONLY|O_EXCL|O_NOFOLLOW, perm);
 	if (fd < 0) {
 		showErrFmtMsg(_(e_cannot_open_undo_file_for_writing_str), file_name);
 		goto theend;
@@ -11703,7 +11702,7 @@ u_write_undo(S name, Boole forceit, Book* book, Arr(Byte) hash) {
 	}
 #endif
 
-	if (p_fs && fflush(fp) == 0 && eeFsync(fd) != 0)
+	if (p_fs && fflush(fp) == 0 && fsync(fd) != 0)
 		write_ok = false;
 
 write_error:
@@ -13640,10 +13639,10 @@ changed_common(
 			//such a degree that nothing will be visible anymore, accounting
 			//for 'smoothscroll' <<< or 'listchars' "precedes" marker.
 			if (po->skipCol > 0
-				&& (last < po->topLine
-					 || (po->topLine >= lnum
-						    && po->topLine < lnume
-						    && linetabsize_eol(po, po->topLine) <= po->skipCol + sms_marker_overlap(po, -1)
+				&& (last < po->bookLine
+					 || (po->bookLine >= lnum
+						    && po->bookLine < lnume
+						    && linetabsize_eol(po, po->bookLine) <= po->skipCol + sms_marker_overlap(po, -1)
 						 )
 					)
 			) {
@@ -13716,7 +13715,7 @@ changed_common(
 			//Take care of side effects for setting topLine when folds have
 			//changed.  Esp. when the book was changed in another portal.
 			if (hasAnyFolding(po)) {
-				set_topline(po, po->topLine);
+				set_topline(po, po->bookLine);
 			}
 			//If lines have been added or removed, relative numbering always
 			//requires an update. Even if cursor didn't move.
@@ -17442,7 +17441,7 @@ cursor_pos_info(Bag* dict) {
 				max_pos = visStartG;
 			}
 
-			if (visModeG == VIS_CTRL_V) {
+			if (visModeG == VIS_CTRL_Q) {
 				oparg.isVisual = 1;
 				oparg.block_mode = true;
 				oparg.opTy = OP_NOP;
@@ -17474,7 +17473,7 @@ cursor_pos_info(Bag* dict) {
 				Long len = 0L;
 
 				switch (visModeG) {
-				case VIS_CTRL_V:
+				case VIS_CTRL_Q:
 					virtual_op = virtual_active();
 					block_prep(&oparg, OUT &bd, lnum, false);
 					virtual_op = MAYBE;
@@ -17518,7 +17517,7 @@ cursor_pos_info(Bag* dict) {
 
 		if (!dict) {
 			if (visIsActiveG) {
-				if (visModeG == VIS_CTRL_V && curPor->cursWant < MAXCOL) {
+				if (visModeG == VIS_CTRL_Q && curPor->cursWant < MAXCOL) {
 					 bookGetLeftRightVcols(curPor, &min_pos, &max_pos, &min_pos.col, &max_pos.col);
 					 eeSnprintf(buf1, sizeof(buf1), _("%ld Cols; "),
 						 (Long)(oparg.end_vcol - oparg.start_vcol + 1));
@@ -17720,7 +17719,7 @@ private void
 get_op_vcol(Operator* oper, ColNr redo_visStartG_vcol, int initial) { //adjust position for selectmode
 	ColNr start, end;
 
-	if (visModeG != VIS_CTRL_V || (!initial && oper->end.col < (int)curPor->width))
+	if (visModeG != VIS_CTRL_Q || (!initial && oper->end.col < (int)curPor->width))
 		return;
 
 	oper->block_mode = true;
@@ -17818,7 +17817,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				visIsActiveG = true;
 				visStartG = oper->start;
 			}
-			visModeG = VIS_CTRL_V;
+			visModeG = VIS_CTRL_Q;
 			visReselectG = false;
 		}
 
@@ -17847,7 +17846,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				//doCommand() has stored the first typed line in "repeatCommlineG". When several lines
 				//are typed repeating won't be possible.
 				if (repeatCommlineG == NULL)
-					ResetRedobuff();
+					inpResetRedoBuff();
 				else {
 					if (aArg->cmdchar == ':')
 						inpAppendLitToRedoBuff(repeatCommlineG, -1);
@@ -17951,13 +17950,13 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				if (curPor->cursWant == MAXCOL)
 					 visReselVcolG = MAXCOL;
 				else {
-					if (visModeG != VIS_CTRL_V) {
+					if (visModeG != VIS_CTRL_Q) {
 						bookGetVirtualColInVirtualMode(
 							curPor, &(oper->end), NULL, NULL, &oper->end_vcol
 						);
 					}
-					if (visModeG == VIS_CTRL_V || oper->line_count <= 1) {
-						if (visModeG != VIS_CTRL_V) {
+					if (visModeG == VIS_CTRL_Q || oper->line_count <= 1) {
+						if (visModeG != VIS_CTRL_Q) {
 							bookGetVirtualColInVirtualMode(
 								 curPor, &(oper->start), &oper->start_vcol, NULL, NULL
 							);
@@ -18025,7 +18024,7 @@ doExecuteVisualOperator(ActionArg* aArg, int old_col, int clipbYank) {
 				oper->motion_type = MLINE;
 			else {
 				oper->motion_type = MCHAR;
-				if (visModeG != VIS_CTRL_V && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
+				if (visModeG != VIS_CTRL_Q && *ml_get_pos(&(oper->end)) == ZERO && (!virtual_op)) {
 					oper->inclusive = false;
 					//Try to include the newline, unless it's an operator that works on lines only.
 					if (!op_on_lines(oper->opTy) && oper->end.lnum < curBook->mem.lineCount) {

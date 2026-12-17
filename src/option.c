@@ -1886,7 +1886,7 @@ did_set_diff(OptionChange* cha) {
 	if (cha->newVal.boole)
 		return null;
 	normPostProcessScrollbind(false);
-	curPor->scbindPos = curPor->topLine;
+	curPor->scbindPos = curPor->bookLine;
 	return NULL;
 }
 

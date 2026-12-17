@@ -1321,7 +1321,7 @@ mainLoop(Boole inCommPort) {  //true when working in the command-line window
 				last_cursormoved = curPor->cursor;
 			}
 
-			//Ensure curPor->topLine and curPor->leftCol are up to date before triggering a
+			//Ensure curPor->bookLine and curPor->leftCol are up to date before triggering a
 			//WinScrolled autocommand.
 			whUpdateTopline();
 			whValidateCursor();
@@ -5367,21 +5367,21 @@ appendToBook(Book* book, S msg, Channel* channel, ChannelFdKind part) {
 	}
 
 	if (book->countPortals > 0) {
-		Portal   *wp;
-		FOR_ALL_PORTALS(wp) {
-			if (wp->book == book) {
+		Portal* po;
+		FOR_ALL_PORTALS(po) {
+			if (po->book == book) {
 				int move_cursor = save_write_to
-						 ? wp->cursor.lnum == lnum + 1
-						 : (wp->cursor.lnum == lnum && wp->cursor.col == 0);
+						 ? po->cursor.lnum == lnum + 1
+						 : (po->cursor.lnum == lnum && po->cursor.col == 0);
 
 				//If the cursor is at or above the new line, move it one line
-				//down.  If the topline is outdated update it now.
-				if (move_cursor || wp->topLine > book->mem.lineCount) {
+				//down.  If the bookline is outdated, update it now.
+				if (move_cursor || po->bookLine > book->mem.lineCount) {
 					Portal *save_curPor = curPor;
 
 					if (move_cursor)
-						++wp->cursor.lnum;
-					curPor = wp;
+						++po->cursor.lnum;
+					curPor = po;
 					curBook = curPor->book;
 					scroll_cursor_bot(0, false);
 					curPor = save_curPor;
@@ -9978,7 +9978,7 @@ put_view(
 		} ei (fprintf(fd,
 				 "let s:l = %ld - ((%ld * winheight(0) + %ld) / %ld)",
 				 (Long)wp->cursor.lnum,
-				 (Long)(wp->cursor.lnum - wp->topLine),
+				 (Long)(wp->cursor.lnum - wp->bookLine),
 				 (Long)wp->height / 2, (Long)wp->height) < 0)
 			 return FAIL;
 

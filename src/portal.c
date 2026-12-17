@@ -1616,7 +1616,7 @@ init(Portal* newp, Portal* oldp, Unt) {
 	newp->cacheState = 0;
 	newp->cursWant = oldp->cursWant;
 	newp->setCursWant = oldp->setCursWant;
-	newp->topLine = oldp->topLine;
+	newp->bookLine = oldp->bookLine;
 	newp->topFill = oldp->topFill;
 	newp->prevContextMark = oldp->prevContextMark;
 	newp->prevPrevContextMark = oldp->prevPrevContextMark;
@@ -2353,7 +2353,7 @@ initEmptyPortal(OUT Portal* po) {
 	po->prevContextMark.col = 0;
 	po->prevPrevContextMark.lnum = 0;
 	po->prevPrevContextMark.col = 0;
-	po->topLine = 1;
+	po->bookLine = 1;
 	po->topFill = 0;
 	po->bottomLine = 2;
 	po->cacheState = 0;
@@ -2765,7 +2765,7 @@ pub void
 portSnapshotScrollSizes(void) {
 	Portal* po;
 	FOR_ALL_PORTALS(po) {
-		po->lastTopline = po->topLine;
+		po->lastTopline = po->bookLine;
 		po->lastTopFill = po->topFill;
 		po->lastSkipCol = po->skipCol;
 		po->lastWidth = po->width;
@@ -2878,7 +2878,7 @@ checkWhichPortalsResized(
 		}
 
 		int scroll_changed = !ignore_scroll
-					&& (po->lastTopline != po->topLine
+					&& (po->lastTopline != po->bookLine
 					|| po->lastTopFill != po->topFill
 					|| po->lastSkipCol != po->skipCol);
 		if (scroll_changed
@@ -2889,7 +2889,7 @@ checkWhichPortalsResized(
 			//Add info about this portal to the v:event dictionary.
 			int width = po->width - po->lastWidth;
 			int height = po->height - po->lastHeight;
-			int topline = po->topLine - po->lastTopline;
+			int topline = po->bookLine - po->lastTopline;
 			int topfill = po->topFill - po->lastTopFill;
 			int skipcol = po->skipCol - po->lastSkipCol;
 			Bag *d = makePortInfoDict(width, height, topline, topfill, skipcol);
@@ -4597,7 +4597,7 @@ allocPortal(Portal* after, int hidden) {
 	newPort->width = COLUMNS_WITHOUT_TPL();
 
 	//position the display and the cursor at the top of the file.
-	newPort->topLine = 1;
+	newPort->bookLine = 1;
 	newPort->topFill = 0;
 	newPort->bottomLine = 2;
 	newPort->cursor.lnum = 1;
@@ -5647,7 +5647,7 @@ plines_m_win(Portal *wp, LineNr first, LineNr last, int max) {
 			++count;       //count 1 for "+-- folded" line
 			first += x;
 		} else {
-			if (first == wp->topLine)
+			if (first == wp->bookLine)
 				count += plines_win_nofill(wp, first, false) + wp->topFill;
 			else
 				count += plines_win(wp, first, false);
@@ -5713,7 +5713,7 @@ scroll_to_fraction(Portal* po, int prevHeight) {
 	//- portal height is sufficient to display the whole book and first line is visible.
 	if (height > 0
 		&& (!po->o.diff || po == curPor)
-		&& (height < po->book->mem.lineCount || po->topLine > 1)
+		&& (height < po->book->mem.lineCount || po->bookLine > 1)
 	) {
 		//Find a value for topLine that shows the cursor at the same
 		//relative position in the portal as before (more or less).
@@ -5755,7 +5755,7 @@ scroll_to_fraction(Portal* po, int prevHeight) {
 					break;
 				}
 				--lnum;
-				if (lnum == po->topLine)
+				if (lnum == po->bookLine)
 					line_size = plines_win_nofill(po, lnum, true) + po->topFill;
 				else
 					line_size = plines_win(po, lnum, true);
@@ -5969,7 +5969,7 @@ check_lnums_both(int do_curPor, int nested) {
 			if (!nested) {
 				//save the original cursor position and topline
 				po->cursorSaved.cursor_save = po->cursor;
-				po->cursorSaved.topLineSave = po->topLine;
+				po->cursorSaved.topLineSave = po->bookLine;
 			}
 
 			need_adjust = po->cursor.lnum > curBook->mem.lineCount;
@@ -5979,12 +5979,12 @@ check_lnums_both(int do_curPor, int nested) {
 				//save the (corrected) cursor position
 				po->cursorSaved.cursor_corr = po->cursor;
 
-			need_adjust = po->topLine > curBook->mem.lineCount;
+			need_adjust = po->bookLine > curBook->mem.lineCount;
 			if (need_adjust)
-				po->topLine = curBook->mem.lineCount;
+				po->bookLine = curBook->mem.lineCount;
 			if (need_adjust || !nested)
 				//save the (corrected) topline
-				po->cursorSaved.topLineCorr = po->topLine;
+				po->cursorSaved.topLineCorr = po->bookLine;
 		}
 	}
 }
@@ -6019,8 +6019,8 @@ reset_lnums(void) {
 					  && po->cursorSaved.cursor_save.lnum != 0) {
 				po->cursor = po->cursorSaved.cursor_save;
 			}
-			if (po->cursorSaved.topLineCorr == po->topLine && po->cursorSaved.topLineSave != 0)
-				po->topLine = po->cursorSaved.topLineSave;
+			if (po->cursorSaved.topLineCorr == po->bookLine && po->cursorSaved.topLineSave != 0)
+				po->bookLine = po->cursorSaved.topLineSave;
 			if (po->cursorSaved.topLineSave > po->book->mem.lineCount)
 				po->cacheState &= ~VALID_TOPLINE;
 		}
@@ -6558,7 +6558,7 @@ get_win_info(Portal* po, short tpnr, short winnr) {
 	bagAddNumber(bag, u8"winid", po->id);
 	bagAddNumber(bag, u8"height", po->height);
 	bagAddNumber(bag, u8"winrow", po->windowRow + 1);
-	bagAddNumber(bag, u8"topline", po->topLine);
+	bagAddNumber(bag, u8"topline", po->bookLine);
 	bagAddNumber(bag, u8"botline", po->bottomLine - 1);
 	bagAddNumber(bag, u8"width", po->width);
 	bagAddNumber(bag, u8"wincol", po->windowCol + 1);
@@ -7063,10 +7063,10 @@ f_winrestview(Arr(Var) argvars, Var*) {
 	portalNewWidth(curPor, curPor->width);
 	didChangePortalSettingCurPor();
 
-	if (curPor->topLine <= 0)
-		curPor->topLine = 1;
-	if (curPor->topLine > curBook->mem.lineCount)
-		curPor->topLine = curBook->mem.lineCount;
+	if (curPor->bookLine <= 0)
+		curPor->bookLine = 1;
+	if (curPor->bookLine > curBook->mem.lineCount)
+		curPor->bookLine = curBook->mem.lineCount;
 	check_topfill(curPor, true);
 }
 
@@ -7081,7 +7081,7 @@ f_winsaveview(Arr(Var), Var* returnVar) {
 	update_curswant();
 	bagAddNumber(dict, u8"curswant", (Long)curPor->cursWant);
 
-	bagAddNumber(dict, u8"topline", (Long)curPor->topLine);
+	bagAddNumber(dict, u8"topline", (Long)curPor->bookLine);
 	bagAddNumber(dict, u8"topfill", (Long)curPor->topFill);
 	bagAddNumber(dict, u8"skipcol", (Long)curPor->skipCol);
 }
@@ -10124,12 +10124,12 @@ popup_drag(Portal* po) {
 	adjustPosition(po);
 }
 
-//Set pup.firstLine to match the current "po->topLine".
+//Set pup.firstLine to match the current "po->bookLine".
 pub void
 popup_set_firstline(Portal* po) {
 	Unt height = po->height;
 
-	po->pup.firstLine = po->topLine;
+	po->pup.firstLine = po->bookLine;
 	adjustPosition(po);
 
 	//we don't want the popup to get smaller, decrement the first line until it doesn't
@@ -10156,23 +10156,23 @@ popup_handle_scrollbar_click(Portal* po, int row, int col) {
 		return;
 
 	int height = popup_height(po);
-	int netopLine = po->topLine;
+	int netopLine = po->bookLine;
 
 	if (row >= height / 2) {
 		//Click in lower half, scroll down.
-		if (po->topLine < po->book->mem.lineCount)
+		if (po->bookLine < po->book->mem.lineCount)
 			++netopLine;
-	} ei (po->topLine > 1)
+	} ei (po->bookLine > 1)
 		//click on upper half, scroll up.
 		--netopLine;
 
-	if (netopLine == po->topLine)
+	if (netopLine == po->bookLine)
 		return;
 
 	set_topline(po, netopLine);
 	if (po == curPor) {
-		if (po->cursor.lnum < po->topLine) {
-			po->cursor.lnum = po->topLine;
+		if (po->cursor.lnum < po->bookLine) {
+			po->cursor.lnum = po->bookLine;
 			check_cursor();
 		} ei (po->cursor.lnum >= po->bottomLine) {
 			po->cursor.lnum = po->bottomLine - 1;
@@ -10354,23 +10354,23 @@ check_highlight(Bag* dict, S name, OUT Unt* pval) {
 //Scroll to show the line with the cursor.
 private void
 scrollToCurrent(Portal* po) {
-	if (po->cursor.lnum < po->topLine)
-		po->topLine = po->cursor.lnum;
+	if (po->cursor.lnum < po->bookLine)
+		po->bookLine = po->cursor.lnum;
 	ei (po->cursor.lnum >= po->bottomLine && (po->cacheState & VALID_BOTLINE)) {
-		po->topLine = po->cursor.lnum - po->height + 1;
-		if (po->topLine < 1)
-			 po->topLine = 1;
-		ei (po->topLine > po->book->mem.lineCount)
-			 po->topLine = po->book->mem.lineCount;
-		while (po->topLine < po->cursor.lnum
-				&& po->topLine < po->book->mem.lineCount
-				&& plines_m_win(po, po->topLine, po->cursor.lnum, po->height + 1) > (int)po->height)
-			++po->topLine;
+		po->bookLine = po->cursor.lnum - po->height + 1;
+		if (po->bookLine < 1)
+			 po->bookLine = 1;
+		ei (po->bookLine > po->book->mem.lineCount)
+			 po->bookLine = po->book->mem.lineCount;
+		while (po->bookLine < po->cursor.lnum
+				&& po->bookLine < po->book->mem.lineCount
+				&& plines_m_win(po, po->bookLine, po->cursor.lnum, po->height + 1) > (int)po->height)
+			++po->bookLine;
 	}
 
 	//Don't let "firstline" cause a scroll.
 	if (po->pup.firstLine > 0)
-		po->pup.firstLine = po->topLine;
+		po->pup.firstLine = po->bookLine;
 }
 
 //Get the sign group name for portal "po". Return a pointer to a static buffer, overwritten on the
@@ -10657,7 +10657,7 @@ applyParams(Portal* po, Bag* params, int create) {
 		ei (po->cursor.lnum < po->pup.firstLine
 			|| po->cursor.lnum >= (int)(po->pup.firstLine + po->height))
 			 po->cursor.lnum = po->pup.firstLine;
-		po->topLine = po->pup.firstLine;
+		po->bookLine = po->pup.firstLine;
 		po->cacheState &= ~VALID_BOTLINE;
 	}
 
@@ -10919,11 +10919,11 @@ adjustPosition(Portal* po) {
 
 	//start at the desired first line
 	if (po->pup.firstLine > 0)
-		po->topLine = po->pup.firstLine;
-	if (po->topLine < 1)
-		po->topLine = 1;
-	ei (po->topLine > po->book->mem.lineCount)
-		po->topLine = po->book->mem.lineCount;
+		po->bookLine = po->pup.firstLine;
+	if (po->bookLine < 1)
+		po->bookLine = 1;
+	ei (po->bookLine > po->book->mem.lineCount)
+		po->bookLine = po->book->mem.lineCount;
 
 	//Compute width based on longest text line and the 'wrap' option. Use a minimum width of one,
 	//so that something shows when there is no text. When "firstline" is -1 then start with the
@@ -10932,7 +10932,7 @@ adjustPosition(Portal* po) {
 	if (po->pup.firstLine < 0)
 		lnum = po->book->mem.lineCount;
 	else
-		lnum = po->topLine;
+		lnum = po->bookLine;
 	while (lnum >= 1 && lnum <= po->book->mem.lineCount) {
 		int len;
 		int width = po->width;
@@ -10980,7 +10980,7 @@ adjustPosition(Portal* po) {
 
 		//do not use the width of lines we're not going to show
 		if (maxheight > 0
-				&& ((po->pup.firstLine >= 0 ? lnum - po->topLine : po->book->mem.lineCount - lnum)
+				&& ((po->pup.firstLine >= 0 ? lnum - po->bookLine : po->book->mem.lineCount - lnum)
 						+ wrapped) >= maxheight
 		) {
 			 break;
@@ -10988,10 +10988,10 @@ adjustPosition(Portal* po) {
 	}
 
 	if (po->pup.firstLine < 0)
-		po->topLine = lnum + 1;
+		po->bookLine = lnum + 1;
 
 	po->pup.hasScrollbar = po->pup.wantScrollbar
-		&& (po->topLine > 1 || lnum <= po->book->mem.lineCount);
+		&& (po->bookLine > 1 || lnum <= po->book->mem.lineCount);
 	maxwidth_no_scrollbar = maxwidth;
 	if (po->pup.hasScrollbar) {
 		++right_extra;
@@ -11060,7 +11060,7 @@ adjustPosition(Portal* po) {
 			po->windowCol = 0;
 	}
 
-	po->height = po->book->mem.lineCount - po->topLine
+	po->height = po->book->mem.lineCount - po->bookLine
 						       + 1 + wrapped;
 	if (minheight > 0 && po->height < (Unt)minheight)
 		po->height = minheight;
@@ -11137,7 +11137,7 @@ adjustPosition(Portal* po) {
 	po->pup.lastChangedTick = CHANGEDTICK(po->book);
 	if (portalIsValid(po->pup.propPort)) {
 		po->pup.propChangedTick = CHANGEDTICK(po->pup.propPort->book);
-		po->pup.propTopline = po->pup.propPort->topLine;
+		po->pup.propTopline = po->pup.propPort->bookLine;
 	}
 
 	//Need to update popupMaskG if the position or size changed.
@@ -12174,7 +12174,7 @@ f_popup_getpos(Arr(Var) argvars, Var* returnVar) {
 	 bagAddNumber(dict, u8"core_height", po->height);
 
 	 bagAddNumber(dict, u8"scrollbar", po->pup.hasScrollbar);
-	 bagAddNumber(dict, u8"firstline", po->topLine);
+	 bagAddNumber(dict, u8"firstline", po->bookLine);
 	 bagAddNumber(dict, u8"lastline", po->bottomLine - 1);
 	 bagAddNumber(dict, u8"visible",
 		 portalIsValid(po) && (po->pup.flags & POPF_HIDDEN) == 0);
@@ -12720,7 +12720,7 @@ popup_need_position_adjust(Portal* po) {
 		return true;
 	if (portalIsValid(po->pup.propPort)
 			 && (po->pup.propChangedTick != CHANGEDTICK(po->pup.propPort->book)
-				 || po->pup.propTopline != po->pup.propPort->topLine))
+				 || po->pup.propTopline != po->pup.propPort->bookLine))
 		return true;
 
 	//May need to adjust the width if the cursor moved.
@@ -12941,8 +12941,8 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 
 			//move the cursor into the visible lines, otherwise executing
 			//commands with win_execute() may cause the text to jump.
-			if (po->cursor.lnum < po->topLine)
-				po->cursor.lnum = po->topLine;
+			if (po->cursor.lnum < po->bookLine)
+				po->cursor.lnum = po->bookLine;
 			ei (po->cursor.lnum >= po->bottomLine)
 				po->cursor.lnum = po->bottomLine - 1;
 		}
@@ -13067,7 +13067,7 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 			int height = po->height;
 
 			sb_thumb_height = ((LineNr)height * height + linecount / 2) / linecount;
-			if (po->topLine > 1 && sb_thumb_height == height)
+			if (po->bookLine > 1 && sb_thumb_height == height)
 				--sb_thumb_height;  //scrolled, no full thumb
 			if (sb_thumb_height == 0)
 				sb_thumb_height = 1;
@@ -13075,9 +13075,9 @@ update_popups(void (*portUpdate)(Portal* po, Boole *)) {
 				//it just fits, avoid divide by zero
 				sb_thumb_top = 0;
 			else
-				sb_thumb_top = (po->topLine - 1 + (linecount / po->height) / 2)
+				sb_thumb_top = (po->bookLine - 1 + (linecount / po->height) / 2)
 						* (po->height - sb_thumb_height) / (linecount - po->height);
-			if (po->topLine > 1 && sb_thumb_top == 0 && height > 1)
+			if (po->bookLine > 1 && sb_thumb_top == 0 && height > 1)
 				sb_thumb_top = 1;  //show it's scrolled
 			int last = total_height - top_off - po->pup.border[2];
 			if (sb_thumb_top >= last)
@@ -14322,10 +14322,10 @@ pum_set_selected(int n, int repeat) {
 
 					if (selectedItemInd != prev_selected) {
 						curPor->pup.firstLine = 0;
-						curPor->topLine = 1;
-					} ei (curPor->topLine > curBook->mem.lineCount)
-						curPor->topLine = curBook->mem.lineCount;
-					curPor->cursor.lnum = curPor->topLine;
+						curPor->bookLine = 1;
+					} ei (curPor->bookLine > curBook->mem.lineCount)
+						curPor->bookLine = curBook->mem.lineCount;
+					curPor->cursor.lnum = curPor->bookLine;
 					curPor->cursor.col = 0;
 					if (use_popup != USEPOPUP_NONE) {
 						pum_position_info_popup(curPor);

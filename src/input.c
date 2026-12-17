@@ -161,7 +161,7 @@ private Unt read_redo(int init, int old_redo);
 private void copy_redo(int old_redo);
 private void initTypebuf(void);
 private int gotchars_add_byte(GotCharsState *state, Byte byte);
-private void gotchars(S chars, int len);
+private void writeToScriptFile(S chars, int len);
 private void maySyncUndo(void);
 private void reallocateTypebuf(void);
 private void free_typeBufG(void);
@@ -181,7 +181,7 @@ private int ingestChar(S buf, int maxlen, Long wait_time);
 private int fixInputBuffer(OUT S buf, int len);
 private S getCommandNameCb(Unt, void*, int, GetlineAlgo);
 private int get_mouse_class(S p);
-private void find_start_of_word(Pos*pos);
+private void find_start_of_word(Pos* pos);
 private void find_end_of_word(Pos* pos);
 private void do_mousescroll(ActionArg* cap);
 private int get_pseudo_mouse_code(Unt button, Boole is_click, Boole is_drag);
@@ -631,27 +631,13 @@ inpFlushIfNotSilent(void) {
 //The previous contents of the redo buffer is kept in old_redobuffer.
 //This is used for the CTRL-O <.> command in insert mode.
 pub void
-ResetRedobuff(void) {
+inpResetRedoBuff(void) {
 	if (block_redo)
 		return;
 
 	freeBuffer(&old_redobuff);
 	old_redobuff = redobuff;
 	redobuff.first.next = NULL;
-}
-
-//Discard the contents of the redo buffer and restore the previous redo buffer.
-pub void
-CancelRedo(void) {
-	if (block_redo)
-		return;
-
-	freeBuffer(&redobuff);
-	redobuff = old_redobuff;
-	old_redobuff.first.next = NULL;
-	start_stuff();
-	while (read_readbuffers(true) != ZERO)
-		{}
 }
 
 //Save redobuff and old_redobuff to save_redobuff and save_old_redobuff.
@@ -746,7 +732,7 @@ inpAppendSpecToRedoBuff(S s) {
 //Append a character to the redo buffer.
 //Translates special keys, ZERO, CSI, K_SPECIAL and multibyte characters.
 pub void
-AppendCharToRedobuff(Unt c) {
+inpAppendCharToRedoBuff(Unt c) {
 	if (!block_redo)
 		addCharToBuf(&redobuff, c);
 }
@@ -1036,20 +1022,12 @@ insertIntoTypebuf(
 	Boole nottyped,
 	Boole silent
 ) {
-	Byte   *s1, *s2;
-	int      newlen;
-	int      addlen;
-	int      i;
-	int      newoff;
-	int      val;
-	int      nrm;
-
 	initTypebuf();
 	if (++typeBufG.changeCnt == 0)
 		typeBufG.changeCnt = 1;
 	state_no_longer_safe(u8"insertIntoTypebuf()");
 
-	addlen = (int)STRLEN(str);
+	int addlen = (int)STRLEN(str);
 
 	if (offset == 0 && addlen <= typeBufG.currPos) {
 		//Easy case: there is room in front of typeBufG.c[typeBufG.currPos]
@@ -1061,22 +1039,20 @@ insertIntoTypebuf(
 		typeBufG.currPos = (typeBufG.len - addlen - 3 * (MAXMAPLEN + 4)) / 2;
 		MEMMOVE(typeBufG.c + typeBufG.currPos, str, (Unt)addlen);
 	} else {
-		int extra;
-
 		//Need to allocate a new buffer. In typeBufG.c there must always be room for
 		//3 * (MAXMAPLEN + 4) characters.  We add some extra room to avoid having to allocate
 		//too often.
-		newoff = MAXMAPLEN + 4;
-		extra = addlen + newoff + 4 * (MAXMAPLEN + 4);
+		int newoff = MAXMAPLEN + 4;
+		int extra = addlen + newoff + 4 * (MAXMAPLEN + 4);
 		if (typeBufG.validLen > 2147483647 - extra) {
 			//string is getting too Long for a 32 bit int
 			emsg(_(e_command_too_complex));    //also calls inpFlushBuffers
 			setcursor();
 			return FAIL;
 		}
-		newlen = typeBufG.validLen + extra;
-		s1 = alloc(newlen);
-		s2 = alloc(newlen);
+		int newlen = typeBufG.validLen + extra;
+		Arr(Byte) s1 = alloc(newlen);
+		Arr(Byte) s2 = alloc(newlen);
 		typeBufG.len = newlen;
 
 		//copy the old chars, before the insertion point
@@ -1086,7 +1062,7 @@ insertIntoTypebuf(
 		//copy the old chars, after the insertion point, including the ZERO at the end
 		MEMMOVE(s1 + newoff + offset + addlen,
 						 typeBufG.c + typeBufG.currPos + offset,
-						   (Unt)(typeBufG.validLen - offset + 1));
+							 (Unt)(typeBufG.validLen - offset + 1));
 		if (typeBufG.c != typeBufG_init)
 			eeglFree(typeBufG.c);
 		typeBufG.c = s1;
@@ -1105,6 +1081,7 @@ insertIntoTypebuf(
 	typeBufG.validLen += addlen;
 
 	//If noremap == REMAP_SCRIPT: do remap script-local mappings.
+	int val;
 	if (noremap == REMAP_SCRIPT)
 		val = RM_SCRIPT;
 	ei (noremap == REMAP_SKIP)
@@ -1116,13 +1093,14 @@ insertIntoTypebuf(
 	//If noremap == REMAP_NONE or REMAP_SCRIPT: new characters are (sometimes) not remappable
 	//If noremap == REMAP_YES: all the new characters are mappable
 	//If noremap  > 0: "noremap" characters are not remappable, the rest mappable
+	int nrm;
 	if (noremap == REMAP_SKIP)
 		nrm = 1;
 	ei (noremap >= UNT_NEG)
 		nrm = addlen;
 	else
 		nrm = noremap;
-	for (i = 0; i < addlen; ++i) {
+	for (int i = 0; i < addlen; ++i) {
 		typeBufG.noremap[typeBufG.currPos + i + offset] = (--nrm >= 0) ? val : RM_YES;
 	}
 
@@ -1145,8 +1123,8 @@ insertIntoTypebuf(
 //vgetc() that needs to be put back. Use cmd_silent, keyWasTypedG and keyNoremapG to restore the
 //flags belonging to the char. Return the length of what was inserted.
 pub int
-ins_char_typebuf(int c, int modifiers){
-	Byte   buf[MB_MAXBYTES * 3 + 4];
+ins_char_typebuf(Unt c, Unt modifiers){
+	Byte buf[MB_MAXBYTES * 3 + 4];
 	int len = special_to_buf(c, modifiers, true, buf);
 
 	buf[len] = ZERO;
@@ -1286,9 +1264,10 @@ ret_false:
 	return retval;
 }
 
-//Write typed characters to script file. If recording is on put the character in the record buffer
+//Write typed characters to script file. If recording is on, put the character in the record
+//buffer
 private void
-gotchars(S chars, int len) {
+writeToScriptFile(S chars, int len) {
 	S s = chars;
 	Unt i;
 	int todo = len;
@@ -1325,11 +1304,11 @@ gotchars(S chars, int len) {
 pub void
 gotchars_ignore(void) {
 	Byte nop_buf[3] = { K_SPECIAL, KS_EXTRA, KE_IGNORE };
-	gotchars(nop_buf, 3);
+	writeToScriptFile(nop_buf, 3);
 }
 
-//Undo the last gotchars() for "len" bytes.  To be used when putting a typed
-//character back into the typeahead buffer, thus gotchars() will be called again.
+//Undo the last writeToScriptFile() for "len" bytes.  To be used when putting a typed
+//character back into the typeahead buffer, thus writeToScriptFile() will be called again.
 //Only affects recorded characters.
 pub void
 ungetchars(int len) {
@@ -2220,18 +2199,18 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 					Unt currChar = typeBufG.c[typeBufG.currPos + fin.matchLen];
 					if (nomap > 0) {
 						if (nomap == 2 && currChar == KS_MODIFIER)
-						  modifiers = 1;
+							modifiers = 1;
 						ei (nomap == 1 && modifiers == 1)
-						  modifiers = currChar;
+							modifiers = currChar;
 						--nomap;
 					} else {
 						if (currChar == K_SPECIAL)
-						  nomap = 2;
+							nomap = 2;
 						ei (mergeModifierKey(currChar, &modifiers) == currChar) {
-						  //Only apply 'langmap' if merging modifiers into the key will not result
-						  //in another character, so that 'langmap' behaves consistently in
-						  //different terminals and GUIs.
-						  LANGMAP_ADJUST(currChar, true);
+							//Only apply 'langmap' if merging modifiers into the key will not result
+							//in another character, so that 'langmap' behaves consistently in
+							//different terminals and GUIs.
+							LANGMAP_ADJUST(currChar, true);
 						}
 						modifiers = 0;
 					}
@@ -2261,25 +2240,25 @@ searchForPartialMappings(int foundKeylen, int timedout, Boole isAbstractPlugMapp
 					//If only script-local mappings are allowed, check if the mapping starts with K_SNR
 					Byte* s = typeBufG.noremap + typeBufG.currPos;
 					if (*s == RM_SCRIPT
-						  && (fin.foundMapping->lhs[0] != K_SPECIAL
-						        || fin.foundMapping->lhs[1] != KS_EXTRA
-						        || fin.foundMapping->lhs[2] != KE_SNR))
+							&& (fin.foundMapping->lhs[0] != K_SPECIAL
+							      || fin.foundMapping->lhs[1] != KS_EXTRA
+							      || fin.foundMapping->lhs[2] != KE_SNR))
 						goto nextIter;
 
 					//If one of the typed keys cannot be remapped, skip the entry.
 					int n;
 					for (n = fin.matchLen; --n >= 0; ) {
 						if (*s++ & (RM_NONE|RM_ABBR))
-						  break;
+							break;
 					}
 					if (!isAbstractPlugMapping && n >= 0)
 						goto nextIter;
 					if (fin.keylen > typeBufG.validLen) {
 						if (!timedout
-						     && !(fin.longestFull != NULL && fin.longestFull->nowait)) {
-						  //break at a partial match
-						  fin.keylen = KEYLEN_INCOMPLETE_MAPPING;
-						  break;
+							   && !(fin.longestFull != NULL && fin.longestFull->nowait)) {
+							//break at a partial match
+							fin.keylen = KEYLEN_INCOMPLETE_MAPPING;
+							break;
 						}
 					} ei (fin.keylen > fin.currLen) {
 						//found a longer match
@@ -2371,7 +2350,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 		//- and when not timed out.
 		if (no_mapping == 0 || allowKeysG != 0) {
 			 if ((typeBufG.mappedLen == 0
-						  || (typeBufG.noremap[typeBufG.currPos] == RM_YES))
+							|| (typeBufG.noremap[typeBufG.currPos] == RM_YES))
 						&& !timedout) {
 				 fin.keylen = termTryParseTermcode(fin.maxMLen + 1, (Text){NULL, 0}, NULL);
 			 } else {
@@ -2427,7 +2406,7 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 	if (fin.keylen >= 0 && fin.keylen <= typeBufG.validLen) {
 		//write chars to script file(s)
 		if (fin.keylen > typeBufG.mappedLen) {
-			gotchars(
+			writeToScriptFile(
 				typeBufG.c + typeBufG.currPos + typeBufG.mappedLen, fin.keylen - typeBufG.mappedLen
 			);
 		}
@@ -2526,11 +2505,11 @@ handleMapping(OUT int* foundKeylen, int timedout, OUT int* mapdepth) {
 					 )
 					 : (STRNCMP(mapRhs, fin.foundMapping->lhs, (Unt)fin.keylen) == 0
 						 || (fin.foundMapping->alt != NULL
-						    && STRNCMP(
-						          mapRhs, fin.foundMapping->alt->lhs,
-						          (Unt)fin.foundMapping->alt->keylen
-						       ) == 0
-						    )
+							  && STRNCMP(
+							        mapRhs, fin.foundMapping->alt->lhs,
+							        (Unt)fin.foundMapping->alt->keylen
+							     ) == 0
+							  )
 					 )
 				) {
 					noremap = REMAP_SKIP;
@@ -2604,7 +2583,7 @@ vGetOrPeek(Boole advance) {
 	int countRead;
 	Unt specialChar;
 	int timedout = false; //waited for more than 'timeoutlen'
-						      //for mapping to complete or 'ttimeoutlen' for complete key code
+							    //for mapping to complete or 'ttimeoutlen' for complete key code
 	int mapdepth = 0;     //check for recursive mapping
 	int mode_deleted = false;   //set when mode has been deleted
 	int necursorCol, necursorRow;
@@ -2682,16 +2661,16 @@ vGetOrPeek(Boole advance) {
 						//get out of Insert mode. Otherwise we behave like having gotten a CTRL-C.
 						//As a result typing CTRL-C in insert mode will really insert a CTRL-C.
 						if ((countRead || typeBufG.mappedLen) && (stateG & (MODE_INSERT | MODE_COMMLINE))) {
-						  specialChar = ESC;
+							specialChar = ESC;
 						} else {
-						  specialChar = Ctrl_C;
+							specialChar = Ctrl_C;
 						}
 						inpFlushBuffers(FLUSH_INPUT);   //flush all typeahead
 
 						if (advance) {
-						  //Also record this character, it might be needed to get out of Insert mode.
-						  *typeBufG.c = specialChar;
-						  gotchars(typeBufG.c, 1);
+							//Also record this character, it might be needed to get out of Insert mode.
+							*typeBufG.c = specialChar;
+							writeToScriptFile(typeBufG.c, 1);
 						}
 						cmd_silent = false;
 
@@ -2701,28 +2680,28 @@ vGetOrPeek(Boole advance) {
 						//Check for a mapping in "typeBufG".
 						MapResult result = handleMapping(OUT &keylen, timedout, OUT &mapdepth);
 						if (result == mrRetry) {
-						  //try mapping again
-						  continue;
+							//try mapping again
+							continue;
 						} ei (result == mrFail) {
-						  //failed, use the outer loop
-						  countRead = -1;
-						  break;
+							//failed, use the outer loop
+							countRead = -1;
+							break;
 						} ei (result == mrGet) {
-						  //get a character: 2. from the typeahead buffer
-						  countRead = typeBufG.c[typeBufG.currPos];
-						  if (advance)  {  //remove chars from typeBufG
-						     cmd_silent = (typeBufG.silentCnt > 0);
-						     if (typeBufG.mappedLen > 0) {
-						        keyWasTypedG = false;
-						     } else {
-						        keyWasTypedG = true;
-						        //write char to script file(s)
-						        gotchars(typeBufG.c + typeBufG.currPos, 1);
-						     }
-						     keyNoremapG = typeBufG.noremap[typeBufG.currPos];
-						     del_typebuf(1, 0);
-						  }
-						  break;  //got character, break the inner loop
+							//get a character: 2. from the typeahead buffer
+							countRead = typeBufG.c[typeBufG.currPos];
+							if (advance)  {  //remove chars from typeBufG
+								cmd_silent = (typeBufG.silentCnt > 0);
+								if (typeBufG.mappedLen > 0) {
+									keyWasTypedG = false;
+								} else {
+									keyWasTypedG = true;
+									//write char to script file(s)
+									writeToScriptFile(typeBufG.c + typeBufG.currPos, 1);
+								}
+								keyNoremapG = typeBufG.noremap[typeBufG.currPos];
+								del_typebuf(1, 0);
+							}
+							break;  //got character, break the inner loop
 						}
 						//mrNoMatch not enough characters, get more
 					}
@@ -2760,8 +2739,8 @@ vGetOrPeek(Boole advance) {
 					if (ex_normal_busy > 0) {
 						static int tc = 0;
 						if (typeBufG.validLen > 0) {
-						   timedout = true;
-						   continue;
+							 timedout = true;
+							 continue;
 						}
 
 						//Use CTRL-L to make edit() return. For the command line only CTRL-C always
@@ -2769,13 +2748,13 @@ vGetOrPeek(Boole advance) {
 						//For the commline portal: Alternate between ESC and CTRL-C: ESC for most
 						//situations and CTRL-C to close the commline portal.
 						if ((stateG & MODE_COMMLINE) || (commPortTypeG > 0 && tc == ESC))
-						   specialChar = Ctrl_C;
+							 specialChar = Ctrl_C;
 						else
-						   specialChar = ESC;
+							 specialChar = ESC;
 						tc = specialChar;
 						//set a flag to indicate this wasn't a normal char
 						if (advance)
-						   typebuf_was_empty = true;
+							 typebuf_was_empty = true;
 
 						//no chars to block abbreviation for
 						typeBufG.noAbbrCnt = 0;
@@ -2788,8 +2767,8 @@ vGetOrPeek(Boole advance) {
 					//do a blocking wait here. Need to update the screen to display the changed text
 					//so far.
 					if (((stateG & MODE_INSERT) != 0)
-						  && (stateG & MODE_COMMLINE) == 0 && advance && mustRedrawG != 0
-						  && !need_wait_return
+							&& (stateG & MODE_COMMLINE) == 0 && advance && mustRedrawG != 0
+							&& !need_wait_return
 					) {
 						drawUpdateScreen(0);
 						setcursor(); //put cursor back where it belongs
@@ -2801,45 +2780,45 @@ vGetOrPeek(Boole advance) {
 					int showing_partial = false;
 					if (typeBufG.validLen > 0 && advance) {
 						if (((stateG & (MODE_NORMAL | MODE_INSERT)) || stateG == MODE_LANGMAP)
-						   && stateG != MODE_HITRETURN
+							 && stateG != MODE_HITRETURN
 						) {
-						  //this looks nice when typing a dead character map
-						  if (stateG & MODE_INSERT
-						       && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
-						          == 1
-						  ) {
-						     edit_putchar(
-						           typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
-						     );
-						     setcursor(); //put cursor back where it belongs
-						     showing_partial = true;
-						  }
-						  //need to use the col and row from above here
-						  old_wcol = curPor->cursorCol;
-						  old_wrow = curPor->cursorRow;
-						  curPor->cursorCol = necursorCol;
-						  curPor->cursorRow = necursorRow;
-						  push_showcmd();
-						  if (typeBufG.validLen > SHOWCMD_COLS)
-						     showcmd_idx = typeBufG.validLen - SHOWCMD_COLS;
-						  while (showcmd_idx < typeBufG.validLen) {
-						     addByteToShowcmd(typeBufG.c[typeBufG.currPos + showcmd_idx++]);
-						  }
-						  curPor->cursorCol = old_wcol;
-						  curPor->cursorRow = old_wrow;
+							//this looks nice when typing a dead character map
+							if (stateG & MODE_INSERT
+							     && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
+							        == 1
+							) {
+							   edit_putchar(
+							         typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
+							   );
+							   setcursor(); //put cursor back where it belongs
+							   showing_partial = true;
+							}
+							//need to use the col and row from above here
+							old_wcol = curPor->cursorCol;
+							old_wrow = curPor->cursorRow;
+							curPor->cursorCol = necursorCol;
+							curPor->cursorRow = necursorRow;
+							push_showcmd();
+							if (typeBufG.validLen > SHOWCMD_COLS)
+							   showcmd_idx = typeBufG.validLen - SHOWCMD_COLS;
+							while (showcmd_idx < typeBufG.validLen) {
+							   addByteToShowcmd(typeBufG.c[typeBufG.currPos + showcmd_idx++]);
+							}
+							curPor->cursorCol = old_wcol;
+							curPor->cursorRow = old_wrow;
 						}
 
 						//This looks nice when typing a dead character map.
 						//There is no actual command line for get_number().
 						if ((stateG & MODE_COMMLINE) != 0
-						   && getCommlineInfo()->commBuf
-						   && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
-						      == 1
+							 && getCommlineInfo()->commBuf
+							 && bookPtr2Cells(typeBufG.c + typeBufG.currPos + typeBufG.validLen - 1)
+							    == 1
 						) {
-						  scrPutCharOnCommline(
-						         typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
-						  );
-						  showing_partial = true;
+							scrPutCharOnCommline(
+							       typeBufG.c[typeBufG.currPos + typeBufG.validLen - 1], false
+							);
+							showing_partial = true;
 						}
 					}
 
@@ -2851,13 +2830,13 @@ vGetOrPeek(Boole advance) {
 
 					if (advance) {
 						if (typeBufG.validLen == 0
-						     || !(p_timeout || (p_ttimeout && keylen == KEYLEN_INCOMPLETE_KEYCODE)))
-						  //blocking wait
-						  wait_time = -1L;
+							   || !(p_timeout || (p_ttimeout && keylen == KEYLEN_INCOMPLETE_KEYCODE)))
+							//blocking wait
+							wait_time = -1L;
 						ei (keylen == KEYLEN_INCOMPLETE_KEYCODE && p_ttm >= 0)
-						  wait_time = p_ttm;
+							wait_time = p_ttm;
 						else
-						  wait_time = p_tm;
+							wait_time = p_tm;
 					} else
 						{ wait_time = 0; }
 					wait_tb_len = typeBufG.validLen;
@@ -2874,26 +2853,26 @@ vGetOrPeek(Boole advance) {
 					}
 					if (showing_partial) {
 						if (stateG & MODE_INSERT)
-						   edit_unputchar();
+							 edit_unputchar();
 						if ((stateG & MODE_COMMLINE) && getCommlineInfo()->commBuf != NULL)
-						   scrUndoPutCharOnCommline();
+							 scrUndoPutCharOnCommline();
 						else
-						   setcursor(); //put cursor back where it belongs
+							 setcursor(); //put cursor back where it belongs
 					}
 
 					if (countRead < 0) {
 						continue;        //end of input script reached
 					} ei (countRead == ZERO)  {  //no character available
 						if (!advance) {
-						  break;
+							break;
 						} ei (wait_tb_len > 0) { //timed out
-						  timedout = true;
-						  continue;
+							timedout = true;
+							continue;
 						}
 					} else {       //allow mapping for just typed characters
 						while (typeBufG.c[typeBufG.currPos + typeBufG.validLen] != ZERO) {
-						  typeBufG.noremap[typeBufG.currPos + typeBufG.validLen] = RM_YES;
-						  typeBufG.validLen++;
+							typeBufG.noremap[typeBufG.currPos + typeBufG.validLen] = RM_YES;
+							typeBufG.validLen++;
 						}
 					}
 				} //}}} inner loop
@@ -3418,7 +3397,7 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 			if (curPor->cursor.lnum >= curBook->mem.lineCount
 				|| !same_leader(curPor->cursor.lnum,
 						leader_len, leader_flags,
-						  next_leader_len, next_leader_flags)
+							next_leader_len, next_leader_flags)
 			) {
 				//Special case: If the next line starts with a line comment and this line has a line
 				//comment after some text, the paragraf doesn't really end.
@@ -3458,8 +3437,8 @@ format_lines(LineNr   line_count, int avoid_fex) { //don't use 'formatexpr'
 
 				insertchar0(
 						ZERO, INSCHAR_FORMAT + (doComments ? INSCHAR_DO_COM : 0)
-						  + (doComments && doCommentsList ? INSCHAR_COM_LIST : 0)
-						  + (avoid_fex ? INSCHAR_NO_FEX : 0),
+							+ (doComments && doCommentsList ? INSCHAR_COM_LIST : 0)
+							+ (avoid_fex ? INSCHAR_NO_FEX : 0),
 						second_indent
 				);
 
@@ -4156,7 +4135,7 @@ get_mouse_class(S p) {
 
 //Move "pos" back to the start of the word it's in.
 private void
-find_start_of_word(Pos*pos) {
+find_start_of_word(Pos* pos) {
 	S line = ml_get(pos->lnum);
 	int cclass = get_mouse_class(line + pos->col);
 
@@ -4390,9 +4369,9 @@ do_mouse(
 				do_put(regname, NULL, BACKWARD, 1L, fixindent | PUT_CURSEND);
 
 				//Repeat it with CTRL-R CTRL-O r or CTRL-R CTRL-P r
-				AppendCharToRedobuff(Ctrl_R);
-				AppendCharToRedobuff(fixindent ? Ctrl_P : Ctrl_O);
-				AppendCharToRedobuff(regname == 0 ? '"' : regname);
+				inpAppendCharToRedoBuff(Ctrl_R);
+				inpAppendCharToRedoBuff(fixindent ? Ctrl_P : Ctrl_O);
+				inpAppendCharToRedoBuff(regname == 0 ? '"' : regname);
 			}
 			return false;
 		}
@@ -4477,7 +4456,7 @@ do_mouse(
 
 						//It's like clicking on the status line of a portal.
 						if (curPor != old_curPor)
-						   whEndVisualMode_keep_button();
+							 whEndVisualMode_keep_button();
 					}
 				} else {
 					//Close the current or specified tab
@@ -4488,7 +4467,7 @@ do_mouse(
 						t = getTab(c1 - CLOSING_TAB);
 					if (t == curtab) {
 						if (firstTabG->next)
-						  tabClose();
+							tabClose();
 					} ei (t)
 						tabCloseOther(t);
 				}
@@ -4579,11 +4558,11 @@ do_mouse(
 	if (start_visual.lnum) {     //right click in visual mode
 		//When ALT is pressed make Visual mode blockwise.
 		if (modMaskG & MOD_MASK_ALT)
-			visModeG = VIS_CTRL_V;
+			visModeG = VIS_CTRL_Q;
 
 		//In Visual-block mode, divide the area in four, pick up the corner
 		//that is in the quarter that the cursor is in.
-		if (visModeG == VIS_CTRL_V) {
+		if (visModeG == VIS_CTRL_Q) {
 			bookGetLeftRightVcols(curPor, &start_visual, &end_visual, &leftcol, &rightcol);
 			if (curPor->cursWant > (leftcol + rightcol) / 2)
 				end_visual.col = leftcol;
@@ -4701,7 +4680,7 @@ do_mouse(
 			if (visIsActiveG)
 				orig_cursor = visStartG;
 			else {
-				check_visual_highlight();
+				uiCheckVisualHilite();
 				visStartG = curPor->cursor;
 				orig_cursor = visStartG;
 				visIsActiveG = true;
@@ -4711,13 +4690,13 @@ do_mouse(
 			if ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK) {
 				//Double click with ALT pressed makes it blockwise.
 				if (modMaskG & MOD_MASK_ALT)
-					visModeG = VIS_CTRL_V;
+					visModeG = VIS_CTRL_Q;
 				else
 					visModeG = VIS_V;
 			} ei ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_3CLICK)
 				visModeG = VIS_LINE;
 			ei ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_4CLICK)
-				visModeG = VIS_CTRL_V;
+				visModeG = VIS_CTRL_Q;
 		}
 		//A double click selects a word or a block.
 		if ((modMaskG & MOD_MASK_MULTI_CLICK) == MOD_MASK_2CLICK) {
@@ -4761,7 +4740,7 @@ do_mouse(
 			drawCurBookLater(UPD_INVERTED);   //update the inversion
 	} ei (visIsActiveG && !old_active) {
 		if (modMaskG & MOD_MASK_ALT)
-			visModeG = VIS_CTRL_V;
+			visModeG = VIS_CTRL_Q;
 		else
 			visModeG = VIS_V;
 	}
@@ -4826,7 +4805,7 @@ do_mousescroll(ActionArg* cap) {
 		} else {
 			if (mouse_vert_step < 0 || shift_or_ctrl) {
 				//whole page up or down
-				cap->count1 = (Long)(curPor->bottomLine - curPor->topLine);
+				cap->count1 = (Long)(curPor->bottomLine - curPor->bookLine);
 			}
 			//Don't scroll more than half the portal height.
 			ei (curPor->height < mouse_vert_step * 2) {
@@ -4899,13 +4878,13 @@ ins_mousescroll(int dir) {
 			return;
 	}
 
-	LineNr orig_topline = curPor->topLine;
+	LineNr bookLineSaved = curPor->bookLine;
 	Pos orig_cursor = curPor->cursor;
 
 	//Call the common mouse scroll function shared with other modes.
 	do_mousescroll(&cap);
 
-	Boole didScroll = (orig_topline != curPor->topLine);
+	Boole didScroll = (bookLineSaved != curPor->bookLine);
 
 	curPor->statusLineNeedsRedraw = true;
 	curPor = old_curPor;
@@ -4999,7 +4978,7 @@ get_mouse_button(Unt code, OUT Boole* is_click, OUT Boole* is_drag) {
 //about which mouse button is down, and whether the mouse was clicked, dragged or released.
 private int
 get_pseudo_mouse_code(Unt button, Boole is_click, Boole is_drag) {
-						  //eg MOUSE_LEFT
+							//eg MOUSE_LEFT
 	for (int i = 0; mouse_table[i].pseudo_code; i++) {
 		if (button == mouse_table[i].button
 			&& is_click == mouse_table[i].is_click
@@ -5097,13 +5076,13 @@ jump_to_mouse(
 	OUT Boole* inclusive,   //used for inclusive operator, can be NULL
 	Unt which_button   //MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE
 ){
-	static int   on_status_line = 0;   //#lines below bottom of portal
-	static int   on_sep_line = 0;   //on separator right of portal
-	static Boole   isInsidePopup = false;
+	static int on_status_line = 0;   //#lines below bottom of portal
+	static int on_sep_line = 0;   //on separator right of portal
+	static Boole isInsidePopup = false;
 	static Portal* clickInsidePopup = NULL;
-	static int   prevRow = -1;
-	static int   prevCol = -1;
-	static int   did_drag = false;   //drag was noticed
+	static int prevRow = -1;
+	static int prevCol = -1;
+	static int did_drag = false;   //drag was noticed
 
 	Portal* po;
 	Unt count;
@@ -5254,8 +5233,8 @@ retnomove:
 			enterPortal(po, true);      //can make po invalid!
 
 		if (curPor != old_curPor) {
-			//set topline, to be able to check for double click ourselves
-			set_mouse_topline(curPor);
+			//set top book line, to be able to check for double click ourselves
+			uiSetMouseBookLine(curPor);
 		}
 		if (on_status_line) {        //In (or below) status line
 			//Don't use start_arrow() if we're in the same portal
@@ -5272,7 +5251,7 @@ retnomove:
 				return IN_SEP_LINE | CURSOR_MOVED;
 		}
 
-		curPor->cursor.lnum = curPor->topLine;
+		curPor->cursor.lnum = curPor->bookLine;
 	} ei (on_status_line && which_button == MOUSE_LEFT) {
 		if (dragPortalS) {
 			//Drag the status line
@@ -5317,19 +5296,19 @@ retnomove:
 		//Scroll by however many rows outside the portal we are.
 		if (row < 0) {
 			count = 0;
-			for (first = true; curPor->topLine > 1; ) {
-				if (curPor->topFill < diff_check_fill(curPor, curPor->topLine))
+			for (first = true; curPor->bookLine > 1; ) {
+				if (curPor->topFill < diff_check_fill(curPor, curPor->bookLine))
 					++count;
 				else
-					count += plines(curPor->topLine - 1);
+					count += plines(curPor->bookLine - 1);
 				if (!first && count > (Unt)-row)
 					break;
 				first = false;
-				(void)getFolds(curPor->topLine, OUT &curPor->topLine, NULL);
-				if (curPor->topFill < diff_check_fill(curPor, curPor->topLine))
+				(void)getFolds(curPor->bookLine, OUT &curPor->bookLine, NULL);
+				if (curPor->topFill < diff_check_fill(curPor, curPor->bookLine))
 					++curPor->topFill;
 				else {
-					--curPor->topLine;
+					--curPor->bookLine;
 					curPor->topFill = 0;
 				}
 			}
@@ -5339,23 +5318,23 @@ retnomove:
 			row = 0;
 		} ei ((Unt)row >= curPor->height) {
 			count = 0;
-			for (first = true; curPor->topLine < curBook->mem.lineCount; ) {
+			for (first = true; curPor->bookLine < curBook->mem.lineCount; ) {
 				if (curPor->topFill > 0)
 					++count;
 				else
-					count += plines(curPor->topLine);
+					count += plines(curPor->bookLine);
 				if (!first && count > row - curPor->height + 1)
 					break;
 				first = false;
-				if (getFolds(curPor->topLine, NULL, OUT &curPor->topLine)
-					&& curPor->topLine == curBook->mem.lineCount
+				if (getFolds(curPor->bookLine, NULL, OUT &curPor->bookLine)
+					&& curPor->bookLine == curBook->mem.lineCount
 				)
 					break;
 				if (curPor->topFill > 0)
 					--curPor->topFill;
 				else {
-					++curPor->topLine;
-					curPor->topFill = diff_check_fill(curPor, curPor->topLine);
+					++curPor->bookLine;
+					curPor->topFill = diff_check_fill(curPor, curPor->bookLine);
 				}
 			}
 			check_topfill(curPor, false);
@@ -5365,10 +5344,10 @@ retnomove:
 		} ei (row == 0) {
 			//When dragging the mouse, while the text has been scrolled up as
 			//far as it goes, moving the mouse in the top line should scroll
-			//the text down (done later when recomputing topLine).
+			//the text down (done later when recomputing bookLine).
 			if (mouseDraggingG > 0
 					&& curPor->cursor.lnum == curPor->book->mem.lineCount
-					&& curPor->cursor.lnum == curPor->topLine
+					&& curPor->cursor.lnum == curPor->bookLine
 			)
 				curPor->cacheState &= ~(VALID_TOPLINE);
 		}
@@ -5401,7 +5380,7 @@ retnomove:
 
 	//Start Visual mode before doColAdvance(), for when 'sel' != "old"
 	if ((flags & MOUSE_MAY_VIS) && !visIsActiveG) {
-		check_visual_highlight();
+		uiCheckVisualHilite();
 		visStartG = old_cursor;
 		visIsActiveG = true;
 		visReselectG = true;
@@ -5533,16 +5512,17 @@ termTryParseTermcode_mouse(S key_name, OUT Unt* modifiers){
 				&& orig_num_clicks != 4
 				&& orig_mouse_col == mouseColG
 				&& orig_mouse_row == mouseRowG
-				&& (is_mouse_topline(curPor)
-				//Double click in tabs line also works when portal contents changes.
-				|| (mouseRowG == 0 && firstPor->windowRow > 0))
+				&& (uiIsMouseAtBookLine(curPor)
+					//Double click in tabs line also works when portal contents changes.
+					|| (mouseRowG == 0 && firstPor->windowRow > 0)
+				)
 			)
 				++orig_num_clicks;
 			else
 				orig_num_clicks = 1;
 			orig_mouse_col = mouseColG;
 			orig_mouse_row = mouseRowG;
-			set_mouse_topline(curPor);
+			uiSetMouseBookLine(curPor);
 			is_click = true;
 		}
 		orig_mouse_code = mouse_code;
@@ -5613,26 +5593,23 @@ mouse_comp_pos(
 ){
 	int col = *colp;
 	int row = *rowp;
-	LineNr lnum;
 	int retval = false;
 	int off;
-	int count;
 
-	lnum = port->topLine;
+	LineNr lnum = port->bookLine;
 
 	while (row > 0) {
-		int cache_idx = lnum - port->topLine;
+		int cache_idx = lnum - port->bookLine;
 
 		//Only "visibleRowsG" lines are cached, with folding we'll run out of entries
 		//and use the slow way.
+		int count;
 		if (plines_cache != NULL && cache_idx < visibleRowsG && plines_cache[cache_idx] > 0)
 			count = plines_cache[cache_idx];
 		else {
 			//Don't include filler lines in "count"
-			if (port->o.diff
-				&& !getFoldsPortal(port, lnum, NULL, NULL, true, NULL)
-			) {
-				if (lnum == port->topLine)
+			if (port->o.diff && !getFoldsPortal(port, lnum, NULL, NULL, true, NULL)) {
+				if (lnum == port->bookLine)
 					row -= port->topFill;
 				else
 					row -= diff_check_fill(port, lnum);
@@ -5643,17 +5620,16 @@ mouse_comp_pos(
 				plines_cache[cache_idx] = count;
 		}
 
-		if (port->skipCol > 0 && lnum == port->topLine) {
+		if (port->skipCol > 0 && lnum == port->bookLine) {
 			int width1 = port->width - normalPortalColumnOffset(port);
 
 			if (width1 > 0) {
 				int skip_lines = 0;
 
-				//Adjust for 'smoothscroll' clipping the top screen lines.
+				//Adjust for @smoothscroll clipping the top screen lines.
 				//A similar formula is used in curs_columns().
 				if (port->skipCol > width1)
-					skip_lines = (port->skipCol - width1)
-						      / width1 + 1;
+					skip_lines = (port->skipCol - width1) / width1 + 1;
 				ei (port->skipCol > 0)
 					skip_lines = 1;
 
@@ -5680,7 +5656,7 @@ mouse_comp_pos(
 		col += row * (port->width - off);
 
 		//Add skip column for the topline.
-		if (lnum == port->topLine)
+		if (lnum == port->bookLine)
 			col += port->skipCol;
 	}
 
@@ -5856,11 +5832,9 @@ mch_setmouse(Boole on){
 	if (xterm_mouse_vers > 0) {
 		if (on) {   //enable mouse events, use mouse tracking if available
 			out_str_nf((S)(xterm_mouse_vers > 1
-				? (
-					bevalterm_ison ? "\033[?1003h" :
-						"\033[?1002h")
-				: "\033[?1000h")
-			);
+				? ( bevalterm_ison ? "\033[?1003h" : "\033[?1002h")
+				: "\033[?1000h"
+			));
 		} else   //disable mouse events, could probably always send the same
 			out_str_nf((S) (xterm_mouse_vers > 1 ? "\033[?1002l" : "\033[?1000l"));
 		mouse_ison = on;

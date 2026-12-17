@@ -7604,7 +7604,7 @@ private void
 save_viewstate(ViewState *vs) {
 	vs->vs_curswant = curPor->cursWant;
 	vs->vs_skipcol = curPor->skipCol;
-	vs->vs_topline = curPor->topLine;
+	vs->vs_topline = curPor->bookLine;
 	vs->vs_topfill = curPor->topFill;
 	vs->vs_botline = curPor->bottomLine;
 	vs->vs_empty_rows = curPor->emptyRowCount;
@@ -7614,7 +7614,7 @@ private void
 restore_viewstate(ViewState *vs) {
 	curPor->cursWant = vs->vs_curswant;
 	curPor->skipCol = vs->vs_skipcol;
-	curPor->topLine = vs->vs_topline;
+	curPor->bookLine = vs->vs_topline;
 	curPor->topFill = vs->vs_topfill;
 	curPor->bottomLine = vs->vs_botline;
 	curPor->emptyRowCount = vs->vs_empty_rows;
@@ -17893,8 +17893,8 @@ auCommRestoreBook(AutocommSave* aco)  {    //structure holding saved values
 		//the book contents may have changed
 		visIsActiveG = aco->saveVisual;
 		check_cursor();
-		if (curPor->topLine > curBook->mem.lineCount) {
-			curPor->topLine = curBook->mem.lineCount;
+		if (curPor->bookLine > curBook->mem.lineCount) {
+			curPor->bookLine = curBook->mem.lineCount;
 			curPor->topFill = 0;
 		}
 	} else {

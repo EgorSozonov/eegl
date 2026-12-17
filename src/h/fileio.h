@@ -160,7 +160,6 @@ int write_blob(FILE* fd, Blob* blob);
 int prep_exarg(Invocation* invo, Book* book);
 void set_file_options(Invocation* invo);
 int check_file_readonly(S fname, Unt perm);
-int eeFsync(int fd);
 int set_rw_fname(S fname, S sfname);
 void msg_add_fname(Book* book, S fname);
 void msg_add_lines(int insert_space, Long lnum, FileOffset nchars);

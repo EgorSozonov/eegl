@@ -345,6 +345,7 @@ tag.c:do_tag (weird matches is static, also newMatches?)
 [+] move @signcolumn option from string to bool
 [-] ml_get_alloc_lines (some weird crap that made separate allocations for every text line)
 [+] draw.c:screenLinesCG: change array layout to improve cache locality
+[ ] Ctrl-v pastes text (same as `p`). For vertical visual mode, now only Ctrl-q
 [ ] auto-replace >=, <=, != with single Unicode chars (new book-local option)
 [ ] "rX", char replacing, shoult not set the "modified" flag on a buffer if previous char was same
 [+] prevent saving of immutable books. The "modifiable" flag has actual power

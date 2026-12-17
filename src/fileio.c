@@ -1302,7 +1302,7 @@ f_writefile(Var* argvars, Var* returnVar){
 			}
 			if (ret == 0 && do_fsync)
 				//Ignore the error, the user wouldn't know what to do about it. May happen for a device
-				(void)eeFsync(fileno(fd));
+				(void)fsync(fileno(fd));
 			fclose(fd);
 		}
 	}
@@ -6018,13 +6018,6 @@ check_file_readonly(S fname, Unt perm) {  //known permissions on file
 	return ( (perm & 0222) == 0 || mch_access(fname, W_OK));
 }
 
-//Call fsync() with Mac-specific exception. Return fsync() result: zero for success.
-pub int
-eeFsync(int fd){
-	int r = fsync(fd);
-	return r;
-}
-
 //Set the name of the current book. Use when the book doesn't have a
 //name and a ":r" or ":w" command with a file name is used.
 pub int
@@ -6501,7 +6494,7 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 
 	if (prepped == OK) {
 		old_cursor = curPor->cursor;
-		old_topline = curPor->topLine;
+		old_topline = curPor->bookLine;
 
 		if (p_ur < 0 || curBook->mem.lineCount <= p_ur) {
 			//Save all the text, so that the reload can be undone.
@@ -6579,9 +6572,9 @@ buf_reload(Book* book, int orig_mode, int reload_options){
 
 		//Restore the topline and cursor position and check it (lines may have been removed).
 		if (old_topline > curBook->mem.lineCount)
-			curPor->topLine = curBook->mem.lineCount;
+			curPor->bookLine = curBook->mem.lineCount;
 		else
-			curPor->topLine = old_topline;
+			curPor->bookLine = old_topline;
 		curPor->cursor = old_cursor;
 		check_cursor();
 		whUpdateTopline();

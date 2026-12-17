@@ -8927,24 +8927,24 @@ del_termcode_idx(Unt idx) {
 		recognizedTermcodesP[i] = recognizedTermcodesP[i + 1];
 }
 
-private LineNr orig_topline = 0;
+private LineNr origBookLineP = 0;
 private int orig_topfill = 0;
 
 //Checking for double-clicks ourselves.
-//"orig_topline" is used to avoid detecting a double-click when the window
+//"origBookLineP" is used to avoid detecting a double-click when the portal
 //contents scrolled (e.g., when 'scrolloff' is non-zero).
 
-//Set orig_topline.  Used when jumping to another window, so that a double click still works.
+//Set origBookLineP.  Used when jumping to another window, so that a double click still works.
 pub void
-set_mouse_topline(Portal* po) {
-	orig_topline = po->topLine;
+uiSetMouseBookLine(Portal* po) {
+	origBookLineP = po->bookLine;
 	orig_topfill = po->topFill;
 }
 
-//true if the top line and top fill of window 'wp' matches the saved topline and topfill.
+//true if the top line and top fill of portal matches the saved topline and topfill.
 pub int
-is_mouse_topline(Portal* po) {
-	return orig_topline == po->topLine && orig_topfill == po->topFill;
+uiIsMouseAtBookLine(Portal* po) {
+	return origBookLineP == po->bookLine && orig_topfill == po->topFill;
 }
 
 //Put "newText" into typeBufG. Remove "slen" bytes. Return FAIL for error.
@@ -11246,7 +11246,7 @@ ui_write(S s, int len, int console) {
 	if (!silentModeG || p_verbose != 0) {
 		mch_write(s, len);
 		if (console && s[len - 1] == '\n')
-			eeFsync(1);
+			fsync(1);
 	}
 }
 
@@ -11628,10 +11628,10 @@ uiBreakcheck(void) {
 pub void
 uiBreakcheck_force(Boole force) {
 	static Boole recursive = false;
-	int save_updatingScreenG = updatingScreenG;
+	Boole save_updatingScreenG = updatingScreenG;
 
 	//We could be called recursively if stderr is redirected, calling
-	//fill_input_buf() calls termSetMode() when stdin isn't a tty.  termSetMode()
+	//fill_input_buf() calls termSetMode() when stdin isn't a tty. termSetMode()
 	//calls vgetorpeek() which calls uiBreakcheck() again.
 	if (recursive)
 		return;
@@ -14174,32 +14174,24 @@ ruler(Portal* po, int always) {
 		|| po->cursor.col != po->ruler.pos.col
 		|| po->virtCol != po->ruler.virtCol
 		|| po->cursor.coladd != po->ruler.pos.coladd
-		|| po->topLine != po->ruler.topLine
+		|| po->bookLine != po->ruler.bookLine
 		|| po->book->mem.lineCount != po->ruler.lineCount
 		|| po->topFill != po->ruler.topFill
 		|| empty_line != po->ruler.isLineEmpty
 	){
-		int row;
-		int fillchar;
-		int off;
-		int width;
-		ColNr   virtcol;
 #define RULER_BUF_LEN 70
 		Byte buffer[RULER_BUF_LEN];
-		int bufferlen;
 		Byte rel_pos[RULER_BUF_LEN];
-		int rel_poslen;
-		int this_ru_col;
 
 		cursor_off();
 		Decoration deco;
-		row = statusline_row(po);
-		fillchar = statusLineNextChar(OUT &deco, po);
-		off = po->windowCol;
-		width = po->width;
+		int row = statusline_row(po);
+		int fillchar = statusLineNextChar(OUT &deco, po);
+		int off = po->windowCol;
+		int width = po->width;
 
 		//In list mode virtcol needs to be recomputed
-		virtcol = po->virtCol;
+		ColNr virtcol = po->virtCol;
 		if (po->o.list && listCharsG.tab1 == ZERO) {
 			po->o.list = false;
 			bookGetVirtualColInVirtualMode(po, &po->cursor, NULL, &virtcol, NULL);
@@ -14209,7 +14201,7 @@ ruler(Portal* po, int always) {
 		//row number, column number is appended
 		//l10n: leave as-is unless a space after the comma is preferred
 		//l10n: do not add any row/column label, due to the limited space
-		bufferlen = eeSnprintf(buffer, RULER_BUF_LEN, _("%ld,"),
+		int bufferlen = eeSnprintf(buffer, RULER_BUF_LEN, _("%ld,"),
 			(po->book->mem.flags & ML_EMPTY)
 				? 0L
 				: (Long)(po->cursor.lnum));
@@ -14219,10 +14211,10 @@ ruler(Portal* po, int always) {
 
 		//Add a "50%" if there is room for it.
 		//On the last line, don't print in the last column (scrolls the screen up on some terminals).
-		rel_poslen = get_rel_pos(po, rel_pos, RULER_BUF_LEN);
+		int rel_poslen = get_rel_pos(po, rel_pos, RULER_BUF_LEN);
 		int n1 = bufferlen + eeglStrSize(rel_pos); //scratch value
 
-		this_ru_col = rulerColP - (visibleColsG - width);
+		int this_ru_col = rulerColP - (visibleColsG - width);
 		//Never use more than half the portal/screen width, leave the other half for the filename.
 		int n2 = (width + 1) / 2; //scratch value
 		if (this_ru_col < n2)
@@ -14230,7 +14222,8 @@ ruler(Portal* po, int always) {
 		if (this_ru_col + n1 < width) {
 			//need at least space for rel_pos + ZERO
 			while (this_ru_col + n1 < width
-					&& RULER_BUF_LEN > bufferlen + rel_poslen + 1) {  //+1 for ZERO
+					&& RULER_BUF_LEN > bufferlen + rel_poslen + 1  //+1 for ZERO
+			) {
 				bufferlen += mb_char2bytes(fillchar, buffer + bufferlen);
 				++n1;
 			}
@@ -14257,7 +14250,7 @@ ruler(Portal* po, int always) {
 		po->cursor = po->cursor;
 		po->virtCol = po->virtCol;
 		po->ruler.isLineEmpty = empty_line;
-		po->topLine = po->topLine;
+		po->ruler.bookLine = po->bookLine;
 		po->ruler.lineCount = po->book->mem.lineCount;
 		po->topFill = po->topFill;
 	}
@@ -14269,12 +14262,11 @@ ruler(Portal* po, int always) {
 //clear the mode. Return the length of the message (0 if no message).
 pub int
 showmode(void) {
-	int      length = 0;
-	int      do_mode;
-	char     flags;
-	int      nwr_save;
+	int length = 0;
+	Byte flags;
+	int nwr_save;
 
-	do_mode = p_smd && msg_silent == 0
+	int do_mode = p_smd && msg_silent == 0
 		&& ((stateG & MODE_INSERT)
 				|| restart_edit != ZERO
 				|| visIsActiveG);
@@ -14332,7 +14324,7 @@ showmode(void) {
 				if (visIsActiveG) {
 					S p;
 					//Don't concatenate separate words to avoid translation problems.
-					switch ((visModeG == VIS_CTRL_V) * 2 + (visModeG == VIS_LINE)) {
+					switch ((visModeG == VIS_CTRL_Q) * 2 + (visModeG == VIS_LINE)) {
 					case 0:   p = N_(" VISUAL"); break;
 					case 1:   p = N_(" VISUAL LINE"); break;
 					case 2:   p = N_(" VISUAL BLOCK"); break;
@@ -14753,7 +14745,7 @@ check_chars_options(S newVal) {
 
 private FoldInfo portFoldS;   //info for folds
 
-//Based on the current value of curPor->topLine, transfer a screenful
+//Based on the current value of curPor->bookLine, transfer a screenful
 //of stuff from Filemem to glif[], and update curPor->bottomLine.
 //Return OK when the screen was updated, FAIL if it was not done.
 pub int
@@ -14833,7 +14825,7 @@ drawUpdateScreen(Unt type_arg) {
 						if (po->windowRow + po->height > (Unt)msg_scrolled
 								&& po->redrawType < UPD_REDRAW_TOP
 								&& po->validLines > 0
-								&& po->topLine == po->lines[0].bookLnum
+								&& po->bookLine == po->lines[0].bookLnum
 						){
 							po->rowsToUpdate = msg_scrolled - po->windowRow;
 							po->redrawType = UPD_REDRAW_TOP;
@@ -14878,7 +14870,7 @@ drawUpdateScreen(Unt type_arg) {
 					&& curPor->lines[0].isValid
 					&& curPor->topFill == curPor->topFillOld
 					&& curPor->bottFill == curPor->bottFillOld
-					&& curPor->topLine == curPor->lines[0].bookLnum
+					&& curPor->bookLine == curPor->lines[0].bookLnum
 			)
 			&& !(
 				type == UPD_INVERTED
@@ -15298,7 +15290,7 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 						   || (lnume == bot->lnum && (bot->col) >= memGetBookLen(po->book, lnume))))
 				)
 		) {
-			if (visModeG == VIS_CTRL_V) {
+			if (visModeG == VIS_CTRL_Q) {
 				//Visual block mode: hilite the chars part of the block
 				if (po->oldCursorFcol + txtcol < (ColNr)po->width) {
 					if (po->oldCursorLcol != MAXCOL && po->oldCursorLcol + txtcol < (ColNr)po->width)
@@ -15329,21 +15321,21 @@ drawFoldedLine(Portal* po, Long foldCount, FoldInfo* foldinfo, LineNr lnum, int 
 	}
 }
 
-//Main function for drawing
+//Main function for drawing, called only by updatePortal()
 private void
 drawPortal(Portal* po, UpdatePortalInfo u) {
 	Book* book = po->book;
-	LineNr lnum = po->topLine;   //first line shown in portal
+	LineNr lnum = po->bookLine;   //first line of book shown in this portal
 	static Boole recursive = false;   //being called recursively
 
 	Boole finishedLastLine = false;
 	//Update all the portal rows.
 	int idx = 0;      //first entry in lines[].height
 	int row = 0;
-	int srow = 0;
+	int screenRow = 0; //starting screen row of the current text line
 
 //remember what happened to the previous line, to know if
-//check_visual_highlight() can be used
+//uiCheckVisualHilite() can be used
 #define DID_NONE 1   //didn't update a line
 #define DID_LINE 2   //updated a normal line
 #define DID_FOLD 3   //updated a folded line
@@ -15366,8 +15358,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 
 		//Remember the starting row of the line that is going to be dealt
 		//with. It is used further down when the line doesn't fit.
-		srow = row;
-		Long foldCount;
+		screenRow = row;
 
 		//Update a line when it is in an area that needs updating, when it has changes or lines[idx]
 		//is invalid. "bot_start" may be halfway a wrapped line after using deleteLinesFromPortal(),
@@ -15383,11 +15374,11 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 				&& (lnum == u.modTop
 					 || (lnum >= u.modTop
 						   && (lnum < u.modBot
-						        || didUpdate == DID_FOLD
-						        //match in fixed position might need redraw if lines were
-						        //inserted or deleted
-						        || (po->firstMatch && book->needsRedraw && book->lineCountDiff != 0)
-						      )
+									|| didUpdate == DID_FOLD
+									//match in fixed position might need redraw if lines were
+									//inserted or deleted
+									|| (po->firstMatch && book->needsRedraw && book->lineCountDiff != 0)
+								)
 						)
 					)
 				)
@@ -15403,7 +15394,6 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 			if (lnum == u.modTop && u.modBot != MAXLNUM && row >= u.topEnd) {
 				int old_rows = 0;
 				int new_rows = 0;
-				int xtra_rows;
 				LineNr l;
 				int i;
 
@@ -15437,7 +15427,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 						if (getFoldsPortal(po, l, NULL, OUT &l, true, NULL))
 							++new_rows;
 						else {
-							if (l == po->topLine) {
+							if (l == po->bookLine) {
 								int n = plines_win_nofill(po, l, false) + po->topFill;
 								n -= adjust_plines_for_skipcol(po);
 								if (n > (int)po->height)
@@ -15453,7 +15443,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 							break;
 						}
 					}
-					xtra_rows = new_rows - old_rows;
+					int xtra_rows = new_rows - old_rows;
 					if (xtra_rows < 0) {
 						//May scroll text up. If there is not enough remaining text or scrolling
 						//fails, must redraw the rest. If scrolling works, must redraw the text
@@ -15471,57 +15461,57 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 						//May scroll text down. If there is not enough
 						//remaining text of scrolling fails, must redraw the rest.
 						if (row + xtra_rows >= (int)po->height - 2)
-						  u.modBot = MAXLNUM;
+							u.modBot = MAXLNUM;
 						else {
 						  drawCheckShouldBeDelay(false);
 						  if (insertLinesIntoPortal(po, row + old_rows, xtra_rows, false, false)
-						      == FAIL
+								== FAIL
 						  )
-						     u.modBot = MAXLNUM;
-						  ei (u.topEnd > row + old_rows)
-						     //Scrolled the part at the top that requires updating down.
-						     u.topEnd += xtra_rows;
+							  u.modBot = MAXLNUM;
+							ei (u.topEnd > row + old_rows)
+								//Scrolled the part at the top that requires updating down.
+								u.topEnd += xtra_rows;
 						}
 					}
 
 					//When not updating the rest, may need to move lines[] entries.
 					if (u.modBot != MAXLNUM && i != j) {
 						if (j < i) {
-						  int x = row + new_rows;
+							int x = row + new_rows;
 
-						  //move entries in lines[] upwards
-						  for (;;) {
-						     //stop at last valid entry in lines[]
-						     if (i >= po->validLines) {
-						        po->validLines = j;
-						        break;
-						     }
-						     po->lines[j] = po->lines[i];
-						     //stop at a line that won't fit
-						     if (x + (int)po->lines[j].height > (int)po->height) {
-						        po->validLines = j + 1;
-						        break;
-						     }
-						     x += po->lines[j++].height;
-						     ++i;
-						  }
-						  if (u.botStart > x)
-						     u.botStart = x;
+							//move entries in lines[] upwards
+							for (;;) {
+								//stop at last valid entry in lines[]
+								if (i >= po->validLines) {
+									po->validLines = j;
+									break;
+								}
+								po->lines[j] = po->lines[i];
+								//stop at a line that won't fit
+								if (x + (int)po->lines[j].height > (int)po->height) {
+									po->validLines = j + 1;
+									break;
+								}
+								x += po->lines[j++].height;
+								++i;
+							}
+							if (u.botStart > x)
+								u.botStart = x;
 						} else { //j > i
-						  //move entries in lines[] downwards
-						  j -= i;
-						  po->validLines += j;
-						  if (po->validLines > (int)po->height)
-						     po->validLines = po->height;
-						  for (i = po->validLines; i - j >= idx; --i)
-						     po->lines[i] = po->lines[i - j];
+							//move entries in lines[] downwards
+							j -= i;
+							po->validLines += j;
+							if (po->validLines > (int)po->height)
+								po->validLines = po->height;
+							for (i = po->validLines; i - j >= idx; --i)
+								po->lines[i] = po->lines[i - j];
 
-						  //The lines[] entries for inserted lines are
-						  //now invalid, but height may be used above. Reset to zero.
-						  while (i >= idx) {
-						     po->lines[i].height = 0;
-						     po->lines[i--].isValid = false;
-						  }
+							//The lines[] entries for inserted lines are
+							//now invalid, but height may be used above. Reset to zero.
+							while (i >= idx) {
+								po->lines[i].height = 0;
+								po->lines[i--].isValid = false;
+							}
 						}
 					}
 				}
@@ -15529,7 +15519,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 
 			//When lines are folded, display one line for all of them.
 			//Otherwise, display normally (can be several display lines due to wrapping).
-			foldCount = foldedCount(po, lnum, OUT &portFoldS);
+			Long foldCount = foldedCount(po, lnum, OUT &portFoldS);
 			if (foldCount != 0) {
 				drawFoldedLine(po, foldCount, &portFoldS, lnum, row);
 				++row;
@@ -15540,9 +15530,9 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 			} ei (idx < po->validLines
 				&& po->lines[idx].isValid
 				&& po->lines[idx].bookLnum == lnum
-				&& lnum > po->topLine
+				&& lnum > po->bookLine
 				&& !PORTAL_IS_POPUP(po)
-				&& srow + po->lines[idx].height > (int)po->height
+				&& screenRow + po->lines[idx].height > (int)po->height
 				&& diff_check_fill(po, lnum) == 0
 			) {
 				//This line is not going to fit. Don't draw anything here, will draw "@  " lines below
@@ -15550,7 +15540,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 			} else {
 				prepare_search_hl(po, &screenSearchP, lnum);
 				//Display one line.
-				row = drawLineOnScreen(po, lnum, srow, po->height, 0);
+				row = drawLineOnScreen(po, lnum, screenRow, po->height, 0);
 
 				po->lines[idx].isFolded = false;
 				po->lines[idx].lastBookLnum = lnum;
@@ -15568,7 +15558,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 				++idx;
 				break;
 			}
-			po->lines[idx].height = row - srow;
+			po->lines[idx].height = row - screenRow;
 			++idx;
 			lnum += foldCount + 1;
 		} else {
@@ -15580,11 +15570,11 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 						&& book->lineCountDiff != 0
 				) || (po->lastCursorLnumRnu != po->cursor.lnum)
 			) {
-				foldCount = foldedCount(po, lnum, OUT &portFoldS);
+				Long foldCount = foldedCount(po, lnum, OUT &portFoldS);
 				if (foldCount != 0)
 					drawFoldedLine(po, foldCount, &portFoldS, lnum, row);
 				else
-					(void)drawLineOnScreen(po, lnum, srow, po->height, po->lines[idx].height);
+					(void)drawLineOnScreen(po, lnum, screenRow, po->height, po->lines[idx].height);
 			}
 
 			//This line does not need to be drawn, advance to the next one.
@@ -15617,18 +15607,20 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 	po->emptyRowCount = 0;
 	po->fillerRowCount = 0;
 	if (!u.eof && !finishedLastLine) {
-		if (lnum == po->topLine) {
+		if (lnum == po->bookLine) {
 			//Single line that does not fit! Don't overwrite it, it can be edited.
 			po->bottomLine = lnum + 1;
-		} ei (diff_check_fill(po, lnum) >= (int)po->height - srow) {
+		} ei (diff_check_fill(po, lnum) >= (int)po->height - screenRow) {
 			//Portal ends in filler lines.
 			po->bottomLine = lnum;
-			po->fillerRowCount = po->height - srow;
+			po->fillerRowCount = po->height - screenRow;
 		} ei (PORTAL_IS_POPUP(po)) {
 			//popup line that doesn't fit is left as-is
 			po->bottomLine = lnum;
 		} else {
-			drawVoidAtPortalEnd(po, fillCharsG.lastline, ' ', true, srow, po->height, HILITE_None);
+			drawVoidAtPortalEnd(
+					po, fillCharsG.lastline, ' ', true, screenRow, po->height, HILITE_None
+			);
 			po->bottomLine = lnum;
 		}
 	} else {
@@ -15641,7 +15633,9 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 				Unt filler = (bookChar2Cells(fillCharsG.diff) > 1) ? '-' : fillCharsG.diff;
 				if (row + j > (int)po->height)
 					j = po->height - row;
-				drawVoidAtPortalEnd(po, filler, filler, true, row, row + (int)j, HILITE_DiffDeleted);
+				drawVoidAtPortalEnd(
+						po, filler, filler, true, row, row + (int)j, HILITE_DiffDeleted
+				);
 				row += j;
 			}
 		}
@@ -15661,7 +15655,7 @@ drawPortal(Portal* po, UpdatePortalInfo u) {
 	//this will cause a lot of expensive calls to plines() in whUpdateTopline() each time.
 	//Therefore the value of bottomLine is often approximated, and this value is used to
 	//compute the value of topLine. If the value of bottomLine was wrong, check that the value of
-	//topLine is correct (cursor is on the visible part of the text).  If it's not, we need to
+	//topLine is correct (cursor is on the visible part of the text). If it's not, we need to
 	//redraw again. Mostly this just means scrolling up a few lines, so it doesn't look too bad.
 	//Only do this for the current portal (where changes are relevant).
 	po->cacheState |= VALID_BOTLINE;
@@ -15836,7 +15830,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		//Find last valid lines[] entry above modTop. Set lnumt to the line below it. If there
 		//is no valid entry, use topLine. Find the first valid lines[] entry below modBot. Set
 		//lnumb to this line. If there is no valid entry, use MAXLNUM.
-		LineNr lnumt = po->topLine;
+		LineNr lnumt = po->bookLine;
 		LineNr lnumb = MAXLNUM;
 		for (i = 0; i < po->validLines; ++i) {
 			if (!po->lines[i].isValid) {
@@ -15864,8 +15858,8 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 	//When a change starts above topLine and the end is below
 	//topLine, start redrawing at topLine. If the end of the change is above topLine: do like
 	//no change was made, but redraw the first line to find changes in syntax.
-	if (modTop != 0 && modTop < po->topLine && modBot > po->topLine)
-		modTop = po->topLine;
+	if (modTop != 0 && modTop < po->bookLine && modBot > po->bookLine)
+		modTop = po->bookLine;
 	po->redrawTop = 0;   //reset for next time
 	po->redrawBott = 0;
 	searchLastLnumG = 0;
@@ -15897,40 +15891,40 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 
 	//If there are no changes on the screen that require a complete redraw, handle three cases:
 	//1: we are off the top of the screen by a few lines: scroll down
-	//2: po->topLine is below po->lines[0].bookLnum: may scroll up
-	//3: po->topLine is po->lines[0].bookLnum: find first entry in lines[] that needs updating.
+	//2: po->bookLine is below po->lines[0].bookLnum: may scroll up
+	//3: po->bookLine is po->lines[0].bookLnum: find first entry in lines[] that needs updating.
 	if ((type == UPD_VALID || type == UPD_SOME_VALID
 				|| type == UPD_INVERTED || type == UPD_INVERTED_ALL)
 		&& !po->bottFill && !po->bottFillOld
 	) {
 		if (modTop != 0
-			&& po->topLine == modTop
+			&& po->bookLine == modTop
 			&& (!po->lines[0].isValid
-				|| po->topLine == po->lines[0].bookLnum)
+				|| po->bookLine == po->lines[0].bookLnum)
 		) {
 			//topLine is the first changed line and portal is not scrolled,
 			//the scrolling from changed lines will be done further down.
 		} ei (po->lines[0].isValid
-			&& (po->topLine < po->lines[0].bookLnum
-				|| (po->topLine == po->lines[0].bookLnum && po->topFill > po->topFillOld)
+			&& (po->bookLine < po->lines[0].bookLnum
+				|| (po->bookLine == po->lines[0].bookLnum && po->topFill > po->topFillOld)
 				)
 		) {
 			//New topline is above old topline: May scroll down.
 			if (hasAnyFolding(po)) {
 				//count the number of lines we are off, counting a sequence of folded lines as one
 				j = 0;
-				for (LineNr ln = po->topLine; ln < po->lines[0].bookLnum; ++ln) {
+				for (LineNr ln = po->bookLine; ln < po->lines[0].bookLnum; ++ln) {
 					++j;
 					if (j >= po->height - 2)
 						break;
 					(void)getFoldsPortal(po, ln, NULL, OUT &ln, true, NULL);
 				}
 			} else
-				j = po->lines[0].bookLnum - po->topLine;
+				j = po->lines[0].bookLnum - po->bookLine;
 			if (j < po->height - 2) {     //not too far off
-				i = plines_m_win(po, po->topLine, po->lines[0].bookLnum - 1, po->height);
+				i = plines_m_win(po, po->bookLine, po->lines[0].bookLnum - 1, po->height);
 				//insert extra lines for previously invisible filler lines
-				if (po->lines[0].bookLnum != po->topLine)
+				if (po->lines[0].bookLnum != po->bookLine)
 					i += diff_check_fill(po, po->lines[0].bookLnum) - po->topFillOld;
 				if (i < (int)po->height - 2) {  //less than a screen off
 					//Try to insert the correct number of lines.
@@ -15940,18 +15934,18 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 						drawCheckShouldBeDelay(false);
 					if (insertLinesIntoPortal(po, 0, i, false, po == firstPor) == OK) {
 						if (po->validLines != 0) {
-						  //Need to update rows that are new, stop at first one that scrolled down
-						  topEnd = i;
-						  scrolled_down = true;
+							//Need to update rows that are new, stop at first one that scrolled down
+							topEnd = i;
+							scrolled_down = true;
 
-						  //Move the entries that were scrolled, disable
-						  //the entries for the lines to be redrawn.
-						  if ((po->validLines += j) > (int)po->height)
-						     po->validLines = po->height;
-						  for (idx = po->validLines; idx - j >= 0; idx--)
-						     po->lines[idx] = po->lines[idx - j];
-						  while (idx >= 0)
-						     po->lines[idx--].isValid = false;
+							//Move the entries that were scrolled, disable
+							//the entries for the lines to be redrawn.
+							if ((po->validLines += j) > (int)po->height)
+								po->validLines = po->height;
+							for (idx = po->validLines; idx - j >= 0; idx--)
+								po->lines[idx] = po->lines[idx - j];
+							while (idx >= 0)
+								po->lines[idx--].isValid = false;
 						}
 					} else
 						midStart = 0; //redraw all lines
@@ -15963,29 +15957,29 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 			//New topline is at or below old topline: May scroll up.
 			//When topline didn't change, find first entry in lines[] that needs updating.
 
-			//Try to find po->topLine in po->lines[].bookLnum.  The check
+			//Try to find po->bookLine in po->lines[].bookLnum.  The check
 			//for "visibleRowsG" is in case "height" is incorrect somehow.
 			j = -1;
 			row = 0;
 			for (i = 0; i < po->validLines && i < visibleRowsG; i++) {
-				if (po->lines[i].isValid && po->lines[i].bookLnum == po->topLine) {
+				if (po->lines[i].isValid && po->lines[i].bookLnum == po->bookLine) {
 					j = i;
 					break;
 				}
 				row += po->lines[i].height;
 			}
 			if (j == -1) {
-				//if po->topLine is not in po->lines[].bookLnum redraw all lines
+				//if po->bookLine is not in po->lines[].bookLnum redraw all lines
 				midStart = 0;
 			} else {
 				//Try to delete the correct number of lines.
-				//po->topLine is at po->lines[i].bookLnum.
+				//po->bookLine is at po->lines[i].bookLnum.
 				//If the topline didn't change, delete old filler lines,
 				//otherwise delete filler lines of the new topline...
-				if (po->lines[0].bookLnum == po->topLine)
+				if (po->lines[0].bookLnum == po->bookLine)
 					row += po->topFillOld;
 				else
-					row += diff_check_fill(po, po->topLine);
+					row += diff_check_fill(po, po->bookLine);
 				//... but don't delete new filler lines.
 				row -= po->topFill;
 				if (row > visibleRowsG)  //just in case
@@ -16007,21 +16001,21 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 						po->lines[idx] = po->lines[j];
 						//stop at line that didn't fit, unless it is still valid (no lines deleted)
 						if (row > 0 && bot_start + row + (int)po->lines[j].height > (int)po->height) {
-						  po->validLines = idx + 1;
-						  break;
+							po->validLines = idx + 1;
+							break;
 						}
 						bot_start += po->lines[idx++].height;
 
 						//stop at the last valid entry in lines[].height
 						if (++j >= po->validLines) {
-						   po->validLines = idx;
-						   break;
+							po->validLines = idx;
+							break;
 						}
 					}
 					//Correct the first entry for filler lines at the top
 					//when it won't get updated below.
 					if (po->o.diff && bot_start > 0) {
-						int n = plines_win_nofill(po, po->topLine, false)
+						int n = plines_win_nofill(po, po->bookLine, false)
 						     + po->topFill - adjust_plines_for_skipcol(po);
 						if (n > (int)po->height)
 						  n = po->height;
@@ -16107,7 +16101,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 
 			//If in block mode and changed column or curPor->cursWant: update all lines.
 			//First compute the actual start and end column.
-			if (visModeG == VIS_CTRL_V) {
+			if (visModeG == VIS_CTRL_Q) {
 				ColNr fromc, toc;
 				bookGetLeftRightVcols(po, &visStartG, &curPor->cursor, OUT &fromc, OUT &toc);
 				++toc;
@@ -16152,8 +16146,8 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		}
 
 		//There is no need to update lines above the top of the portal.
-		if (from < po->topLine)
-			from = po->topLine;
+		if (from < po->bookLine)
+			from = po->bookLine;
 
 		//If we know the value of bottomLine, use it to restrict the update to
 		//the lines that are visible in the portal.
@@ -16169,7 +16163,7 @@ updatePortal(Portal* po, OUT Boole* didUpdateOnePortal) {
 		//redraw from topEnd to the "to" line. A middle mouse click with a Visual selection may
 		//change the text above the Visual area and reset isValid, do count these for midEnd (in srow)
 		if (midStart > 0) {
-			lnum = po->topLine;
+			lnum = po->bookLine;
 			idx = 0;
 			int srow = 0;    //starting screen row of the current text line
 			if (scrolled_down)
@@ -16351,7 +16345,7 @@ pub void
 drawBookLineLater(Book* book, LineNr lnum) {
 	Portal* po;
 	FOR_ALL_PORTALS(po) {
-		if (po->book == book && lnum >= po->topLine && lnum < po->bottomLine)
+		if (po->book == book && lnum >= po->bookLine && lnum < po->bottomLine)
 			drawPortLineLater(po, lnum);
 	}
 }
@@ -16434,7 +16428,7 @@ drawPortLineLater(Portal* po, LineNr lnum) {
 
 pub void
 redrawPortRangeLater(Portal* po, LineNr first, LineNr last) {
-	if (last >= po->topLine && first < po->bottomLine) {
+	if (last >= po->bookLine && first < po->bottomLine) {
 		if (po->redrawTop == 0 || po->redrawTop > first)
 			po->redrawTop = first;
 		if (po->redrawBott == 0 || po->redrawBott < last)
@@ -16579,7 +16573,7 @@ textprop_size_after_trunc(Portal* po, int padding, OUT Text* extra) {
 //Take care of padding, right-align and truncation of virtual text after a line. if
 //"numDecoCells" is not NULL then "extraBytes" is adjusted for any
 //padding, right-align and truncation. Otherwise only the size is computed. When "numDecoCells"
-//is NULL returns the number of screen cells used. Otherwise returns true when drawing
+//is NULL, return the number of screen cells used. Otherwise returns true when drawing
 //continues on the next line.
 pub int
 text_prop_position(
@@ -16782,7 +16776,7 @@ drawLineContent(
 		//needed when a '$' was displayed for 'list'.
 		if (listCharsG.eol == sc->listCharEndOfLine
 			&& ((sc->areaDeco.hiId != HILITE_NULL && m->l.virtualCol == m->l.invert.start
-						&& (visModeG != VIS_CTRL_V
+						&& (visModeG != VIS_CTRL_Q
 								|| c->lnum == visStartG.lnum
 								|| c->lnum == curPor->cursor.lnum)
 						&& currSymb == ZERO
@@ -17236,7 +17230,9 @@ getNextCharFromExtra(DrawCtx* m, OUT SubSubcontext* sc, Portal* port,
 			multibLength = 1;
 
 		//If a double-width char doesn't fit display a '>' in the last column
-		if ((m->l.screenAfterWrapping.col >= (int)port->width - 1) && mb_char2cells(sc->multiByte) == 2) {
+		if ((m->l.screenAfterWrapping.col >= (int)port->width - 1)
+				&& mb_char2cells(sc->multiByte) == 2
+		) {
 			currSymb = '>';
 			sc->multiByte = '>';
 			multibLength = 1;
@@ -17337,7 +17333,9 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 
 	//If a double-width char doesn't fit display a '>' in the
 	//last column; the character is displayed at the start of the next line.
-	if (( (m->l.screenAfterWrapping.col >= (int)port->width - 1)) && mb_char2cells(sc->multiByte) == 2) {
+	if (( (m->l.screenAfterWrapping.col >= (int)port->width - 1))
+			&& mb_char2cells(sc->multiByte) == 2
+	) {
 		currSymb = '>';
 		sc->multiByte = currSymb;
 		sc->mb_utf8 = false;
@@ -17427,11 +17425,10 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 		//when getting a character from the file, we may have to
 		//turn it into something else on the way to putting it into "glif".
 		if (currSymb == TAB && (!port->o.list || listCharsG.tab1)) {
-			int tab_len = 0;
 			Long vcol_adjusted = m->l.virtualCol; //removed showbreak len
 
 			//tab amount depends on current column
-			tab_len = (int)port->book->o.shiftWidth - vcol_adjusted
+			int tab_len = (int)port->book->o.shiftWidth - vcol_adjusted
 				% (int)port->book->o.shiftWidth - 1;
 
 			m->extraBytes.len = tab_len;
@@ -17460,7 +17457,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			&& (port->o.list
 				|| ((m->l.invert.start >= 0 || c->invertColPrev >= 0)
 						&& m->l.invert.end > m->l.virtualCol
-						&& visModeG != VIS_CTRL_V
+						&& visModeG != VIS_CTRL_Q
 						&& (m->l.screenAfterWrapping.col < (int)port->width)
 						&& !(c->noInvertCursor
 							&& c->lnum == port->cursor.lnum
@@ -17520,7 +17517,7 @@ getNextCharFromMain(DrawCtx* m, Subcontext* c, Portal* port, OUT SubSubcontext* 
 			}
 			sc->mb_utf8 = false;   //don't draw as UTF-8
 		} ei (visIsActiveG
-			&& (visModeG == VIS_CTRL_V || visModeG == VIS_V)
+			&& (visModeG == VIS_CTRL_Q || visModeG == VIS_V)
 			&& virtual_active()
 			&& m->l.invert.end != MAXCOL
 			&& m->l.virtualCol < m->l.invert.end
@@ -17904,7 +17901,7 @@ drawLineOnScreen(
 			}
 
 			c.isLineVisible = (lnum >= top->lnum && lnum <= bot->lnum);
-			if (visModeG == VIS_CTRL_V) {
+			if (visModeG == VIS_CTRL_Q) {
 				//block mode
 				if (c.isLineVisible) {
 					m.l.invert.start = port->oldCursorFcol;
@@ -18003,7 +18000,7 @@ drawLineOnScreen(
 		c.areaHiliting = true;
 	}
 
-	if (lnum == port->topLine)
+	if (lnum == port->bookLine)
 		m.fillerLines = port->topFill;
 
 	m.fillerTodo = m.fillerLines;
@@ -18072,7 +18069,7 @@ drawLineOnScreen(
 		//is. Only count the ones that are visible, not those that are skipped because of skipCol
 		int text_width = port->width - normalPortalColumnOffset(port);
 		for (Unt i = c.textPropCount - 1; i < c.textPropCount; --i) {
-			if (lnum == port->topLine && port->skipCol - skippedVirtualLen >= text_width){
+			if (lnum == port->bookLine && port->skipCol - skippedVirtualLen >= text_width){
 				//This virtual text above is skipped, remove it from the array
 				skippedVirtualLen += text_width;
 				for (Unt j = i + 1; j < c.textPropCount; ++j)
